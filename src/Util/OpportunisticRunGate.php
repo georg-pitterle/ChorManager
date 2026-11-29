@@ -58,15 +58,13 @@ final class OpportunisticRunGate
      */
     private static function isDue(string $markerKey, int $minimumIntervalSeconds): bool
     {
-        $lastRunRaw = AppSetting::query()
-            ->where('setting_key', $markerKey)
-            ->value('setting_value');
+        $lastRunRaw = AppSetting::text($markerKey);
 
-        if ($lastRunRaw === null || (string) $lastRunRaw === '') {
+        if ($lastRunRaw === null) {
             return true;
         }
 
-        return !Carbon::parse((string) $lastRunRaw)
+        return !Carbon::parse($lastRunRaw)
             ->addSeconds($minimumIntervalSeconds)
             ->isFuture();
     }

@@ -102,4 +102,46 @@ class AppSetting extends Model
             ]
         );
     }
+
+    /**
+     * Liest eine Einstellung, die nur Text ist - das Gegenstück zu `putText()`.
+     *
+     * Dieselbe Abfrage stand neunmal in neun Dateien: AuthMiddleware,
+     * MailQueueProcessingMiddleware, OpportunisticRunGate, MailQueueTriggerMode,
+     * NotificationService, NotificationReminderService,
+     * RegistrationReminderService, CalendarFeedService und
+     * ProcessMailQueueCommand. Zum Schreiben gab es `putText()` längst, zum Lesen
+     * nichts - also schrieb jede Stelle die drei Zeilen selbst aus.
+     *
+     * Ein leerer Eintrag zählt wie ein fehlender und liefert den Ersatzwert. Das
+     * ist der Grund, warum diese Methode überhaupt nötig ist und nicht bloß
+     * bequem: Genau diese Unterscheidung lief schon einmal auseinander. Die
+     * Warteschlange behandelte den leeren Eintrag wie einen fehlenden, die beiden
+     * Erinnerungen lasen ihn als unbekannte Betriebsart und stellten ihre Arbeit
+     * dauerhaft und lautlos ein (siehe `MailQueueTriggerMode`). Über die
+     * Oberfläche kann der Wert nicht leer werden - `AppSettingController`
+     * normalisiert ihn -, über einen direkten Datenbankzugriff schon.
+     *
+     * Gelesen wird über `value()` und damit eine Spalte einer Zeile; das Logo im
+     * BLOB bleibt unberührt, genau wie bei `textSettings()`.
+     *
+     * Was `find()` statt dieser Methode nutzt, bleibt wie es ist: Dort geht es um
+     * den ganzen Datensatz (`app_logo` samt `binary_content`), nicht um einen
+     * Textwert. Und wer mehrere Schlüssel auf einmal braucht, bleibt bei einem
+     * `whereIn` - eine Abfrage statt mehrerer (MailBranding, LogLevelResolver).
+     *
+     * @param string|null $default Ergebnis bei fehlendem oder leerem Eintrag.
+     */
+    public static function text(string $key, ?string $default = null): ?string
+    {
+        $value = self::query()
+            ->where('setting_key', $key)
+            ->value('setting_value');
+
+        if (!is_scalar($value) || (string) $value === '') {
+            return $default;
+        }
+
+        return (string) $value;
+    }
 }

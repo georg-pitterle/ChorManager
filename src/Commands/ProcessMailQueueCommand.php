@@ -50,9 +50,7 @@ class ProcessMailQueueCommand extends Command
         $batchSize = null;
 
         try {
-            $batchSize = max(1, (int) (AppSetting::query()
-                ->where('setting_key', 'mailqueue_batch_size')
-                ->value('setting_value') ?? 50));
+            $batchSize = max(1, (int) AppSetting::text('mailqueue_batch_size', '50'));
 
             $this->logger->debug(
                 'Starting mail queue processing.',

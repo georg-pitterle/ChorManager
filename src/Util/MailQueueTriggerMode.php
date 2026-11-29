@@ -29,15 +29,7 @@ final class MailQueueTriggerMode
      */
     public static function current(): string
     {
-        $stored = AppSetting::query()
-            ->where('setting_key', 'mailqueue_trigger_mode')
-            ->value('setting_value');
-
-        if (!is_scalar($stored) || (string) $stored === '') {
-            return self::HYBRID;
-        }
-
-        return (string) $stored;
+        return (string) AppSetting::text('mailqueue_trigger_mode', self::HYBRID);
     }
 
     /**

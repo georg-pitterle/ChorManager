@@ -28,9 +28,7 @@ class RegistrationReminderService
      */
     public function processDue(string $baseUrl): int
     {
-        $daysBefore = (int) (AppSetting::query()
-            ->where('setting_key', 'registration_reminder_days_before')
-            ->value('setting_value') ?? 0);
+        $daysBefore = (int) AppSetting::text('registration_reminder_days_before', '0');
 
         if ($daysBefore <= 0) {
             return 0;

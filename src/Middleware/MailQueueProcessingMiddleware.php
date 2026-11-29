@@ -57,30 +57,17 @@ class MailQueueProcessingMiddleware implements MiddlewareInterface
             function (): void {
                 // Anders als bei den beiden Erinnerungen ist die Wartezeit hier nicht fest,
                 // sondern folgt der eingestellten Obergrenze an Läufen pro Minute.
-                $rateLimit = max(1, (int) $this->getSetting('mailqueue_opportunistic_rate_limit', '10'));
+                $rateLimit = max(1, (int) AppSetting::text('mailqueue_opportunistic_rate_limit', '10'));
                 $minimumIntervalSeconds = max(1, (int) ceil(60 / $rateLimit));
 
                 if (!OpportunisticRunGate::tryClaim(self::MARKER_KEY, $minimumIntervalSeconds)) {
                     return;
                 }
 
-                $batchSize = max(1, (int) $this->getSetting('mailqueue_batch_size', '50'));
+                $batchSize = max(1, (int) AppSetting::text('mailqueue_batch_size', '50'));
 
                 $this->deliveryService->processDueEntries($batchSize);
             }
         );
-    }
-
-    private function getSetting(string $key, ?string $default = null): ?string
-    {
-        $value = AppSetting::query()
-            ->where('setting_key', $key)
-            ->value('setting_value');
-
-        if ($value === null || $value === '') {
-            return $default;
-        }
-
-        return (string) $value;
     }
 }

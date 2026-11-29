@@ -102,7 +102,8 @@ class MailBadgeRefreshMiddleware implements MiddlewareInterface
      * Dieselbe Entscheidung wie bei Mailwarteschlange und Erinnerungen.
      *
      * Die eine Ausnahme ist der Badge-Endpunkt selbst: Seine Antwort trägt den
-     * Zählerstand, also muss der Abgleich davor stehen.
+     * Zählerstand, also muss der Abgleich davor stehen - und deshalb auch ohne
+     * Laufsperre, siehe `claim()`.
      */
     public function process(Request $request, RequestHandler $handler): Response
     {
@@ -117,7 +118,7 @@ class MailBadgeRefreshMiddleware implements MiddlewareInterface
         $response = $handler->handle($request);
 
         if ($account !== null) {
-            $this->afterResponse->defer(fn () => $this->refresh($account));
+            $this->afterResponse->defer(fn () => $this->refreshIfClaimed($account));
         }
 
         return $response;
@@ -185,6 +186,89 @@ class MailBadgeRefreshMiddleware implements MiddlewareInterface
             self::EVENT_PREFIX,
             fn () => $this->refreshWithBackOff($account)
         );
+    }
+
+    /**
+     * Derselbe Abgleich, aber nur für die Anfrage, die den Merker bekommt.
+     *
+     * Gilt allein für den nachgelagerten Weg. Der Badge-Endpunkt geht weiter
+     * über `refresh()`: Seine Antwort trägt den Zählerstand, eine Sperre würde
+     * ihn genau darum bringen.
+     */
+    private function refreshIfClaimed(UserMailAccount $account): void
+    {
+        OpportunisticWork::run(
+            $this->logger,
+            self::WORK_LABEL,
+            self::EVENT_PREFIX,
+            function () use ($account): void {
+                if (!self::claim($account)) {
+                    return;
+                }
+
+                $this->refreshWithBackOff($account);
+            }
+        );
+    }
+
+    /**
+     * Die Laufsperre des nachgelagerten Abgleichs: Von mehreren gleichzeitigen
+     * Anfragen gewinnt genau eine.
+     *
+     * Hier stand keine, und das war die Lücke. Die drei anderen nebenbei
+     * erledigten Arbeiten holen sich über `OpportunisticRunGate::tryClaim` einen
+     * Merker, bevor sie anfangen; dieser Abgleich sah allein auf
+     * `mail_last_checked_at` - einen Zeitstempel, den erst der Abgleich selbst
+     * schreibt. Zwei Anfragen derselben Person, die sich überlappen (die Seite
+     * und ein `fetch` daneben), waren damit beide fällig und bauten beide eine
+     * IMAP-Verbindung auf. Jede belegt bis zur Verbindungszeitüberschreitung
+     * einen der fünf PHP-FPM-Prozesse.
+     *
+     * `OpportunisticRunGate` taugt dafür nicht: Sein Merker steht in
+     * `app_settings` und gilt installationsweit. Hier muss die Sperre je Postfach
+     * greifen, sonst bremst das Postfach der einen Person den Abgleich aller
+     * anderen aus.
+     *
+     * Gesperrt wird deshalb über die Zeile selbst, und zwar mit genau der
+     * Bedingung, unter der sie gelesen wurde: Nur wenn `mail_last_checked_at`
+     * noch unverändert dasteht, schreibt dieser Aufruf den neuen Zeitpunkt und
+     * bekommt die Arbeit. Die zweite Anfrage findet den Zeitstempel dann schon
+     * gedreht, ihre Bedingung trifft auf keine Zeile mehr, und sie lässt es.
+     * Das ist ein einziger `UPDATE` und damit atomar - eine gelesene Prüfung mit
+     * anschließendem Schreiben hätte dasselbe Wettrennen nur verkleinert.
+     *
+     * Der Merker ist derselbe Zeitstempel, den der Abgleich danach ohnehin setzt
+     * (`MailBadgeService::refresh()` bei Erfolg, `refreshWithBackOff()` bei
+     * Fehlschlag). Er wird hier also nur vorgezogen - genauso, wie
+     * `OpportunisticRunGate` seinen Merker bewusst vor die Arbeit setzt: Bricht
+     * der Lauf ab, wartet die nächste Anfrage die volle Wartezeit, statt es
+     * sofort wieder zu versuchen.
+     */
+    private static function claim(UserMailAccount $account): bool
+    {
+        $lastChecked = $account->mail_last_checked_at;
+        $claimedAt = Carbon::now();
+
+        $claimed = UserMailAccount::query()
+            ->whereKey($account->getKey())
+            ->when(
+                $lastChecked === null,
+                static fn ($query) => $query->whereNull('mail_last_checked_at'),
+                static fn ($query) => $query->where('mail_last_checked_at', $lastChecked)
+            )
+            ->update(['mail_last_checked_at' => $claimedAt]);
+
+        if ($claimed !== 1) {
+            return false;
+        }
+
+        // Das Modell zieht nach, damit es nicht mit einem Zeitstempel weiterläuft,
+        // der in der Datenbank schon überholt ist. `syncOriginalAttribute` hält den
+        // Wert dabei sauber: Er ist gespeichert, also nicht geändert.
+        $account->mail_last_checked_at = $claimedAt;
+        $account->syncOriginalAttribute('mail_last_checked_at');
+
+        return true;
     }
 
     /**

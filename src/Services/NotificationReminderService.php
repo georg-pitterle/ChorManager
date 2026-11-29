@@ -290,11 +290,9 @@ class NotificationReminderService
 
     private function daysBefore(string $settingKey, int $fallback): int
     {
-        $value = AppSetting::query()
-            ->where('setting_key', $settingKey)
-            ->value('setting_value');
+        $value = AppSetting::text($settingKey);
 
-        if ($value === null || $value === '') {
+        if ($value === null) {
             return $fallback;
         }
 

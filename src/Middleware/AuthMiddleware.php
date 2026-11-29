@@ -77,9 +77,7 @@ class AuthMiddleware implements MiddlewareInterface
             return LoginRedirect::respond($request);
         }
 
-        $sessionValidAfter = (int) (AppSetting::query()
-            ->where('setting_key', 'session_valid_after')
-            ->value('setting_value') ?? 0);
+        $sessionValidAfter = (int) AppSetting::text('session_valid_after', '0');
         $authEpoch = (int) ($_SESSION['auth_epoch'] ?? 0);
 
         if ($sessionValidAfter > 0 && $authEpoch < $sessionValidAfter) {

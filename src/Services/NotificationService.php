@@ -201,17 +201,15 @@ class NotificationService
 
     private function isEnabledGlobally(string $type): bool
     {
-        $value = AppSetting::query()
-            ->where('setting_key', NotificationType::settingKey($type))
-            ->value('setting_value');
+        $value = AppSetting::text(NotificationType::settingKey($type));
 
         // Kein Eintrag heißt "wie vorgesehen" - die Verwaltung muss nicht erst
         // jeden Anlass bestätigen, damit er funktioniert.
-        if ($value === null || $value === '') {
+        if ($value === null) {
             return NotificationType::defaultEnabled($type);
         }
 
-        return (string) $value === '1';
+        return $value === '1';
     }
 
     /**

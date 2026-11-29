@@ -752,6 +752,98 @@ final class MailBadgeRefreshMiddlewareTest extends TestCase
         );
     }
 
+    /**
+     * Zwei sich überlappende Anfragen, ein Abgleich.
+     *
+     * Die drei anderen nebenbei erledigten Arbeiten holen sich über
+     * `OpportunisticRunGate::tryClaim` einen Merker, bevor sie anfangen. Der
+     * Badge-Abgleich tat das nicht: Er sah allein auf `mail_last_checked_at`,
+     * und diesen Zeitstempel schreibt erst der Abgleich selbst. Zwei Anfragen
+     * derselben Person, die sich überlappen - die Seite und ein `fetch`
+     * daneben -, waren damit beide fällig und bauten beide eine IMAP-Verbindung
+     * auf. Jede davon belegt bis zur Verbindungszeitüberschreitung einen der
+     * fünf PHP-FPM-Prozesse.
+     *
+     * Nachgestellt wird die Überlappung über zwei getrennte `AfterResponse`:
+     * Beide Anfragen entscheiden über ihre Fälligkeit, bevor die erste ihre
+     * nachgelagerte Arbeit ausführt - genau die Reihenfolge, in der der Merker
+     * noch bei keiner von beiden stand.
+     */
+    public function testTwoOverlappingDeferredRunsRefreshOnlyOnce(): void
+    {
+        $user = $this->createUser();
+        $_SESSION['user_id'] = $user->id;
+        $this->createDueAccount($user);
+
+        $calls = new \ArrayObject();
+        $factory = fn (): MailBadgeService => $this->makeRecordingBadgeService($calls);
+
+        $firstAfterResponse = new AfterResponse(static function (): void {
+        }, false);
+        $secondAfterResponse = new AfterResponse(static function (): void {
+        }, false);
+
+        $first = new MailBadgeRefreshMiddleware($factory, new NullLogger(), $firstAfterResponse);
+        $second = new MailBadgeRefreshMiddleware($factory, new NullLogger(), $secondAfterResponse);
+
+        $first->process($this->makeRequest('GET', '/dashboard'), $this->makeHandler());
+        $second->process($this->makeRequest('GET', '/dashboard'), $this->makeHandler());
+
+        $firstAfterResponse->runPending();
+        $secondAfterResponse->runPending();
+
+        $this->assertSame(
+            ['refresh'],
+            $calls->getArrayCopy(),
+            'Nur die Anfrage, die den Merker bekommt, darf abgleichen.'
+        );
+    }
+
+    /**
+     * Der Badge-Endpunkt bleibt ungebremst.
+     *
+     * Seine Antwort trägt den Zählerstand, also muss der Abgleich davor stehen
+     * und darf nicht an einem Merker hängen, den eine andere Anfrage gerade
+     * hält. Die Sperre gehört deshalb allein auf den nachgelagerten Weg.
+     *
+     * Diese Prüfung war schon vor der Sperre grün; sie hält fest, dass die
+     * Sperre nicht über ihr Ziel hinausschießt. Zieht jemand sie später nach
+     * `dueAccount()` hoch, gilt sie für beide Wege, und dann wird diese Prüfung
+     * rot statt der Zählerstand still veraltet.
+     */
+    public function testTheBadgeEndpointRefreshesEvenWhileADeferredRunIsPending(): void
+    {
+        $user = $this->createUser();
+        $_SESSION['user_id'] = $user->id;
+        $this->createDueAccount($user);
+
+        $calls = new \ArrayObject();
+        $factory = fn (): MailBadgeService => $this->makeRecordingBadgeService($calls);
+
+        $deferredAfterResponse = new AfterResponse(static function (): void {
+        }, false);
+
+        $page = new MailBadgeRefreshMiddleware($factory, new NullLogger(), $deferredAfterResponse);
+        $endpoint = new MailBadgeRefreshMiddleware($factory, new NullLogger(), $this->afterResponse);
+
+        // Die Seite ist fällig und schiebt ihren Abgleich hinter die Antwort.
+        $page->process($this->makeRequest('GET', '/dashboard'), $this->makeHandler());
+
+        // Der Endpunkt gleicht sofort ab, noch bevor der nachgelagerte Lauf greift.
+        $endpoint->process(
+            $this->makeRequest('GET', MailBadgeController::REFRESH_PATH),
+            $this->makeHandler()
+        );
+
+        $deferredAfterResponse->runPending();
+
+        $this->assertSame(
+            ['refresh', 'refresh'],
+            $calls->getArrayCopy(),
+            'Der Endpunkt gleicht selbst ab, und der nachgelagerte Lauf bekommt seinen Merker.'
+        );
+    }
+
     private function createAccount(User $user, Carbon $lastCheckedAt, int $failures): UserMailAccount
     {
         return UserMailAccount::create([

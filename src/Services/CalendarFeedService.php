@@ -238,9 +238,7 @@ class CalendarFeedService
 
     private function appName(): string
     {
-        $name = trim((string) AppSetting::query()
-            ->where('setting_key', 'app_name')
-            ->value('setting_value'));
+        $name = trim((string) AppSetting::text('app_name', ''));
 
         return $name !== '' ? $name : MailBranding::DEFAULT_APP_NAME;
     }
