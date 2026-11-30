@@ -65,7 +65,7 @@ final class CreateFinanceGroupAssignments extends AbstractMigration
         $dropped = (int) ($this->fetchRow(self::SURPLUS_ASSIGNMENTS_SQL)['dropped'] ?? 0);
         if ($dropped > 0) {
             throw new RuntimeException(sprintf(
-                '%d Gruppenzuordnungen passen nicht in finances.finance_group_id und gingen beim Rückbau verloren. '
+                '%d Gruppenzuordnung(en) passen nicht in finances.finance_group_id und gingen beim Rückbau verloren. '
                     . 'Bitte zuerst bereinigen.',
                 $dropped
             ));

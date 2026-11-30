@@ -45,7 +45,7 @@ final class DropGroupColumnsFromFinances extends AbstractMigration
         $unmigrated = (int) ($this->fetchRow(self::UNMIGRATED_GROUPS_SQL)['unmigrated'] ?? 0);
         if ($unmigrated > 0) {
             throw new RuntimeException(sprintf(
-                '%d Buchungen haben ihre bisherige Gruppe nicht in finance_group_assignments. '
+                '%d Buchung(en) haben ihre bisherige Gruppe nicht in finance_group_assignments. '
                     . 'Bitte 20261122120000 prüfen, bevor die alten Spalten entfernt werden.',
                 $unmigrated
             ));
