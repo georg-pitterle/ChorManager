@@ -19,6 +19,7 @@ use Illuminate\Database\Capsule\Manager as Capsule;
 use PHPUnit\Framework\TestCase;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Log\NullLogger;
+use Tests\Support\MovesAttachmentsToDisk;
 use Tests\Unit\Bootstrap;
 
 /**
@@ -32,6 +33,7 @@ use Tests\Unit\Bootstrap;
 final class WebdavFeatureTest extends TestCase
 {
     use TestHttpHelpers;
+    use MovesAttachmentsToDisk;
 
     private const ALLPROP_BODY = '<?xml version="1.0" encoding="utf-8"?><D:propfind xmlns:D="DAV:"><D:allprop/></D:propfind>';
 
@@ -133,6 +135,17 @@ final class WebdavFeatureTest extends TestCase
         $this->assertSame(200, $response->getStatusCode());
         $this->assertSame('Noteninhalt', (string) $response->getBody());
         $this->assertSame('application/pdf', $response->getHeaderLine('Content-Type'));
+    }
+
+    public function testWebdavServesLocalSong(): void
+    {
+        $this->assignSong($this->project, 'Ave Maria', 'ave.pdf', 'Noteninhalt');
+        $this->moveAttachmentToDisk((int) Attachment::query()->where('original_name', 'ave.pdf')->value('id'));
+
+        $response = $this->call('GET', 'Herbstkonzert/Ave Maria/ave.pdf', $this->token);
+
+        $this->assertSame(200, $response->getStatusCode());
+        $this->assertSame('Noteninhalt', (string) $response->getBody());
     }
 
     public function testARangeRequestAnswersWithAPartialResponse(): void

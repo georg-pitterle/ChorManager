@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\Files;
 
+use App\Models\Attachment;
 use App\Models\FileFolder;
 use App\Models\FileFolderShare;
 use App\Models\FileVersion;
@@ -183,9 +184,12 @@ final class FileTrashService
      */
     public function findOrphans(LocalFileStorage $storage, int $minAgeSeconds = 3600): array
     {
-        $known = array_flip(
-            FileVersion::query()->where('storage_driver', $storage->name())->pluck('storage_path')->all()
-        );
+        // Anhänge teilen sich den Speicher: Ihre Dateien gehören zum Bestand,
+        // auch wenn keine Dateiversion auf sie zeigt.
+        $known = array_flip(array_merge(
+            FileVersion::query()->where('storage_driver', $storage->name())->pluck('storage_path')->all(),
+            Attachment::query()->where('storage_driver', $storage->name())->pluck('storage_path')->all()
+        ));
 
         $orphans = [];
         $cutoff = time() - $minAgeSeconds;

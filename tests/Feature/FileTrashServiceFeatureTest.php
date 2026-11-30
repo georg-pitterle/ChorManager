@@ -195,4 +195,32 @@ class FileTrashServiceFeatureTest extends TestCase
         $this->assertFalse($this->storage()->exists($orphan));
         $this->assertSame([], $this->trash->findOrphans($this->storage(), 0));
     }
+
+    /**
+     * Anhänge teilen sich den Speicher mit der Dateiablage. Wer das ganze
+     * Verzeichnis durchgeht, muss beide Bestände kennen - sonst löschte
+     * `purge_file_trash.php --orphans` jede Anhang-Datei.
+     */
+    public function testAttachmentFilesOnDiskAreNotOrphans(): void
+    {
+        $source = (string) tempnam(sys_get_temp_dir(), 'orph-att');
+        file_put_contents($source, 'Noten');
+        $stored = (new \App\Services\AttachmentStore($this->storage()))->store($source);
+        unlink($source);
+        \App\Models\Attachment::create([
+            'entity_type' => 'song',
+            'entity_id' => 1,
+            'filename' => 'noten.pdf',
+            'original_name' => 'noten.pdf',
+            'mime_type' => 'application/pdf',
+            'file_size' => $stored['size'],
+            'storage_driver' => \App\Models\Attachment::DRIVER_LOCAL,
+            'storage_path' => $stored['storage_path'],
+            'sha256' => $stored['sha256'],
+        ]);
+
+        $this->assertSame([], $this->trash->findOrphans($this->storage(), 0));
+        $this->assertSame(0, $this->trash->deleteOrphans($this->storage(), 0));
+        $this->assertTrue($this->storage()->exists($stored['storage_path']));
+    }
 }

@@ -25,6 +25,13 @@ class NewsletterAttachmentService
     /** Siehe `Newsletter::ENTITY_TYPE` - der Wert steht am Modell. */
     public const ENTITY_TYPE = Newsletter::ENTITY_TYPE;
 
+    private readonly AttachmentStore $store;
+
+    public function __construct(?AttachmentStore $store = null)
+    {
+        $this->store = $store ?? AttachmentStore::fromEnvironment();
+    }
+
     /**
      * Die beiden Zustellwege. Die Werte stehen an `Attachment`, weil sie die
      * Spalte `attachments.delivery_mode` spiegeln und von
@@ -97,8 +104,8 @@ class NewsletterAttachmentService
             ->where('delivery_mode', self::MODE_ATTACH)
             ->orderBy('id')
             ->get()
-            ->map(static fn (Attachment $attachment): array => [
-                'content' => (string) $attachment->file_content,
+            ->map(fn (Attachment $attachment): array => [
+                'content' => $this->store->read($attachment),
                 'name' => (string) $attachment->original_name,
                 'mime' => (string) $attachment->mime_type,
             ])

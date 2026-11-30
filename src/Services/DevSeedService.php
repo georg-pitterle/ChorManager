@@ -2322,15 +2322,14 @@ class DevSeedService
                 );
                 $belegName = sprintf('beleg-%05d.%s', $finance->running_number, $fixture['extension']);
 
-                Attachment::create([
+                $this->seedAttachment(null, [
                     'entity_type' => 'finance',
                     'entity_id' => $finance->id,
                     'filename' => $belegName,
                     'original_name' => $belegName,
                     'mime_type' => $fixture['mime_type'],
                     'file_size' => strlen($fixture['content']),
-                    'file_content' => $fixture['content'],
-                ]);
+                ], $fixture['content']);
                 $this->report['counts']['finance_attachments']++;
                 $attachmentsLeft--;
             }
@@ -2350,15 +2349,14 @@ class DevSeedService
             );
             $zusatzName = sprintf('beleg-zusatz-%05d.%s', $finance->running_number, $fixture['extension']);
 
-            Attachment::create([
+            $this->seedAttachment(null, [
                 'entity_type' => 'finance',
                 'entity_id' => $finance->id,
                 'filename' => $zusatzName,
                 'original_name' => $zusatzName,
                 'mime_type' => $fixture['mime_type'],
                 'file_size' => strlen($fixture['content']),
-                'file_content' => $fixture['content'],
-            ]);
+            ], $fixture['content']);
             $this->report['counts']['finance_attachments']++;
             $attachmentsLeft--;
         }
@@ -4361,7 +4359,7 @@ class DevSeedService
             $originalName = $definition['base_name'] . '.' . $fixture['extension'];
             $storedFilename = bin2hex(random_bytes(8)) . '_' . $originalName;
 
-            $attachment = Attachment::updateOrCreate(
+            $attachment = $this->seedAttachment(
                 [
                     'entity_type' => 'sponsorship',
                     'entity_id' => $sponsorship->id,
@@ -4371,8 +4369,8 @@ class DevSeedService
                     'filename' => $storedFilename,
                     'mime_type' => $fixture['mime_type'],
                     'file_size' => strlen($fixture['content']),
-                    'file_content' => $fixture['content'],
-                ]
+                ],
+                $fixture['content']
             );
 
             if ($attachment->wasRecentlyCreated) {
@@ -4437,7 +4435,7 @@ class DevSeedService
             // Logo-Dateien hängen als eigener Typ am Sponsor, getrennt von
             // Mediadaten und Porträt; die übrigen Sponsoren mit Logo-Bedarf
             // bleiben ohne, damit "Logo fehlt" etwas zeigt.
-            $attachment = Attachment::updateOrCreate(
+            $attachment = $this->seedAttachment(
                 [
                     'entity_type' => $definition['entity_type'],
                     'entity_id' => $sponsor->id,
@@ -4447,8 +4445,8 @@ class DevSeedService
                     'filename' => bin2hex(random_bytes(8)) . '_' . $originalName,
                     'mime_type' => $fixture['mime_type'],
                     'file_size' => strlen($fixture['content']),
-                    'file_content' => $fixture['content'],
-                ]
+                ],
+                $fixture['content']
             );
 
             if ($attachment->wasRecentlyCreated) {
@@ -4579,6 +4577,82 @@ class DevSeedService
         }
     }
 
+    /**
+     * Legt einen Seed-Anhang an oder aktualisiert ihn, auf demselben Weg wie ein
+     * Upload: Datei in den Speicher der Dateiablage, Zeile mit `local`.
+     *
+     * `$match` null legt immer neu an. Mit `$match` wird eine vorhandene Zeile
+     * aktualisiert (`$updateExisting`, wie bisher updateOrCreate) oder stehen
+     * gelassen (wie bisher firstOrCreate). Beim Aktualisieren bekommt sie eine
+     * neue Datei, die alte wird entfernt.
+     *
+     * `$allowLegacy`: Gibt es noch keinen Anhang in der Datenbank, wird dieser
+     * bewusst dort angelegt (BLOB, `database`) - so bleiben
+     * `bin/move_attachments_to_disk.php` und das Lesen alter Dumps in ddev
+     * ausprobierbar. Eine schon vorhandene Altbestand-Zeile bleibt in der
+     * Datenbank.
+     *
+     * @param array<string, mixed>|null $match
+     * @param array<string, mixed> $values
+     */
+    private function seedAttachment(
+        ?array $match,
+        array $values,
+        string $content,
+        bool $updateExisting = true,
+        bool $allowLegacy = false
+    ): Attachment {
+        $existing = $match === null ? null : Attachment::query()->where($match)->first();
+        if ($existing !== null && !$updateExisting) {
+            return $existing;
+        }
+
+        $columns = array_merge($match ?? [], $values);
+        $legacy = $allowLegacy && (
+            ($existing !== null && $existing->storage_driver === Attachment::DRIVER_DATABASE)
+            || ($existing === null && !Attachment::query()->where('storage_driver', Attachment::DRIVER_DATABASE)->exists())
+        );
+
+        if ($legacy) {
+            $columns += [
+                'storage_driver' => Attachment::DRIVER_DATABASE,
+                'storage_path' => null,
+                'sha256' => null,
+                'file_content' => $content,
+            ];
+        } else {
+            $source = (string) tempnam(sys_get_temp_dir(), 'seed-attachment-');
+            file_put_contents($source, $content);
+            try {
+                $stored = (new AttachmentStore($this->fileStorage))->store($source);
+            } finally {
+                unlink($source);
+            }
+            $columns = array_merge($columns, [
+                'storage_driver' => Attachment::DRIVER_LOCAL,
+                'storage_path' => $stored['storage_path'],
+                'sha256' => $stored['sha256'],
+            ]);
+        }
+
+        if ($existing === null) {
+            return Attachment::create($columns);
+        }
+
+        $oldDriver = (string) $existing->storage_driver;
+        $oldPath = $existing->storage_path;
+        $existing->forceFill($columns);
+        if (!$legacy) {
+            $existing->file_content = null;
+        }
+        $existing->save();
+        if ($oldPath !== null && $oldPath !== $existing->storage_path) {
+            (new AttachmentStore($this->fileStorage))->deleteFile($oldDriver, $oldPath);
+        }
+
+        return $existing;
+    }
+
     private function seedSongAttachments(array $songs, int $targetCount): void
     {
         if (count($songs) === 0 || $targetCount <= 0) {
@@ -4614,7 +4688,9 @@ class DevSeedService
             );
             $originalName = sprintf('notenblatt-%d-%02d.%s', $song->id, $slot, $fixture['extension']);
 
-            $attachment = Attachment::updateOrCreate(
+            // Der erste Lied-Anhang bleibt bewusst Altbestand in der Datenbank
+            // (allowLegacy) - siehe seedAttachment().
+            $attachment = $this->seedAttachment(
                 [
                     'entity_type' => 'song',
                     'entity_id' => $song->id,
@@ -4624,8 +4700,10 @@ class DevSeedService
                     'filename' => sprintf('seed-song-%d-%02d.%s', $song->id, $slot, $fixture['extension']),
                     'mime_type' => $fixture['mime_type'],
                     'file_size' => strlen($fixture['content']),
-                    'file_content' => $fixture['content'],
-                ]
+                ],
+                $fixture['content'],
+                true,
+                true
             );
 
             if ($attachment->wasRecentlyCreated) {
@@ -4663,7 +4741,7 @@ class DevSeedService
 
             $originalName = sprintf('probeaufnahme-%d.mp3', $song->id);
 
-            $attachment = Attachment::firstOrCreate(
+            $attachment = $this->seedAttachment(
                 [
                     'entity_type' => 'song',
                     'entity_id' => $song->id,
@@ -4673,8 +4751,9 @@ class DevSeedService
                     'filename' => sprintf('seed-song-audio-%d.mp3', $song->id),
                     'mime_type' => 'audio/mpeg',
                     'file_size' => strlen($content),
-                    'file_content' => $content,
-                ]
+                ],
+                $content,
+                false
             );
 
             if ($attachment->wasRecentlyCreated) {
@@ -5018,7 +5097,7 @@ class DevSeedService
             $fixture = DevSeedAttachmentFixtures::forSlot($attempt + 1, 'Anhang zu Aufgabe ' . $task->id);
             $originalName = sprintf('task-anhang-%d-%02d.%s', $task->id, $slot, $fixture['extension']);
 
-            $attachment = Attachment::updateOrCreate(
+            $attachment = $this->seedAttachment(
                 [
                     'entity_type' => 'task',
                     'entity_id' => $task->id,
@@ -5028,8 +5107,8 @@ class DevSeedService
                     'filename' => sprintf('seed-task-%d-%02d.%s', $task->id, $slot, $fixture['extension']),
                     'mime_type' => $fixture['mime_type'],
                     'file_size' => strlen($fixture['content']),
-                    'file_content' => $fixture['content'],
-                ]
+                ],
+                $fixture['content']
             );
 
             if ($attachment->wasRecentlyCreated) {
@@ -5392,16 +5471,19 @@ class DevSeedService
         foreach ($files as [$name, $mode, $size]) {
             $fixture = DevSeedAttachmentFixtures::pdf('Anhang zum Newsletter: ' . $name);
 
-            Attachment::create([
+            // Auf die angegebene Größe aufgefüllt: Auf der Platte muss
+            // file_size zur Datei passen (Backup-Manifest, Content-Length), und
+            // die Größe entscheidet hier über Anhängen oder Verlinken.
+            $content = str_pad($fixture['content'], $size, ' ');
+            $this->seedAttachment(null, [
                 'entity_type' => NewsletterAttachmentService::ENTITY_TYPE,
                 'entity_id' => (int) $newsletter->id,
                 'filename' => EntityAttachmentService::storedName($name),
                 'original_name' => $name,
                 'mime_type' => $fixture['mime_type'],
-                'file_size' => $size,
-                'file_content' => $fixture['content'],
+                'file_size' => strlen($content),
                 'delivery_mode' => $mode,
-            ]);
+            ], $content);
 
             $this->report['counts']['newsletter_attachments']++;
         }

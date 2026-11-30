@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Controllers;
 
 use App\Models\User;
+use App\Services\AttachmentContentMissingException;
 use App\Services\AttachmentResponseFactory;
 use App\Services\WebdavAccessService;
 use App\Services\WebdavNode;
@@ -147,7 +148,14 @@ class WebdavController
             return $response->withStatus(404);
         }
 
-        return $this->attachments->inline($response, $attachment, $request->getHeaderLine('Range'));
+        try {
+            return $this->attachments->inline($response, $attachment, $request->getHeaderLine('Range'));
+        } catch (AttachmentContentMissingException) {
+            // Zeile da, Datei auf der Platte nicht: für den Client dasselbe wie
+            // ein fehlender Eintrag. Ohne eigenes Protokoll - derselbe Anhang
+            // fällt beim Abruf in der App als attachment.content.missing auf.
+            return $response->withStatus(404);
+        }
     }
 
     private function readOnly(Response $response): Response

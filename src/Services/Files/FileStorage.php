@@ -10,8 +10,9 @@ namespace App\Services\Files;
  *
  * Gespeicherte Inhalte sind unveränderlich: `put()` vergibt immer einen neuen
  * Pfad. Darauf verlässt sich die inkrementelle Dateisicherung im Backup.
- * Die Schnittstelle folgt bewusst docs/attachment-storage-backends.md, damit
- * ein späterer WebDAV-Treiber hineinpasst.
+ * Auch die Anhänge liegen hier (AttachmentStore, siehe
+ * docs/superpowers/specs/2026-11-29-attachments-on-disk-design.md). Die
+ * Schnittstelle lässt einen späteren zweiten Treiber (etwa WebDAV) zu.
  */
 interface FileStorage
 {

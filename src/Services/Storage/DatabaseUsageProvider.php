@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\Storage;
 
+use App\Models\Attachment;
 use Illuminate\Database\Capsule\Manager as DB;
 
 /**
@@ -19,7 +20,8 @@ final class DatabaseUsageProvider implements StorageUsageProvider
 {
     private const TOP_TABLES = 10;
 
-    private const ATTACHMENT_LABELS = [
+    /** Auch von AttachmentUsageProvider genutzt - dieselben Bereiche, ein Ort. */
+    public const ATTACHMENT_LABELS = [
         'event' => 'Termine',
         'finance' => 'Finanzen',
         'song' => 'Lieder',
@@ -112,7 +114,10 @@ final class DatabaseUsageProvider implements StorageUsageProvider
     {
         // Hier darf file_content nicht vorkommen, auch nicht als Ausweg in einem
         // COALESCE: InnoDB liest einen genannten BLOB für jede Zeile von der Platte.
+        // Nur der Altbestand mit BLOB: Anhänge auf der Platte zeigt
+        // AttachmentUsageProvider, und die Tabelle trägt für sie keine Nutzdaten.
         $rows = DB::table('attachments')
+            ->where('storage_driver', Attachment::DRIVER_DATABASE)
             ->selectRaw('entity_type, COUNT(*) AS file_count, COALESCE(SUM(file_size), 0) AS payload')
             ->groupBy('entity_type')
             ->get();

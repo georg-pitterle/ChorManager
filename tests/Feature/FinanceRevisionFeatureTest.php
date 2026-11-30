@@ -22,6 +22,7 @@ final class FinanceRevisionFeatureTest extends TestCase
 {
     use TestHttpHelpers;
     use BuildsControllers;
+    use \Tests\Support\MovesAttachmentsToDisk;
 
     private FinanceController $controller;
     private FinanceJournalService $journal;
@@ -447,6 +448,22 @@ final class FinanceRevisionFeatureTest extends TestCase
 
         $this->assertSame(1, Attachment::where('id', $attachment->id)->count());
         $this->assertStringContainsString('abgeschlossen', (string) $_SESSION['error']);
+    }
+
+    public function testFinanceAttachmentDeleteRemovesFile(): void
+    {
+        $this->save();
+        $attachment = $this->attachTo($this->latestBooking());
+        $path = $this->moveAttachmentToDisk((int) $attachment->id);
+
+        $this->controller->deleteAttachment(
+            $this->makeRequest('POST', '/finances/attachments/' . $attachment->id . '/delete'),
+            $this->makeResponse(),
+            ['id' => (string) $attachment->id]
+        );
+
+        $this->assertSame(0, Attachment::where('id', $attachment->id)->count());
+        $this->assertFalse($this->attachmentFileExists($path));
     }
 
     public function testDeletingAnAttachmentIsRecordedInTheJournal(): void

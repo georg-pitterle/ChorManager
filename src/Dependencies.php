@@ -111,6 +111,7 @@ use App\Services\Files\FileFolderService;
 use App\Services\Files\FileQuotaService;
 use App\Services\Files\FileResponseFactory;
 use App\Services\Files\FileService;
+use App\Services\Files\DeferredFileDeletes;
 use App\Services\Files\FileStorageRegistry;
 use App\Services\Files\FileTrashService;
 use App\Services\Files\FileZipService;
@@ -141,6 +142,7 @@ use App\Navigation\NavigationBuilder;
 use App\Navigation\NavigationContext;
 use App\Util\AppUrlResolver;
 use App\Controllers\StorageController;
+use App\Services\Storage\AttachmentUsageProvider;
 use App\Services\Storage\BackupUsageProvider;
 use App\Services\Storage\DatabaseUsageProvider;
 use App\Services\Storage\FileStorageUsageProvider;
@@ -174,6 +176,7 @@ use App\Queries\VoiceGroupListQuery;
 use App\Services\AttachmentAccessRegistry;
 use App\Services\AttendanceScopeService;
 use App\Services\AttachmentResponseFactory;
+use App\Services\AttachmentStore;
 use App\Services\EntityAttachmentService;
 use App\Services\AccountLoginRevocationService;
 use App\Services\CalendarFeedService;
@@ -186,6 +189,7 @@ use App\Services\EventWriteService;
 use App\Policies\TaskPolicy;
 use App\Policies\UserEditPolicy;
 use Illuminate\Database\Capsule\Manager as Capsule;
+use Illuminate\Database\DatabaseTransactionsManager;
 use Illuminate\Events\Dispatcher;
 use Twig\TwigFunction;
 use App\Util\Csrf;
@@ -221,6 +225,14 @@ return function (ContainerBuilder $containerBuilder) {
             $capsule->setEventDispatcher(new Dispatcher());
 
             $c->get(DatabaseWriteLogger::class)->register($capsule);
+
+            // Capsule bindet von sich aus keinen Transaktionsmanager; ohne ihn
+            // gibt es kein afterCommit. EntityAttachmentService hängt das
+            // Löschen von Anhang-Dateien daran: erst nach dem Commit der
+            // äußersten Transaktion, bei einem Rollback gar nicht. Erst hier,
+            // nach dem Dispatcher: getConnection() legt die Verbindung an, und
+            // eine früher angelegte bekäme keine Query-Events.
+            $capsule->getConnection()->setTransactionManager(new DatabaseTransactionsManager());
 
             return $capsule;
         },
@@ -535,7 +547,8 @@ return function (ContainerBuilder $containerBuilder) {
             );
         },
         SendRegistrationRemindersCommand::class => \DI\autowire(),
-        NewsletterAttachmentService::class => \DI\autowire(),
+        NewsletterAttachmentService::class => \DI\autowire()
+            ->constructorParameter('store', \DI\get(AttachmentStore::class)),
         NewsletterRecipientService::class => \DI\autowire(),
         NewsletterLockingService::class => \DI\autowire(),
         NewsletterPlaceholderService::class => \DI\autowire(),
@@ -594,7 +607,8 @@ return function (ContainerBuilder $containerBuilder) {
                 $c->get(FinanceAccountService::class),
                 $c->get(FinanceJournalService::class),
                 $c->get(FinanceCsvExportService::class),
-                $c->get(FinanceBookingService::class)
+                $c->get(FinanceBookingService::class),
+                $c->get(EntityAttachmentService::class)
             );
         },
         CsrfMiddleware::class => function (ContainerInterface $c) {
@@ -827,6 +841,13 @@ return function (ContainerBuilder $containerBuilder) {
         FileStorageRegistry::class => function (ContainerInterface $c): FileStorageRegistry {
             return new FileStorageRegistry($c->get(LocalFileStorage::class));
         },
+        // Anhänge teilen sich den Speicher der Dateiablage, unabhängig von FEATURE_FILES.
+        AttachmentStore::class => function (ContainerInterface $c): AttachmentStore {
+            return new AttachmentStore(
+                $c->get(LocalFileStorage::class),
+                new DeferredFileDeletes($c->get('settings')['backup']['dir'])
+            );
+        },
         FileAccessService::class => \DI\autowire(),
         FileBackupService::class => \DI\autowire(),
         FileQuotaService::class => function (ContainerInterface $c): FileQuotaService {
@@ -846,6 +867,7 @@ return function (ContainerBuilder $containerBuilder) {
                     $c->get(FileQuotaService::class)
                 );
             }
+            $providers[] = new AttachmentUsageProvider();
             $providers[] = new DatabaseUsageProvider();
             $providers[] = new BackupUsageProvider($settings['backup']['dir']);
             $providers[] = new VarDirectoryUsageProvider(
@@ -1012,8 +1034,12 @@ return function (ContainerBuilder $containerBuilder) {
         VoiceGroupListPolicy::class => static fn (): VoiceGroupListPolicy => new VoiceGroupListPolicy($_SESSION),
         PollPolicy::class => static fn (): PollPolicy => new PollPolicy($_SESSION),
         SponsoringPolicy::class => static fn (): SponsoringPolicy => new SponsoringPolicy($_SESSION),
-        EntityAttachmentService::class => \DI\autowire(),
-        EntityCleanupService::class => \DI\autowire(),
+        // Den Speicher ausdrücklich: \DI\autowire() überspringt optionale
+        // Parameter, der Dienst baute sich sonst einen eigenen aus der Umgebung.
+        EntityAttachmentService::class => \DI\autowire()
+            ->constructorParameter('store', \DI\get(AttachmentStore::class)),
+        EntityCleanupService::class => \DI\autowire()
+            ->constructorParameter('attachments', \DI\get(EntityAttachmentService::class)),
         TaskPolicy::class => static fn (): TaskPolicy => new TaskPolicy($_SESSION),
         EventPolicy::class => static fn (ContainerInterface $c): EventPolicy => new EventPolicy(
             $_SESSION,
@@ -1038,7 +1064,8 @@ return function (ContainerBuilder $containerBuilder) {
         // bekommt.
         AttendanceScopeService::class => static fn (): AttendanceScopeService
             => new AttendanceScopeService($_SESSION),
-        AttachmentResponseFactory::class => \DI\autowire(),
+        AttachmentResponseFactory::class => \DI\autowire()
+            ->constructorParameter('store', \DI\get(AttachmentStore::class)),
         // Die Registry braucht das Modul-Array aus den Settings; PHP-DI kann
         // einen einfachen Array-Parameter nicht selbst auflösen.
         AttachmentAccessRegistry::class => function (ContainerInterface $c): AttachmentAccessRegistry {

@@ -16,6 +16,9 @@ use Illuminate\Database\Capsule\Manager as Capsule;
 use Illuminate\Database\Connection;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\NullLogger;
+use Monolog\Handler\TestHandler;
+use Monolog\Logger;
+use Tests\Support\MovesAttachmentsToDisk;
 use Tests\Unit\Bootstrap;
 
 /**
@@ -27,6 +30,7 @@ use Tests\Unit\Bootstrap;
 final class AttachmentAccessFeatureTest extends TestCase
 {
     use TestHttpHelpers;
+    use MovesAttachmentsToDisk;
 
     /** @var list<int> */
     private array $createdAttachmentIds = [];
@@ -73,7 +77,35 @@ final class AttachmentAccessFeatureTest extends TestCase
         return $attachment;
     }
 
-    private function makeController(): AttachmentController
+    /**
+     * Die Zeile zeigt auf eine Datei, die es auf der Platte nicht (mehr) gibt -
+     * etwa weil das Volume falsch eingehängt ist. Antwort ist 404 statt einer
+     * leeren Datei oder eines 500; das Protokoll nennt die ID, nie den Namen.
+     */
+    public function testMissingFileAnswers404(): void
+    {
+        $_SESSION['can_manage_tasks'] = true;
+        $attachment = $this->createAttachment('task', 'application/pdf', 'protokoll.pdf');
+        $this->deleteAttachmentFileOnDisk($this->moveAttachmentToDisk((int) $attachment->id));
+        $handler = new TestHandler();
+
+        $response = $this->makeController(new Logger('test', [$handler]))->download(
+            $this->makeRequest('GET', '/attachments/' . $attachment->id . '/download'),
+            $this->makeResponse(),
+            ['id' => (string) $attachment->id]
+        );
+
+        $this->assertSame(404, $response->getStatusCode());
+        $missing = array_values(array_filter(
+            $handler->getRecords(),
+            static fn ($record): bool => ($record->context['event'] ?? null) === 'attachment.content.missing'
+        ));
+        $this->assertCount(1, $missing);
+        $this->assertSame((int) $attachment->id, $missing[0]->context['attachment_id']);
+        $this->assertStringNotContainsString('protokoll.pdf', json_encode($missing[0]->context) ?: '');
+    }
+
+    private function makeController(?\Psr\Log\LoggerInterface $logger = null): AttachmentController
     {
         $registry = new AttachmentAccessRegistry(
             new SponsoringPolicy($_SESSION),
@@ -83,7 +115,7 @@ final class AttachmentAccessFeatureTest extends TestCase
             $_SESSION
         );
 
-        return new AttachmentController($registry, new AttachmentResponseFactory(), new NullLogger());
+        return new AttachmentController($registry, new AttachmentResponseFactory(), $logger ?? new NullLogger());
     }
 
     public function testTaskAttachmentDownloadForPermittedUser(): void

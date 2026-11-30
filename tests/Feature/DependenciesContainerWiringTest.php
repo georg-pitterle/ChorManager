@@ -627,4 +627,89 @@ final class DependenciesContainerWiringTest extends TestCase
     {
         $this->assertInstanceOf($class, $this->buildContainer()->get($class));
     }
+
+    /**
+     * Dieselbe PHP-DI-Falle wie beim Mailer: Ein optionaler Konstruktor-
+     * parameter wird von \DI\autowire() übersprungen. Die Dienste bauten sich
+     * dann ihren Speicher selbst aus FILES_STORAGE_PATH statt den gebundenen
+     * zu nehmen - liefe die Auflösung in Settings je auseinander, schrieben
+     * Uploads woanders hin, als Backup und Umzug lesen.
+     */
+    public function testAttachmentServicesUseTheBoundAttachmentStore(): void
+    {
+        $container = $this->buildContainer();
+        $store = $container->get(\App\Services\AttachmentStore::class);
+
+        foreach (
+            [
+                \App\Services\EntityAttachmentService::class,
+                \App\Services\AttachmentResponseFactory::class,
+                \App\Services\NewsletterAttachmentService::class,
+            ] as $class
+        ) {
+            $this->assertSame($store, $this->propertyOf($container->get($class), 'store'), $class);
+        }
+
+        // Ohne Vormerkliste löschte der Speicher Dateien auch mitten in einem
+        // Backup, dessen Dump die Zeile noch enthält.
+        $deferred = $this->propertyOf($store, 'deferred');
+        $this->assertInstanceOf(\App\Services\Files\DeferredFileDeletes::class, $deferred);
+        $this->assertSame($container->get('settings')['backup']['dir'], $this->propertyOf($deferred, 'backupDir'));
+
+        $cleanupAttachments = $this->propertyOf($container->get(\App\Services\EntityCleanupService::class), 'attachments');
+        $this->assertSame($store, $this->propertyOf($cleanupAttachments, 'store'), 'EntityCleanupService');
+    }
+
+    /**
+     * Auch die Controller, die Anhänge anlegen oder löschen, müssen den Dienst
+     * aus dem Container bekommen - ein optionaler Parameter, den die Factory
+     * nicht übergibt, baut sonst einen eigenen Speicher aus der Umgebung.
+     * Kassenbelege sind die heikelste Anhangsart.
+     */
+    /**
+     * Ohne Transaktionsmanager kennt die Verbindung kein afterCommit - der
+     * Anhang-Dienst löschte Dateien dann sofort, auch wenn ihre Zeilen per
+     * Rollback zurückkommen.
+     */
+    public function testCapsuleConnectionHasATransactionManager(): void
+    {
+        $capsule = $this->buildContainer()->get(\Illuminate\Database\Capsule\Manager::class);
+
+        try {
+            $manager = $this->propertyOf($capsule->getConnection(), 'transactionsManager');
+            $this->assertInstanceOf(\Illuminate\Database\DatabaseTransactionsManager::class, $manager);
+        } finally {
+            // Der Container setzt seine Verbindung global; die übrigen Tests
+            // arbeiten mit der aus Tests\Unit\Bootstrap.
+            \Tests\Unit\Bootstrap::setupTestDatabase();
+        }
+    }
+
+    public function testControllersHoldingAttachmentsUseTheBoundAttachmentStore(): void
+    {
+        $_SESSION = [];
+        $container = $this->buildContainer();
+        $store = $container->get(\App\Services\AttachmentStore::class);
+
+        $holders = [
+            \App\Controllers\FinanceController::class => ['attachments'],
+            \App\Controllers\TaskController::class => ['attachments', 'cleanup.attachments'],
+            \App\Controllers\SongLibraryController::class => ['attachments', 'cleanup.attachments'],
+            \App\Controllers\SponsorController::class => ['attachments'],
+            \App\Controllers\SponsorshipController::class => ['attachments'],
+            \App\Controllers\NewsletterController::class => ['entityAttachments', 'cleanup.attachments'],
+            \App\Controllers\EventController::class => ['cleanup.attachments'],
+        ];
+
+        foreach ($holders as $class => $paths) {
+            $controller = $container->get($class);
+            foreach ($paths as $path) {
+                $object = $controller;
+                foreach (explode('.', $path) as $property) {
+                    $object = $this->propertyOf($object, $property);
+                }
+                $this->assertSame($store, $this->propertyOf($object, 'store'), $class . ' -> ' . $path);
+            }
+        }
+    }
 }

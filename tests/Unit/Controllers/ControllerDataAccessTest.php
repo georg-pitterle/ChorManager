@@ -43,7 +43,7 @@ final class ControllerDataAccessTest extends TestCase
         'EvaluationController' => 1,
         'EventController' => 4,
         'EventTypeController' => 3,
-        'FinanceController' => 2,
+        'FinanceController' => 1,
         'NewsletterController' => 4,
         'PasswordResetController' => 8,
         'PollController' => 6,
@@ -56,7 +56,7 @@ final class ControllerDataAccessTest extends TestCase
         'SponsorPackageController' => 5,
         'SponsoringContactController' => 5,
         'SponsoringDashboardController' => 1,
-        'TaskController' => 4,
+        'TaskController' => 3,
         'UserController' => 2,
         'VoiceGroupController' => 6,
     ];

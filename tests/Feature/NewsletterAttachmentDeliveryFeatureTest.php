@@ -22,6 +22,7 @@ use Psr\Log\NullLogger;
 final class NewsletterAttachmentDeliveryFeatureTest extends TestCase
 {
     use NewsletterControllerTestScaffold;
+    use \Tests\Support\MovesAttachmentsToDisk;
 
     public function testLinkedFileAppearsInTheRenderedMail(): void
     {
@@ -196,6 +197,48 @@ final class NewsletterAttachmentDeliveryFeatureTest extends TestCase
 
         $this->assertCount(1, $attachments);
         $this->assertSame('programm.pdf', $attachments[0]['name']);
+    }
+
+    /**
+     * Fehlt die Datei eines angehängten Anhangs, geht die Mail nicht mit einem
+     * leeren Anhang hinaus - der Versand scheitert und wird wiederholt. Damit
+     * das nicht nur als allgemeiner Versandfehler auffällt, steht der Grund mit
+     * eigenem Event im Protokoll, ohne Dateinamen.
+     */
+    public function testAMissingAttachmentFileIsLoggedWithItsId(): void
+    {
+        $newsletter = $this->draft();
+        $attachment = $this->attachment((int) $newsletter->id, 'programm.pdf', 'attach');
+        $this->deleteAttachmentFileOnDisk($this->moveAttachmentToDisk((int) $attachment->id));
+        $entry = MailQueue::create([
+            'mail_type' => 'newsletter',
+            'recipient_email' => 'georg@example.test',
+            'subject' => 'Probenplan',
+            'body_html' => '<p>Inhalt</p>',
+            'status' => 'queued',
+            'payload_json' => ['newsletter_id' => (int) $newsletter->id],
+        ]);
+        $handler = new \Monolog\Handler\TestHandler();
+        $service = new MailDeliveryService(
+            new Mailer(new NullLogger()),
+            new NewsletterAttachmentService(),
+            new \Monolog\Logger('test', [$handler])
+        );
+
+        try {
+            (new \ReflectionMethod($service, 'attachmentsFor'))->invoke($service, $entry);
+            $this->fail('Ohne Datei darf kein Anhang zusammengestellt werden.');
+        } catch (\App\Services\AttachmentContentMissingException) {
+            // erwartet: der Versand scheitert und wird wiederholt
+        }
+
+        $missing = array_values(array_filter(
+            $handler->getRecords(),
+            static fn ($record): bool => ($record->context['event'] ?? null) === 'attachment.content.missing'
+        ));
+        $this->assertCount(1, $missing);
+        $this->assertSame((int) $attachment->id, $missing[0]->context['attachment_id']);
+        $this->assertStringNotContainsString('programm.pdf', json_encode($missing[0]->context) ?: '');
     }
 
     public function testTheWorkerLoadsNothingForAMailOfAnotherType(): void

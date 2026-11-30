@@ -822,7 +822,7 @@ class TaskController
             ->where('entity_id', $taskId)
             ->findOrFail($attachmentId);
 
-        $attachment->delete();
+        $this->attachments->deleteAttachment($attachment);
 
         Activity::create([
             'entity_type' => 'task',

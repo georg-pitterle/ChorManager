@@ -35,6 +35,7 @@ class TaskFeatureTest extends TestCase
 {
     use TestHttpHelpers;
     use BuildsControllers;
+    use \Tests\Support\MovesAttachmentsToDisk;
 
     private const INITIAL_MIGRATION_PATH = __DIR__ . '/../../db/migrations/20260314130000_initial.php';
 
@@ -277,6 +278,51 @@ class TaskFeatureTest extends TestCase
         } finally {
             Attachment::whereIn('id', [$attachment->id, $foreignAttachment->id])->delete();
             $otherTask->delete();
+            $task->delete();
+            $project->users()->detach();
+            $project->delete();
+            $user->delete();
+            $_SESSION = [];
+        }
+    }
+
+    public function testTaskAttachmentDeleteRemovesFile(): void
+    {
+        $project = Project::create(['name' => 'Anhang-Dateitest ' . bin2hex(random_bytes(4))]);
+        $user = User::create([
+            'first_name' => 'Task',
+            'last_name' => 'Datei',
+            'email' => 'task.datei.' . bin2hex(random_bytes(4)) . '@example.test',
+            'password' => PasswordHasher::hash('irrelevant'),
+            'is_active' => 1,
+        ]);
+        $project->users()->attach($user->id);
+        $task = Task::create([
+            'project_id' => $project->id,
+            'name' => 'Aufgabe mit Datei',
+            'status' => Task::STATUS_OPEN,
+            'created_by' => $user->id,
+        ]);
+        $attachment = $this->taskAttachment((int) $task->id);
+        $path = $this->moveAttachmentToDisk((int) $attachment->id);
+
+        $_SESSION = ['user_id' => $user->id, 'can_manage_tasks' => true];
+
+        try {
+            $this->taskController([
+                'view' => $this->createStub(Twig::class),
+                'logger' => new Logger('test'),
+            ])->deleteAttachment(
+                $this->makeRequest('POST', '/tasks/' . $task->id . '/attachments/' . $attachment->id . '/delete'),
+                $this->makeResponse(),
+                ['id' => (string) $task->id, 'attachment_id' => (string) $attachment->id]
+            );
+
+            $this->assertNull(Attachment::find($attachment->id));
+            $this->assertFalse($this->attachmentFileExists($path));
+        } finally {
+            Attachment::where('id', $attachment->id)->delete();
+            Capsule::table('activities')->where('entity_type', 'task')->where('entity_id', $task->id)->delete();
             $task->delete();
             $project->users()->detach();
             $project->delete();

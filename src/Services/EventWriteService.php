@@ -76,11 +76,15 @@ class EventWriteService
 
         $ids = array_map(static fn (Event $event): int => (int) $event->id, $events);
 
-        return Capsule::connection()->transaction(function () use ($ids, $cleanup): int {
-            $cleanup->purgeForEntities('event', $ids);
+        // Anhang-Dateien erst nach dem Commit löschen: Rollt die Transaktion
+        // zurück, kommen die Zeilen wieder und brauchen ihre Dateien.
+        return $cleanup->deferringFileDeletes(
+            static fn (): int => Capsule::connection()->transaction(function () use ($ids, $cleanup): int {
+                $cleanup->purgeForEntities('event', $ids);
 
-            return (int) Event::whereIn('id', $ids)->delete();
-        });
+                return (int) Event::whereIn('id', $ids)->delete();
+            })
+        );
     }
 
     /**

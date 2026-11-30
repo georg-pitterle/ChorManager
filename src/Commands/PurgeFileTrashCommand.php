@@ -38,17 +38,21 @@ class PurgeFileTrashCommand extends Command
 
     protected function execute(InputInterface $input, OutputInterface $output): int
     {
-        if (!$this->moduleEnabled) {
+        $dryRun = (bool) $input->getOption('dry-run');
+        $orphans = (bool) $input->getOption('orphans');
+
+        // Der Speicher gehört nicht mehr allein der Dateiablage - auch Anhänge
+        // liegen dort. Verwaiste Dateien räumt der Befehl deshalb auch bei
+        // ausgeschalteter Dateiablage auf; nur den Papierkorb gibt es dann nicht.
+        if (!$this->moduleEnabled && !$orphans) {
             $output->writeln('Dateiverwaltung ist ausgeschaltet - nichts zu tun.');
 
             return Command::SUCCESS;
         }
 
-        $dryRun = (bool) $input->getOption('dry-run');
-
         if ($dryRun) {
             $output->writeln('<comment>Probelauf - es wird nichts gelöscht.</comment>');
-        } else {
+        } elseif ($this->moduleEnabled) {
             $result = $this->trash->purgeExpired();
             // Im Worker landet die Ausgabe in der Log-Pipeline; deshalb strukturiert statt als Klartext.
             $this->logger->info('Expired trash entries purged.', [
@@ -58,7 +62,7 @@ class PurgeFileTrashCommand extends Command
             ]);
         }
 
-        if ((bool) $input->getOption('orphans')) {
+        if ($orphans) {
             $orphans = $this->trash->findOrphans($this->storage);
             if ($dryRun) {
                 $output->writeln(sprintf('Verwaiste Dateien: %d', count($orphans)));

@@ -4,9 +4,11 @@ declare(strict_types=1);
 
 namespace Tests\Feature;
 
+use App\Models\Attachment;
 use App\Models\FileFolderShare as Share;
 use App\Models\FileVersion;
 use App\Models\StoredFile;
+use App\Services\AttachmentStore;
 use App\Services\BackupService;
 use App\Services\Files\FileAccessService;
 use App\Services\Files\FileActor;
@@ -16,6 +18,9 @@ use App\Services\Files\FileQuotaService;
 use App\Services\Files\FileService;
 use App\Services\Files\FileStorageRegistry;
 use App\Services\SessionInvalidationService;
+use Monolog\Handler\TestHandler;
+use Monolog\Level;
+use Monolog\Logger;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\NullLogger;
 use Slim\Psr7\Factory\StreamFactory;
@@ -67,7 +72,7 @@ class FileBackupFeatureTest extends TestCase
         $this->tearDownFileFixtures();
     }
 
-    private function backups(bool $withFiles = true): BackupService
+    private function backups(bool $withFiles = true, ?\Psr\Log\LoggerInterface $logger = null): BackupService
     {
         return new BackupService(
             $this->dumpRunner,
@@ -81,7 +86,7 @@ class FileBackupFeatureTest extends TestCase
             null,
             new SessionInvalidationService(),
             fn (): int => $this->clock++,
-            $withFiles ? new FileBackupService($this->storage(), new NullLogger()) : null
+            $withFiles ? new FileBackupService($this->storage(), $logger ?? new NullLogger()) : null
         );
     }
 
@@ -215,6 +220,160 @@ class FileBackupFeatureTest extends TestCase
 
         $this->assertSame(1, $meta['files_missing']);
         $this->assertTrue($this->poolHas($this->pathOf($kept)));
+    }
+
+    public function testLocalAttachmentIsInManifestAndPool(): void
+    {
+        [, $path, $sha256] = $this->attachmentOnDisk('Noten auf der Platte');
+
+        $meta = $this->backups()->create(BackupService::TYPE_MANUAL, null);
+
+        $manifest = json_decode(
+            (string) file_get_contents($this->backupDir . '/' . $meta['id'] . '.files.json'),
+            true
+        );
+        $this->assertContains($path, array_column($manifest['files'], 'storage_path'));
+        $this->assertTrue($this->poolHas($path));
+        $this->assertSame($sha256, hash_file('sha256', $this->backupDir . '/files/' . $path));
+    }
+
+    /**
+     * Über den Code entsteht keine Zeile auf der Platte ohne Prüfsumme. Kommt
+     * doch eine vor (Handkorrektur, Fremdimport), darf der Anhang nicht still
+     * aus dem Backup fallen: Die Prüfsumme wird aus der Datei nachgerechnet.
+     */
+    public function testLocalAttachmentWithoutChecksumIsStillBackedUp(): void
+    {
+        [$id, $path, $sha256] = $this->attachmentOnDisk('ohne Prüfsumme');
+        Attachment::query()->whereKey($id)->update(['sha256' => null]);
+
+        $meta = $this->backups()->create(BackupService::TYPE_MANUAL, null);
+
+        $manifest = json_decode(
+            (string) file_get_contents($this->backupDir . '/' . $meta['id'] . '.files.json'),
+            true
+        );
+        $entries = array_column($manifest['files'], 'sha256', 'storage_path');
+        $this->assertSame($sha256, $entries[$path] ?? null);
+        $this->assertTrue($this->poolHas($path));
+    }
+
+    /**
+     * Wird ein Anhang gelöscht, während ein Backup läuft, kann seine Zeile
+     * schon im Dump stehen. Die Datei bleibt deshalb liegen und ist vorgemerkt;
+     * finalize() nimmt sie in den Pool und löscht sie erst danach.
+     */
+    public function testFileDeletedDuringBackupIsKeptForTheBackupAndRemovedAfterwards(): void
+    {
+        [$id, $path] = $this->attachmentOnDisk('während des Backups gelöscht');
+        $deferred = new \App\Services\Files\DeferredFileDeletes($this->backupDir);
+        $attachments = new \App\Services\EntityAttachmentService(
+            new NullLogger(),
+            new AttachmentStore($this->storage(), $deferred)
+        );
+        $service = $this->backups();
+
+        // Ein anderer Vorgang hält die Sperre (eigener Dateizeiger wie ein
+        // zweiter Prozess); in dieser Zeit wird der Anhang gelöscht.
+        (new \App\Services\BackupLock($this->backupDir))->run(function () use ($attachments, $id, $path): void {
+            $attachments->deleteForEntity('task', 1, $id);
+            $this->assertTrue($this->storage()->exists($path), 'Während des Backups bleibt die Datei liegen.');
+        });
+
+        $meta = $service->create(BackupService::TYPE_MANUAL, null);
+
+        $manifest = json_decode(
+            (string) file_get_contents($this->backupDir . '/' . $meta['id'] . '.files.json'),
+            true
+        );
+        $this->assertContains($path, array_column($manifest['files'], 'storage_path'));
+        $this->assertTrue($this->poolHas($path), 'Im Pool für einen Dump, der die Zeile noch enthält.');
+        $this->assertFalse($this->storage()->exists($path), 'Nach dem Backup aus der Ablage entfernt.');
+        $this->assertSame([], $deferred->take(), 'Die Vormerkliste ist abgearbeitet.');
+    }
+
+    public function testRestoreWritesMissingAttachmentFile(): void
+    {
+        [, $path] = $this->attachmentOnDisk('Wiederherstellen');
+        $service = $this->backups();
+        $meta = $service->create(BackupService::TYPE_MANUAL, null);
+        $this->storage()->delete($path);
+
+        $service->restore($meta['id']);
+
+        $this->assertSame('Wiederherstellen', $this->storage()->read($path));
+    }
+
+    public function testDatabaseAttachmentNotInManifest(): void
+    {
+        $this->upload('Noten.pdf', 'Inhalt A');
+        Attachment::create([
+            'entity_type' => 'task',
+            'entity_id' => 1,
+            'filename' => 'alt.pdf',
+            'original_name' => 'alt.pdf',
+            'mime_type' => 'application/pdf',
+            'file_size' => 3,
+            'file_content' => 'alt',
+        ]);
+
+        $meta = $this->backups()->create(BackupService::TYPE_MANUAL, null);
+
+        $manifest = json_decode(
+            (string) file_get_contents($this->backupDir . '/' . $meta['id'] . '.files.json'),
+            true
+        );
+        $this->assertSame(['local'], array_values(array_unique(array_column($manifest['files'], 'storage_driver'))));
+        $this->assertSame(1, $meta['files_count'], 'Nur die Datei der Dateiablage, kein BLOB.');
+    }
+
+    /**
+     * Ein verlorener Anhang darf nicht jedes weitere Backup verhindern - aber
+     * still bleiben darf er auch nicht: Fehler statt Warnung, mit Herkunft und
+     * ID, ohne Namen.
+     */
+    public function testMissingAttachmentFileLogsErrorWithOrigin(): void
+    {
+        [$id, $path] = $this->attachmentOnDisk('verloren');
+        $this->storage()->delete($path);
+        $handler = new TestHandler();
+
+        $meta = $this->backups(true, new Logger('test', [$handler]))->create(BackupService::TYPE_MANUAL, null);
+
+        $this->assertSame(1, $meta['files_missing']);
+        $missing = array_values(array_filter(
+            $handler->getRecords(),
+            static fn ($record): bool => ($record->context['event'] ?? null) === 'backup.files.missing'
+        ));
+        $this->assertCount(1, $missing);
+        $this->assertSame(Level::Error, $missing[0]->level);
+        $this->assertSame('attachment', $missing[0]->context['origin']);
+        $this->assertSame($id, $missing[0]->context['attachment_id']);
+    }
+
+    /**
+     * @return array{0: int, 1: string, 2: string}
+     */
+    private function attachmentOnDisk(string $content): array
+    {
+        $source = (string) tempnam(sys_get_temp_dir(), 'backup-attachment-');
+        file_put_contents($source, $content);
+        $stored = (new AttachmentStore($this->storage()))->store($source);
+        unlink($source);
+
+        $attachment = Attachment::create([
+            'entity_type' => 'task',
+            'entity_id' => 1,
+            'filename' => 'anhang.pdf',
+            'original_name' => 'anhang.pdf',
+            'mime_type' => 'application/pdf',
+            'file_size' => $stored['size'],
+            'storage_driver' => Attachment::DRIVER_LOCAL,
+            'storage_path' => $stored['storage_path'],
+            'sha256' => $stored['sha256'],
+        ]);
+
+        return [(int) $attachment->id, $stored['storage_path'], $stored['sha256']];
     }
 
     public function testContainerWiresFileBackupIntoBackupService(): void

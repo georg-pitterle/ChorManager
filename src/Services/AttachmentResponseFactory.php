@@ -7,6 +7,8 @@ namespace App\Services;
 use App\Models\Attachment;
 use App\Util\DownloadFileName;
 use Psr\Http\Message\ResponseInterface as Response;
+use Psr\Http\Message\StreamInterface;
+use Slim\Psr7\Stream;
 
 /**
  * Baut die HTTP-Antwort für einen Anhang - einmal als Download, einmal zur
@@ -16,19 +18,26 @@ use Psr\Http\Message\ResponseInterface as Response;
  * (EntityAttachmentService, FinanceController, DownloadController), von denen
  * zwei kein `Content-Length` setzten und eine `Accept-Ranges` nur für Audio
  * kannte.
+ *
+ * Der Inhalt kommt über AttachmentStore: von der Platte gestreamt, ein
+ * Bereich als genau dieser Ausschnitt - statt die ganze Datei für ein paar
+ * Kilobyte ab Sekunde 90 in den Speicher zu laden. Fehlt die Datei, fliegt
+ * AttachmentContentMissingException; die Aufrufer antworten mit 404.
  */
 class AttachmentResponseFactory
 {
+    private const CHUNK_SIZE = 1 << 20;
+
+    private readonly AttachmentStore $store;
+
+    public function __construct(?AttachmentStore $store = null)
+    {
+        $this->store = $store ?? AttachmentStore::fromEnvironment();
+    }
+
     public function download(Response $response, Attachment $attachment): Response
     {
-        $content = (string) $attachment->file_content;
-
-        $response->getBody()->write($content);
-
-        return $response
-            ->withHeader('Content-Type', $this->contentType($attachment))
-            ->withHeader('Content-Length', (string) strlen($content))
-            ->withHeader('Content-Disposition', $this->disposition('attachment', $attachment));
+        return $this->full($response, $attachment, 'attachment');
     }
 
     /**
@@ -38,20 +47,13 @@ class AttachmentResponseFactory
      */
     public function inline(Response $response, Attachment $attachment, string $rangeHeader): Response
     {
-        $content = (string) $attachment->file_content;
-        $fileSize = strlen($content);
         $rangeHeader = trim($rangeHeader);
 
         if ($rangeHeader === '') {
-            $response->getBody()->write($content);
-
-            return $response
-                ->withHeader('Content-Type', $this->contentType($attachment))
-                ->withHeader('Content-Length', (string) $fileSize)
-                ->withHeader('Accept-Ranges', 'bytes')
-                ->withHeader('Content-Disposition', $this->disposition('inline', $attachment));
+            return $this->full($response, $attachment, 'inline')->withHeader('Accept-Ranges', 'bytes');
         }
 
+        $fileSize = $this->store->size($attachment);
         $range = self::parseRangeHeader($rangeHeader, $fileSize);
         if ($range === null) {
             return $response
@@ -62,7 +64,7 @@ class AttachmentResponseFactory
         [$start, $end] = $range;
         $length = $end - $start + 1;
 
-        $response->getBody()->write(substr($content, $start, $length));
+        $this->copyRange($attachment, $start, $length, $response->getBody());
 
         return $response
             ->withStatus(206)
@@ -71,6 +73,43 @@ class AttachmentResponseFactory
             ->withHeader('Content-Range', 'bytes ' . $start . '-' . $end . '/' . $fileSize)
             ->withHeader('Accept-Ranges', 'bytes')
             ->withHeader('Content-Disposition', $this->disposition('inline', $attachment));
+    }
+
+    private function full(Response $response, Attachment $attachment, string $dispositionType): Response
+    {
+        $size = $this->store->size($attachment);
+
+        return $response
+            ->withBody(new Stream($this->store->readStream($attachment)))
+            ->withHeader('Content-Type', $this->contentType($attachment))
+            ->withHeader('Content-Length', (string) $size)
+            ->withHeader('Content-Disposition', $this->disposition($dispositionType, $attachment));
+    }
+
+    /**
+     * Kopiert den Ausschnitt blockweise in den Antwortkörper. Ein Player fragt
+     * oft `bytes=0-` an; als eine Zeichenkette gelesen, läge eine 30-MB-Datei
+     * dafür ganz im Speicher.
+     */
+    private function copyRange(Attachment $attachment, int $start, int $length, StreamInterface $body): void
+    {
+        $stream = $this->store->readStream($attachment);
+        try {
+            if ($start > 0 && fseek($stream, $start) !== 0) {
+                throw new \RuntimeException('Could not seek in attachment content.');
+            }
+            $remaining = $length;
+            while ($remaining > 0 && !feof($stream)) {
+                $chunk = fread($stream, min(self::CHUNK_SIZE, $remaining));
+                if ($chunk === false || $chunk === '') {
+                    break;
+                }
+                $body->write($chunk);
+                $remaining -= strlen($chunk);
+            }
+        } finally {
+            fclose($stream);
+        }
     }
 
     /**

@@ -21,6 +21,14 @@ use Psr\Log\LoggerInterface;
  */
 final class FileBackupService implements FileBackupInterface
 {
+    /**
+     * Herkunft je Pfad aus dem letzten currentEntries() - nur fürs Protokoll,
+     * nie im Manifest.
+     *
+     * @var array<string, array<string, int|string>>
+     */
+    private array $origins = [];
+
     public function __construct(
         private readonly LocalFileStorage $storage,
         private readonly LoggerInterface $logger
@@ -29,26 +37,55 @@ final class FileBackupService implements FileBackupInterface
 
     public function prepare(string $backupDir): array
     {
-        return $this->copyAll($this->pool($backupDir), $this->currentEntries())['entries'];
+        // Vorlauf vor dem Dump: fehlende Dateien meldet erst finalize(), das sie
+        // auch zählt - sonst stünde jede zweimal im Protokoll.
+        return $this->copyAll($this->pool($backupDir), $this->currentEntries(), false)['entries'];
     }
 
     public function finalize(string $backupDir, string $backupId, array $prepared): ?array
     {
-        $result = $this->copyAll($this->pool($backupDir), $this->currentEntries());
-        $entries = $prepared + $result['entries'];
-        if ($entries === [] && $result['missing'] === 0) {
-            return null;
+        // Während des Dumps gelöschte Anhänge: Ihre Zeile kann im Dump stehen,
+        // also gehört die Datei in den Pool - gelöscht wird sie erst danach.
+        $deferred = new DeferredFileDeletes($backupDir);
+        $deferredPaths = $deferred->take();
+        $current = $this->currentEntries();
+        foreach ($deferredPaths as $deferredPath) {
+            if (!isset($current[$deferredPath]) && $this->storage->exists($deferredPath)) {
+                $current[$deferredPath] = [
+                    'storage_driver' => $this->storage->name(),
+                    'storage_path' => $deferredPath,
+                    'size' => $this->storage->size($deferredPath),
+                    'sha256' => $this->checksumOf($deferredPath),
+                ];
+                $this->origins[$deferredPath] = ['origin' => 'deferred_delete'];
+            }
         }
 
-        ksort($entries);
-        $manifest = [
-            'version' => 1,
-            'backup_id' => $backupId,
-            'files' => array_values($entries),
-        ];
-        $path = $this->manifestPath($backupDir, $backupId);
-        if (file_put_contents($path, (string) json_encode($manifest, JSON_PRETTY_PRINT)) === false) {
-            throw new \RuntimeException('Could not write file manifest.');
+        try {
+            $result = $this->copyAll($this->pool($backupDir), $current);
+            $entries = $prepared + $result['entries'];
+            if ($entries === [] && $result['missing'] === 0) {
+                return null;
+            }
+
+            ksort($entries);
+            $manifest = [
+                'version' => 1,
+                'backup_id' => $backupId,
+                'files' => array_values($entries),
+            ];
+            $path = $this->manifestPath($backupDir, $backupId);
+            if (file_put_contents($path, (string) json_encode($manifest, JSON_PRETTY_PRINT)) === false) {
+                throw new \RuntimeException('Could not write file manifest.');
+            }
+        } catch (\Throwable $exception) {
+            // Ohne Manifest steckt die Datei in keinem Backup: wieder vormerken.
+            $deferred->defer($deferredPaths);
+            throw $exception;
+        }
+
+        foreach ($deferredPaths as $deferredPath) {
+            $this->storage->delete($deferredPath);
         }
 
         return [
@@ -228,7 +265,7 @@ final class FileBackupService implements FileBackupInterface
      * @return array{entries: array<string, array{storage_driver: string, storage_path: string, size: int,
      *                                            sha256: string}>, missing: int}
      */
-    private function copyAll(LocalFileStorage $pool, array $entries): array
+    private function copyAll(LocalFileStorage $pool, array $entries, bool $reportMissing = true): array
     {
         $copied = [];
         $missing = 0;
@@ -240,12 +277,18 @@ final class FileBackupService implements FileBackupInterface
             }
             if (!$this->storage->exists($path)) {
                 // Eine einzelne verlorene Datei darf nicht jedes weitere Backup
-                // verhindern. Sie fehlt im Manifest und steht im Protokoll.
+                // verhindern. Sie fehlt im Manifest - und weil ein Restore dann
+                // still unvollständig wäre, steht sie als Fehler im Protokoll,
+                // mit Herkunft und ID (nie einem Namen), und zählt in
+                // `files_missing`, das die Backup-Übersicht anzeigt.
                 $missing++;
-                $this->logger->warning('Stored file missing during backup.', [
-                    'event' => 'backup.files.missing',
-                    'storage_path' => $path,
-                ]);
+                if ($reportMissing) {
+                    $this->logger->error('Stored file missing during backup.', [
+                        'event' => 'backup.files.missing',
+                        'storage_path' => $path,
+                        ...($this->origins[$path] ?? []),
+                    ]);
+                }
                 continue;
             }
 
@@ -262,31 +305,72 @@ final class FileBackupService implements FileBackupInterface
     }
 
     /**
+     * Alles, was auf der Platte liegt und zum Bestand gehört: Dateiversionen der
+     * Dateiablage und Anhänge mit `storage_driver = local`. Beide teilen sich
+     * den Speicher; jeder Pfad ist zufällig vergeben und kommt nur einmal vor.
+     * Anhänge in der Datenbank (Altbestand) stecken im Dump und fehlen hier.
+     *
      * @return array<string, array{storage_driver: string, storage_path: string, size: int, sha256: string}>
      */
     private function currentEntries(): array
     {
-        $rows = DB::table('file_versions')
-            ->where('storage_driver', $this->storage->name())
-            ->select('storage_driver', 'storage_path', 'size', 'sha256')
-            ->distinct()
-            ->get();
-
+        $this->origins = [];
         $entries = [];
-        foreach ($rows as $row) {
-            $path = (string) $row->storage_path;
-            if (!LocalFileStorage::isValidPath($path)) {
-                continue;
+
+        $versions = DB::table('file_versions')
+            ->where('storage_driver', $this->storage->name())
+            ->selectRaw('storage_driver, storage_path, size, sha256, MIN(id) AS id')
+            ->groupBy('storage_driver', 'storage_path', 'size', 'sha256')
+            ->get();
+        foreach ($versions as $row) {
+            $this->addEntry($entries, $row, (int) $row->size, ['origin' => 'file_version', 'file_version_id' => (int) $row->id]);
+        }
+
+        $attachments = DB::table('attachments')
+            ->where('storage_driver', $this->storage->name())
+            ->select('id', 'storage_driver', 'storage_path', 'file_size', 'sha256')
+            ->get();
+        foreach ($attachments as $row) {
+            // Über den Code entsteht keine Zeile ohne Prüfsumme. Kommt doch eine
+            // vor, wird sie aus der Datei nachgerechnet, statt den Anhang still
+            // auszulassen; fehlt die Datei, zählt copyAll() sie als fehlend.
+            if ($row->sha256 === null) {
+                $row->sha256 = $this->checksumOf((string) $row->storage_path);
             }
-            $entries[$path] = [
-                'storage_driver' => (string) $row->storage_driver,
-                'storage_path' => $path,
-                'size' => (int) $row->size,
-                'sha256' => (string) $row->sha256,
-            ];
+            $this->addEntry($entries, $row, (int) $row->file_size, ['origin' => 'attachment', 'attachment_id' => (int) $row->id]);
         }
 
         return $entries;
+    }
+
+    private function checksumOf(string $path): string
+    {
+        if (!LocalFileStorage::isValidPath($path) || !$this->storage->exists($path)) {
+            return '';
+        }
+        $local = $this->storage->localPath($path);
+
+        return $local === null ? '' : (string) hash_file('sha256', $local);
+    }
+
+    /**
+     * @param array<string, array{storage_driver: string, storage_path: string, size: int, sha256: string}> $entries
+     * @param array<string, int|string> $origin
+     */
+    private function addEntry(array &$entries, object $row, int $size, array $origin): void
+    {
+        $path = (string) $row->storage_path;
+        if (!LocalFileStorage::isValidPath($path)) {
+            return;
+        }
+
+        $entries[$path] = [
+            'storage_driver' => (string) $row->storage_driver,
+            'storage_path' => $path,
+            'size' => $size,
+            'sha256' => (string) $row->sha256,
+        ];
+        $this->origins[$path] = $origin;
     }
 
     /**

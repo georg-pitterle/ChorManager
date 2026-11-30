@@ -97,4 +97,31 @@ class PurgeFileTrashCommandFeatureTest extends TestCase
 
         $this->assertNotNull(FileFolder::withTrashed()->find($old->id));
     }
+
+    /**
+     * Der Speicher gehört nicht mehr allein der Dateiablage: Auch Anhänge
+     * liegen dort, und ein abgebrochener Umzug kann eine verwaiste Datei
+     * hinterlassen. `--orphans` räumt deshalb auch bei ausgeschalteter
+     * Dateiablage auf - den Papierkorb lässt der Befehl dann in Ruhe.
+     */
+    public function testOrphansAreRemovedEvenWithTheModuleDisabled(): void
+    {
+        $root = $this->createFolder('Wurzel');
+        $old = $this->createFolder('Alt', $root);
+        Carbon::setTestNow(Carbon::now()->subDays(40));
+        $old->delete();
+        Carbon::setTestNow();
+        $source = (string) tempnam(sys_get_temp_dir(), 'orph');
+        file_put_contents($source, 'verwaist');
+        $orphan = $this->storage()->put($source);
+        unlink($source);
+        touch((string) $this->storage()->localPath($orphan), time() - 7200);
+
+        $tester = $this->command(false);
+        $tester->execute(['--orphans' => true]);
+
+        $this->assertFalse($this->storage()->exists($orphan));
+        $this->assertNotNull(FileFolder::withTrashed()->find($old->id), 'Der Papierkorb bleibt unangetastet.');
+        $this->assertStringContainsString('Verwaiste Dateien entfernt: 1', $tester->getDisplay());
+    }
 }

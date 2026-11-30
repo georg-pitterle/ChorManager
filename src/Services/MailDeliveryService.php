@@ -310,7 +310,20 @@ class MailDeliveryService
             return [];
         }
 
-        return $this->attachments->attachedFiles((int) $payload['newsletter_id']);
+        try {
+            return $this->attachments->attachedFiles((int) $payload['newsletter_id']);
+        } catch (AttachmentContentMissingException $exception) {
+            // Lieber nicht senden als mit leerem Anhang: Der Versand scheitert
+            // und wird wiederholt. Der Grund steht mit eigenem Event im
+            // Protokoll, damit ein Alert ihn vom allgemeinen Versandfehler
+            // unterscheiden kann - mit ID, ohne Dateinamen.
+            $this->logger->warning('Attachment content missing on disk.', [
+                'event' => 'attachment.content.missing',
+                'attachment_id' => $exception->attachmentId,
+                'mail_queue_id' => (int) $entry->id,
+            ]);
+            throw $exception;
+        }
     }
 
     /**

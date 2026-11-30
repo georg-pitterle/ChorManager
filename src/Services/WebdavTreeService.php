@@ -75,9 +75,9 @@ class WebdavTreeService
     }
 
     /**
-     * Lädt den Datei-Inhalt - die einzige Stelle, die `file_content` anfasst.
-     * Der Knoten muss aus resolve() stammen; damit ist die Berechtigung schon
-     * entschieden.
+     * Lädt den Anhang samt Ablageort; den Inhalt liest die Auslieferung über
+     * AttachmentStore (Platte oder Altbestand in der Datenbank). Der Knoten
+     * muss aus resolve() stammen; damit ist die Berechtigung schon entschieden.
      */
     public function loadFile(WebdavNode $node): ?Attachment
     {

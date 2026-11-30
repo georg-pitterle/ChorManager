@@ -82,6 +82,27 @@ if (file_exists($dotenvPath . '/.env')) {
 // Tests, die Office prüfen, schalten es selbst ein und bringen ihre eigene Discovery mit.
 putenv('FEATURE_OFFICE=false');
 $_ENV['FEATURE_OFFICE'] = $_SERVER['FEATURE_OFFICE'] = 'false';
+
+// Anhänge und Dateiablage schreiben auf die Platte. Ohne eigenes Verzeichnis
+// landeten Dateien aus Tests in var/files der Entwicklung - und parallele
+// Prozesse teilten sich eins. Je Prozess ein eigenes Verzeichnis unter /tmp.
+$testFilesPath = sys_get_temp_dir() . '/chormanager-test-files-' . getmypid();
+putenv('FILES_STORAGE_PATH=' . $testFilesPath);
+$_ENV['FILES_STORAGE_PATH'] = $_SERVER['FILES_STORAGE_PATH'] = $testFilesPath;
+// Am Ende des Prozesses wieder weg, sonst sammelt /tmp je Lauf ein Verzeichnis.
+register_shutdown_function(static function () use ($testFilesPath): void {
+    if (!is_dir($testFilesPath)) {
+        return;
+    }
+    $items = new RecursiveIteratorIterator(
+        new RecursiveDirectoryIterator($testFilesPath, FilesystemIterator::SKIP_DOTS),
+        RecursiveIteratorIterator::CHILD_FIRST
+    );
+    foreach ($items as $item) {
+        $item->isDir() ? @rmdir($item->getPathname()) : @unlink($item->getPathname());
+    }
+    @rmdir($testFilesPath);
+});
 date_default_timezone_set(App\Util\Timezone::resolveAppTimezone());
 
 // Die Datenbank des Laufs kommt nicht aus der .env, sondern wird aus ihr abgeleitet:

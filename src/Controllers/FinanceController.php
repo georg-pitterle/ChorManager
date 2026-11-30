@@ -1113,7 +1113,7 @@ class FinanceController
             }
 
             $filename = (string) $attachment->filename;
-            $attachment->delete();
+            $this->attachments->deleteAttachment($attachment);
 
             // Ohne Journaleintrag wäre ein gelöschter Beleg nicht nachvollziehbar.
             if ($finance !== null) {

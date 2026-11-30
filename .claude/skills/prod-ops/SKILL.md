@@ -78,11 +78,69 @@ funktionieren, und aus dem Lesen der Ausgaben, die zurückkommen.
   (`/var/backups/chormanager`) im App-Container. Ein Dump entsteht als `*.sql.gz.partial`
   und wird erst nach Abschluss umbenannt. Zu jedem Dump gehört eine `.json`-Beschreibung mit
   `sha256`.
-- Kopien außer Haus über rclone auf dem Host:
+- Lokal behält die App wegen des knappen Platzes nur 2 automatische Backups
+  (`BACKUP_MAX_AUTO` in der `stack.env`). Seit die Anhänge auf der Platte liegen (siehe
+  unten), sind die Dumps klein; das Limit kann dann steigen - Georgs Entscheidung.
+- Kopien außer Haus über rclone auf dem Host, Skript `/root/scripts/backup-docker-volumes.sh`,
+  gestartet von `/etc/cron.daily/backup-docker-volumes` (Symlink, läuft über `run-parts`,
+  steht deshalb nicht in `/etc/cron.d/`):
   - `crypt:` – verschlüsselte Sicherung der Docker-Volumes (`/backup/volumes/`, rclone sync).
   - `crypt-nc:` – verschlüsselt auf Nextcloud (`nextcloud:Backups/ChorManager`); dort liegen
-    die App-Backups und unter `crypt-nc:config/` die `.env`. Immer mit
-    `--exclude "*.partial"` kopieren.
+    die App-Backups, der Datei-Pool unter `crypt-nc:files/` und unter `crypt-nc:config/` die
+    Stack-Konfiguration. `rclone copy` mit `--exclude "*.partial"`; davor löscht
+    `rclone delete --max-depth 1 --min-age 14d --include "backup_auto_*"` alte Dumps und der
+    Nextcloud-Papierkorb wird geleert (er zählt aufs Kontingent, ~10 GB). Ende 2026-11 lief
+    die Quota voll, weil das Löschen erst nach 30 Tagen und erst nach dem Upload griff.
+  - `crypt-nc:files/` wird nie bereinigt: Dateien gelöschter Anhänge und Dateiversionen
+    bleiben dort liegen. Das ist wenig Platz; eine Bereinigung wäre ein eigener Schritt.
+- Anhänge liegen seit 2026-12 auf der Platte im Volume `chorkuma-chormanager_file_data`
+  (`FILES_STORAGE_PATH`), nicht mehr als BLOB in der Datenbank. Ablauf für Live, alles auf
+  dem **Host** (ausführlich: `dist/README.md` → "Switching an existing installation"):
+
+  1. **Platz prüfen.** Bei ~310 MB Anhängen und ~390 MB Dump braucht es in der Spitze
+     rund 1,3 GB frei: manuelles Backup (~390 MB), Tabellen-Neubau durch die Migration
+     (~310 MB, Tabelle kurz gesperrt), umgezogene Dateien (~310 MB, der Platz in der DB
+     wird erst nach `OPTIMIZE` frei), Pool `files/` im nächsten Backup (~310 MB). Hier
+     passen nur 2 Backups - bei Knappheit vorher ein altes Auto-Backup löschen.
+
+     ```bash
+     df -h /var/lib/docker/volumes
+     ```
+
+  2. **Vor dem Deploy** sichern - das ist der einzige Rückweg:
+
+     ```bash
+     APP=chorkuma-chormanager-app-1
+     DB=chorkuma-chormanager-db-1
+     docker exec "$APP" php bin/create_backup.php --type=manual
+     ```
+
+  3. **Deployen** (Portainer); die Migration läuft beim Start.
+  4. **Nach dem Deploy** umziehen und die Tabelle verkleinern:
+
+     ```bash
+     docker exec "$APP" php bin/move_attachments_to_disk.php --dry-run
+     docker exec "$APP" php bin/move_attachments_to_disk.php
+     docker exec -i "$DB" sh -c 'mysql -uroot -p"$MYSQL_ROOT_PASSWORD" "$MYSQL_DATABASE"' <<'SQL'
+     OPTIMIZE TABLE attachments;
+     SQL
+     ```
+
+  5. Am nächsten Backup prüfen: Dump-Größe deutlich kleiner, `files_count` in der `.json`
+     gestiegen.
+
+  - `fehlgeschlagen: N` (Exit 1): Diese Anhänge bleiben unverändert in der DB und werden
+    weiter von dort ausgeliefert. Grund je ID im Log `attachment.move.failed`: `temp_write`
+    (Platte voll - Platz schaffen, erneut starten), `checksum_mismatch` (`file_data` prüfen,
+    erneut starten), `length_mismatch` (Zeile in sich falsch - bleibt in der DB, Anhang neu
+    hochladen lassen).
+  - Abgebrochener Lauf: höchstens eine verwaiste Datei, aufräumen mit
+    `docker exec "$APP" php bin/purge_file_trash.php --orphans` (geht auch ohne Dateiablage;
+    vorher `--dry-run`).
+  - **Nie auf ein Image von vor der Umstellung zurückrollen** - es liefert neue Anhänge leer
+    aus. Zurück nur zusammen mit dem Backup aus Schritt 2.
+  - Ein reiner `mysqldump` enthält keine Anhänge mehr; dafür das In-App-Backup nehmen oder
+    `_file_data` mitsichern.
 - Restore eines heruntergeladenen Backups: `dist/README.md` → "Restoring a downloaded
   backup". Ohne passende `.json` (sha256) bricht der Restore ab. IMAP-Passwörter lassen sich
   nur entschlüsseln, wenn `MAIL_CREDENTIAL_KEY` zur `mail_key_id` passt.

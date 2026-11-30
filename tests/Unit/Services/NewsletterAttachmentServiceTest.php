@@ -8,6 +8,7 @@ use App\Models\Attachment;
 use App\Services\NewsletterAttachmentService;
 use Illuminate\Database\Capsule\Manager as Capsule;
 use PHPUnit\Framework\TestCase;
+use Tests\Support\MovesAttachmentsToDisk;
 use Tests\Unit\Bootstrap;
 
 /**
@@ -17,6 +18,8 @@ use Tests\Unit\Bootstrap;
  */
 final class NewsletterAttachmentServiceTest extends TestCase
 {
+    use MovesAttachmentsToDisk;
+
     private const NEWSLETTER_ID = 987670;
 
     protected function setUp(): void
@@ -75,6 +78,16 @@ final class NewsletterAttachmentServiceTest extends TestCase
         $this->assertCount(1, $attached);
         $this->assertSame('anhang.pdf', $attached[0]['name']);
         $this->assertSame('application/pdf', $attached[0]['mime']);
+        $this->assertSame('xxxxxxxxxxxx', $attached[0]['content']);
+    }
+
+    public function testNewsletterAttachedFilesReadFromDisk(): void
+    {
+        $this->moveAttachmentToDisk($this->createAttachment('anhang.pdf', 12, 'attach'));
+
+        $attached = (new NewsletterAttachmentService())->attachedFiles(self::NEWSLETTER_ID);
+
+        $this->assertCount(1, $attached);
         $this->assertSame('xxxxxxxxxxxx', $attached[0]['content']);
     }
 

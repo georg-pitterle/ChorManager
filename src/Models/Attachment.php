@@ -31,6 +31,14 @@ class Attachment extends Model
         self::DELIVERY_MODE_LINK,
     ];
 
+    /**
+     * Wo der Inhalt liegt (`attachments.storage_driver`): `database` ist
+     * Altbestand mit BLOB in `file_content`, `local` liegt im Speicher der
+     * Dateiablage unter `storage_path`. Gelesen wird nur über AttachmentStore.
+     */
+    public const DRIVER_DATABASE = 'database';
+    public const DRIVER_LOCAL = 'local';
+
     protected $table = 'attachments';
     public $timestamps = false;
 
@@ -63,6 +71,9 @@ class Attachment extends Model
         'file_size',
         'delivery_mode',
         'file_content',
+        'storage_driver',
+        'storage_path',
+        'sha256',
         'created_at'
     ];
 
@@ -85,6 +96,8 @@ class Attachment extends Model
      */
     protected $hidden = [
         'file_content',
+        'storage_path',
+        'sha256',
     ];
 
     protected $casts = [

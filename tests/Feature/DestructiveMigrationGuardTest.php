@@ -14,6 +14,7 @@ use CreateFinanceAccounts;
 use CreateFinanceGroupsAndLink;
 use DropEventsProjectId;
 use DropTypeFromEvents;
+use AddStorageColumnsToAttachments;
 use KeepTasksWhenTheirCreatorIsDeleted;
 use MoveFileSharesToAudienceFilters;
 use MoveSponsorLogosToOwnAttachments;
@@ -44,6 +45,8 @@ require_once dirname(__DIR__, 2) . '/db/migrations/20261101120000_require_file_s
 require_once dirname(__DIR__, 2) . '/db/migrations/20261112120000_drop_type_from_events.php';
 require_once dirname(__DIR__, 2)
     . '/db/migrations/20261123140000_keep_tasks_when_their_creator_is_deleted.php';
+require_once dirname(__DIR__, 2)
+    . '/db/migrations/20261201120000_add_storage_columns_to_attachments.php';
 
 /**
  * Einige Migrationen führen einen Schritt aus, der Daten unwiederbringlich
@@ -293,6 +296,7 @@ final class DestructiveMigrationGuardTest extends TestCase
                 entity_id int(11) NOT NULL DEFAULT 0,
                 file_size int(11) DEFAULT NULL,
                 file_content longblob NOT NULL,
+                storage_driver varchar(20) NOT NULL DEFAULT \'database\',
                 PRIMARY KEY (id)
             ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci',
             self::ATTACHMENTS_TABLE
@@ -1076,6 +1080,40 @@ final class DestructiveMigrationGuardTest extends TestCase
             KeepTasksWhenTheirCreatorIsDeleted::CREATORLESS_TASKS_SQL,
             ['tasks' => self::TASKS_TABLE],
             'rows_left'
+        ));
+    }
+
+    /**
+     * 20261201120000 legt Anhänge auf die Platte. Sein down() stellt
+     * `file_content` wieder auf NOT NULL und entfernt `storage_path` - jeder
+     * Anhang, der nicht mehr in der Datenbank liegt, wäre danach unerreichbar.
+     */
+    public function testAttachmentsOffDatabaseGuardFindsAttachmentsOnDisk(): void
+    {
+        Capsule::connection()->insert(sprintf(
+            "INSERT INTO %s (file_size, file_content, storage_driver) VALUES
+             (3, 'abc', 'database'), (0, '', 'local'), (0, '', 'local')",
+            self::ATTACHMENTS_TABLE
+        ));
+
+        $this->assertSame(2, $this->countFrom(
+            AddStorageColumnsToAttachments::OFF_DATABASE_SQL,
+            ['attachments' => self::ATTACHMENTS_TABLE],
+            'off_database'
+        ));
+    }
+
+    public function testAttachmentsOffDatabaseGuardStaysQuietWhileEverythingIsInTheDatabase(): void
+    {
+        Capsule::connection()->insert(sprintf(
+            "INSERT INTO %s (file_size, file_content) VALUES (3, 'abc'), (2, 'xy')",
+            self::ATTACHMENTS_TABLE
+        ));
+
+        $this->assertSame(0, $this->countFrom(
+            AddStorageColumnsToAttachments::OFF_DATABASE_SQL,
+            ['attachments' => self::ATTACHMENTS_TABLE],
+            'off_database'
         ));
     }
 

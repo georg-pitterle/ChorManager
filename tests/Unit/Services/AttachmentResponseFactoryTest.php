@@ -6,6 +6,8 @@ namespace Tests\Unit\Services;
 
 use App\Models\Attachment;
 use App\Services\AttachmentResponseFactory;
+use App\Services\AttachmentStore;
+use App\Services\Files\LocalFileStorage;
 use PHPUnit\Framework\TestCase;
 use Slim\Psr7\Response;
 
@@ -23,6 +25,7 @@ final class AttachmentResponseFactoryTest extends TestCase
         $attachment->original_name = $name;
         $attachment->file_size = strlen($content);
         $attachment->file_content = $content;
+        $attachment->storage_driver = Attachment::DRIVER_DATABASE;
 
         return $attachment;
     }
@@ -129,5 +132,112 @@ final class AttachmentResponseFactoryTest extends TestCase
 
         $this->assertSame(416, $response->getStatusCode());
         $this->assertSame('bytes */10', $response->getHeaderLine('Content-Range'));
+    }
+
+    /**
+     * Altbestand in der Datenbank - so kommt eine Zeile auch aus einem Dump von
+     * vor der Umstellung zurück (die Migration setzt `database` als Vorgabe).
+     * Sie muss weiter ausgeliefert werden.
+     */
+    public function testDatabaseAttachmentStillServed(): void
+    {
+        $response = (new AttachmentResponseFactory())->download(
+            new Response(),
+            $this->attachment('application/pdf', 'Altbestand', 'alt.pdf')
+        );
+
+        $this->assertSame('Altbestand', (string) $response->getBody());
+    }
+
+    public function testStreamsLocalAttachment(): void
+    {
+        [$factory, $attachment] = $this->localAttachment('0123456789');
+
+        $response = $factory->download(new Response(), $attachment);
+
+        $this->assertSame('0123456789', (string) $response->getBody());
+        $this->assertSame('10', $response->getHeaderLine('Content-Length'));
+    }
+
+    public function testLocalRangeReturnsExactSlice(): void
+    {
+        [$factory, $attachment] = $this->localAttachment('0123456789');
+
+        $response = $factory->inline(new Response(), $attachment, 'bytes=2-4');
+
+        $this->assertSame(206, $response->getStatusCode());
+        $this->assertSame('234', (string) $response->getBody());
+        $this->assertSame('bytes 2-4/10', $response->getHeaderLine('Content-Range'));
+    }
+
+    /**
+     * Der Ausschnitt geht blockweise (1 MB) in die Antwort. Ein Bereich über
+     * mehrere Blöcke muss trotzdem genau der angefragte sein.
+     */
+    public function testLocalRangeAcrossSeveralChunks(): void
+    {
+        $content = random_bytes(2_500_000);
+        [$factory, $attachment] = $this->localAttachment($content);
+
+        $response = $factory->inline(new Response(), $attachment, 'bytes=100-2400099');
+
+        $this->assertSame(206, $response->getStatusCode());
+        $this->assertSame('2400000', $response->getHeaderLine('Content-Length'));
+        $this->assertSame(substr($content, 100, 2_400_000), (string) $response->getBody());
+    }
+
+    public function testLocalSuffixRange(): void
+    {
+        [$factory, $attachment] = $this->localAttachment('0123456789');
+
+        $response = $factory->inline(new Response(), $attachment, 'bytes=-3');
+
+        $this->assertSame(206, $response->getStatusCode());
+        $this->assertSame('789', (string) $response->getBody());
+    }
+
+    public function testLocalRangeBeyondEndIs416(): void
+    {
+        [$factory, $attachment] = $this->localAttachment('0123456789');
+
+        $response = $factory->inline(new Response(), $attachment, 'bytes=20-30');
+
+        $this->assertSame(416, $response->getStatusCode());
+        $this->assertSame('bytes */10', $response->getHeaderLine('Content-Range'));
+    }
+
+    public function testLocalInlineWithoutRangeStreamsWholeFile(): void
+    {
+        [$factory, $attachment] = $this->localAttachment('0123456789');
+
+        $response = $factory->inline(new Response(), $attachment, '');
+
+        $this->assertSame(200, $response->getStatusCode());
+        $this->assertSame('0123456789', (string) $response->getBody());
+        $this->assertSame('bytes', $response->getHeaderLine('Accept-Ranges'));
+    }
+
+    /**
+     * @return array{0: AttachmentResponseFactory, 1: Attachment}
+     */
+    private function localAttachment(string $content): array
+    {
+        $baseDir = sys_get_temp_dir() . '/attachment-response-' . bin2hex(random_bytes(6));
+        $store = new AttachmentStore(new LocalFileStorage($baseDir));
+        $source = (string) tempnam(sys_get_temp_dir(), 'arf');
+        file_put_contents($source, $content);
+        $stored = $store->store($source);
+        unlink($source);
+
+        $attachment = new Attachment();
+        $attachment->forceFill([
+            'mime_type' => 'audio/mpeg',
+            'original_name' => 'Probe.mp3',
+            'file_size' => strlen($content),
+            'storage_driver' => Attachment::DRIVER_LOCAL,
+            'storage_path' => $stored['storage_path'],
+        ]);
+
+        return [new AttachmentResponseFactory($store), $attachment];
     }
 }

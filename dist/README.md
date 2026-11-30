@@ -507,7 +507,101 @@ restore aborts with an integrity error. Stored IMAP passwords only decrypt if
 `MAIL_CREDENTIAL_KEY` still matches the `mail_key_id` recorded in the sidecar;
 see the key rotation section in the main `README.md`.
 
+### Attachments on disk
+
+Attachments (song sheets and audio, receipts, task and sponsoring files,
+newsletter attachments) are stored in the file storage at `FILES_STORAGE_PATH`,
+i.e. in the `file_data` volume, next to the files of the file management
+module. The database only holds their metadata. Backups put them into the
+shared pool `files/` beside the dumps, where every file is kept once no matter
+how many backups reference it; the dumps themselves stay small.
+
+#### Switching an existing installation
+
+Older installations kept attachments as BLOBs in the database. Switching takes
+three steps; plan the disk space first.
+
+**Disk space.** With `A` = size of all attachments (the storage page shows it
+under "Datenbank > Anhänge") and `D` = size of one dump, the switch needs at
+its peak roughly:
+
+- `D` for the manual backup before the deploy (backup volume),
+- `A` for the schema migration, which rebuilds the `attachments` table once
+  (database volume; the table is locked for the duration - with a few hundred
+  megabytes typically well under a minute),
+- `A` for the moved files (`file_data`); the space inside the database is only
+  freed by `OPTIMIZE TABLE attachments` afterwards,
+- `A` for the backup pool `files/` with the next backup.
+
+On a single disk that is about `3 × A + D` free space. If space is tight,
+delete an old automatic backup first. Check with:
+
+```bash
+df -h /var/lib/docker/volumes
+```
+
+**1. Before the deploy:** take a backup. It is the only way back (see below).
+
+```bash
+docker exec <stack>-app-1 php bin/create_backup.php --type=manual
+```
+
+**2. Deploy** the new image; the migration runs on start.
+
+**3. After the deploy:** move the existing attachments and shrink the table.
+
+```bash
+docker exec <stack>-app-1 php bin/move_attachments_to_disk.php --dry-run
+docker exec <stack>-app-1 php bin/move_attachments_to_disk.php
+docker exec -i <stack>-db-1 sh -c 'mysql -uroot -p"$MYSQL_ROOT_PASSWORD" "$MYSQL_DATABASE"' <<'SQL'
+OPTIMIZE TABLE attachments;
+SQL
+```
+
+The single quotes around the `mysql` call matter: the password and database
+name come from the environment of the database container, not from the host
+shell.
+
+The command checks length and checksum of every file it writes, can be
+interrupted and re-run at any time, and refuses to start while a backup or
+restore holds the backup lock. Until a row is moved it keeps being served from
+the database. The next backup is smaller right away; the table itself only
+shrinks on disk after `OPTIMIZE TABLE attachments`.
+
+**If it reports `fehlgeschlagen: N`** (exit code 1): those attachments stay in
+the database untouched and keep being served from there - nothing is lost.
+The log lines `attachment.move.failed` name each attachment id and the reason:
+`temp_write` (disk full: free space, run again), `checksum_mismatch` (storage
+returned something else than written: check the `file_data` volume, run
+again), `length_mismatch` (the recorded size does not match the BLOB: the row
+itself is inconsistent and stays in the database; fix or re-upload that
+attachment). Rows deleted during the run are reported as skipped, not failed.
+
+**If the command was killed midway**, the file of the attachment in progress
+may be left on disk without a row. It is harmless; remove such leftovers with:
+
+```bash
+docker exec <stack>-app-1 php bin/purge_file_trash.php --orphans --dry-run
+docker exec <stack>-app-1 php bin/purge_file_trash.php --orphans
+```
+
+This works whether or not the file management module is enabled.
+
+Restoring a dump from before the switch brings the BLOB rows back. They are
+served as they are; run `bin/move_attachments_to_disk.php` again to move them.
+
+**Do not roll back to an image from before the switch.** It only reads the BLOB
+column and would deliver every attachment uploaded since the deploy as an empty
+file. Going back is only possible together with restoring the backup from
+step 1 - a backup taken after the deploy does not help: its attachments are on
+disk, where the old image does not look.
+
 ### Manual dump / restore
+
+A plain `mysqldump` holds the database only. Attachments and the files of the
+file management module live in the `file_data` volume (`FILES_STORAGE_PATH`)
+and are **not** part of it - back that volume up as well, or use the in-app
+backup, which includes both.
 
 ```bash
 docker compose -f docker-compose.prod.yml exec db \

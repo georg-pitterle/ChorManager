@@ -6,6 +6,7 @@ namespace App\Controllers;
 
 use App\Models\Attachment;
 use App\Services\AttachmentAccessRegistry;
+use App\Services\AttachmentContentMissingException;
 use App\Services\AttachmentResponseFactory;
 use App\Services\EntityAttachmentService;
 use App\Util\AttachmentPreview;
@@ -48,7 +49,11 @@ class AttachmentController
             return $this->notFound($response, (int) $metadata->id, (string) $metadata->entity_type);
         }
 
-        return $this->responses->download($response, $attachment);
+        try {
+            return $this->responses->download($response, $attachment);
+        } catch (AttachmentContentMissingException $exception) {
+            return $this->contentMissing($response, $exception);
+        }
     }
 
     public function preview(Request $request, Response $response, array $args): Response
@@ -73,7 +78,11 @@ class AttachmentController
             return $this->notFound($response, (int) $metadata->id, (string) $metadata->entity_type);
         }
 
-        return $this->responses->inline($response, $attachment, $request->getHeaderLine('Range'));
+        try {
+            return $this->responses->inline($response, $attachment, $request->getHeaderLine('Range'));
+        } catch (AttachmentContentMissingException $exception) {
+            return $this->contentMissing($response, $exception);
+        }
     }
 
     /**
@@ -115,6 +124,23 @@ class AttachmentController
     private function loadContent(Attachment $metadata): ?Attachment
     {
         return Attachment::find((int) $metadata->id);
+    }
+
+    /**
+     * Die Zeile ist da, die Datei auf der Platte nicht - ein Betriebsfehler
+     * (Volume nicht eingehängt, Datei von Hand gelöscht), kein Rechtefall.
+     * Deshalb eine Warnung mit eigenem Event; nach außen dieselbe 404.
+     */
+    private function contentMissing(Response $response, AttachmentContentMissingException $exception): Response
+    {
+        $this->logger->warning('Attachment content missing on disk.', [
+            'event' => 'attachment.content.missing',
+            'attachment_id' => $exception->attachmentId,
+        ]);
+
+        $response->getBody()->write('Datei nicht gefunden oder kein Zugriff.');
+
+        return $response->withStatus(404)->withHeader('Content-Type', 'text/plain; charset=utf-8');
     }
 
     /**

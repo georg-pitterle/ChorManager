@@ -82,6 +82,20 @@ class EntityCleanupService
     }
 
     /**
+     * Rahmen für ein Aufräumen innerhalb einer Transaktion: `$work` umschließt
+     * die Transaktion, Anhang-Dateien gehen erst nach ihrem Erfolg von der
+     * Platte (EntityAttachmentService::deferringFileDeletes()).
+     *
+     * @template TResult
+     * @param \Closure(): TResult $work
+     * @return TResult
+     */
+    public function deferringFileDeletes(\Closure $work): mixed
+    {
+        return $this->attachments->deferringFileDeletes($work);
+    }
+
+    /**
      * @return array{attachments:int, comments:int, activities:int, notifications:int}
      */
     public function purgeForEntity(string $entityType, int $entityId): array
