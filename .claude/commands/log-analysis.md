@@ -50,7 +50,7 @@ wieder auftaucht.
 | App, Beispielzeilen je Ereignis | `{job="chormanager", service="app", level=~"…"} \| json event="context.event" \| event="<event>"` mit `limit=20` |
 | Web (nginx-Fehlerlog) | `{job="chormanager", service="web"}` |
 | Datenbank | `{job="chormanager", service="db"} \|~ "(?i)error\|warn"` |
-| Reverse Proxy, Status nach Stack | `sum by (stack, status) (count_over_time({job="chormanager", service="proxy"} != "Uptime-Kuma" \| json status [24h]))` |
+| Reverse Proxy, Status nach Stack | `sum by (stack, status) (count_over_time({job="chormanager", service="proxy"} != "Uptime-Kuma" \| json status \| __error__="" [24h]))` — ohne den `__error__`-Filter bricht die Metrik an den Nicht-JSON-Zeilen der Proxy-Fehlerlogs mit `JSONParserErr` ab; die fallen dafür in die nächste Zeile |
 | Reverse Proxy, 5xx und Fehlerlog | `{job="chormanager", service="proxy"} \| json status \| status=~"5.." or filename=~".*error.log"` |
 | Reverse Proxy, Erreichbarkeit | `sum by (stack) (count_over_time({job="chormanager", service="proxy"} \|= "Uptime-Kuma" [1m]))` — Lücken zeigen Ausfälle vor dem Proxy |
 
