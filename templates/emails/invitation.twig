@@ -19,7 +19,7 @@
 
     {% set hint_tint = primary_tint|default(null) %}
     {% set hint_edge = primary_edge|default(null) %}
-    {% set hint_options = {"tone": "brand", "surface_override": hint_tint, "edge_override": hint_edge} %}
+    {% set hint_options = {tone: "brand", surface_override: hint_tint, edge_override: hint_edge} %}
     {% embed "emails/_hint_box.twig" with hint_options %}
         {% block body %}
             Die Einladung gilt <strong class="cm-strong">7 Tage</strong>.
@@ -32,7 +32,7 @@
             Erste Schritte und Antworten auf häufige Fragen:
             <a href="{{ handoff_url }}"
                class="cm-linkaccent"
-               style="color:{{ primary_strong|default('#c48e0f') }};
+               style="color:{{ primary_strong|default("#c48e0f") }};
                       font-weight:600;
                       text-decoration:underline">{{ handoff_label }}</a>
         </p>

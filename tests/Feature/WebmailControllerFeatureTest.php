@@ -153,7 +153,7 @@ final class WebmailControllerFeatureTest extends TestCase
         $this->assertStringContainsString('(display-mode: standalone)', $script);
         $this->assertStringContainsString('navigator.standalone', $script);
         $this->assertStringContainsString("removeAttribute('target')", $script);
-        $this->assertStringContainsString("asset_path('/js/webmail-launch.js')", $layout);
+        $this->assertStringContainsString('asset_path("/js/webmail-launch.js")', $layout);
 
         foreach (['/templates/partials/navigation/user_menu.twig', '/templates/profile/index.twig'] as $file) {
             $template = (string) file_get_contents($root . $file);

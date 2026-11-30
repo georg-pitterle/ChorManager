@@ -1,4 +1,4 @@
-{% extends is_modal|default(false) ? 'layout_modal.twig' : 'layout.twig' %}
+{% extends is_modal|default(false) ? "layout_modal.twig" : "layout.twig" %}
 {% block editor_scripts %}
     <script src="/vendor/tinymce/tinymce/tinymce.min.js"></script>
 {% endblock editor_scripts %}
@@ -85,6 +85,6 @@
 
 {% block scripts %}
     <script src="/vendor/tom-select/js/tom-select.complete.min.js"></script>
-    <script src="{{ asset_path('/js/tom-select-init.js') }}"></script>
-    <script src="{{ asset_path('/js/audience-filter.js') }}"></script>
+    <script src="{{ asset_path("/js/tom-select-init.js") }}"></script>
+    <script src="{{ asset_path("/js/audience-filter.js") }}"></script>
 {% endblock scripts %}

@@ -9,17 +9,17 @@
         <meta name="apple-mobile-web-app-status-bar-style" content="default">
         <meta name="csrf-token" content="{{ csrf_token }}">
         {# Setzt den gemerkten Zustand der Seitenleiste, bevor gezeichnet wird - sonst springt die Leiste beim Laden. #}
-        <script src="{{ asset_path('/js/navigation-state.js') }}"></script>
+        <script src="{{ asset_path("/js/navigation-state.js") }}"></script>
         {% if upload_limits is defined %}
             <meta name="upload-limits" content="{{ upload_limits|json_encode }}">
         {% endif %}
         <meta name="description"
-              content="{{ app_settings.app_description|default('Chor-Manager – Verwaltung von Mitgliedern, Terminen und Projekten.') }}">
+              content="{{ app_settings.app_description|default("Chor-Manager – Verwaltung von Mitgliedern, Terminen und Projekten.") }}">
         <meta name="keywords"
-              content="{{ app_settings.app_keywords|default('chor, chorverwaltung, mitglieder, termine, projekte, newsletter') }}">
+              content="{{ app_settings.app_keywords|default("chor, chorverwaltung, mitglieder, termine, projekte, newsletter") }}">
         <title>
             {% block title %}
-                {{ app_settings.app_name|default('Chor-Manager') }}
+                {{ app_settings.app_name|default("Chor-Manager") }}
             {% endblock title %}
         </title>
         <link rel="manifest" href="/manifest.webmanifest">
@@ -30,9 +30,9 @@
         <!-- Bootstrap Icons -->
         <link rel="stylesheet"
               href="/vendor/bootstrap-icons/font/bootstrap-icons.css">
-        <link rel="stylesheet" href="{{ asset_path('/css/style.css') }}">
-        <link rel="stylesheet" href="{{ asset_path('/theme.css') }}">
-        <link rel="stylesheet" href="{{ asset_path('/css/table-engine.css') }}">
+        <link rel="stylesheet" href="{{ asset_path("/css/style.css") }}">
+        <link rel="stylesheet" href="{{ asset_path("/theme.css") }}">
+        <link rel="stylesheet" href="{{ asset_path("/css/table-engine.css") }}">
         {% block styles %}
         {% endblock styles %}
     </head>
@@ -91,30 +91,30 @@
         {{ include("partials/attachment_preview_modal.twig", [], false) }}
         <!-- Bootstrap JS Bundle -->
         <script src="/vendor/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
-        <script src="{{ asset_path('/js/table-preferences.js') }}"></script>
-        <script src="{{ asset_path('/js/table-engine.js') }}"></script>
-        <script src="{{ asset_path('/js/table-plugins/users-manage-plugin.js') }}"></script>
-        <script src="{{ asset_path('/js/table-plugins/users-group-plugin.js') }}"></script>
-        <script src="{{ asset_path('/js/csrf-token-sync.js') }}"></script>
-        <script src="{{ asset_path('/js/common.js') }}"></script>
-        <script src="{{ asset_path('/js/topbar-brand.js') }}"></script>
-        <script src="{{ asset_path('/js/webmail-launch.js') }}"></script>
-        <script src="{{ asset_path('/js/upload-helper.js') }}"></script>
-        <script src="{{ asset_path('/js/upload-dropzone.js') }}"></script>
-        <script src="{{ asset_path('/js/modal-history.js') }}"></script>
-        <script src="{{ asset_path('/js/attachment-preview.js') }}"></script>
+        <script src="{{ asset_path("/js/table-preferences.js") }}"></script>
+        <script src="{{ asset_path("/js/table-engine.js") }}"></script>
+        <script src="{{ asset_path("/js/table-plugins/users-manage-plugin.js") }}"></script>
+        <script src="{{ asset_path("/js/table-plugins/users-group-plugin.js") }}"></script>
+        <script src="{{ asset_path("/js/csrf-token-sync.js") }}"></script>
+        <script src="{{ asset_path("/js/common.js") }}"></script>
+        <script src="{{ asset_path("/js/topbar-brand.js") }}"></script>
+        <script src="{{ asset_path("/js/webmail-launch.js") }}"></script>
+        <script src="{{ asset_path("/js/upload-helper.js") }}"></script>
+        <script src="{{ asset_path("/js/upload-dropzone.js") }}"></script>
+        <script src="{{ asset_path("/js/modal-history.js") }}"></script>
+        <script src="{{ asset_path("/js/attachment-preview.js") }}"></script>
         {% if session.user_id %}
-            <script src="{{ asset_path('/js/mail-badge.js') }}"></script>
-            <script src="{{ asset_path('/js/notification-bell.js') }}"></script>
-            <script src="{{ asset_path('/js/navigation.js') }}"></script>
-            <script src="{{ asset_path('/js/navigation-search-rank.js') }}"></script>
-            <script src="{{ asset_path('/js/navigation-search.js') }}"></script>
-            <script src="{{ asset_path('/js/install-banner.js') }}"></script>
+            <script src="{{ asset_path("/js/mail-badge.js") }}"></script>
+            <script src="{{ asset_path("/js/notification-bell.js") }}"></script>
+            <script src="{{ asset_path("/js/navigation.js") }}"></script>
+            <script src="{{ asset_path("/js/navigation-search-rank.js") }}"></script>
+            <script src="{{ asset_path("/js/navigation-search.js") }}"></script>
+            <script src="{{ asset_path("/js/install-banner.js") }}"></script>
         {% endif %}
         {# TinyMCE (rund 480 KB) lädt nur, wer den Block füllt; sonst holt tinymce-init.js ihn bei Bedarf nach. #}
         {% block editor_scripts %}
         {% endblock editor_scripts %}
-        <script src="{{ asset_path('/js/tinymce-init.js') }}"></script>
+        <script src="{{ asset_path("/js/tinymce-init.js") }}"></script>
         {% block scripts %}
         {% endblock scripts %}
     </body>

@@ -23,7 +23,7 @@
                     <label for="finances-report-year" class="text-muted small mb-0">Geschäftsjahr:</label>
                     <select name="year" class="form-select form-select-sm onchange-submit w-auto" id="finances-report-year">
                         {% for year, label in available_years %}
-                            <option value="{{ year }}" {{ year == selected_year ? 'selected' : '' }}>{{ label }}
+                            <option value="{{ year }}" {{ year == selected_year ? "selected" : "" }}>{{ label }}
                             </option>
                         {% endfor %}
                     </select>
@@ -60,9 +60,9 @@
                                     </div>
                                     <div>
                                         <h3 class="group-label mb-1">Einnahmen</h3>
-                                        <p class="finance-kpi-value text-success mb-0">{{ total_income|number_format(2, ',', '.') }} €</p>
+                                        <p class="finance-kpi-value text-success mb-0">{{ total_income|number_format(2, ",", ".") }} €</p>
                                         {% if reversed_income > 0 %}
-                                            <div class="small text-muted">davon Storno: {{ reversed_income|number_format(2, ',', '.') }} €</div>
+                                            <div class="small text-muted">davon Storno: {{ reversed_income|number_format(2, ",", ".") }} €</div>
                                         {% endif %}
                                     </div>
                                 </div>
@@ -79,9 +79,9 @@
                                     </div>
                                     <div>
                                         <h3 class="group-label mb-1">Ausgaben</h3>
-                                        <p class="finance-kpi-value text-danger mb-0">{{ total_expense|number_format(2, ',', '.') }} €</p>
+                                        <p class="finance-kpi-value text-danger mb-0">{{ total_expense|number_format(2, ",", ".") }} €</p>
                                         {% if reversed_expense > 0 %}
-                                            <div class="small text-muted">davon Storno: {{ reversed_expense|number_format(2, ',', '.') }} €</div>
+                                            <div class="small text-muted">davon Storno: {{ reversed_expense|number_format(2, ",", ".") }} €</div>
                                         {% endif %}
                                     </div>
                                 </div>
@@ -98,8 +98,8 @@
                                     </div>
                                     <div>
                                         <h3 class="group-label mb-1">Saldo</h3>
-                                        <p class="finance-kpi-value finance-kpi-value--balance mb-0 {{ balance >= 0 ? 'text-success' : 'text-danger' }}">
-                                            {{ balance > 0 ? '+' : '' }}{{ balance|number_format(2, ',', '.') }} €
+                                        <p class="finance-kpi-value finance-kpi-value--balance mb-0 {{ balance >= 0 ? "text-success" : "text-danger" }}">
+                                            {{ balance > 0 ? "+" : "" }}{{ balance|number_format(2, ",", ".") }} €
                                         </p>
                                     </div>
                                 </div>
@@ -233,20 +233,20 @@
                                         <tr>
                                             <td class="text-muted">Einnahmen</td>
                                             <td class="text-end text-success finance-report-amount-cell">
-                                                + {{ cash_income|number_format(2, ',', '.') }} €
+                                                + {{ cash_income|number_format(2, ",", ".") }} €
                                             </td>
                                         </tr>
                                         <tr>
                                             <td class="text-muted">Ausgaben</td>
                                             <td class="text-end text-danger finance-report-amount-cell">
-                                                − {{ cash_expense|number_format(2, ',', '.') }} €
+                                                − {{ cash_expense|number_format(2, ",", ".") }} €
                                             </td>
                                         </tr>
                                         <tr class="table-light fw-bold">
                                             <td>Saldo Bar</td>
                                             {% set cash_balance = cash_income - cash_expense %}
-                                            <td class="text-end finance-report-amount-cell {{ cash_balance >= 0 ? 'text-success' : 'text-danger' }}">
-                                                {{ cash_balance|number_format(2, ',', '.') }} €
+                                            <td class="text-end finance-report-amount-cell {{ cash_balance >= 0 ? "text-success" : "text-danger" }}">
+                                                {{ cash_balance|number_format(2, ",", ".") }} €
                                             </td>
                                         </tr>
                                     </table>
@@ -268,20 +268,20 @@
                                         <tr>
                                             <td class="text-muted">Einnahmen</td>
                                             <td class="text-end text-success finance-report-amount-cell">
-                                                + {{ bank_income|number_format(2, ',', '.') }} €
+                                                + {{ bank_income|number_format(2, ",", ".") }} €
                                             </td>
                                         </tr>
                                         <tr>
                                             <td class="text-muted">Ausgaben</td>
                                             <td class="text-end text-danger finance-report-amount-cell">
-                                                − {{ bank_expense|number_format(2, ',', '.') }} €
+                                                − {{ bank_expense|number_format(2, ",", ".") }} €
                                             </td>
                                         </tr>
                                         <tr class="table-light fw-bold">
                                             <td>Saldo Bank</td>
                                             {% set bank_balance = bank_income - bank_expense %}
-                                            <td class="text-end finance-report-amount-cell {{ bank_balance >= 0 ? 'text-success' : 'text-danger' }}">
-                                                {{ bank_balance|number_format(2, ',', '.') }} €
+                                            <td class="text-end finance-report-amount-cell {{ bank_balance >= 0 ? "text-success" : "text-danger" }}">
+                                                {{ bank_balance|number_format(2, ",", ".") }} €
                                             </td>
                                         </tr>
                                     </table>
@@ -310,7 +310,7 @@
                                                         <tr>
                                                             <td>{{ grp }}</td>
                                                             <td class="text-end text-success finance-report-amount-cell">
-                                                                + {{ totals.income|number_format(2, ',', '.') }} €
+                                                                + {{ totals.income|number_format(2, ",", ".") }} €
                                                             </td>
                                                         </tr>
                                                     {% endif %}
@@ -343,7 +343,7 @@
                                                         <tr>
                                                             <td>{{ grp }}</td>
                                                             <td class="text-end text-danger finance-report-amount-cell">
-                                                                − {{ totals.expense|number_format(2, ',', '.') }} €
+                                                                − {{ totals.expense|number_format(2, ",", ".") }} €
                                                             </td>
                                                         </tr>
                                                     {% endif %}
@@ -387,16 +387,16 @@
                                             {% set grp_balance = totals.income - totals.expense %}
                                             <tr>
                                                 <td data-label="Gruppe">
-                                                    {% if grp == '(Keine Gruppe)' %}
+                                                    {% if grp == "(Keine Gruppe)" %}
                                                         <span class="text-muted fst-italic">{{ grp }}</span>
                                                     {% else %}
                                                         <span class="badge text-bg-light rounded-pill border me-1">{{ grp }}</span>
                                                     {% endif %}
                                                 </td>
-                                                <td class="text-end text-success finance-report-amount-cell" data-label="Einnahmen">+ {{ totals.income|number_format(2, ',', '.') }} €</td>
-                                                <td class="text-end text-danger finance-report-amount-cell" data-label="Ausgaben">− {{ totals.expense|number_format(2, ',', '.') }} €</td>
-                                                <td class="text-end fw-bold finance-report-amount-cell {{ grp_balance >= 0 ? 'text-success' : 'text-danger' }}" data-label="Saldo">
-                                                    {{ grp_balance|number_format(2, ',', '.') }} €
+                                                <td class="text-end text-success finance-report-amount-cell" data-label="Einnahmen">+ {{ totals.income|number_format(2, ",", ".") }} €</td>
+                                                <td class="text-end text-danger finance-report-amount-cell" data-label="Ausgaben">− {{ totals.expense|number_format(2, ",", ".") }} €</td>
+                                                <td class="text-end fw-bold finance-report-amount-cell {{ grp_balance >= 0 ? "text-success" : "text-danger" }}" data-label="Saldo">
+                                                    {{ grp_balance|number_format(2, ",", ".") }} €
                                                 </td>
                                             </tr>
                                         {% endfor %}
@@ -451,7 +451,7 @@
                                 <tbody>
                                     {% set current_balance = 0 %}
                                     {% for item in finances %}
-                                        {% if item.type == 'income' %}
+                                        {% if item.type == "income" %}
                                             {% set current_balance = current_balance + item.amount %}
                                         {% else %}
                                             {% set current_balance = current_balance - item.amount %}

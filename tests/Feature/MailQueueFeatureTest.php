@@ -58,13 +58,13 @@ class MailQueueFeatureTest extends TestCase
 
         $this->assertStringContainsString('status_labels', $indexTemplate);
         $this->assertStringContainsString('status_badges', $indexTemplate);
-        $this->assertStringContainsString("status_labels[entry.status]|default(entry.status|default('Unbekannt'))", $indexTemplate);
-        $this->assertStringContainsString("status_badges[entry.status]|default('bg-dark')", $indexTemplate);
-        $this->assertStringContainsString("entry.recipient_email ?: '—'", $indexTemplate);
+        $this->assertStringContainsString('status_labels[entry.status]|default(entry.status|default("Unbekannt"))', $indexTemplate);
+        $this->assertStringContainsString('status_badges[entry.status]|default("bg-dark")', $indexTemplate);
+        $this->assertStringContainsString('entry.recipient_email ?: "—"', $indexTemplate);
 
         $this->assertStringContainsString('status_labels', $showTemplate);
         $this->assertStringContainsString('status_badges', $showTemplate);
-        $this->assertStringContainsString("status_labels[entry.status]|default(entry.status|default('Unbekannt'))", $showTemplate);
+        $this->assertStringContainsString('status_labels[entry.status]|default(entry.status|default("Unbekannt"))', $showTemplate);
     }
 
     public function testMailQueueIndexUsesTableEngineInsteadOfManualPagination(): void

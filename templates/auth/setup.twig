@@ -1,7 +1,7 @@
 {% extends "layout.twig" %}
 
 {% block title %}
-    Ersteinrichtung - {{ app_settings.app_name|default('Chor-Manager') }}
+    Ersteinrichtung - {{ app_settings.app_name|default("Chor-Manager") }}
 {% endblock title %}
 
 {% block content %}
@@ -60,7 +60,7 @@
                                minlength="12">
                         <label for="passwordInput">Passwort</label>
                     </div>
-                    {{ include('partials/password_strength.twig') }}
+                    {{ include("partials/password_strength.twig") }}
                     <button class="btn btn-primary btn-lg w-100" type="submit">Setup abschließen</button>
                 </form>
             </div>

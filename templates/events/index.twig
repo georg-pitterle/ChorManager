@@ -234,7 +234,7 @@
         <!-- Add Event Modal -->
         <div class="modal fade"
              id="addEventModal"
-             data-open-create-modal="{{ create_form.open_modal ? '1' : '0' }}"
+             data-open-create-modal="{{ create_form.open_modal ? "1" : "0" }}"
              tabindex="-1"
              aria-labelledby="addEventModalLabel"
              aria-hidden="true">
@@ -248,7 +248,7 @@
                                 aria-label="Schließen"></button>
                     </div>
                     <div class="modal-body">
-                        {{ modal.show_modal_error(error, create_form.error, 'event_create') }}
+                        {{ modal.show_modal_error(error, create_form.error, "event_create") }}
 
                         <div class="mb-3">
                             <label for="title" class="form-label">Titel *</label>
@@ -256,7 +256,7 @@
                                    class="form-control"
                                    id="title"
                                    name="title"
-                                   value="{{ create_form.form.title|default('') }}"
+                                   value="{{ create_form.form.title|default("") }}"
                                    required>
                         </div>
 
@@ -267,7 +267,7 @@
                                        class="form-control"
                                        id="starts_at"
                                        name="starts_at"
-                                       value="{{ create_form.form.starts_at|default('') }}"
+                                       value="{{ create_form.form.starts_at|default("") }}"
                                        required>
                             </div>
                             <div class="col-md-3 mb-3">
@@ -276,7 +276,7 @@
                                        class="form-control"
                                        id="start_time"
                                        name="start_time"
-                                       value="{{ create_form.form.start_time|default('') }}"
+                                       value="{{ create_form.form.start_time|default("") }}"
                                        required>
                             </div>
                             <div class="col-md-3 mb-3">
@@ -285,7 +285,7 @@
                                        class="form-control"
                                        id="end_time"
                                        name="end_time"
-                                       value="{{ create_form.form.end_time|default('') }}"
+                                       value="{{ create_form.form.end_time|default("") }}"
                                        required>
                             </div>
                         </div>
@@ -310,7 +310,7 @@
                                    class="form-control"
                                    id="location"
                                    name="location"
-                                   value="{{ create_form.form.location|default('') }}">
+                                   value="{{ create_form.form.location|default("") }}">
                         </div>
 
                         <div class="mb-3">
@@ -373,7 +373,7 @@
                                        class="form-control"
                                        id="registration-deadline"
                                        name="registration_deadline"
-                                       value="{{ create_form.form.registration_deadline|default('') }}"
+                                       value="{{ create_form.form.registration_deadline|default("") }}"
                                        aria-describedby="registration-deadline-help">
                                 <div id="registration-deadline-help" class="form-text">
                                     Nicht nach dem Terminbeginn - ab dem Beginn ist die Anmeldung geschlossen.
@@ -401,7 +401,7 @@
                                     <input type="number"
                                            class="form-control"
                                            name="recurrence_interval"
-                                           value="{{ create_form.form.recurrence_interval|default('1') }}"
+                                           value="{{ create_form.form.recurrence_interval|default("1") }}"
                                            min="1"
                                            id="events-index-recurrence-interval">
                                 </div>
@@ -409,19 +409,19 @@
                                     <label for="frequency" class="form-label"></label>
                                     <select class="form-select" name="frequency" id="frequency" aria-label="Zeiteinheit">
                                         <option value="daily"
-                                                {% if create_form.form.frequency == 'daily' %}selected{% endif %}>
+                                                {% if create_form.form.frequency == "daily" %}selected{% endif %}>
                                             Tag
                                         </option>
                                         <option value="weekly"
-                                                {% if create_form.form.frequency == 'weekly' %}selected{% endif %}>
+                                                {% if create_form.form.frequency == "weekly" %}selected{% endif %}>
                                             Woche
                                         </option>
                                         <option value="monthly"
-                                                {% if create_form.form.frequency == 'monthly' %}selected{% endif %}>
+                                                {% if create_form.form.frequency == "monthly" %}selected{% endif %}>
                                             Monat
                                         </option>
                                         <option value="yearly"
-                                                {% if create_form.form.frequency == 'yearly' %}selected{% endif %}>
+                                                {% if create_form.form.frequency == "yearly" %}selected{% endif %}>
                                             Jahr
                                         </option>
                                     </select>
@@ -430,10 +430,10 @@
 
                             <div id="weekday_selector"
                                  class="mb-3"
-                                 {% if create_form.form.frequency != 'weekly' %}hidden{% endif %}>
+                                 {% if create_form.form.frequency != "weekly" %}hidden{% endif %}>
                                 <label class="form-label">am</label>
                                 <div class="d-flex flex-wrap gap-1">
-                                    {% for day in ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'] %}
+                                    {% for day in ["Mo", "Di", "Mi", "Do", "Fr", "Sa", "So"] %}
                                         <input type="checkbox"
                                                class="btn-check"
                                                id="day_{{ loop.index }}"
@@ -452,7 +452,7 @@
                                        class="form-control"
                                        id="series_end_date"
                                        name="series_end_date"
-                                       value="{{ create_form.form.series_end_date|default('') }}"
+                                       value="{{ create_form.form.series_end_date|default("") }}"
                                        {% if create_form.form.repeat %}required{% endif %}>
                             </div>
                         </div>
@@ -476,7 +476,7 @@
 
 {% block styles %}
     <link rel="stylesheet" href="/vendor/tom-select/css/tom-select.bootstrap5.min.css">
-    {% if view_mode == 'calendar' %}
+    {% if view_mode == "calendar" %}
         <link rel="stylesheet" href="/vendor/fullcalendar/skeleton.css">
         <link rel="stylesheet" href="/vendor/fullcalendar/themes/classic.theme.css">
         <link rel="stylesheet" href="/vendor/fullcalendar/themes/classic.palette.css">
@@ -488,7 +488,7 @@
     <script src="/vendor/tom-select/js/tom-select.complete.min.js"></script>
     <script src="/js/tom-select-init.js"></script>
     <script src="/js/audience-filter.js"></script>
-    {% if view_mode == 'calendar' %}
+    {% if view_mode == "calendar" %}
         <script src="/vendor/temporal-polyfill/global.js"></script>
         <script src="/vendor/fullcalendar/fullcalendar.global.js"></script>
         <script src="/vendor/fullcalendar/locales/de.global.js"></script>

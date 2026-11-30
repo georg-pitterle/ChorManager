@@ -5,7 +5,7 @@
 {% set can_write_finances = session.can_manage_finances %}
 
 {% block title %}
-    Konten - {{ app_settings.app_name|default('Chor-Manager') }}
+    Konten - {{ app_settings.app_name|default("Chor-Manager") }}
 {% endblock title %}
 
 {% block page_header %}
@@ -140,7 +140,7 @@
                                                             opening_balance: account.opening_balance,
                                                             opening_date: account.opening_date|date("Y-m-d"),
                                                             is_active: account.is_active,
-                                                            sort_order: account.sort_order
+                                                            sort_order: account.sort_order,
                                                         }|json_encode|e("html_attr") }}"
                                                         aria-label="Konto bearbeiten">
                                                     <i class="bi bi-pencil"></i>

@@ -13,7 +13,7 @@
                         <span class="d-flex flex-column flex-md-row align-items-md-center gap-md-3 w-100">
                             <span class="fw-semibold">Notenarchiv</span>
                             <span class="text-muted small">
-                                Standort: <span id="sheetArchiveHeaderLocation">{{ archive.location ?? 'kein Standort' }}</span>
+                                Standort: <span id="sheetArchiveHeaderLocation">{{ archive.location ?? "kein Standort" }}</span>
                             </span>
                             <span class="text-muted small">
                                 Einzelstimmen: <span id="sheetArchiveHeaderSummary">keine Einzelstimmen</span>
@@ -32,7 +32,7 @@
                                    id="archive_number"
                                    name="archive_number"
                                    class="form-control"
-                                   value="{{ archive.archive_number ?? '' }}"
+                                   value="{{ archive.archive_number ?? "" }}"
                                    maxlength="100">
                         </div>
 
@@ -42,7 +42,7 @@
                                    id="location"
                                    name="location"
                                    class="form-control"
-                                   value="{{ archive.location ?? '' }}"
+                                   value="{{ archive.location ?? "" }}"
                                    maxlength="255">
                         </div>
 
@@ -98,5 +98,5 @@
         </div>
     </div>
 
-    <script defer src="{{ asset_path('/js/archive-manager.js') }}"></script>
+    <script defer src="{{ asset_path("/js/archive-manager.js") }}"></script>
 {% endif %}

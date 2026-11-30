@@ -79,7 +79,7 @@
                 <h5>Queue-Einträge</h5>
             </div>
             <div class="card-body">
-                {{ include('partials/table_toolbar.twig') }}
+                {{ include("partials/table_toolbar.twig") }}
 
                 {% if has_entries %}
                     <div class="table-responsive">
@@ -100,26 +100,26 @@
                             </thead>
                             <tbody>
                                 {% for entry in entries %}
-                                    {% set next_attempt_value = entry.next_attempt_at ? entry.next_attempt_at.format('Y-m-d H:i:s') : '' %}
-                                    {% set created_value = entry.created_at ? entry.created_at.format('Y-m-d H:i:s') : '' %}
+                                    {% set next_attempt_value = entry.next_attempt_at ? entry.next_attempt_at.format("Y-m-d H:i:s") : "" %}
+                                    {% set created_value = entry.created_at ? entry.created_at.format("Y-m-d H:i:s") : "" %}
                                     <tr data-sort-id="{{ entry.id }}"
-                                        data-queue-status="{{ entry.status|default('')|lower }}"
-                                        data-queue-type="{{ entry.mail_type|default('')|lower }}"
+                                        data-queue-status="{{ entry.status|default("")|lower }}"
+                                        data-queue-type="{{ entry.mail_type|default("")|lower }}"
                                         data-sort-type="{{ type_labels[entry.mail_type]|default(entry.mail_type|default("Unbekannt"))|lower }}"
-                                        data-sort-recipient="{{ entry.recipient_email ?: '—' }}"
-                                        data-sort-status="{{ status_labels[entry.status]|default(entry.status|default('Unbekannt'))|lower }}"
+                                        data-sort-recipient="{{ entry.recipient_email ?: "—" }}"
+                                        data-sort-status="{{ status_labels[entry.status]|default(entry.status|default("Unbekannt"))|lower }}"
                                         data-sort-attempts="{{ entry.attempts }}"
-                                        data-sort-error="{{ entry.error_code ?: '—' }}"
+                                        data-sort-error="{{ entry.error_code ?: "—" }}"
                                         data-sort-created="{{ created_value }}"
                                         data-sort-next-attempt="{{ next_attempt_value }}">
                                         <td data-label="ID">{{ entry.id }}</td>
                                         <td data-label="Typ">
                                             <span class="badge text-bg-info">{{ type_labels[entry.mail_type]|default(entry.mail_type|default("Unbekannt")) }}</span>
                                         </td>
-                                        <td data-label="Empfänger">{{ entry.recipient_email ?: '—' }}</td>
+                                        <td data-label="Empfänger">{{ entry.recipient_email ?: "—" }}</td>
                                         <td data-label="Status">
-                                            <span class="badge {{ status_badges[entry.status]|default('bg-dark') }}">
-                                                {{ status_labels[entry.status]|default(entry.status|default('Unbekannt')) }}
+                                            <span class="badge {{ status_badges[entry.status]|default("bg-dark") }}">
+                                                {{ status_labels[entry.status]|default(entry.status|default("Unbekannt")) }}
                                             </span>
                                         </td>
                                         <td data-label="Versuche">{{ entry.attempts }}/{{ entry.max_attempts }}</td>
@@ -135,14 +135,14 @@
                                         </td>
                                         <td data-label="Erstellt">
                                             {% if entry.created_at %}
-                                                {{ entry.created_at.format('d.m.Y H:i') }}
+                                                {{ entry.created_at.format("d.m.Y H:i") }}
                                             {% else %}
                                                 —
                                             {% endif %}
                                         </td>
                                         <td data-label="Nächster Versuch">
                                             {% if entry.next_attempt_at %}
-                                                {{ entry.next_attempt_at.format('d.m.Y H:i') }}
+                                                {{ entry.next_attempt_at.format("d.m.Y H:i") }}
                                             {% else %}
                                                 —
                                             {% endif %}
@@ -168,7 +168,7 @@
 
                     {% if page_count > 1 %}
                         {% set _query = filters|filter(v => v is not null and v != "") %}
-                        {% set _base = _query|merge({"per_page": per_page}) %}
+                        {% set _base = _query|merge({per_page: per_page}) %}
                         <nav class="d-flex flex-wrap align-items-center justify-content-between gap-2 mt-3"
                              aria-label="Blättern durch die Warteschlange">
                             <span class="text-muted small">
@@ -177,14 +177,14 @@
                             <div class="btn-group" role="group">
                                 {% if page > 1 %}
                                     <a class="btn btn-sm btn-outline-secondary"
-                                       href="?{{ _base|merge({"page": page - 1})|url_encode }}">Zurück</a>
+                                       href="?{{ _base|merge({page: page - 1})|url_encode }}">Zurück</a>
                                 {% else %}
                                     <span class="btn btn-sm btn-outline-secondary disabled"
                                           aria-disabled="true">Zurück</span>
                                 {% endif %}
                                 {% if page < page_count %}
                                     <a class="btn btn-sm btn-outline-secondary"
-                                       href="?{{ _base|merge({"page": page + 1})|url_encode }}">Weiter</a>
+                                       href="?{{ _base|merge({page: page + 1})|url_encode }}">Weiter</a>
                                 {% else %}
                                     <span class="btn btn-sm btn-outline-secondary disabled"
                                           aria-disabled="true">Weiter</span>

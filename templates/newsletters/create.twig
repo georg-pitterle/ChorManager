@@ -1,4 +1,4 @@
-{% extends is_modal|default(false) ? 'layout_modal.twig' : 'layout.twig' %}
+{% extends is_modal|default(false) ? "layout_modal.twig" : "layout.twig" %}
 
 {% import "macros/help.twig" as help %}
 
@@ -7,7 +7,7 @@
 {% endblock editor_scripts %}
 
 {% block title %}
-    Newsletter erstellen - {{ app_settings.app_name|default('Chor-Manager') }}
+    Newsletter erstellen - {{ app_settings.app_name|default("Chor-Manager") }}
 {% endblock title %}
 
 {% block page_header %}
@@ -33,7 +33,7 @@
         <form id="create-newsletter-form"
               method="post"
               action="/newsletters"
-              data-is-modal="{{ is_modal|default(false) ? '1' : '0' }}">
+              data-is-modal="{{ is_modal|default(false) ? "1" : "0" }}">
             {% if is_modal|default(false) %}<input type="hidden" name="modal" value="1">{% endif %}
             <div class="dashboard-shell">
                 <section class="dashboard-section dashboard-section--actions"
@@ -151,7 +151,7 @@
 
 {% block scripts %}
     <script src="/vendor/tom-select/js/tom-select.complete.min.js"></script>
-    <script src="{{ asset_path('/js/tom-select-init.js') }}"></script>
-    <script src="{{ asset_path('/js/audience-filter.js') }}"></script>
-    <script src="{{ asset_path('/js/newsletters-create.js') }}"></script>
+    <script src="{{ asset_path("/js/tom-select-init.js") }}"></script>
+    <script src="{{ asset_path("/js/audience-filter.js") }}"></script>
+    <script src="{{ asset_path("/js/newsletters-create.js") }}"></script>
 {% endblock scripts %}

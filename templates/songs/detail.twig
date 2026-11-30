@@ -4,7 +4,7 @@
 {% import "macros/upload.twig" as upload %}
 
 {% block title %}
-    {{ song.title }} - Repertoire - {{ app_settings.app_name|default('Chor-Manager') }}
+    {{ song.title }} - Repertoire - {{ app_settings.app_name|default("Chor-Manager") }}
 {% endblock title %}
 
 {% block page_header %}
@@ -376,7 +376,7 @@
                                         <td data-label="Aktionen" class="text-end">
                                             <form method="post"
                                                   action="/song-library/assignments/{{ assignment.id }}/delete"
-                                                  data-confirm="Zuordnung zum Projekt '{{ assignment.project.name ?? 'Unbekannt' }}' wirklich entfernen?">
+                                                  data-confirm="Zuordnung zum Projekt '{{ assignment.project.name ?? "Unbekannt" }}' wirklich entfernen?">
                                                 <input type="hidden" name="return_to" value="/song-library/{{ song.id }}">
                                                 <button type="submit" class="btn btn-outline-danger btn-sm"
                                                         aria-label="Zuordnung entfernen">

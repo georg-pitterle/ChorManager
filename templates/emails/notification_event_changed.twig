@@ -67,7 +67,7 @@
                             {{ ui.detail_row(
                                 event_in_series.starts_at|date("d.m.Y"),
                                 event_in_series.starts_at|date("H:i") ~ " Uhr",
-                                false
+                                false,
                             ) }}
                         {% endfor %}
                         {% if events|length > 12 %}

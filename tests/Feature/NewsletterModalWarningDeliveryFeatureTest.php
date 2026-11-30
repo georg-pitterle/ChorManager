@@ -54,7 +54,7 @@ final class NewsletterModalWarningDeliveryFeatureTest extends TestCase
             $content = file_get_contents($path);
             $this->assertIsString($content);
             $this->assertStringContainsString(
-                "is_modal|default(false) ? 'layout_modal.twig' : 'layout.twig'",
+                'is_modal|default(false) ? "layout_modal.twig" : "layout.twig"',
                 $content,
                 basename($path) . ' soll im Modal-Weg layout_modal.twig erweitern'
             );

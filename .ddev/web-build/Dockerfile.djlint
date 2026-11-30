@@ -1,8 +1,0 @@
-# djlint (Twig-Formatierung, composer twig:check / twig:reformat) in einer
-# eigenen venv: kein Eingriff ins System-Python, keine root-Warnung von pip,
-# und weil es zur Bauzeit passiert, nicht bei jedem ddev start erneut.
-# Bewusst ungepinnt (siehe dependency-update-Skill): neu geholt wird djlint,
-# wenn ddev das Web-Image neu baut.
-RUN python3 -m venv /opt/djlint \
- && /opt/djlint/bin/pip install --no-cache-dir --disable-pip-version-check djlint \
- && ln -sf /opt/djlint/bin/djlint /usr/local/bin/djlint

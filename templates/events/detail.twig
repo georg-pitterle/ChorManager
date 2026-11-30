@@ -1,7 +1,7 @@
 {% extends "layout.twig" %}
 
 {% block title %}
-    Termin-Details - {{ app_settings.app_name|default('Chor-Manager') }}
+    Termin-Details - {{ app_settings.app_name|default("Chor-Manager") }}
 {% endblock title %}
 
 {% block content %}
@@ -10,7 +10,7 @@
             <div>
                 <h1 class="h2 mb-1">{{ event.title }}</h1>
                 <p class="text-muted mb-0">
-                    {{ event.starts_at|date('d.m.Y H:i') }} - {{ event.ends_at|date('H:i') }}
+                    {{ event.starts_at|date("d.m.Y H:i") }} - {{ event.ends_at|date("H:i") }}
                     {% if event.location %}| {{ event.location }}{% endif %}
                 </p>
             </div>
@@ -72,10 +72,10 @@
                             <div>
                                 <div class="fw-semibold">{{ note.user|person_name }}</div>
                                 <span class="badge {% if note.is_private %}text-bg-warning{% else %}text-bg-info{% endif %}">
-                                    {{ note.is_private ? 'Privat' : 'Öffentlich' }}
+                                    {{ note.is_private ? "Privat" : "Öffentlich" }}
                                 </span>
                             </div>
-                            <small class="text-muted">{{ note.created_at|date('d.m.Y H:i') }}</small>
+                            <small class="text-muted">{{ note.created_at|date("d.m.Y H:i") }}</small>
                         </div>
 
                         <p class="mb-2">{{ note.comment|nl2br }}</p>

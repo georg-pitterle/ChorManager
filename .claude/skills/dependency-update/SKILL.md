@@ -130,7 +130,7 @@ mit `npm install <paket>@<neu>` (exakt gepinnte mit `--save-exact`).
 | Frontend-Pakete | `bin/copy-assets.php` | Kopiert feste Pfade, teils versionsgebunden (`tinymce-i18n/langs8/`) und teils aus indirekten Paketen (`tone`, `@magenta/music` unter html-midi-player). Nach einem Major oder einem Sprung dieser Pakete muss `ddev composer copy-assets` fehlerfrei laufen. Kein PHP-Test prüft die Frontend-Pakete im Browser — das gehört so in den Bericht. |
 | GitHub Actions | `.github/workflows/*.yml` | Auf Major gepinnt (`@v7`). Neuer Major = Release-Notes auf geänderte Eingaben prüfen; dabei auch, ob `FORCE_JAVASCRIPT_ACTIONS_TO_NODE24` noch nötig ist. `runs-on: ubuntu-latest` ist gleitend und bleibt so. |
 | Playwright | `package.json` (`@playwright/test`) | Jede Version erwartet eine eigene Browser-Revision. Nach dem Update `ddev exec npx playwright install chromium` (Zielpfad kommt aus `PLAYWRIGHT_BROWSERS_PATH`) — sonst scheitert der nächste E2E-Lauf. |
-| bleibt gleitend | `composer:latest` (Dockerfile), `composer_version: "2"` (ddev), eigene `chormanager-*:latest`-Images, djlint | Absichtlich nicht gepinnt bzw. vom Deploy gebaut. Nichts zu tun. |
+| bleibt gleitend | `composer:latest` (Dockerfile), `composer_version: "2"` (ddev), eigene `chormanager-*:latest`-Images | Absichtlich nicht gepinnt bzw. vom Deploy gebaut. Nichts zu tun. |
 
 ## 5. Prüfen
 

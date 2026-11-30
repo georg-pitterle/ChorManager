@@ -96,17 +96,17 @@ class NewsletterFeatureTest extends TestCase
         );
         $this->assertStringContainsString('id="newsletterReaderModal"', $archiveTemplate);
 
-        $extendsLayout = "{% extends is_modal|default(false) ? 'layout_modal.twig' : 'layout.twig' %}";
+        $extendsLayout = '{% extends is_modal|default(false) ? "layout_modal.twig" : "layout.twig" %}';
         $this->assertStringContainsString($extendsLayout, $createTemplate);
         $this->assertStringContainsString($extendsLayout, $editTemplate);
         $this->assertStringContainsString($extendsLayout, $previewTemplate);
         $this->assertStringContainsString($extendsLayout, $lockedTemplate);
         $this->assertStringContainsString(
-            "<script src=\"{{ asset_path('/js/newsletters-create.js') }}\"></script>",
+            '<script src="{{ asset_path("/js/newsletters-create.js") }}"></script>',
             $createTemplate
         );
         $this->assertStringContainsString(
-            "<script src=\"{{ asset_path('/js/newsletters-edit.js') }}\"></script>",
+            '<script src="{{ asset_path("/js/newsletters-edit.js") }}"></script>',
             $editTemplate
         );
         $this->assertStringContainsString('action="/newsletters/{{ newsletter.id }}/delete"', $editTemplate);

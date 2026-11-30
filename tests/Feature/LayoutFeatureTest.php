@@ -46,7 +46,7 @@ class LayoutFeatureTest extends TestCase
         $layout = (string) file_get_contents($root . '/templates/layout.twig');
         $style = (string) file_get_contents($root . '/public/css/style.css');
 
-        $this->assertStringContainsString("<script src=\"{{ asset_path('/js/topbar-brand.js') }}\"></script>", $layout);
+        $this->assertStringContainsString('<script src="{{ asset_path("/js/topbar-brand.js") }}"></script>', $layout);
         $this->assertMatchesRegularExpression('/\.app-topbar__brand-name\.is-overflowing \{\s*display: none;/', $style);
         $this->assertStringNotContainsString('line-clamp', $style);
     }

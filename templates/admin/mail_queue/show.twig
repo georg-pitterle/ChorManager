@@ -50,8 +50,8 @@
 
                         <dt class="col-sm-3">Status:</dt>
                         <dd class="col-sm-9">
-                            <span class="badge {{ status_badges[entry.status]|default('bg-dark') }}">
-                                {{ status_labels[entry.status]|default(entry.status|default('Unbekannt')) }}
+                            <span class="badge {{ status_badges[entry.status]|default("bg-dark") }}">
+                                {{ status_labels[entry.status]|default(entry.status|default("Unbekannt")) }}
                             </span>
                         </dd>
 
@@ -67,13 +67,13 @@
 
                         <dt class="col-sm-3">Erstellt:</dt>
                         <dd class="col-sm-9">
-                            {{ entry.created_at.format('d.m.Y H:i:s') }}
+                            {{ entry.created_at.format("d.m.Y H:i:s") }}
                         </dd>
 
                         <dt class="col-sm-3">Letzter Versuch:</dt>
                         <dd class="col-sm-9">
                             {% if entry.last_attempt_at %}
-                                {{ entry.last_attempt_at.format('d.m.Y H:i:s') }}
+                                {{ entry.last_attempt_at.format("d.m.Y H:i:s") }}
                             {% else %}
                                 <em>Nie</em>
                             {% endif %}
@@ -82,7 +82,7 @@
                         <dt class="col-sm-3">Versendet am:</dt>
                         <dd class="col-sm-9">
                             {% if entry.sent_at %}
-                                {{ entry.sent_at.format('d.m.Y H:i:s') }}
+                                {{ entry.sent_at.format("d.m.Y H:i:s") }}
                             {% else %}
                                 <em>Noch nicht versendet</em>
                             {% endif %}
@@ -91,7 +91,7 @@
                         <dt class="col-sm-3">Nächster Versuch:</dt>
                         <dd class="col-sm-9">
                             {% if entry.next_attempt_at %}
-                                {{ entry.next_attempt_at.format('d.m.Y H:i:s') }}
+                                {{ entry.next_attempt_at.format("d.m.Y H:i:s") }}
                             {% else %}
                                 <em>Nicht geplant</em>
                             {% endif %}
@@ -136,7 +136,7 @@
             <div class="surface-card card border-0">
                 <div class="card-body">
                     {% if body_html %}
-                        <iframe srcdoc="{{ body_html|escape('html_attr') }}"
+                        <iframe srcdoc="{{ body_html|escape("html_attr") }}"
                                 sandbox="allow-popups allow-popups-to-escape-sandbox allow-downloads"
                                 class="mail-queue-preview-frame"></iframe>
                     {% elseif body_is_secret %}

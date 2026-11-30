@@ -23,6 +23,7 @@
     <!-- Directories to check -->
     <file>src/</file>
     <file>db/</file>
+    <file>tools/</file>
     <file>public/index.php</file>
 
     <!-- Exclude vendor directory -->

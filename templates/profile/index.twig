@@ -1,7 +1,7 @@
 {% extends "layout.twig" %}
 
 {% block title %}
-    Mein Profil - {{ app_settings.app_name|default('Chor-Manager') }}
+    Mein Profil - {{ app_settings.app_name|default("Chor-Manager") }}
 {% endblock title %}
 
 {% block content %}
@@ -318,7 +318,7 @@
                         </p>
 
                         <form action="/profile/notifications" method="post">
-                            {% set _channels = {"mail": "E-Mail", "in_app": "Glocke"} %}
+                            {% set _channels = {mail: "E-Mail", in_app: "Glocke"} %}
                             {% for group, types in notification_groups %}
                                 <div class="row align-items-end mt-4 mb-2">
                                     <h3 class="col group-label mb-0">
@@ -444,7 +444,7 @@
                                    class="form-control"
                                    id="imap_host"
                                    name="imap_host"
-                                   value="{{ mail_account.imap_host|default('') }}"
+                                   value="{{ mail_account.imap_host|default("") }}"
                                    maxlength="255"
                                    required>
                             {% if _allowed_hosts is not empty %}
@@ -459,7 +459,7 @@
                                        class="form-control"
                                        id="imap_port"
                                        name="imap_port"
-                                       value="{{ mail_account.imap_port|default('') }}"
+                                       value="{{ mail_account.imap_port|default("") }}"
                                        placeholder="993"
                                        min="1"
                                        max="65535"
@@ -488,7 +488,7 @@
                                    class="form-control"
                                    id="imap_username"
                                    name="imap_username"
-                                   value="{{ mail_account.imap_username|default('') }}"
+                                   value="{{ mail_account.imap_username|default("") }}"
                                    maxlength="255"
                                    required>
                             {% if _allowed_domains is not empty %}
@@ -512,7 +512,7 @@
                                    class="form-control"
                                    id="smtp_host"
                                    name="smtp_host"
-                                   value="{{ mail_account.smtp_host|default('') }}"
+                                   value="{{ mail_account.smtp_host|default("") }}"
                                    maxlength="255"
                                    placeholder="z. B. send.one.com">
                         </div>
@@ -523,7 +523,7 @@
                                        class="form-control"
                                        id="smtp_port"
                                        name="smtp_port"
-                                       value="{{ mail_account.smtp_port|default('') }}"
+                                       value="{{ mail_account.smtp_port|default("") }}"
                                        placeholder="587"
                                        min="1"
                                        max="65535">
@@ -543,7 +543,7 @@
                                    class="form-check-input"
                                    id="imap_enabled"
                                    name="imap_enabled"
-                                   {{ mail_account.imap_enabled ? 'checked' : '' }}>
+                                   {{ mail_account.imap_enabled ? "checked" : "" }}>
                             <label class="form-check-label" for="imap_enabled">Aktiv</label>
                         </div>
                         <div class="form-check mb-4">
@@ -551,7 +551,7 @@
                                    class="form-check-input"
                                    id="mail_badge_enabled"
                                    name="mail_badge_enabled"
-                                   {{ mail_account.mail_badge_enabled ? 'checked' : '' }}>
+                                   {{ mail_account.mail_badge_enabled ? "checked" : "" }}>
                             <label class="form-check-label" for="mail_badge_enabled">Badge anzeigen</label>
                         </div>
 

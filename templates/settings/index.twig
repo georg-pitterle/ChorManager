@@ -104,15 +104,15 @@
                                     id="mailqueue_trigger_mode"
                                     name="mailqueue_trigger_mode">
                                 <option value="hybrid"
-                                        {% if settings_values.mailqueue_trigger_mode|default('hybrid') == 'hybrid' %}selected{% endif %}>
+                                        {% if settings_values.mailqueue_trigger_mode|default("hybrid") == "hybrid" %}selected{% endif %}>
                                     Hybrid
                                 </option>
                                 <option value="cron"
-                                        {% if settings_values.mailqueue_trigger_mode|default('hybrid') == 'cron' %}selected{% endif %}>
+                                        {% if settings_values.mailqueue_trigger_mode|default("hybrid") == "cron" %}selected{% endif %}>
                                     Nur Cron
                                 </option>
                                 <option value="opportunistic"
-                                        {% if settings_values.mailqueue_trigger_mode|default('hybrid') == 'opportunistic' %}selected{% endif %}>
+                                        {% if settings_values.mailqueue_trigger_mode|default("hybrid") == "opportunistic" %}selected{% endif %}>
                                     Nur opportunistisch
                                 </option>
                             </select>
@@ -128,7 +128,7 @@
                                    id="mailqueue_opportunistic_rate_limit"
                                    name="mailqueue_opportunistic_rate_limit"
                                    min="1"
-                                   value="{{ settings_values.mailqueue_opportunistic_rate_limit|default('10') }}">
+                                   value="{{ settings_values.mailqueue_opportunistic_rate_limit|default("10") }}">
                             <div class="form-text">Maximale Anzahl opportunistischer Queue-Trigger pro Minute.</div>
                         </div>
 
@@ -139,7 +139,7 @@
                                    id="mailqueue_batch_size"
                                    name="mailqueue_batch_size"
                                    min="1"
-                                   value="{{ settings_values.mailqueue_batch_size|default('50') }}">
+                                   value="{{ settings_values.mailqueue_batch_size|default("50") }}">
                             <div class="form-text">Wie viele Queue-Einträge pro Lauf verarbeitet werden.</div>
                         </div>
 

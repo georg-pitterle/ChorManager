@@ -9,9 +9,9 @@
         <meta name="apple-mobile-web-app-status-bar-style" content="default">
         <meta name="csrf-token" content="{{ csrf_token }}">
         <meta name="description"
-              content="{{ app_settings.app_description|default('Chor-Manager – Verwaltung von Mitgliedern, Terminen und Projekten.') }}">
+              content="{{ app_settings.app_description|default("Chor-Manager – Verwaltung von Mitgliedern, Terminen und Projekten.") }}">
         <meta name="keywords"
-              content="{{ app_settings.app_keywords|default('chor, chorverwaltung, mitglieder, termine, projekte, newsletter') }}">
+              content="{{ app_settings.app_keywords|default("chor, chorverwaltung, mitglieder, termine, projekte, newsletter") }}">
         <title>
             {% block title %}
                 app_settings.app_name|default("Chor-Manager")
@@ -23,8 +23,8 @@
         <link rel="stylesheet" href="/vendor/bootstrap/dist/css/bootstrap.min.css">
         <link rel="stylesheet"
               href="/vendor/bootstrap-icons/font/bootstrap-icons.css">
-        <link rel="stylesheet" href="{{ asset_path('/css/style.css') }}">
-        <link rel="stylesheet" href="{{ asset_path('/theme.css') }}">
+        <link rel="stylesheet" href="{{ asset_path("/css/style.css") }}">
+        <link rel="stylesheet" href="{{ asset_path("/theme.css") }}">
         {% block styles %}
         {% endblock styles %}
     </head>
@@ -33,10 +33,10 @@
         {% endblock content %}
 
         <script src="/vendor/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
-        <script src="{{ asset_path('/js/csrf-token-sync.js') }}"></script>
-        <script src="{{ asset_path('/js/common.js') }}"></script>
+        <script src="{{ asset_path("/js/csrf-token-sync.js") }}"></script>
+        <script src="{{ asset_path("/js/common.js") }}"></script>
         <script src="/vendor/tinymce/tinymce/tinymce.min.js"></script>
-        <script src="{{ asset_path('/js/tinymce-init.js') }}"></script>
+        <script src="{{ asset_path("/js/tinymce-init.js") }}"></script>
         {% block scripts %}
         {% endblock scripts %}
     </body>

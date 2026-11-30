@@ -143,8 +143,8 @@ class TableUxFeatureTest extends TestCase
         $this->assertIsString($usersTemplate);
         $this->assertStringNotContainsString('data-users-manage-filter-slot', $usersTemplate);
         $this->assertStringContainsString('data-table-plugins="usersManage,usersGroup"', $usersTemplate);
-        $this->assertStringContainsString('data-voice-options="{{ voice_options_attr|replace({\'\\n\': \'\', \'\\r\': \'\', \'\\t\': \' \'})|trim }}"', $usersTemplate);
-        $this->assertStringContainsString('data-project-options="{{ project_options_attr|replace({\'\\n\': \'\', \'\\r\': \'\', \'\\t\': \' \'})|trim }}"', $usersTemplate);
+        $this->assertStringContainsString('data-voice-options="{{ voice_options_attr|replace({"\n": "", "\r": "", "\t": " "})|trim }}"', $usersTemplate);
+        $this->assertStringContainsString('data-project-options="{{ project_options_attr|replace({"\n": "", "\r": "", "\t": " "})|trim }}"', $usersTemplate);
         $this->assertStringContainsString('data-sort-key="name"', $usersTemplate);
         $this->assertStringContainsString('data-sort-key="email"', $usersTemplate);
         $this->assertStringContainsString('data-role="{{ role_filter_ids }}"', $usersTemplate);

@@ -3,7 +3,7 @@
 {% import "macros/help.twig" as help %}
 
 {% block title %}
-    Projektmitglieder: {{ project.name }} - {{ app_settings.app_name|default('Chor-Manager') }}
+    Projektmitglieder: {{ project.name }} - {{ app_settings.app_name|default("Chor-Manager") }}
 {% endblock title %}
 
 {% block page_header %}
@@ -82,7 +82,7 @@
          data-default-page-size="100"
          data-page-size-options="25,50,100,200"
          data-default-sort-key="member_name">
-        {{ include('partials/table_toolbar.twig') }}
+        {{ include("partials/table_toolbar.twig") }}
         <div class="card-header bg-dark text-white d-flex justify-content-between align-items-center">
             <h5 class="mb-0">
                 <i class="bi bi-people-fill"></i> Projektmitglieder ({{ members|length }})
@@ -109,7 +109,7 @@
                             {% for m in members %}
                                 <tr data-sort-member_name="{{ m|person_name|lower }}"
                                     data-sort-email="{{ m.email|lower }}"
-                                    data-sort-voice="{{ m.voice_groups_display|default('')|lower }}">
+                                    data-sort-voice="{{ m.voice_groups_display|default("")|lower }}">
                                     <td data-label="Name" data-card-title>
                                         {{ m|person_name }}
                                         {% if not m.is_active|default(true) %}
@@ -117,7 +117,7 @@
                                         {% endif %}
                                     </td>
                                     <td data-label="E-Mail">{{ m.email }}</td>
-                                    <td data-label="Stimmgruppe / Teilstimme">{{ m.voice_groups_display|default('-') }}</td>
+                                    <td data-label="Stimmgruppe / Teilstimme">{{ m.voice_groups_display|default("-") }}</td>
                                     <td data-label="Aktionen" class="text-end">
                                         {% if m.can_remove|default(false) %}
                                             <div class="btn-group"
@@ -159,5 +159,5 @@
 
 {% block scripts %}
     <script src="/vendor/tom-select/js/tom-select.complete.min.js"></script>
-    <script src="{{ asset_path('/js/tom-select-init.js') }}"></script>
+    <script src="{{ asset_path("/js/tom-select-init.js") }}"></script>
 {% endblock scripts %}

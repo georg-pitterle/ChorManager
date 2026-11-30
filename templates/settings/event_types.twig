@@ -1,10 +1,10 @@
 {% extends "layout.twig" %}
 
-{% import 'macros/modal_form.twig' as modal %}
+{% import "macros/modal_form.twig" as modal %}
 {% import "macros/help.twig" as help %}
 
 {% block title %}
-    Termin-Typen - {{ app_settings.app_name|default('Chor-Manager') }}
+    Termin-Typen - {{ app_settings.app_name|default("Chor-Manager") }}
 {% endblock title %}
 
 {% block page_header %}
@@ -74,7 +74,7 @@
                             <!-- Edit Type Modal -->
                             <div class="modal fade"
                                  id="editTypeModal{{ type.id }}"
-                                 data-open-edit-modal="{{ modal_form_edits[type.id].open_modal ? '1' : '0' }}"
+                                 data-open-edit-modal="{{ modal_form_edits[type.id].open_modal ? "1" : "0" }}"
                                  tabindex="-1"
                                  aria-hidden="true">
                                 <div class="modal-dialog modal-dialog-scrollable">
@@ -88,7 +88,7 @@
                                                         aria-label="Close"></button>
                                             </div>
                                             <div class="modal-body">
-                                                {{ modal.show_modal_error(error, modal_form_edits[type.id].error, 'event_type_edit_' ~ type.id) }}
+                                                {{ modal.show_modal_error(error, modal_form_edits[type.id].error, "event_type_edit_" ~ type.id) }}
 
                                                 <div class="mb-3">
                                                     <label for="settings-event-types-name-{{ loop.index }}" class="form-label">Name</label>
@@ -104,31 +104,31 @@
                                                     <label for="settings-event-types-color-{{ loop.index }}" class="form-label">Farbe (Bootstrap Klasse)</label>
                                                     <select name="color" class="form-select" id="settings-event-types-color-{{ loop.index }}">
                                                         <option value="primary"
-                                                                {% if edit_form.color|default(type.color) == 'primary' %}selected{% endif %}>
+                                                                {% if edit_form.color|default(type.color) == "primary" %}selected{% endif %}>
                                                             Blau (Primary)
                                                         </option>
                                                         <option value="secondary"
-                                                                {% if edit_form.color|default(type.color) == 'secondary' %}selected{% endif %}>
+                                                                {% if edit_form.color|default(type.color) == "secondary" %}selected{% endif %}>
                                                             Grau (Secondary)
                                                         </option>
                                                         <option value="success"
-                                                                {% if edit_form.color|default(type.color) == 'success' %}selected{% endif %}>
+                                                                {% if edit_form.color|default(type.color) == "success" %}selected{% endif %}>
                                                             Grün (Success)
                                                         </option>
                                                         <option value="danger"
-                                                                {% if edit_form.color|default(type.color) == 'danger' %}selected{% endif %}>
+                                                                {% if edit_form.color|default(type.color) == "danger" %}selected{% endif %}>
                                                             Rot (Danger)
                                                         </option>
                                                         <option value="warning"
-                                                                {% if edit_form.color|default(type.color) == 'warning' %}selected{% endif %}>
+                                                                {% if edit_form.color|default(type.color) == "warning" %}selected{% endif %}>
                                                             Gelb (Warning)
                                                         </option>
                                                         <option value="info"
-                                                                {% if edit_form.color|default(type.color) == 'info' %}selected{% endif %}>
+                                                                {% if edit_form.color|default(type.color) == "info" %}selected{% endif %}>
                                                             Hellblau (Info)
                                                         </option>
                                                         <option value="dark"
-                                                                {% if edit_form.color|default(type.color) == 'dark' %}selected{% endif %}>
+                                                                {% if edit_form.color|default(type.color) == "dark" %}selected{% endif %}>
                                                             Schwarz (Dark)
                                                         </option>
                                                     </select>
@@ -200,7 +200,7 @@
     <!-- Create Type Modal -->
     <div class="modal fade"
          id="createTypeModal"
-         data-open-create-modal="{{ modal_form_create.open_modal ? '1' : '0' }}"
+         data-open-create-modal="{{ modal_form_create.open_modal ? "1" : "0" }}"
          tabindex="-1"
          aria-hidden="true">
         <div class="modal-dialog modal-dialog-scrollable">
@@ -214,7 +214,7 @@
                                 aria-label="Close"></button>
                     </div>
                     <div class="modal-body">
-                        {{ modal.show_modal_error(error, modal_form_create.error, 'event_type_create') }}
+                        {{ modal.show_modal_error(error, modal_form_create.error, "event_type_create") }}
 
                         <div class="mb-3">
                             <label for="settings-event-types-name-v2" class="form-label">Name (z.B. Probe, Auftritt)</label>
@@ -222,7 +222,7 @@
                                    name="name"
                                    class="form-control"
                                    required
-                                   value="{{ modal_form_create.form.name|default('') }}"
+                                   value="{{ modal_form_create.form.name|default("") }}"
                                    placeholder="Name des Typs..."
                                    id="settings-event-types-name-v2">
                         </div>
@@ -230,31 +230,31 @@
                             <label for="settings-event-types-color-v2" class="form-label">Farbe (Bootstrap Klasse)</label>
                             <select name="color" class="form-select" id="settings-event-types-color-v2">
                                 <option value="primary"
-                                        {% if modal_form_create.form.color|default('info') == 'primary' %}selected{% endif %}>
+                                        {% if modal_form_create.form.color|default("info") == "primary" %}selected{% endif %}>
                                     Blau (Primary)
                                 </option>
                                 <option value="secondary"
-                                        {% if modal_form_create.form.color|default('info') == 'secondary' %}selected{% endif %}>
+                                        {% if modal_form_create.form.color|default("info") == "secondary" %}selected{% endif %}>
                                     Grau (Secondary)
                                 </option>
                                 <option value="success"
-                                        {% if modal_form_create.form.color|default('info') == 'success' %}selected{% endif %}>
+                                        {% if modal_form_create.form.color|default("info") == "success" %}selected{% endif %}>
                                     Grün (Success)
                                 </option>
                                 <option value="danger"
-                                        {% if modal_form_create.form.color|default('info') == 'danger' %}selected{% endif %}>
+                                        {% if modal_form_create.form.color|default("info") == "danger" %}selected{% endif %}>
                                     Rot (Danger)
                                 </option>
                                 <option value="warning"
-                                        {% if modal_form_create.form.color|default('info') == 'warning' %}selected{% endif %}>
+                                        {% if modal_form_create.form.color|default("info") == "warning" %}selected{% endif %}>
                                     Gelb (Warning)
                                 </option>
                                 <option value="info"
-                                        {% if modal_form_create.form.color|default('info') == 'info' %}selected{% endif %}>
+                                        {% if modal_form_create.form.color|default("info") == "info" %}selected{% endif %}>
                                     Hellblau (Info)
                                 </option>
                                 <option value="dark"
-                                        {% if modal_form_create.form.color|default('info') == 'dark' %}selected{% endif %}>
+                                        {% if modal_form_create.form.color|default("info") == "dark" %}selected{% endif %}>
                                     Schwarz (Dark)
                                 </option>
                             </select>

@@ -384,7 +384,7 @@ class SongLibraryFeatureTest extends TestCase
         $this->assertStringContainsString('data-table-engine="true"', $content);
         $this->assertStringContainsString('data-table-id="songs.manage"', $content);
         $this->assertStringContainsString('id="songsTable"', $content);
-        $this->assertStringContainsString("include('partials/table_toolbar.twig')", $content);
+        $this->assertStringContainsString('include("partials/table_toolbar.twig")', $content);
         $this->assertStringNotContainsString('dashboard-action-grid', $content);
         $this->assertStringNotContainsString('dashboard-panel--action', $content);
     }

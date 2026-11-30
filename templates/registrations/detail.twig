@@ -35,7 +35,7 @@
     <div class="card mb-3">
         <div class="card-body registration-overview">
             {{ include("registrations/partials/counts.twig", {
-                yes: counts.yes, no: counts.no, maybe: counts.maybe, open: counts.open
+                yes: counts.yes, no: counts.no, maybe: counts.maybe, open: counts.open,
             }) }}
             <span class="text-muted small">
                 Rücklauf: {{ answered }} von {{ total_eligible }} ({{ response_rate }} %)
