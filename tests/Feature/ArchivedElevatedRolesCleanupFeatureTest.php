@@ -204,6 +204,42 @@ final class ArchivedElevatedRolesCleanupFeatureTest extends TestCase
     }
 
     /**
+     * Die Abfrage, die jene Liste überhaupt erzeugt.
+     *
+     * `baselineRoleIdFor()` stand oben mit von Hand gefüllten Arrays unter
+     * Prüfung, `BASELINE_ROLES_SQL` selbst mit nichts - und die Entscheidung
+     * taugt nur so viel wie ihre Eingabe. Liefe die Abfrage über das falsche
+     * Level, griffe die Funktion zu, ohne etwas zu merken, und die Migration
+     * teilte still die falsche Rolle zu. Aufgefallen im Review-Lauf 90 am neuen
+     * Wächter `MigrationGuardQueryIsTestedTest`, der genau diese Lücke sucht.
+     */
+    public function testTheBaselineQueryReturnsExactlyTheRolesOnTheLowestLevel(): void
+    {
+        $second = $this->makeRole($this->minimalLevel());
+        $elevated = $this->makeRole($this->minimalLevel() + 50);
+
+        $found = array_map(
+            static fn ($row): int => (int) ((array) $row)['id'],
+            Capsule::select(sprintf(self::MIGRATION::BASELINE_ROLES_SQL, $this->minimalLevel()))
+        );
+
+        $expected = Role::query()
+            ->where('hierarchy_level', $this->minimalLevel())
+            ->orderBy('id')
+            ->pluck('id')
+            ->map(static fn ($id): int => (int) $id)
+            ->all();
+
+        $this->assertSame($expected, $found, 'Die Abfrage weicht von den Rollen des untersten Levels ab.');
+        $this->assertContains((int) $second->id, $found, 'Eine zweite Rolle desselben Levels fehlt.');
+        $this->assertNotContains((int) $elevated->id, $found, 'Eine erhöhte Rolle ist mitgezählt.');
+        $this->assertNull(
+            self::MIGRATION::baselineRoleIdFor($found),
+            'Bei zwei Rollen auf dem untersten Level darf keine Vorgabe herauskommen.'
+        );
+    }
+
+    /**
      * Die Prüfung steht vor dem Löschen, nicht dahinter - danach wäre die
      * Zuordnung fort und der Lauf in phinxlog bereits verbucht.
      */

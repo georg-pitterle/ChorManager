@@ -27,6 +27,12 @@ class SponsorPackageController
 
     private const AMOUNT_ERROR = 'Ungültiger Mindestbetrag. Bitte eine Zahl ab 0 eingeben.';
 
+    /**
+     * SQLSTATE einer verletzten Zusicherung. Hier trifft es den eindeutigen
+     * Index auf `sponsor_packages.name` aus 20261130120000.
+     */
+    private const DUPLICATE_KEY = '23000';
+
     private Twig $view;
     private SponsoringPolicy $policy;
     private LoggerInterface $logger;
@@ -100,6 +106,16 @@ class SponsorPackageController
             });
             $_SESSION['success'] = 'Paket angelegt.';
         } catch (\Exception $e) {
+            // Der vergebene Name ist eine Eingabe, kein Fehler des Betriebs: Seit
+            // 20261130120000 weist ihn der eindeutige Index ab (SQLSTATE 23000),
+            // und die Maske sagt, was zu tun ist, statt "konnte nicht angelegt
+            // werden". Wie in EventTypeController.
+            if ((string) $e->getCode() === self::DUPLICATE_KEY) {
+                $_SESSION['error'] = 'Ein Paket mit diesem Namen existiert bereits.';
+
+                return $response->withHeader('Location', '/sponsoring/packages')->withStatus(302);
+            }
+
             // Wie in SponsorshipController: Der Treibertext gehört ins Protokoll,
             // der Doppelpunkt dahinter war der Rest, den sein Ausbau hinterließ.
             $this->logger->error('Creating a sponsor package failed.', [
@@ -178,6 +194,12 @@ class SponsorPackageController
             $_SESSION['error'] = 'Das Paket wurde nicht gefunden. '
                 . 'Möglicherweise wurde es bereits gelöscht.';
         } catch (\Exception $e) {
+            if ((string) $e->getCode() === self::DUPLICATE_KEY) {
+                $_SESSION['error'] = 'Ein anderes Paket mit diesem Namen existiert bereits.';
+
+                return $response->withHeader('Location', '/sponsoring/packages')->withStatus(302);
+            }
+
             $this->logger->error('Updating a sponsor package failed.', [
                 'event' => 'sponsor_package.update.failed',
                 'sponsor_package_id' => $id,
