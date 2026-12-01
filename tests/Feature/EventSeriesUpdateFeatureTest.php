@@ -7,6 +7,10 @@ namespace Tests\Feature;
 use App\Controllers\EventController;
 use App\Models\Event;
 use App\Models\EventSeries;
+use App\Services\EventAudienceNotifier;
+use App\Services\EventAudienceService;
+use App\Services\NameFormatterService;
+use App\Queries\UserQuery;
 use Carbon\Carbon;
 use Illuminate\Database\Capsule\Manager as Capsule;
 use PHPUnit\Framework\TestCase;
@@ -247,5 +251,101 @@ final class EventSeriesUpdateFeatureTest extends TestCase
         );
 
         $this->assertSame($newDate, Carbon::parse($single->refresh()->starts_at)->format('Y-m-d'));
+    }
+
+    /**
+     * Die Mail zur Serienänderung nennt den Titel, der auch gilt.
+     *
+     * Die Feldgruppen entscheiden, was übertragen wird. Wird "Titel" nicht
+     * angehakt, behalten die Termine ihren alten Titel - der Betreff nahm
+     * trotzdem den aus dem Formular und kündigte damit eine Umbenennung an, die
+     * nicht stattgefunden hat. Dieselbe Regel, die describeSeriesChanges() für
+     * Uhrzeit und Ort schon befolgt: Was die Feldgruppen aussparen, hat sich
+     * für die Zielgruppe nicht geändert.
+     */
+    public function testSeriesMailNamesTheTitleThatActuallyApplies(): void
+    {
+        $notifier = $this->recordingNotifier();
+        $first = $this->events[0];
+        $this->openToEveryone($first);
+
+        $this->controller = $this->eventController([
+            'view' => $this->stubView(),
+            'notifier' => $notifier,
+        ]);
+
+        $this->update($first, [
+            'title' => 'Umbenannte Probe',
+            'series_fields' => ['time'],
+            'start_time' => '18:30',
+            'end_time' => '20:30',
+        ]);
+
+        $this->assertSame('Wochenprobe', $first->refresh()->title, 'Der Titel bleibt ungeändert.');
+        $this->assertNotSame([], $notifier->calls, 'Die Zeitänderung löst eine Mail aus.');
+        $this->assertSame('Termine geändert: Wochenprobe', $notifier->calls[0]['subject']);
+        $this->assertSame('Wochenprobe', $notifier->calls[0]['context']['series_title'] ?? null);
+    }
+
+    /**
+     * Die Gegenprobe: Mit angehakter Feldgruppe "Titel" gilt der neue Name, und
+     * dann nennt ihn auch die Mail.
+     */
+    public function testSeriesMailNamesTheNewTitleWhenItIsApplied(): void
+    {
+        $notifier = $this->recordingNotifier();
+        $first = $this->events[0];
+        $this->openToEveryone($first);
+
+        $this->controller = $this->eventController([
+            'view' => $this->stubView(),
+            'notifier' => $notifier,
+        ]);
+
+        $this->update($first, [
+            'title' => 'Umbenannte Probe',
+            'series_fields' => ['title', 'time'],
+            'start_time' => '18:30',
+            'end_time' => '20:30',
+        ]);
+
+        $this->assertSame('Umbenannte Probe', $first->refresh()->title);
+        $this->assertNotSame([], $notifier->calls);
+        $this->assertSame('Termine geändert: Umbenannte Probe', $notifier->calls[0]['subject']);
+        $this->assertSame('Umbenannte Probe', $notifier->calls[0]['context']['series_title'] ?? null);
+    }
+
+    private function stubView(): Twig
+    {
+        $twig = $this->createStub(Twig::class);
+        $twig->method('render')->willReturnCallback(
+            static fn(ResponseInterface $response): ResponseInterface => $response
+        );
+
+        return $twig;
+    }
+
+    /** Hält fest, womit der Controller den Versand beauftragt, ohne etwas zu versenden. */
+    private function recordingNotifier(): EventAudienceNotifier
+    {
+        return new class (new EventAudienceService(), new UserQuery(new NameFormatterService())) extends
+            EventAudienceNotifier {
+            /** @var list<array{subject: string, context: array<string, mixed>}> */
+            public array $calls = [];
+
+            public function notifyAudience(
+                string $type,
+                array $events,
+                string $subject,
+                string $template,
+                string $inAppBody,
+                string $baseUrl,
+                ?int $actorId,
+                array $extraContext = [],
+                ?int $inAppCommentId = null
+            ): void {
+                $this->calls[] = ['subject' => $subject, 'context' => $extraContext];
+            }
+        };
     }
 }

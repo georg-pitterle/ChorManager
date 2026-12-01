@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Controllers;
 
+use App\Controllers\Concerns\AccessDenial;
 use App\Controllers\Concerns\FlashMessages;
 use App\Util\PasswordHasher;
 use Psr\Http\Message\ResponseInterface as Response;
@@ -34,6 +35,7 @@ use Psr\Log\LoggerInterface;
 
 class UserController
 {
+    use AccessDenial;
     use FlashMessages;
 
     /** Sperrgrund, wenn sonst niemand mehr an die Mitgliederverwaltung käme. */
@@ -397,6 +399,7 @@ class UserController
         $canEditEmail = $this->userEditPolicy->canEditEmail($targetUser);
 
         if (!$canEditProfile && !$canEditProjects) {
+            $this->logAccessDenied(['reason' => 'user.update.forbidden', 'user_id' => $userId]);
             $_SESSION['error'] = 'Du hast keine Berechtigung, dieses Mitglied zu bearbeiten.';
             return $response->withHeader('Location', '/users')->withStatus(302);
         }
@@ -629,6 +632,7 @@ class UserController
 
         // Mirror update()'s guards: never expose an editable form the actor could not save.
         if (!$this->userEditPolicy->canEdit($targetUser)) {
+            $this->logAccessDenied(['reason' => 'user.edit_form.forbidden', 'user_id' => $userId]);
             $response->getBody()->write(
                 '<div class="modal-content"><div class="modal-body">'
                 . '<div class="alert alert-danger mb-0">Keine Berechtigung, dieses Mitglied zu bearbeiten.</div>'
@@ -726,6 +730,7 @@ class UserController
         // auf dem die Liste einen Archivieren-Knopf anbieten konnte, den der
         // Klick danach abwies.
         if (!$this->canArchiveTargetUser($targetUser)) {
+            $this->logAccessDenied(['reason' => 'user.archive.forbidden', 'user_id' => $userId]);
             $_SESSION['error'] = 'Du hast keine Berechtigung, dieses Mitglied zu archivieren.';
             return $response->withHeader('Location', '/users')->withStatus(302);
         }
@@ -818,6 +823,7 @@ class UserController
     public function bulkInvite(Request $request, Response $response): Response
     {
         if (!($_SESSION['can_manage_users'] ?? false)) {
+            $this->logAccessDenied(['reason' => 'user.bulk_invite.forbidden', 'permission' => 'can_manage_users']);
             $_SESSION['error'] = 'Du hast keine Berechtigung, Einladungen zu verschicken.';
             return $response->withHeader('Location', '/users')->withStatus(302);
         }
@@ -940,6 +946,7 @@ class UserController
         // Dieselbe Befugnis wie beim Archivieren: wer stilllegen darf, muss das
         // auch zurücknehmen können.
         if (!$this->canArchiveTargetUser($targetUser)) {
+            $this->logAccessDenied(['reason' => 'user.restore.forbidden', 'user_id' => $userId]);
             $_SESSION['error'] = 'Du hast keine Berechtigung, dieses Mitglied wiederherzustellen.';
             return $response->withHeader('Location', '/users?archived=1')->withStatus(302);
         }
@@ -1188,6 +1195,7 @@ class UserController
         }
 
         if ($this->outranksActor($targetUser)) {
+            $this->logAccessDenied(['reason' => 'user.invite.outranked', 'user_id' => $userId]);
             $response->getBody()->write(json_encode(['success' => false, 'message' => 'Keine Berechtigung.']));
             return $response->withHeader('Content-Type', 'application/json')->withStatus(403);
         }
@@ -1208,6 +1216,11 @@ class UserController
         // Mitgliederverwaltung vorbehalten, so wie die Adresse selbst an
         // can_edit_users hängt (siehe UserEditPolicy::canEditEmail()).
         if (!$canManageUsers) {
+            $this->logAccessDenied([
+                'reason' => 'user.invite.forbidden',
+                'permission' => 'can_manage_users',
+                'user_id' => $userId,
+            ]);
             $response->getBody()->write(json_encode(['success' => false, 'message' => 'Keine Berechtigung.']));
             return $response->withHeader('Content-Type', 'application/json')->withStatus(403);
         }

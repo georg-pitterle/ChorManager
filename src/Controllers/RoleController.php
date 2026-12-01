@@ -12,6 +12,7 @@ use App\Models\Role;
 use App\Models\User;
 use App\Services\RoleOverview;
 use App\Services\RolePermissionCatalog;
+use App\Util\DuplicateKeyError;
 use App\Util\InputValidator;
 use Psr\Log\LoggerInterface;
 use Psr\Log\NullLogger;
@@ -392,7 +393,7 @@ class RoleController
 
             $this->reportCappedPermissions($cappedPermissions, (int) $role->id);
         } catch (\Exception $e) {
-            if ($e->getCode() == 23000) {
+            if (DuplicateKeyError::matches($e)) {
                 $_SESSION['error'] = 'Eine Rolle mit diesem Namen existiert bereits.';
             } else {
                 $this->logger->error('Role creation failed.', [
@@ -485,7 +486,7 @@ class RoleController
 
             $this->reportCappedPermissions($cappedPermissions, (int) $role->id);
         } catch (\Exception $e) {
-            if ($e->getCode() == 23000) {
+            if (DuplicateKeyError::matches($e)) {
                 $_SESSION['error'] = 'Eine andere Rolle mit diesem Namen existiert bereits.';
             } else {
                 $this->logger->error('Role update failed.', [

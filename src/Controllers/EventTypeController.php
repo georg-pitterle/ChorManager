@@ -13,6 +13,7 @@ use Slim\Views\Twig;
 use App\Models\EventType;
 use App\Services\ModalFormService;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
+use App\Util\DuplicateKeyError;
 use App\Util\InputValidator;
 
 class EventTypeController
@@ -30,12 +31,6 @@ class EventTypeController
     private const ALLOWED_COLORS = ['primary', 'secondary', 'success', 'danger', 'warning', 'info', 'dark'];
 
     private const DEFAULT_COLOR = 'info';
-
-    /**
-     * SQLSTATE einer verletzten Zusicherung. Hier trifft es den eindeutigen
-     * Index auf `event_types.name` aus 20261123130000.
-     */
-    private const DUPLICATE_KEY = '23000';
 
     private Twig $view;
     private LoggerInterface $logger;
@@ -120,9 +115,10 @@ class EventTypeController
             $createService = new ModalFormService('event_type_create');
 
             // Der vergebene Name ist eine Eingabe, kein Fehler des Betriebs: Seit
-            // 20261123130000 weist ihn der eindeutige Index ab (SQLSTATE 23000),
-            // und die Maske sagt, was zu tun ist, statt "Fehler beim Anlegen".
-            if ((string) $e->getCode() === self::DUPLICATE_KEY) {
+            // 20261123130000 weist ihn der eindeutige Index ab, und die Maske sagt,
+            // was zu tun ist, statt "Fehler beim Anlegen". Den Zustandscode kennt
+            // DuplicateKeyError.
+            if (DuplicateKeyError::matches($e)) {
                 $createService->setError('Eine Terminart mit diesem Namen existiert bereits.', $formData);
 
                 return $response->withHeader('Location', '/event-types')->withStatus(302);
@@ -169,7 +165,7 @@ class EventTypeController
         } catch (\Exception $e) {
             $editService = new ModalFormService('event_type_edit_' . $id);
 
-            if ((string) $e->getCode() === self::DUPLICATE_KEY) {
+            if (DuplicateKeyError::matches($e)) {
                 $editService->setError(
                     'Eine andere Terminart mit diesem Namen existiert bereits.',
                     $formData

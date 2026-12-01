@@ -24,8 +24,10 @@ use Psr\Http\Message\ResponseInterface as Response;
  * legt die Form ihres Kontexts fest (`event_id`, `project_id`) und hält die
  * Aufrufstellen lesbar.
  *
- * Erwartet von der benutzenden Klasse: `$this->view` (Slim\Views\Twig) und -
- * für denyAccess() - `$this->logger` (Psr\Log\LoggerInterface).
+ * Erwartet von der benutzenden Klasse: `$this->view` (Slim\Views\Twig) - und
+ * für denyAccess() sowie logAccessDenied() `$this->logger`
+ * (Psr\Log\LoggerInterface). Wer nur die Protokollzeile braucht, kommt mit dem
+ * Logger allein aus.
  */
 trait AccessDenial
 {
@@ -38,9 +40,28 @@ trait AccessDenial
      */
     private function denyAccess(Response $response, string $message, array $context): Response
     {
-        $this->logger->info('Access denied.', ['event' => 'authz.denied'] + $context);
+        $this->logAccessDenied($context);
 
         return $this->forbidden($response, $message);
+    }
+
+    /**
+     * Nur die Protokollzeile, ohne eine Antwort zu bauen.
+     *
+     * Für die Abweisungen, die etwas anderes zurückgeben als die 403-Seite:
+     * eine Flash-Meldung mit Rückleitung auf die Liste, eine JSON-Antwort, ein
+     * Formular-Fragment. Welche Antwort die richtige ist, entscheidet der Weg;
+     * dass die Abweisung im Protokoll steht, gilt für jeden
+     * (AuthorizationFeedbackFeatureTest). Ohne diese Methode hing der
+     * Ereignisname `authz.denied` an denyAccess(), und wer die Seite nicht
+     * wollte, schrieb die Zeile selbst - oder gar nicht, wie zuvor der ganze
+     * UserController.
+     *
+     * @param array<string, mixed> $context
+     */
+    private function logAccessDenied(array $context): void
+    {
+        $this->logger->info('Access denied.', ['event' => 'authz.denied'] + $context);
     }
 
     /**

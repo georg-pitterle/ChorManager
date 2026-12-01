@@ -17,6 +17,7 @@ use App\Models\SponsorPackage;
 use App\Policies\SponsoringPolicy;
 use App\Util\AmountNormalizer;
 use App\Util\BenefitList;
+use App\Util\DuplicateKeyError;
 use App\Util\InputValidator;
 use App\Util\SponsorPackageColor;
 use Illuminate\Database\Capsule\Manager as Capsule;
@@ -26,12 +27,6 @@ class SponsorPackageController
     use FlashMessages;
 
     private const AMOUNT_ERROR = 'Ungültiger Mindestbetrag. Bitte eine Zahl ab 0 eingeben.';
-
-    /**
-     * SQLSTATE einer verletzten Zusicherung. Hier trifft es den eindeutigen
-     * Index auf `sponsor_packages.name` aus 20261130120000.
-     */
-    private const DUPLICATE_KEY = '23000';
 
     private Twig $view;
     private SponsoringPolicy $policy;
@@ -107,10 +102,10 @@ class SponsorPackageController
             $_SESSION['success'] = 'Paket angelegt.';
         } catch (\Exception $e) {
             // Der vergebene Name ist eine Eingabe, kein Fehler des Betriebs: Seit
-            // 20261130120000 weist ihn der eindeutige Index ab (SQLSTATE 23000),
-            // und die Maske sagt, was zu tun ist, statt "konnte nicht angelegt
-            // werden". Wie in EventTypeController.
-            if ((string) $e->getCode() === self::DUPLICATE_KEY) {
+            // 20261130120000 weist ihn der eindeutige Index ab, und die Maske sagt,
+            // was zu tun ist, statt "konnte nicht angelegt werden". Wie in
+            // EventTypeController; den Zustandscode kennt DuplicateKeyError.
+            if (DuplicateKeyError::matches($e)) {
                 $_SESSION['error'] = 'Ein Paket mit diesem Namen existiert bereits.';
 
                 return $response->withHeader('Location', '/sponsoring/packages')->withStatus(302);
@@ -194,7 +189,7 @@ class SponsorPackageController
             $_SESSION['error'] = 'Das Paket wurde nicht gefunden. '
                 . 'Möglicherweise wurde es bereits gelöscht.';
         } catch (\Exception $e) {
-            if ((string) $e->getCode() === self::DUPLICATE_KEY) {
+            if (DuplicateKeyError::matches($e)) {
                 $_SESSION['error'] = 'Ein anderes Paket mit diesem Namen existiert bereits.';
 
                 return $response->withHeader('Location', '/sponsoring/packages')->withStatus(302);

@@ -1490,17 +1490,27 @@ class EventController
                     $eventsToUpdate->load('audienceFilters.conditions');
                     $updatedEvents = $eventsToUpdate->all();
 
+                    // Der Titel, der nachher wirklich dasteht: Ohne die Feldgruppe
+                    // "Titel" überträgt updateSeries() ihn nicht, die Termine behalten
+                    // also ihren alten Namen. Der Betreff nahm trotzdem den aus dem
+                    // Formular und kündigte damit eine Umbenennung an, die nicht
+                    // stattgefunden hat - dieselbe Regel, die describeSeriesChanges()
+                    // für Uhrzeit und Ort schon befolgt.
+                    $seriesTitle = in_array('title', $seriesFields, true)
+                        ? $title
+                        : (string) $event->title;
+
                     $this->notifyAudience(
                         $request,
                         NotificationType::EVENT_CHANGED,
                         $updatedEvents,
-                        'Termine geändert: ' . $title,
+                        'Termine geändert: ' . $seriesTitle,
                         'emails/notification_event_changed.twig',
                         $this->describeWhen($updatedEvents) . ' · ' . implode(' · ', array_map(
                             static fn (array $change): string => $change['label'] . ': ' . $change['after'],
                             $changes
                         )),
-                        ['changes' => $changes, 'series_title' => $title]
+                        ['changes' => $changes, 'series_title' => $seriesTitle]
                     );
                 }
 

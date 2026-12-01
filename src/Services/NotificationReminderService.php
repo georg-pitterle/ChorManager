@@ -10,6 +10,7 @@ use App\Models\SponsoringContact;
 use App\Models\Task;
 use App\Services\Notifications\InAppMessage;
 use App\Services\Notifications\InAppNotificationStore;
+use App\Util\DuplicateKeyError;
 use App\Util\NotificationType;
 use Carbon\Carbon;
 use Illuminate\Database\QueryException;
@@ -269,9 +270,9 @@ class NotificationReminderService
 
             return true;
         } catch (QueryException $e) {
-            // 23000 ist die Verletzung des eindeutigen Index - der Normalfall
-            // beim zweiten Lauf und kein Grund für einen Fehlereintrag.
-            if ((string) $e->getCode() === '23000') {
+            // Der verletzte eindeutige Index ist hier der Normalfall beim zweiten
+            // Lauf und kein Grund für einen Fehlereintrag.
+            if (DuplicateKeyError::matches($e)) {
                 return false;
             }
 
