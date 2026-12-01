@@ -76,6 +76,31 @@ final class PageViewMiddlewareTest extends TestCase
         self::assertArrayNotHasKey('visitor', $this->handler->getRecords()[0]->context);
     }
 
+    public function testDurationIsMeasuredFromRequestStartInMilliseconds(): void
+    {
+        // Gemessen ab REQUEST_TIME_FLOAT, nicht ab dem Eintritt in die Middleware: Sie
+        // hängt ganz innen, Sitzungsstart und CSRF-Prüfung davor fehlten sonst.
+        $request = (new ServerRequestFactory())->createServerRequest(
+            'GET',
+            '/events/1',
+            ['REQUEST_TIME_FLOAT' => microtime(true) - 0.25]
+        );
+
+        $this->app()->handle($request);
+
+        $duration = $this->handler->getRecords()[0]->context['duration_ms'];
+        self::assertIsInt($duration);
+        self::assertGreaterThanOrEqual(250, $duration);
+        self::assertLessThan(5000, $duration);
+    }
+
+    public function testWithoutRequestStartNoDurationIsLogged(): void
+    {
+        $this->app()->handle($this->request('GET', '/events/1'));
+
+        self::assertArrayNotHasKey('duration_ms', $this->handler->getRecords()[0]->context);
+    }
+
     /**
      * @return array<string, array{string, string, array<string, string>}>
      */

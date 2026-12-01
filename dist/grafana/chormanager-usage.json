@@ -233,6 +233,7 @@
           "custom": {
             "drawStyle": "bars",
             "fillOpacity": 60,
+            "barAlignment": -1,
             "lineWidth": 1,
             "showPoints": "never"
           },
@@ -287,6 +288,7 @@
           "custom": {
             "drawStyle": "bars",
             "fillOpacity": 60,
+            "barAlignment": -1,
             "lineWidth": 1,
             "showPoints": "never"
           },
@@ -457,6 +459,175 @@
               "Value": "Personen"
             }
           }
+        }
+      ]
+    },
+    {
+      "datasource": {
+        "type": "loki",
+        "uid": "${DS_LOKI}"
+      },
+      "id": 8,
+      "title": "Langsamste Seiten",
+      "type": "table",
+      "description": "Antwortzeit je Routen-Muster, gemessen von der Annahme durch PHP-FPM bis der Controller fertig ist - ohne Übertragung zum Browser. Sortiert nach p95: so lange dauern 95 von 100 Aufrufen höchstens. Erfasst seit der Einführung von duration_ms.",
+      "gridPos": {
+        "h": 12,
+        "w": 24,
+        "x": 0,
+        "y": 34
+      },
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "align": "auto"
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byRegexp",
+              "options": "Median|p95"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "ms"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "showHeader": true,
+        "sortBy": [
+          {
+            "displayName": "p95",
+            "desc": true
+          }
+        ]
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "loki",
+            "uid": "${DS_LOKI}"
+          },
+          "editorMode": "code",
+          "expr": "quantile_over_time(0.95, {job=\"chormanager\", stack=~\"$stack\", retention=\"long\"} | json route=\"context.route\", duration=\"context.duration_ms\" | duration != \"\" | unwrap duration | __error__=\"\" [$__range]) by (route)",
+          "queryType": "instant",
+          "refId": "A"
+        },
+        {
+          "datasource": {
+            "type": "loki",
+            "uid": "${DS_LOKI}"
+          },
+          "editorMode": "code",
+          "expr": "quantile_over_time(0.5, {job=\"chormanager\", stack=~\"$stack\", retention=\"long\"} | json route=\"context.route\", duration=\"context.duration_ms\" | duration != \"\" | unwrap duration | __error__=\"\" [$__range]) by (route)",
+          "queryType": "instant",
+          "refId": "B"
+        },
+        {
+          "datasource": {
+            "type": "loki",
+            "uid": "${DS_LOKI}"
+          },
+          "editorMode": "code",
+          "expr": "sum by (route) (count_over_time({job=\"chormanager\", stack=~\"$stack\", retention=\"long\"} | json route=\"context.route\", duration=\"context.duration_ms\" | duration != \"\" [$__range]))",
+          "queryType": "instant",
+          "refId": "C"
+        }
+      ],
+      "transformations": [
+        {
+          "id": "labelsToFields",
+          "options": {
+            "mode": "columns"
+          }
+        },
+        {
+          "id": "merge",
+          "options": {}
+        },
+        {
+          "id": "organize",
+          "options": {
+            "excludeByName": {
+              "Time": true
+            },
+            "indexByName": {
+              "route": 0,
+              "Value #C": 1,
+              "Value #B": 2,
+              "Value #A": 3
+            },
+            "renameByName": {
+              "route": "Seite",
+              "Value #A": "p95",
+              "Value #B": "Median",
+              "Value #C": "Aufrufe"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "datasource": {
+        "type": "loki",
+        "uid": "${DS_LOKI}"
+      },
+      "description": "95 von 100 Seitenaufrufen des Tages waren höchstens so langsam, je Stack.",
+      "id": 9,
+      "title": "Antwortzeit pro Tag (p95)",
+      "type": "timeseries",
+      "interval": "1d",
+      "gridPos": {
+        "h": 8,
+        "w": 24,
+        "x": 0,
+        "y": 46
+      },
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "drawStyle": "bars",
+            "fillOpacity": 60,
+            "barAlignment": -1,
+            "lineWidth": 1,
+            "showPoints": "never"
+          },
+          "unit": "ms",
+          "min": 0
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "single",
+          "sort": "none"
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "loki",
+            "uid": "${DS_LOKI}"
+          },
+          "editorMode": "code",
+          "expr": "quantile_over_time(0.95, {job=\"chormanager\", stack=~\"$stack\", retention=\"long\"} | json route=\"context.route\", duration=\"context.duration_ms\" | duration != \"\" | unwrap duration | __error__=\"\" [1d]) by (stack)",
+          "queryType": "range",
+          "refId": "A",
+          "legendFormat": "{{stack}}"
         }
       ]
     }

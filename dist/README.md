@@ -463,13 +463,16 @@ GET, status 2xx, `text/html`, not fetched by a script (`Sec-Fetch-Dest` other th
 redirects, JSON, downloads and error pages are not page views.
 
 ```json
-{"message":"Seitenaufruf","context":{"event":"page_view","route":"/events/{id}","visitor":"3f9a0c1d2b4e5a67"},"level_name":"INFO","channel":"chormanager","extra":{"service":"chormanager","env":"production"}}
+{"message":"Seitenaufruf","context":{"event":"page_view","route":"/events/{id}","duration_ms":84,"visitor":"3f9a0c1d2b4e5a67"},"level_name":"INFO","channel":"chormanager","extra":{"service":"chormanager","env":"production"}}
 ```
 
 These lines are kept 25 months instead of 14 days, so they carry less than every
 other line on purpose:
 
 - `route` is the route pattern, never the real path - no record IDs.
+- `duration_ms` runs from PHP-FPM accepting the request (`REQUEST_TIME_FLOAT`)
+  until the controller has returned: session start, CSRF check and controller
+  are in, the transfer to the browser and the deferred mail queue are not.
 - `visitor` is `HMAC(PAGE_VIEW_SECRET, month|user_id)`, cut to 16 hex characters.
   It stays the same for a person within a calendar month and changes with the
   next one: daily and monthly active members can be counted, a single member
@@ -522,8 +525,10 @@ statistics; data: pseudonymous monthly ID and page pattern; retention: 25 months
 
 Check it in Grafana Explore with `{job="chormanager", retention="long"}` after
 opening a page. Then import `dist/grafana/chormanager-usage.json`: page views,
-active members per day, members in the chosen period, and pages by views and by
-members. "Aktive Personen" is exact for periods within one calendar month
+active members per day, members in the chosen period, pages by views and by
+members, the slowest pages (median and p95 per route) and p95 per day. The
+daily panels count in UTC days, so a bar covers 01:00 to 01:00 Vienna time
+(02:00 in summer); Loki offers no shift that follows daylight saving time. "Aktive Personen" is exact for periods within one calendar month
 ("Dieser Monat", "Letzter Monat"); across months the same member counts once per
 month.
 

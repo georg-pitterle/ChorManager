@@ -49,6 +49,13 @@ final class PageViewMiddleware implements MiddlewareInterface
 
         $context = ['event' => 'page_view', 'route' => $route->getPattern()];
 
+        // Ab Annahme durch PHP-FPM, nicht ab hier: Diese Middleware hängt ganz innen,
+        // Sitzungsstart und CSRF-Prüfung davor zählten sonst nicht.
+        $startedAt = $request->getServerParams()['REQUEST_TIME_FLOAT'] ?? null;
+        if (is_float($startedAt) || is_int($startedAt)) {
+            $context['duration_ms'] = (int) round((microtime(true) - $startedAt) * 1000);
+        }
+
         // Erst nach dem Controller gelesen: Die Anmeldeseite setzt die ID erst dort.
         $userId = $_SESSION['user_id'] ?? null;
         if (is_numeric($userId)) {
