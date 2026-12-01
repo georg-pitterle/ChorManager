@@ -59,6 +59,7 @@ docker compose --env-file .env -f docker-compose.prod.yml up -d
 | `MAIL_CREDENTIAL_KEY`     | Encrypts stored IMAP passwords at rest (`openssl rand -base64 32`)   | -               | **Yes**  |
 | `WEBMAIL_SSO_SECRET`      | Shared secret app ⇄ Tachyon plugin (`openssl rand -base64 32`)       | -               | **Yes**  |
 | `APP_URL`                 | Public HTTPS URL, used for the webmail SSO redirect                  | -               | **Yes**  |
+| `PAGE_VIEW_SECRET`        | Key for the monthly pseudonymous ID in the page view statistics (`openssl rand -base64 32`). Empty counts page views only, no members. See "Usage statistics". | - | No |
 | `MAIL_ALLOW_PRIVATE_HOSTS`| Allow IMAP hosts on private/loopback networks (SSRF guard opt-out)   | `0`             | No       |
 | `MAIL_ALLOWED_DOMAINS`    | Domains of the mail addresses members may store as mailbox, comma-separated. Empty means no mailbox is allowed. | - | With mailboxes |
 | `MAIL_ALLOWED_HOSTS`      | IMAP/SMTP servers members may enter as host, comma-separated, whole names. Empty means no mailbox is allowed. Needed because the webmail keeps its server configuration per domain: a freely chosen host would let one member redirect everybody's credentials. | - | With mailboxes |
@@ -453,6 +454,78 @@ The dashboard's Nginx panels read that reverse proxy log from the stream
 hostnames are part of each query, so a new hostname has to be added there, and
 requests from Uptime-Kuma are excluded because a monitor would otherwise dominate
 the percentiles on a low-traffic instance.
+
+### Usage statistics (page views, kept 25 months)
+
+`app` writes one line `event: "page_view"` per HTML page a member navigates to:
+GET, status 2xx, `text/html`, not fetched by a script (`Sec-Fetch-Dest` other than
+`document` or `X-Requested-With: XMLHttpRequest` do not count). Form posts,
+redirects, JSON, downloads and error pages are not page views.
+
+```json
+{"message":"Seitenaufruf","context":{"event":"page_view","route":"/events/{id}","visitor":"3f9a0c1d2b4e5a67"},"level_name":"INFO","channel":"chormanager","extra":{"service":"chormanager","env":"production"}}
+```
+
+These lines are kept 25 months instead of 14 days, so they carry less than every
+other line on purpose:
+
+- `route` is the route pattern, never the real path - no record IDs.
+- `visitor` is `HMAC(PAGE_VIEW_SECRET, month|user_id)`, cut to 16 hex characters.
+  It stays the same for a person within a calendar month and changes with the
+  next one: daily and monthly active members can be counted, a single member
+  cannot be followed across months. Without `PAGE_VIEW_SECRET` the field is left
+  out and only page views are counted. Anonymous requests have no `visitor`.
+- The line is written by a logger of its own without the request context, so
+  `ip`, `path`, `user_id` and `request_id` are absent. It always logs at INFO,
+  independent of the runtime log level in the settings.
+
+Mention the statistics in the privacy notice of the installation (purpose: usage
+statistics; data: pseudonymous monthly ID and page pattern; retention: 25 months).
+
+**Setup on the host** - three steps, once:
+
+1. **Secret:** set `PAGE_VIEW_SECRET` in the stack env (`openssl rand -base64 32`)
+   and redeploy. Changing it later only starts new IDs, nothing breaks.
+2. **Alloy:** give the page view lines a label of their own, so Loki can keep that
+   stream longer. In the `loki.process` block that handles `job="chormanager"`,
+   add before the final `forward_to`:
+
+   ```alloy
+   stage.match {
+     selector = "{job=\"chormanager\", service=\"app\"} |= \"\\\"event\\\":\\\"page_view\\\"\""
+     stage.static_labels {
+       values = { retention = "long" }
+     }
+   }
+   ```
+
+   The label is a fixed value, not the event name: one extra stream per stack,
+   no label cardinality growth.
+3. **Loki:** keep that stream 25 months, everything else as before, and allow
+   queries over that range:
+
+   ```yaml
+   compactor:
+     retention_enabled: true          # already needed for the existing 336h
+     delete_request_store: filesystem
+   limits_config:
+     retention_period: 336h           # unchanged for all other streams
+     retention_stream:
+       - selector: '{retention="long"}'
+         priority: 1
+         period: 18288h               # 762 days = 25 months
+     max_query_length: 18288h         # default ~30 days would cut off year views
+   ```
+
+   Restart Loki and Alloy. Lines from before the change keep the 14 days; the
+   statistics start with the first labelled line.
+
+Check it in Grafana Explore with `{job="chormanager", retention="long"}` after
+opening a page. Then import `dist/grafana/chormanager-usage.json`: page views,
+active members per day, members in the chosen period, and pages by views and by
+members. "Aktive Personen" is exact for periods within one calendar month
+("Dieser Monat", "Letzter Monat"); across months the same member counts once per
+month.
 
 ## Backup
 

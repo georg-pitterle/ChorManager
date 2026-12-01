@@ -1,0 +1,91 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Middleware;
+
+use App\Logging\PageViewPseudonym;
+use App\Util\RequestFormat;
+use Carbon\Carbon;
+use Psr\Http\Message\ResponseInterface;
+use Psr\Http\Message\ServerRequestInterface;
+use Psr\Http\Server\MiddlewareInterface;
+use Psr\Http\Server\RequestHandlerInterface;
+use Psr\Log\LoggerInterface;
+use Slim\Routing\RouteContext;
+
+/**
+ * Schreibt je erfolgreich ausgelieferter HTML-Seite eine Zeile `page_view` für die
+ * Nutzungsstatistik in Grafana.
+ *
+ * Diese Zeilen bleiben 25 Monate in Loki, alle anderen 14 Tage. Deshalb steht darin
+ * nur das Routen-Muster (`/events/{id}`) statt des Pfads und statt der Benutzer-ID
+ * die monatlich wechselnde Kennung aus PageViewPseudonym. Der Logger dafür hat
+ * bewusst keinen RequestContextProcessor - der hängte IP, Pfad und Benutzer-ID an.
+ *
+ * Gezählt wird nur, was eine Person als Seite sieht: GET, Status 2xx, HTML. Absenden,
+ * Weiterleitungen, JSON-Abrufe, Downloads und Fehlerseiten zählen nicht.
+ */
+final class PageViewMiddleware implements MiddlewareInterface
+{
+    public function __construct(
+        private readonly LoggerInterface $logger,
+        private readonly PageViewPseudonym $pseudonym
+    ) {
+    }
+
+    public function process(ServerRequestInterface $request, RequestHandlerInterface $handler): ResponseInterface
+    {
+        $response = $handler->handle($request);
+
+        if (!$this->isPageView($request, $response)) {
+            return $response;
+        }
+
+        $route = RouteContext::fromRequest($request)->getRoute();
+        if ($route === null) {
+            return $response;
+        }
+
+        $context = ['event' => 'page_view', 'route' => $route->getPattern()];
+
+        // Erst nach dem Controller gelesen: Die Anmeldeseite setzt die ID erst dort.
+        $userId = $_SESSION['user_id'] ?? null;
+        if (is_numeric($userId)) {
+            $visitor = $this->pseudonym->forUser((int) $userId, Carbon::now());
+            if ($visitor !== null) {
+                $context['visitor'] = $visitor;
+            }
+        }
+
+        $this->logger->info('Seitenaufruf', $context);
+
+        return $response;
+    }
+
+    private function isPageView(ServerRequestInterface $request, ResponseInterface $response): bool
+    {
+        $status = $response->getStatusCode();
+
+        return $request->getMethod() === 'GET'
+            && $status >= 200 && $status < 300
+            && str_starts_with(strtolower($response->getHeaderLine('Content-Type')), 'text/html')
+            && $this->isNavigation($request);
+    }
+
+    /**
+     * Mehrere Seiten laden HTML-Fragmente per `fetch` nach (Newsletter, Benutzerliste)
+     * oder zeigen Vorschauen im iframe. Browser kennzeichnen eine echte Navigation mit
+     * `Sec-Fetch-Dest: document`; fehlt der Kopf (ältere Browser), bleibt die Kennung,
+     * die die eigenen Skripte mitschicken und RequestFormat auswertet.
+     */
+    private function isNavigation(ServerRequestInterface $request): bool
+    {
+        $destination = strtolower(trim($request->getHeaderLine('Sec-Fetch-Dest')));
+        if ($destination !== '' && $destination !== 'document') {
+            return false;
+        }
+
+        return !RequestFormat::expectsJson($request);
+    }
+}

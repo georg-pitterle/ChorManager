@@ -14,6 +14,7 @@ use App\Middleware\HtmlFormCsrfInjectorMiddleware;
 use App\Middleware\MailBadgeRefreshMiddleware;
 use App\Middleware\MailQueueProcessingMiddleware;
 use App\Middleware\NotificationReminderMiddleware;
+use App\Middleware\PageViewMiddleware;
 use App\Middleware\RegistrationReminderMiddleware;
 use App\Middleware\RequestContextMiddleware;
 use App\Middleware\SecurityHeadersMiddleware;
@@ -39,6 +40,13 @@ return function (App $app): void {
 
     // Zuletzt hinzugefügt heißt zuerst ausgeführt: Der Request-Kontext steht
     // damit allen nachfolgenden Middlewares und Controllern zur Verfügung.
+    //
+    // Ganz innen und direkt hinter dem Routing: Nur dort kennt die Anfrage ihr
+    // Routen-Muster (`/events/{id}`), und nur was bis zum Controller kommt, ist ein
+    // Seitenaufruf. Ohne eigenes addRoutingMiddleware() routet Slim erst im
+    // RouteRunner, und keine Middleware sähe die Route.
+    $app->add(PageViewMiddleware::class);
+    $app->addRoutingMiddleware();
     $app->add(HtmlFormCsrfInjectorMiddleware::class);
     $app->add(CsrfMiddleware::class);
     $app->add(MailQueueProcessingMiddleware::class);

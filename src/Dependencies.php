@@ -6,6 +6,7 @@ use DI\ContainerBuilder;
 use App\Logging\AppLoggerFactory;
 use App\Logging\DatabaseWriteLogger;
 use App\Logging\LogLevelResolver;
+use App\Logging\PageViewPseudonym;
 use App\Logging\RequestContext;
 use App\Models\AppSetting;
 use App\Views\HtmlTwig;
@@ -137,6 +138,7 @@ use App\Middleware\CsrfMiddleware;
 use App\Middleware\HtmlFormCsrfInjectorMiddleware;
 use App\Middleware\MailBadgeRefreshMiddleware;
 use App\Middleware\NotificationReminderMiddleware;
+use App\Middleware\PageViewMiddleware;
 use App\Middleware\RegistrationReminderMiddleware;
 use App\Navigation\NavigationBuilder;
 use App\Navigation\NavigationContext;
@@ -626,6 +628,19 @@ return function (ContainerBuilder $containerBuilder) {
         // fehlgeschlagenen Token-Einbau käme dann nie im Log an.
         HtmlFormCsrfInjectorMiddleware::class => function (ContainerInterface $c) {
             return new HtmlFormCsrfInjectorMiddleware($c->get(LoggerInterface::class));
+        },
+        // Eigener Logger für die Seitenaufrufe: ohne RequestContext, damit IP, Pfad und
+        // Benutzer-ID nicht an Zeilen hängen, die 25 Monate aufbewahrt werden, und mit
+        // festem INFO statt der Laufzeit-Stufe - wer zur Fehlersuche auf WARNING stellt,
+        // soll keine Lücke in die Statistik reißen.
+        PageViewMiddleware::class => function (ContainerInterface $c): PageViewMiddleware {
+            $settings = $c->get('settings');
+            $loggingSettings = is_array($settings['logging'] ?? null) ? $settings['logging'] : [];
+
+            return new PageViewMiddleware(
+                AppLoggerFactory::create(['level' => 'INFO'] + $loggingSettings),
+                new PageViewPseudonym(EnvHelper::read('PAGE_VIEW_SECRET', ''))
+            );
         },
         // Und noch einmal derselbe Grund: Ohne diese Zeile stand in der AuthMiddleware
         // der NullLogger, und `auth.session.ended` - die einzige Spur einer erzwungenen

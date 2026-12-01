@@ -53,6 +53,8 @@ x-app-environment: &app-environment
   # Stays optional like the module itself: without it the provider issues no
   # logins, it does not keep the stack from starting.
   OIDC_SIGNING_KEY_SECRET: ${OIDC_SIGNING_KEY_SECRET:-}
+  # Optional: without it the usage statistics count page views but no members.
+  PAGE_VIEW_SECRET: ${PAGE_VIEW_SECRET:-}
   MAIL_CREDENTIAL_KEY: ${MAIL_CREDENTIAL_KEY:?set in Portainer}
   WEBMAIL_SSO_SECRET: ${WEBMAIL_SSO_SECRET:?set in Portainer}
   APP_URL: ${APP_URL:?set in Portainer}
