@@ -12,6 +12,7 @@ use App\Models\Project;
 use App\Models\Sponsorship;
 use App\Models\SponsoringContact;
 use App\Models\User;
+use App\Controllers\Concerns\AccessDenial;
 use App\Policies\SponsoringPolicy;
 use App\Queries\SponsoringQuery;
 use App\Services\NameFormatterService;
@@ -25,6 +26,11 @@ use Psr\Log\NullLogger;
 
 class SponsoringDashboardController
 {
+    use AccessDenial;
+
+    /** Begründung auf der 403-Seite - für jede Abweisung dieses Controllers dieselbe. */
+    private const DENIED_MESSAGE = 'Du hast keine Berechtigung für diesen Bereich des Sponsorings.';
+
     private Twig $view;
     private NameFormatterService $nameFormatter;
     private SponsoringPolicy $policy;
@@ -223,8 +229,7 @@ class SponsoringDashboardController
     public function payments(Request $request, Response $response): Response
     {
         if (!$this->policy->canSeeOpenPayments()) {
-            $response->getBody()->write('Zugriff verweigert.');
-            return $response->withStatus(403);
+            return $this->deny($response, 'sponsoring.payments.forbidden');
         }
 
         return $this->view->render($response, 'sponsoring/payments.twig', [
@@ -423,8 +428,7 @@ class SponsoringDashboardController
     public function updateLogoDeadlines(Request $request, Response $response, array $args): Response
     {
         if (!$this->policy->canManageAll()) {
-            $response->getBody()->write('Zugriff verweigert.');
-            return $response->withStatus(403);
+            return $this->deny($response, 'sponsoring.logo_deadlines.forbidden', (int) $args['id']);
         }
 
         $back = $response->withHeader('Location', '/sponsoring')->withStatus(302);
@@ -540,6 +544,23 @@ class SponsoringDashboardController
      *
      * @return list<array<string, mixed>>
      */
+    /**
+     * Abweisung mit sichtbarer Begründung; die Form steht im Concern AccessDenial.
+     *
+     * Beide Aufrufstellen schrieben bis Lauf 91 den blanken Text
+     * "Zugriff verweigert." in den Körper und protokollierten nichts
+     * (Antworten 1A und 2A aus dem Lauf).
+     */
+    private function deny(Response $response, string $reason, ?int $projectId = null): Response
+    {
+        $context = ['reason' => $reason];
+        if ($projectId !== null) {
+            $context['project_id'] = $projectId;
+        }
+
+        return $this->denyAccess($response, self::DENIED_MESSAGE, $context);
+    }
+
     private function unpaidCommitments(): array
     {
         // Eine reine Sachleistung (0 €) wartet auf kein Geld und stünde sonst

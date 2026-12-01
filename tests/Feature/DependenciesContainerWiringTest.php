@@ -21,6 +21,7 @@ use App\Controllers\ProfileController;
 use App\Controllers\RoleController;
 use App\Controllers\SongLibraryController;
 use App\Controllers\VoiceGroupListController;
+use App\Controllers\SponsoringContactController;
 use App\Controllers\SponsorPackageController;
 use App\Controllers\SponsorshipController;
 use App\Services\EntityAttachmentService;
@@ -382,6 +383,30 @@ final class DependenciesContainerWiringTest extends TestCase
         // eigenen Logger - und damit `?LoggerInterface $logger = null`, also
         // genau die Signatur, an der PHP-DI still vorbeiautowired.
         $this->assertInstanceOf(Logger::class, $this->loggerPropertyOf($controller));
+    }
+
+    /**
+     * Die Kontaktpflege hatte bis Lauf 91 gar keinen Logger und deshalb auch
+     * keinen Eintrag in Dependencies.php - sie kam allein über Autowiring. Mit
+     * den authz.denied-Einträgen (Antwort 1A) braucht sie beides: eine eigene
+     * Fabrik, und einen Logger als Pflichtangabe im Konstruktor, damit das
+     * Weglassen der Fabrik nicht still in die Autowiring-Lücke fällt.
+     */
+    public function testSponsoringContactControllerResolvesWithRealLogger(): void
+    {
+        $container = $this->buildContainer();
+
+        $controller = $container->get(SponsoringContactController::class);
+
+        $this->assertInstanceOf(SponsoringContactController::class, $controller);
+        $this->assertInstanceOf(Logger::class, $this->loggerPropertyOf($controller));
+
+        // Dieselbe Reihenfolge der Namen wie überall sonst, nicht ein zweiter
+        // Formatierer in der Standardeinstellung.
+        $this->assertSame(
+            $container->get(NameFormatterService::class),
+            $this->propertyOf($controller, 'nameFormatter')
+        );
     }
 
     /**

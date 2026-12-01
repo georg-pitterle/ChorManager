@@ -100,7 +100,7 @@ final class SponsoringContactOverviewFeatureTest extends TestCase
     {
         $_SESSION = ['user_id' => (int) $this->member->id];
 
-        $response = (new SponsoringContactController($this->createStub(Twig::class), new SponsoringPolicy($_SESSION)))
+        $response = (new SponsoringContactController($this->passThroughTwig(), new SponsoringPolicy($_SESSION)))
             ->index($this->makeRequest('GET', '/sponsoring/contacts'), $this->makeResponse());
 
         $this->assertSame(403, $response->getStatusCode());
@@ -156,4 +156,20 @@ final class SponsoringContactOverviewFeatureTest extends TestCase
             'is_active' => 1,
         ]);
     }
+
+    /**
+     * Twig-Doppel, das nicht rendert, aber die Antwort durchgibt - nötig, seit
+     * die Abweisung über errors/403.twig läuft und der Statuscode sonst im
+     * blanken Doppel verschwindet.
+     */
+    private function passThroughTwig(): Twig
+    {
+        $twig = $this->createStub(Twig::class);
+        $twig->method('render')->willReturnCallback(
+            static fn (ResponseInterface $response): ResponseInterface => $response
+        );
+
+        return $twig;
+    }
+
 }

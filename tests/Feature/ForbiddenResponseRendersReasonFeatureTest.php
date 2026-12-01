@@ -4,11 +4,16 @@ declare(strict_types=1);
 
 namespace Tests\Feature;
 
+use App\Controllers\SponsoringContactController;
+use App\Controllers\SponsoringDashboardController;
 use App\Models\Event;
 use App\Models\Project;
 use App\Models\User;
 use App\Models\VoiceGroup;
+use App\Policies\SponsoringPolicy;
+use App\Services\NameFormatterService;
 use App\Util\PasswordHasher;
+use Psr\Log\NullLogger;
 use Carbon\Carbon;
 use Psr\Http\Message\ResponseInterface;
 use PHPUnit\Framework\TestCase;
@@ -127,6 +132,91 @@ class ForbiddenResponseRendersReasonFeatureTest extends TestCase
         );
 
         $this->assertForbiddenPage($response);
+    }
+
+    /**
+     * Sponsoring: Sponsor, Anfrage, Kontakt und Zahlungsübersicht gaben die
+     * Abweisung bis Lauf 91 als blanken Text "Zugriff verweigert." zurück - 403
+     * mit Körper, aber ohne Seitengerüst, ohne Navigation und ohne Weg zurück.
+     * Antwort 2A aus dem Lauf: dieselbe Seite wie überall sonst.
+     */
+    public function testSponsorCreateRejectsWithoutTheRightWithAReadablePage(): void
+    {
+        $controller = $this->sponsorController(['view' => $this->createAppTwig('/sponsoring/sponsors')]);
+
+        $response = $controller->create(
+            $this->makeRequest('POST', '/sponsoring/sponsors', ['name' => 'Fremder Sponsor']),
+            $this->makeResponse()
+        );
+
+        $this->assertForbiddenPageWithLayout($response);
+    }
+
+    public function testSponsorshipCreateRejectsWithoutTheRightWithAReadablePage(): void
+    {
+        $controller = $this->sponsorshipController(['view' => $this->createAppTwig('/sponsoring')]);
+
+        $response = $controller->create(
+            $this->makeRequest('POST', '/sponsoring/sponsorships', []),
+            $this->makeResponse()
+        );
+
+        $this->assertForbiddenPageWithLayout($response);
+    }
+
+    public function testSponsoringContactListRejectsWithoutTheRightWithAReadablePage(): void
+    {
+        $controller = new SponsoringContactController(
+            $this->createAppTwig('/sponsoring/contacts'),
+            new SponsoringPolicy($_SESSION),
+            new NameFormatterService(),
+            new NullLogger()
+        );
+
+        $response = $controller->index(
+            $this->makeRequest('GET', '/sponsoring/contacts'),
+            $this->makeResponse()
+        );
+
+        $this->assertForbiddenPageWithLayout($response);
+    }
+
+    public function testSponsoringPaymentsRejectsWithoutTheRightWithAReadablePage(): void
+    {
+        $controller = new SponsoringDashboardController(
+            $this->createAppTwig('/sponsoring/payments'),
+            new NameFormatterService(),
+            new SponsoringPolicy($_SESSION),
+            new NullLogger()
+        );
+
+        $response = $controller->payments(
+            $this->makeRequest('GET', '/sponsoring/payments'),
+            $this->makeResponse()
+        );
+
+        $this->assertForbiddenPageWithLayout($response);
+    }
+
+    /**
+     * Schärfer als assertForbiddenPage(): Der Körper ist die gerenderte Seite,
+     * nicht nur irgendein Text mit der Begründung darin.
+     *
+     * Nötig, weil der blanke Text der Sponsoring-Controller wörtlich
+     * "Zugriff verweigert." lautete und die Prüfung darüber damit bestand - die
+     * Seite drumherum fehlte trotzdem. Geprüft wird deshalb der Weg zurück, der
+     * nur aus errors/403.twig kommt.
+     */
+    private function assertForbiddenPageWithLayout(ResponseInterface $response): void
+    {
+        $this->assertForbiddenPage($response);
+
+        $body = (string) $response->getBody();
+        $this->assertStringContainsString(
+            'Zum Dashboard',
+            $body,
+            'Ohne errors/403.twig fehlt der abgewiesenen Person der Weg zurück'
+        );
     }
 
     /**

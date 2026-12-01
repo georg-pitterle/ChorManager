@@ -311,7 +311,7 @@ final class SponsoringMissingLogosFeatureTest extends TestCase
     {
         $project = $this->project(null, null);
 
-        $response = $this->dashboardController($this->createStub(Twig::class))->updateLogoDeadlines(
+        $response = $this->dashboardController($this->createPassThroughTwig())->updateLogoDeadlines(
             $this->makeRequest('POST', '/sponsoring/projects/' . $project->id . '/logo-deadlines', [
                 'logo_deadline_print' => '2026-06-10',
                 'logo_deadline_online' => '2026-07-01',
@@ -330,7 +330,7 @@ final class SponsoringMissingLogosFeatureTest extends TestCase
     {
         $project = $this->project('2026-06-10', null);
 
-        $this->dashboardController($this->createStub(Twig::class))->updateLogoDeadlines(
+        $this->dashboardController($this->createPassThroughTwig())->updateLogoDeadlines(
             $this->makeRequest('POST', '/sponsoring/projects/' . $project->id . '/logo-deadlines', [
                 'logo_deadline_print' => '10.06.2026',
                 'logo_deadline_online' => '',
@@ -348,7 +348,7 @@ final class SponsoringMissingLogosFeatureTest extends TestCase
         $project = $this->project(null, null);
         $this->loginAs(false);
 
-        $response = $this->dashboardController($this->createStub(Twig::class))->updateLogoDeadlines(
+        $response = $this->dashboardController($this->createPassThroughTwig())->updateLogoDeadlines(
             $this->makeRequest('POST', '/sponsoring/projects/' . $project->id . '/logo-deadlines', [
                 'logo_deadline_print' => '2026-06-10',
             ]),

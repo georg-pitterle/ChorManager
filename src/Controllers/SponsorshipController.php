@@ -28,11 +28,17 @@ use App\Util\InputValidator;
 use App\Util\RequestFormat;
 use App\Util\SponsoringUrl;
 use App\Util\SponsorshipFileName;
+use App\Controllers\Concerns\AccessDenial;
 use App\Controllers\Concerns\AttachmentUploadJson;
+use Slim\Views\Twig;
 
 class SponsorshipController
 {
+    use AccessDenial;
     use AttachmentUploadJson;
+
+    /** Begründung auf der 403-Seite - für jede Abweisung dieses Controllers dieselbe. */
+    private const DENIED_MESSAGE = 'Du hast keine Berechtigung für diese Anfrage.';
 
     public const RENAME_ERROR = 'Bitte einen Dateinamen eingeben.';
     public const ATTACHMENT_NAME_TAKEN_ERROR = 'Eine Datei mit diesem Namen hängt schon an dieser Anfrage.';
@@ -52,6 +58,12 @@ class SponsorshipController
     /** Derselbe Wert wie am Modell - festgelegt wird er nur dort. */
     public const ENTITY_TYPE = Sponsorship::ENTITY_TYPE;
 
+    /**
+     * Nur für errors/403.twig: Dieser Controller leitet sonst ausschließlich
+     * weiter und rendert nichts. Die Abweisung soll aber dieselbe Seite zeigen
+     * wie überall sonst (Antwort 2A aus Review-Lauf 91), und die braucht Twig.
+     */
+    private Twig $view;
     private SponsoringPolicy $policy;
     private EntityAttachmentService $attachments;
     private LoggerInterface $logger;
@@ -60,6 +72,7 @@ class SponsorshipController
     private SponsorshipPersistence $persistence;
 
     public function __construct(
+        Twig $view,
         SponsoringPolicy $policy,
         EntityAttachmentService $attachments,
         SponsorshipPersistence $persistence,
@@ -67,6 +80,7 @@ class SponsorshipController
         ?NameFormatterService $nameFormatter = null,
         ?SponsoringQuery $sponsoringQuery = null
     ) {
+        $this->view = $view;
         $this->policy = $policy;
         $this->attachments = $attachments;
         $this->persistence = $persistence;
@@ -97,7 +111,7 @@ class SponsorshipController
     public function create(Request $request, Response $response): Response
     {
         if (!$this->policy->canCreateSponsorship()) {
-            return $this->deny($response);
+            return $this->deny($response, 'sponsorship.create.forbidden');
         }
 
         $data      = (array) $request->getParsedBody();
@@ -242,12 +256,12 @@ class SponsorshipController
             $providedSponsorId = (int) ($data['sponsor_id'] ?? 0);
 
             if ($providedSponsorId > 0 && $providedSponsorId !== (int) $sponsorship->sponsor_id) {
-                return $this->deny($response);
+                return $this->deny($response, 'sponsorship.update.sponsor_mismatch', (int) $sponsorship->id);
             }
 
             // Fremde Vereinbarungen ändert nur das Sponsoring-Team.
             if (!$this->policy->canEditSponsorship($sponsorship)) {
-                return $this->deny($response);
+                return $this->deny($response, 'sponsorship.update.forbidden', (int) $sponsorship->id);
             }
 
             $normalizedAmount = AmountNormalizer::normalizeNonNegative(trim(InputValidator::asString($data['amount'] ?? null)));
@@ -441,7 +455,7 @@ class SponsorshipController
     public function assign(Request $request, Response $response, array $args): Response
     {
         if (!$this->policy->canManageAll()) {
-            return $this->deny($response);
+            return $this->deny($response, 'sponsorship.assign.forbidden');
         }
 
         $back = $response->withHeader('Location', '/sponsoring')->withStatus(302);
@@ -499,10 +513,10 @@ class SponsorshipController
     {
         $sponsorship = Sponsorship::with('sponsor')->find((int) $args['id']);
         if ($sponsorship !== null && !$this->policy->canConfirmPayment($sponsorship)) {
-            return $this->deny($response);
+            return $this->deny($response, 'sponsorship.payment.confirm.forbidden', (int) $sponsorship->id);
         }
         if ($sponsorship === null && !$this->policy->canSeeOpenPayments() && !$this->policy->canContribute()) {
-            return $this->deny($response);
+            return $this->deny($response, 'sponsorship.payment.list.forbidden');
         }
 
         $back = $response
@@ -549,11 +563,11 @@ class SponsorshipController
             $providedSponsorId = (int) ($data['sponsor_id'] ?? 0);
 
             if ($providedSponsorId > 0 && $providedSponsorId !== (int) $sponsorship->sponsor_id) {
-                return $this->deny($response);
+                return $this->deny($response, 'sponsorship.delete.sponsor_mismatch', (int) $sponsorship->id);
             }
 
             if (!$this->policy->canDeleteSponsorship($sponsorship)) {
-                return $this->deny($response);
+                return $this->deny($response, 'sponsorship.delete.forbidden', (int) $sponsorship->id);
             }
 
             $this->attachments->deleteAllForEntities(self::ENTITY_TYPE, [$id]);
@@ -597,9 +611,14 @@ class SponsorshipController
         }
 
         if (!$this->policy->canEditSponsorship($sponsorship)) {
+            $this->logAccessDenied([
+                'reason' => 'sponsorship.attachment.upload.forbidden',
+                'sponsorship_id' => (int) $sponsorship->id,
+            ]);
+
             return $expectsJson
                 ? $this->attachmentUploadJsonError($response, 'Zugriff verweigert.', 403)
-                : $this->deny($response);
+                : $this->forbidden($response, self::DENIED_MESSAGE);
         }
 
         $taken = $this->sponsoringQuery->attachmentNames((int) $sponsorship->id);
@@ -653,7 +672,7 @@ class SponsorshipController
         }
 
         if (!$this->policy->canEditSponsorship($sponsorship)) {
-            return $this->deny($response);
+            return $this->deny($response, 'sponsorship.attachment.rename.forbidden', (int) $sponsorship->id);
         }
 
         $back = $response
@@ -707,7 +726,7 @@ class SponsorshipController
         }
 
         if (!$this->policy->canEditSponsorship($sponsorship)) {
-            return $this->deny($response);
+            return $this->deny($response, 'sponsorship.attachment.delete.forbidden', $sponsorshipId);
         }
 
         if ($this->attachments->deleteForEntity(self::ENTITY_TYPE, $sponsorshipId, $attachmentId)) {
@@ -741,7 +760,7 @@ class SponsorshipController
         }
 
         if (!$this->policy->canTickBenefits()) {
-            return $this->deny($response);
+            return $this->deny($response, 'sponsorship.benefit.toggle.forbidden', (int) $benefit->sponsorship_id);
         }
 
         return $this->tickLine($request, $response, $benefit, 'delivered');
@@ -762,7 +781,7 @@ class SponsorshipController
         }
 
         if (!$this->policy->canTickDeliverables($deliverable->sponsorship)) {
-            return $this->deny($response);
+            return $this->deny($response, 'sponsorship.deliverable.toggle.forbidden', (int) $deliverable->sponsorship_id);
         }
 
         return $this->tickLine($request, $response, $deliverable, 'received');
@@ -860,10 +879,23 @@ class SponsorshipController
         return $parsed !== false && $parsed->format('Y-m-d') === $date ? $date : false;
     }
 
-    private function deny(Response $response): Response
+    /**
+     * Abweisung mit sichtbarer Begründung; die Form steht im Concern AccessDenial.
+     *
+     * Der Grund kommt je Aufrufstelle, die betroffene Zeile als
+     * `sponsorship_id`. Zwei Sorten Grund stehen darin: eine fehlende
+     * Berechtigung (`*.forbidden`) und eine `sponsor_id` im Formular, die nicht
+     * zur Anfrage gehört (`*.sponsor_mismatch`) - das ist kein fehlendes Recht,
+     * sondern ein manipuliertes Feld, und gerade deshalb interessant.
+     */
+    private function deny(Response $response, string $reason, ?int $sponsorshipId = null): Response
     {
-        $response->getBody()->write('Zugriff verweigert.');
-        return $response->withStatus(403);
+        $context = ['reason' => $reason];
+        if ($sponsorshipId !== null) {
+            $context['sponsorship_id'] = $sponsorshipId;
+        }
+
+        return $this->denyAccess($response, self::DENIED_MESSAGE, $context);
     }
 
     /**

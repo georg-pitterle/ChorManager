@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Controllers;
 
+use App\Controllers\Concerns\AccessDenial;
 use App\Controllers\Concerns\FlashMessages;
 use Psr\Http\Message\ResponseInterface as Response;
 use Psr\Http\Message\ServerRequestInterface as Request;
@@ -36,9 +37,13 @@ use App\Services\ModalFormService;
 
 class SponsorController
 {
+    use AccessDenial;
     use FlashMessages;
 
     use AttachmentUploadJson;
+
+    /** Begründung auf der 403-Seite - für jede Abweisung dieses Controllers dieselbe. */
+    private const DENIED_MESSAGE = 'Du hast keine Berechtigung für diesen Sponsor.';
 
     private const MAX_NAME_LENGTH = 255;
     private const MAX_CONTACT_PERSON_LENGTH = 255;
@@ -237,7 +242,7 @@ class SponsorController
     public function create(Request $request, Response $response): Response
     {
         if (!$this->policy->canCreateSponsor()) {
-            return $this->deny($response);
+            return $this->deny($response, 'sponsor.create.forbidden');
         }
 
         $data = (array) $request->getParsedBody();
@@ -423,7 +428,7 @@ class SponsorController
         // Stammdaten fremder Sponsoren pflegt nur das Sponsoring-Team; wer den
         // Eintrag selbst angelegt hat, darf ihn nachbessern.
         if (!$this->policy->canEditSponsor($sponsor)) {
-            return $this->deny($response);
+            return $this->deny($response, 'sponsor.update.forbidden', $id);
         }
 
         $data = (array) $request->getParsedBody();
@@ -458,7 +463,7 @@ class SponsorController
         $id = (int) $args['id'];
 
         if (!$this->policy->canManageAll()) {
-            return $this->deny($response);
+            return $this->deny($response, 'sponsor.delete.forbidden', $id);
         }
 
         try {
@@ -513,9 +518,11 @@ class SponsorController
         }
 
         if (!$this->policy->canEditSponsor($sponsor)) {
+            $this->logAccessDenied(['reason' => 'sponsor.attachment.upload.forbidden', 'sponsor_id' => $id]);
+
             return $expectsJson
                 ? $this->attachmentUploadJsonError($response, 'Zugriff verweigert.', 403)
-                : $this->deny($response);
+                : $this->forbidden($response, self::DENIED_MESSAGE);
         }
 
         $result = $this->attachments->storeUploads(
@@ -549,7 +556,7 @@ class SponsorController
         }
 
         if (!$this->policy->canEditSponsor($sponsor)) {
-            return $this->deny($response);
+            return $this->deny($response, 'sponsor.attachment.delete.forbidden', $sponsorId);
         }
 
         if ($this->attachments->deleteForEntity(self::ENTITY_TYPE, $sponsorId, $attachmentId)) {
@@ -582,9 +589,11 @@ class SponsorController
         }
 
         if (!$this->policy->canManageLogo($sponsor)) {
+            $this->logAccessDenied(['reason' => 'sponsor.logo.upload.forbidden', 'sponsor_id' => $id]);
+
             return $expectsJson
                 ? $this->attachmentUploadJsonError($response, 'Zugriff verweigert.', 403)
-                : $this->deny($response);
+                : $this->forbidden($response, self::DENIED_MESSAGE);
         }
 
         $result = $this->attachments->storeUploads(
@@ -633,7 +642,7 @@ class SponsorController
         }
 
         if (!$this->policy->canManageLogo($sponsor)) {
-            return $this->deny($response);
+            return $this->deny($response, 'sponsor.logo.delete.forbidden', $id);
         }
 
         if ($this->attachments->deleteForEntity(Sponsor::LOGO_ENTITY_TYPE, $id, $attachmentId)) {
@@ -651,10 +660,22 @@ class SponsorController
         return $response->withHeader('Location', '/sponsoring/sponsors/' . $id)->withStatus(302);
     }
 
-    private function deny(Response $response): Response
+    /**
+     * Abweisung mit sichtbarer Begründung; die Form steht im Concern AccessDenial.
+     *
+     * Der Grund kommt je Aufrufstelle, die betroffene Zeile als `sponsor_id`.
+     * Bis Lauf 91 schrieb diese Methode den blanken Text "Zugriff verweigert."
+     * in den Körper und protokollierte nichts: eine weiße Seite ohne
+     * Navigation, und im Protokoll keine Spur (Antworten 1A und 2A aus dem Lauf).
+     */
+    private function deny(Response $response, string $reason, ?int $sponsorId = null): Response
     {
-        $response->getBody()->write('Zugriff verweigert.');
-        return $response->withStatus(403);
+        $context = ['reason' => $reason];
+        if ($sponsorId !== null) {
+            $context['sponsor_id'] = $sponsorId;
+        }
+
+        return $this->denyAccess($response, self::DENIED_MESSAGE, $context);
     }
 
     /**

@@ -411,7 +411,7 @@ final class SponsorLogoFeatureTest extends TestCase
 
     private function controller(): SponsorController
     {
-        return $this->sponsorController(['view' => $this->createStub(Twig::class)]);
+        return $this->sponsorController(['view' => $this->createPassThroughTwig()]);
     }
 
     private function registry(): AttachmentAccessRegistry

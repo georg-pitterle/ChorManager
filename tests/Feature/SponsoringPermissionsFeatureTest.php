@@ -186,7 +186,7 @@ class SponsoringPermissionsFeatureTest extends TestCase
         $sponsor = $this->makeSponsor();
 
         try {
-            $response = $this->sponsorController(['view' => $this->createStub(Twig::class)])->delete(
+            $response = $this->sponsorController(['view' => $this->passThroughTwig()])->delete(
                 $this->makeRequest('POST', '/sponsoring/sponsors/' . $sponsor->id . '/delete'),
                 $this->makeResponse(),
                 ['id' => (string) $sponsor->id]
@@ -561,7 +561,7 @@ class SponsoringPermissionsFeatureTest extends TestCase
         $sponsorAttachment = $this->makeAttachment('sponsor', (int) $sponsor->id);
         $agreementAttachment = $this->makeAttachment('sponsorship', (int) $sponsorship->id);
 
-        $response = $this->sponsorController(['view' => $this->createStub(Twig::class)])->delete(
+        $response = $this->sponsorController(['view' => $this->passThroughTwig()])->delete(
             $this->makeRequest('POST', '/sponsoring/sponsors/' . $sponsor->id . '/delete'),
             $this->makeResponse(),
             ['id' => (string) $sponsor->id]
@@ -774,7 +774,7 @@ class SponsoringPermissionsFeatureTest extends TestCase
         $mine = $this->makeContact($sponsor, $sponsorship, (int) $this->contributor->id, 'Eigene Erinnerung');
         $theirs = $this->makeContact($sponsor, $sponsorship, (int) $this->otherUser->id, 'Fremde Erinnerung');
 
-        $controller = new SponsoringContactController($this->createStub(Twig::class), new SponsoringPolicy($_SESSION));
+        $controller = new SponsoringContactController($this->passThroughTwig(), new SponsoringPolicy($_SESSION));
 
         try {
             $denied = $controller->markDone(
@@ -817,7 +817,7 @@ class SponsoringPermissionsFeatureTest extends TestCase
 
         $theirs = $this->makeContact($sponsor, $sponsorship, (int) $this->otherUser->id, 'Fremde Erinnerung');
 
-        $controller = new SponsoringContactController($this->createStub(Twig::class), new SponsoringPolicy($_SESSION));
+        $controller = new SponsoringContactController($this->passThroughTwig(), new SponsoringPolicy($_SESSION));
 
         try {
             $allowed = $controller->markDone(
@@ -928,7 +928,7 @@ class SponsoringPermissionsFeatureTest extends TestCase
 
         $theirs = $this->makeContact($sponsor, null, (int) $this->otherUser->id, 'Loser Kontakt');
 
-        $controller = new SponsoringContactController($this->createStub(Twig::class), new SponsoringPolicy($_SESSION));
+        $controller = new SponsoringContactController($this->passThroughTwig(), new SponsoringPolicy($_SESSION));
 
         try {
             $denied = $controller->markDone(
@@ -1106,4 +1106,20 @@ class SponsoringPermissionsFeatureTest extends TestCase
         Sponsorship::where('sponsor_id', $sponsor->id)->delete();
         $sponsor->delete();
     }
+
+    /**
+     * Twig-Doppel, das nicht rendert, aber die Antwort durchgibt - nötig, seit
+     * die Abweisung über errors/403.twig läuft und der Statuscode sonst im
+     * blanken Doppel verschwindet.
+     */
+    private function passThroughTwig(): Twig
+    {
+        $twig = $this->createStub(Twig::class);
+        $twig->method('render')->willReturnCallback(
+            static fn (ResponseInterface $response): ResponseInterface => $response
+        );
+
+        return $twig;
+    }
+
 }

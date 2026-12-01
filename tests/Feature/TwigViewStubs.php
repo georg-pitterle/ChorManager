@@ -9,6 +9,7 @@ use App\Navigation\NavigationContext;
 use App\Services\NameFormatterService;
 use App\Util\AttachmentPreview;
 use App\Util\ByteFormatter;
+use Psr\Http\Message\ResponseInterface;
 use Slim\Views\Twig;
 use Twig\Environment;
 use Twig\Loader\FilesystemLoader;
@@ -29,6 +30,25 @@ trait TwigViewStubs
      * die auf layout.twig aufbaut - auch errors/403.twig - braucht deshalb diese
      * Umgebung statt des blanken Laders.
      */
+    /**
+     * Twig-Doppel, das nicht rendert, aber die Antwort unverändert durchgibt.
+     *
+     * Für Tests, die nur den Statuscode einer Abweisung prüfen und die Seite
+     * selbst nicht brauchen. Das blanke createStub(Twig::class) gibt null
+     * zurück: Seit die Sponsoring-Controller ihre 403 über errors/403.twig
+     * geben (Antwort 2A aus Review-Lauf 91), kam der mit withStatus(403)
+     * gesetzte Code dort nie wieder heraus und die Prüfung las 0.
+     */
+    protected function createPassThroughTwig(): Twig
+    {
+        $twig = $this->createStub(Twig::class);
+        $twig->method('render')->willReturnCallback(
+            static fn (ResponseInterface $response): ResponseInterface => $response
+        );
+
+        return $twig;
+    }
+
     protected function createAppTwig(string $currentPath = '/'): Twig
     {
         $twig = new Twig(new FilesystemLoader(dirname(__DIR__, 2) . '/templates'));

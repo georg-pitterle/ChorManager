@@ -153,6 +153,7 @@ use App\Util\EnvHelper;
 use App\Policies\EventPolicy;
 use App\Policies\NewsletterPolicy;
 use App\Policies\ProjectMemberPolicy;
+use App\Controllers\SponsoringContactController;
 use App\Controllers\SponsorPackageController;
 use App\Controllers\SponsorshipController;
 use App\Controllers\VoiceGroupListController;
@@ -658,6 +659,7 @@ return function (ContainerBuilder $containerBuilder) {
         // einen NullLogger. Siehe DependenciesContainerWiringTest.
         SponsorshipController::class => function (ContainerInterface $c) {
             return new SponsorshipController(
+                $c->get(Twig::class),
                 $c->get(SponsoringPolicy::class),
                 $c->get(EntityAttachmentService::class),
                 new SponsorshipPersistence(),
@@ -689,6 +691,18 @@ return function (ContainerBuilder $containerBuilder) {
                 new PollResults($audience, $c->get(NameFormatterService::class)),
                 $c->get(NameFormatterService::class),
                 $c->get(NotificationService::class),
+                $c->get(LoggerInterface::class)
+            );
+        },
+        // Ohne eigene Fabrik fiele der Logger in die Autowiring-Lücke von PHP-DI,
+        // und die authz.denied-Einträge der Kontaktpflege kämen nie im Protokoll an -
+        // derselbe Fall wie bei EvaluationController darunter. Der Konstruktor nimmt
+        // den Logger deshalb als Pflichtangabe, damit das Weglassen hier auffällt.
+        SponsoringContactController::class => function (ContainerInterface $c): SponsoringContactController {
+            return new SponsoringContactController(
+                $c->get(Twig::class),
+                $c->get(SponsoringPolicy::class),
+                $c->get(NameFormatterService::class),
                 $c->get(LoggerInterface::class)
             );
         },

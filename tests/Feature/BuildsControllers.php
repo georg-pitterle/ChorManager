@@ -70,8 +70,10 @@ use App\Services\ParticipationWriter;
 use App\Services\PasswordPolicyService;
 use App\Services\Pdf\TcLibPdfCanvas;
 use InvalidArgumentException;
+use Psr\Http\Message\ResponseInterface;
 use Psr\Log\LoggerInterface;
 use Psr\Log\NullLogger;
+use Slim\Views\Twig;
 use ReflectionMethod;
 use ReflectionParameter;
 
@@ -244,6 +246,17 @@ trait BuildsControllers
     protected function sponsorshipController(array $with = []): SponsorshipController
     {
         return $this->buildController(SponsorshipController::class, $with, [
+            // Nur für errors/403.twig - siehe die Begründung am Feld im Controller.
+            // Das Doppel gibt die Antwort durch, damit der mit withStatus(403)
+            // gesetzte Code aus der Abweisung wieder herauskommt.
+            'view' => function (): Twig {
+                $twig = $this->createStub(Twig::class);
+                $twig->method('render')->willReturnCallback(
+                    static fn (ResponseInterface $response): ResponseInterface => $response
+                );
+
+                return $twig;
+            },
             'policy' => static fn (): SponsoringPolicy => new SponsoringPolicy($_SESSION),
             'attachments' => static fn (): EntityAttachmentService => new EntityAttachmentService(new NullLogger()),
             'persistence' => static fn (): SponsorshipPersistence => new SponsorshipPersistence(),

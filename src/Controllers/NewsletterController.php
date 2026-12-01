@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Controllers;
 
+use App\Controllers\Concerns\AccessDenial;
 use App\Controllers\Concerns\FlashMessages;
 use Psr\Http\Message\ResponseInterface as Response;
 use Psr\Http\Message\ServerRequestInterface as Request;
@@ -45,6 +46,7 @@ use Psr\Log\LoggerInterface;
 
 class NewsletterController
 {
+    use AccessDenial;
     use FlashMessages;
 
     private Twig $view;
@@ -491,6 +493,8 @@ class NewsletterController
         $expectsJson = RequestFormat::expectsJson($request);
 
         if (!$userId) {
+            $this->logAccessDenied(['reason' => 'newsletter.store.no_session']);
+
             if ($expectsJson) {
                 return $this->jsonResponse($response, ['error' => 'Zugriff verweigert.'], 403);
             }
@@ -982,6 +986,8 @@ class NewsletterController
     public function previewRender(Request $request, Response $response): Response
     {
         if (!$this->canManageNewsletters()) {
+            $this->logAccessDenied(['reason' => 'newsletter.preview_render.forbidden']);
+
             return $this->jsonResponse($response, ['error' => 'Zugriff verweigert.'], 403);
         }
 
@@ -1332,6 +1338,8 @@ class NewsletterController
     public function placeholders(Request $request, Response $response): Response
     {
         if (!$this->canManageNewsletters()) {
+            $this->logAccessDenied(['reason' => 'newsletter.placeholders.forbidden']);
+
             return $this->jsonResponse($response, ['error' => 'Zugriff verweigert.'], 403);
         }
 
@@ -1357,6 +1365,8 @@ class NewsletterController
     public function testMail(Request $request, Response $response): Response
     {
         if (!$this->canManageNewsletters()) {
+            $this->logAccessDenied(['reason' => 'newsletter.test_mail.forbidden']);
+
             return $this->jsonResponse($response, ['error' => 'Zugriff verweigert.'], 403);
         }
 
@@ -1468,6 +1478,7 @@ class NewsletterController
     private function attachmentGuard(int $newsletterId): ?Newsletter
     {
         if (!$this->canManageNewsletters()) {
+            $this->logAccessDenied(['reason' => 'newsletter.attachment.forbidden', 'newsletter_id' => $newsletterId]);
             $_SESSION['error'] = 'Zugriff verweigert.';
 
             return null;

@@ -10,15 +10,20 @@ use Slim\Views\Twig;
 use App\Models\Sponsor;
 use App\Models\SponsoringContact;
 use App\Models\Sponsorship;
+use App\Controllers\Concerns\AccessDenial;
 use App\Policies\SponsoringPolicy;
 use App\Services\NameFormatterService;
 use App\Util\InputValidator;
+use Psr\Log\LoggerInterface;
+use Psr\Log\NullLogger;
 use App\Util\SponsoringUrl;
 use App\Util\SponsorshipStatus;
 use Illuminate\Database\Capsule\Manager as Capsule;
 
 class SponsoringContactController
 {
+    use AccessDenial;
+
     /** Siehe `SponsoringContact::TYPES` - die Werte spiegeln das ENUM der Spalte. */
     private const ALLOWED_CONTACT_TYPES = SponsoringContact::TYPES;
     private const MAX_SUMMARY_LENGTH = 2000;
@@ -35,16 +40,35 @@ class SponsoringContactController
     public const NO_REQUEST_NOTICE = 'Kontakt protokolliert - er gehört zu keiner Anfrage. '
         . 'Hast du den Sponsor angefragt, lege über "Neue Anfrage" eine an und ordne den Kontakt ihr zu.';
 
+    /** Begründung auf der 403-Seite - für jede Abweisung dieses Controllers dieselbe. */
+    private const DENIED_MESSAGE = 'Du hast keine Berechtigung für diesen Kontakt.';
+
     private Twig $view;
     private SponsoringPolicy $policy;
 
     private NameFormatterService $nameFormatter;
 
-    public function __construct(Twig $view, SponsoringPolicy $policy, ?NameFormatterService $nameFormatter = null)
-    {
+    private LoggerInterface $logger;
+
+    /**
+     * Logger und Namensformatierer dürfen fehlen - gleiche Form wie bei den
+     * Nachbarn im Sponsoring. Im Betrieb kommen beide aus Dependencies.php, und
+     * zwar aus einer eigenen Fabrik: PHP-DI autowired optionale Parameter
+     * überhaupt nicht, sondern nimmt immer den PHP-Vorgabewert. Ohne die Fabrik
+     * bekäme dieser Controller also still einen NullLogger, und die
+     * authz.denied-Einträge der Kontaktpflege kämen nie im Protokoll an. Darüber
+     * wacht DependenciesContainerWiringTest.
+     */
+    public function __construct(
+        Twig $view,
+        SponsoringPolicy $policy,
+        ?NameFormatterService $nameFormatter = null,
+        ?LoggerInterface $logger = null
+    ) {
         $this->view = $view;
         $this->policy = $policy;
         $this->nameFormatter = $nameFormatter ?? new NameFormatterService();
+        $this->logger = $logger ?? new NullLogger();
     }
 
     /**
@@ -59,7 +83,7 @@ class SponsoringContactController
     public function index(Request $request, Response $response): Response
     {
         if (!$this->policy->canContribute()) {
-            return $this->deny($response);
+            return $this->deny($response, 'sponsoring_contact.index.forbidden');
         }
 
         $ownUserId = $this->policy->ownContactUserIdFilter();
@@ -114,7 +138,7 @@ class SponsoringContactController
     public function create(Request $request, Response $response): Response
     {
         if (!$this->policy->canContribute()) {
-            return $this->deny($response);
+            return $this->deny($response, 'sponsoring_contact.create.forbidden');
         }
 
         $data      = (array) $request->getParsedBody();
@@ -178,12 +202,12 @@ class SponsoringContactController
             $contact = SponsoringContact::findOrFail($id);
 
             if ($providedSponsorId > 0 && $providedSponsorId !== (int) $contact->sponsor_id) {
-                return $this->deny($response);
+                return $this->deny($response, 'sponsoring_contact.mark_done.sponsor_mismatch', (int) $contact->id);
             }
 
             // Abhaken darf, wem die Wiedervorlage gehört.
             if (!$this->policy->canCompleteFollowUp($contact)) {
-                return $this->deny($response);
+                return $this->deny($response, 'sponsoring_contact.mark_done.forbidden', (int) $contact->id);
             }
 
             $contact->update(['follow_up_done' => 1]);
@@ -209,7 +233,7 @@ class SponsoringContactController
         $data = (array) $request->getParsedBody();
 
         if (!$this->policy->canContribute()) {
-            return $this->deny($response);
+            return $this->deny($response, 'sponsoring_contact.update.forbidden');
         }
 
         $sponsorId = (int) ($data['sponsor_id'] ?? 0);
@@ -224,12 +248,12 @@ class SponsoringContactController
             $contact = SponsoringContact::findOrFail($id);
 
             if ($contact->sponsor_id !== $sponsorId) {
-                return $this->deny($response);
+                return $this->deny($response, 'sponsoring_contact.update.sponsor_mismatch', (int) $contact->id);
             }
 
             // Einen fremden Protokolleintrag ändert nur das Sponsoring-Team.
             if (!$this->policy->canEditContact($contact)) {
-                return $this->deny($response);
+                return $this->deny($response, 'sponsoring_contact.update.contact_forbidden', (int) $contact->id);
             }
 
             $contact->update($validation['values']);
@@ -252,11 +276,11 @@ class SponsoringContactController
             $contact   = SponsoringContact::findOrFail($id);
 
             if ($providedSponsorId > 0 && $providedSponsorId !== (int) $contact->sponsor_id) {
-                return $this->deny($response);
+                return $this->deny($response, 'sponsoring_contact.delete.sponsor_mismatch', (int) $contact->id);
             }
 
             if (!$this->policy->canEditContact($contact)) {
-                return $this->deny($response);
+                return $this->deny($response, 'sponsoring_contact.delete.forbidden', (int) $contact->id);
             }
 
             $sponsorId = (int) $contact->sponsor_id;
@@ -294,10 +318,21 @@ class SponsoringContactController
         $sponsorship->update($changes);
     }
 
-    private function deny(Response $response): Response
+    /**
+     * Abweisung mit sichtbarer Begründung; die Form steht im Concern AccessDenial.
+     *
+     * Der Grund kommt je Aufrufstelle, die betroffene Zeile als `contact_id`.
+     * `*.sponsor_mismatch` meint keine fehlende Berechtigung, sondern eine
+     * `sponsor_id` im Formular, die nicht zum Kontakt gehört.
+     */
+    private function deny(Response $response, string $reason, ?int $contactId = null): Response
     {
-        $response->getBody()->write('Zugriff verweigert.');
-        return $response->withStatus(403);
+        $context = ['reason' => $reason];
+        if ($contactId !== null) {
+            $context['contact_id'] = $contactId;
+        }
+
+        return $this->denyAccess($response, self::DENIED_MESSAGE, $context);
     }
 
     private function isBlocked(int $sponsorId): bool
