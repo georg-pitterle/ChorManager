@@ -57,6 +57,21 @@ funktionieren, und aus dem Lesen der Ausgaben, die zurückkommen.
 
 - Host: `gpit` (Shell als `root`); `grafana.gpit.dedyn.io` für Logs und Alerts
   (`/log-analysis`).
+- Grafana hat **zwei Organisationen**. Dashboards wie `chormanager-logs.json` und
+  `chormanager-usage.json` gehören ins Main-Org; dessen Datenquelle `loki` zeigt auf
+  `http://loki:3100` (7 Tage, Seitenaufrufe 25 Monate). Das Claude-Org fragt `loki-claude`
+  ab: maskierte Kopie für Claude, 14 Tage, Vorgabe-Abfragegrenze 30d1h. Meldet ein
+  Dashboard "query length … limit: 30d1h" oder fehlen ältere Daten, ist vermutlich das
+  falsche Org aktiv (Org-Wechsler links oben).
+- Loki-Stack (Portainer-Stack `prometheus_grafana`): Configs auf dem Host unter
+  `/data/compose/3/` (`loki-config.yaml`, `config.alloy`, `loki-claude.yaml`), je als
+  einzelne Datei in den Container gemountet - ändern nur mit `cat neu > datei`, nie `mv`,
+  sonst liest der Container die alte Inode. Prüfen vor dem Neustart:
+  `loki -verify-config` bzw. `alloy fmt` in einem Wegwerf-Container aus demselben Image.
+  Lokis Daten liegen seit 2026-12-01 im Volume `prometheus_grafana_loki-data` (`/loki`);
+  vorher unter `/tmp/loki` im Container und bei jedem Neuerstellen verloren. Das Image hat
+  kein `cat`/`wget`; die aktive Config liest man über
+  `docker exec grafana wget -qO- http://loki:3100/config`.
 - Compose-Datei und `.env` des Live-Stacks liegen unter Portainer:
   `/var/lib/docker/volumes/portainer_data/_data/compose/<id>/`. Die `<id>` liefert
   `docker inspect chorkuma-chormanager-app-1 --format '{{ index .Config.Labels "com.docker.compose.project.working_dir" }}'`.
