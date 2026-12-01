@@ -94,8 +94,11 @@ funktionieren, und aus dem Lesen der Ausgaben, die zurückkommen.
   - `crypt-nc:files/` wird nie bereinigt: Dateien gelöschter Anhänge und Dateiversionen
     bleiben dort liegen. Das ist wenig Platz; eine Bereinigung wäre ein eigener Schritt.
 - Anhänge liegen seit 2026-12 auf der Platte im Volume `chorkuma-chormanager_file_data`
-  (`FILES_STORAGE_PATH`), nicht mehr als BLOB in der Datenbank. Ablauf für Live, alles auf
-  dem **Host** (ausführlich: `dist/README.md` → "Switching an existing installation"):
+  (`FILES_STORAGE_PATH`), nicht mehr als BLOB in der Datenbank. **Auf Live erledigt am
+  2026-12-01**: 173 Anhänge (307 MB) umgezogen, 0 fehlgeschlagen, Tabelle von ~310 MB auf
+  0,1 MB. Der Ablauf unten bleibt für neue Instanzen und für das erneute Umziehen nach dem
+  Restore eines alten Dumps. Alles auf dem **Host** (ausführlich: `dist/README.md` →
+  "Switching an existing installation"):
 
   1. **Platz prüfen.** Bei ~310 MB Anhängen und ~390 MB Dump braucht es in der Spitze
      rund 1,3 GB frei: manuelles Backup (~390 MB), Tabellen-Neubau durch die Migration
@@ -126,7 +129,9 @@ funktionieren, und aus dem Lesen der Ausgaben, die zurückkommen.
      SQL
      ```
 
-  5. Am nächsten Backup prüfen: Dump-Größe deutlich kleiner, `files_count` in der `.json`
+  5. Tabellengröße nach `OPTIMIZE` nur mit `SET SESSION information_schema_stats_expiry = 0`
+     ablesen (siehe Fallstricke), sonst steht noch der alte Wert da.
+  6. Am nächsten Backup prüfen: Dump-Größe deutlich kleiner, `files_count` in der `.json`
      gestiegen.
 
   - `fehlgeschlagen: N` (Exit 1): Diese Anhänge bleiben unverändert in der DB und werden
@@ -201,5 +206,22 @@ App-Konsole: `docker exec "$APP" php bin/<skript>.php …` (Arbeitsverzeichnis
 - **MySQL-Benutzer** werden nur beim allerersten Start mit leerem `db_data` angelegt. Wird
   danach `.env` geändert, folgt `Access denied`. Siehe `dist/README.md` → "Troubleshooting a
   duplicated stack".
+- **Tabellengrößen aus `information_schema` sind zwischengespeichert** - MySQL hält
+  `data_length`/`index_length` bis zu einen Tag (`information_schema_stats_expiry`, Vorgabe
+  86 400 s). Nach `OPTIMIZE TABLE` oder einem großen Löschlauf zeigt die Abfrage deshalb
+  noch den alten Wert (so beim Anhang-Umzug am 2026-12-01: 310,5 MB statt 0,1 MB). Für den
+  echten Wert die Statistik in derselben Sitzung abschalten oder die Datei ansehen:
+
+  ```bash
+  docker exec -i "$DB" sh -c 'mysql -t -uroot -p"$MYSQL_ROOT_PASSWORD" "$MYSQL_DATABASE"' <<'SQL'
+  SET SESSION information_schema_stats_expiry = 0;
+  SELECT table_name, ROUND((data_length + index_length)/1024/1024, 1) AS mb
+  FROM information_schema.TABLES WHERE table_schema = DATABASE() ORDER BY mb DESC LIMIT 10;
+  SQL
+  ls -lh /var/lib/docker/volumes/chorkuma-chormanager_db_data/_data/choir_db/<tabelle>.ibd
+  ```
+
+  Dasselbe gilt für die Speicherübersicht der App (`DatabaseUsageProvider` liest diese
+  Werte): Sie kann nach einem Umzug bis zu einen Tag lang zu viel anzeigen.
 - **Demo neu aufsetzen** ist erlaubt (nur Seed-Daten). Live **nie**: Dort gibt es nur
   gezielte, gesicherte Korrekturen.
