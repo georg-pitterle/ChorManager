@@ -80,44 +80,7 @@ class AttendanceScopeService
      */
     public function getManageableUserIds(): array
     {
-        if ($this->manageableUserIdsCache !== null) {
-            return $this->manageableUserIdsCache;
-        }
-
-        // Wer für niemanden eintragen darf, verwaltet auch niemanden. Ohne diese
-        // Abfrage greift unten der Stimmgruppen-Zweig, sobald nur
-        // can_manage_attendance_all fehlt - ein einfaches Mitglied bekam damit
-        // seine ganze Stimmgruppe als verwaltbar gemeldet. Geschrieben wurde
-        // dadurch nie etwas, weil die Schreibwege das Recht erneut prüfen; die
-        // Antwort war trotzdem falsch, und darauf verlässt sich der nächste
-        // Aufrufer womöglich allein.
-        if (!$this->canManageOthers()) {
-            return $this->manageableUserIdsCache = [];
-        }
-
-        if (!$this->canManageAttendanceAll) {
-            if ($this->voiceGroupIds === []) {
-                return $this->manageableUserIdsCache = [];
-            }
-
-            $userVoiceGroupIds = $this->voiceGroupIds;
-
-            return $this->manageableUserIdsCache = User::whereHas(
-                'voiceGroups',
-                function ($query) use ($userVoiceGroupIds) {
-                    $query->whereIn('voice_group_id', $userVoiceGroupIds);
-                }
-            )
-                ->where('is_active', 1)
-                ->pluck('id')
-                ->map(static fn($id) => (int) $id)
-                ->all();
-        }
-
-        return $this->manageableUserIdsCache = User::where('is_active', 1)
-            ->pluck('id')
-            ->map(static fn($id) => (int) $id)
-            ->all();
+        return $this->manageableUserIdsCache ??= $this->userIdsInScope(true);
     }
 
     /**
@@ -141,36 +104,48 @@ class AttendanceScopeService
      */
     public function getVisibleUserIds(): array
     {
-        if ($this->visibleUserIdsCache !== null) {
-            return $this->visibleUserIdsCache;
+        return $this->visibleUserIdsCache ??= $this->userIdsInScope(false);
+    }
+
+    /**
+     * Der Umfang selbst, einmal: Wer für niemanden eintragen darf, verwaltet
+     * auch niemanden. Ohne diese Abfrage greift der Stimmgruppen-Zweig, sobald
+     * nur can_manage_attendance_all fehlt - ein einfaches Mitglied bekam damit
+     * seine ganze Stimmgruppe als verwaltbar gemeldet. Geschrieben wurde
+     * dadurch nie etwas, weil die Schreibwege das Recht erneut prüfen; die
+     * Antwort war trotzdem falsch, und darauf verlässt sich der nächste
+     * Aufrufer womöglich allein.
+     *
+     * `$activeOnly` ist der einzige Unterschied zwischen den beiden Methoden
+     * darüber. Als zweite Kopie des Umfangs geschrieben, hätte eine geänderte
+     * Rechteregel an zwei Stellen nachgezogen werden müssen - und die
+     * vergessene wäre die gewesen, die zu viel zeigt.
+     *
+     * @return array<int>
+     */
+    private function userIdsInScope(bool $activeOnly): array
+    {
+        if (!$this->canManageOthers()) {
+            return [];
         }
 
-        if (!$this->canManageOthers()) {
-            return $this->visibleUserIdsCache = [];
+        $query = User::query();
+        if ($activeOnly) {
+            $query->where('is_active', 1);
         }
 
         if (!$this->canManageAttendanceAll) {
             if ($this->voiceGroupIds === []) {
-                return $this->visibleUserIdsCache = [];
+                return [];
             }
 
             $userVoiceGroupIds = $this->voiceGroupIds;
-
-            return $this->visibleUserIdsCache = User::whereHas(
-                'voiceGroups',
-                function ($query) use ($userVoiceGroupIds) {
-                    $query->whereIn('voice_group_id', $userVoiceGroupIds);
-                }
-            )
-                ->pluck('id')
-                ->map(static fn($id) => (int) $id)
-                ->all();
+            $query->whereHas('voiceGroups', static function ($inner) use ($userVoiceGroupIds): void {
+                $inner->whereIn('voice_group_id', $userVoiceGroupIds);
+            });
         }
 
-        return $this->visibleUserIdsCache = User::query()
-            ->pluck('id')
-            ->map(static fn($id) => (int) $id)
-            ->all();
+        return $query->pluck('id')->map(static fn ($id): int => (int) $id)->all();
     }
 
     /**

@@ -138,6 +138,64 @@ class AttendanceScopeServiceFeatureTest extends TestCase
         );
     }
 
+    /**
+     * Die Auswertung sieht auch archivierte Mitglieder - aber nur die eigenen
+     * Stimmgruppen. Der Umfang von getVisibleUserIds() ist derselbe wie bei
+     * getManageableUserIds(), allein der Filter auf `is_active` fehlt; ohne
+     * diesen Test deckte nichts ab, dass die Lockerung nicht auch die Grenze
+     * zur fremden Stimmgruppe aufweicht.
+     */
+    public function testVoiceGroupRepSeesOnlyArchivedMembersOfOwnGroups(): void
+    {
+        $ownGroup = $this->createVoiceGroup();
+        $foreignGroup = $this->createVoiceGroup();
+
+        $archivedPeer = $this->createUser(false);
+        $this->attachToVoiceGroup($archivedPeer, $ownGroup);
+        $archivedOutsider = $this->createUser(false);
+        $this->attachToVoiceGroup($archivedOutsider, $foreignGroup);
+
+        $_SESSION['can_manage_attendance_all'] = false;
+        $_SESSION['can_manage_own_voice_group'] = true;
+        $_SESSION['voice_group_ids'] = [(int) $ownGroup->id];
+
+        $service = new AttendanceScopeService($_SESSION);
+        $visible = $service->getVisibleUserIds();
+
+        $this->assertContains(
+            (int) $archivedPeer->id,
+            $visible,
+            'Die erfasste Anwesenheit eines archivierten Mitglieds der eigenen Stimmgruppe bleibt sichtbar.'
+        );
+        $this->assertNotContains(
+            (int) $archivedOutsider->id,
+            $visible,
+            'Eine fremde Stimmgruppe bleibt auch archiviert unsichtbar.'
+        );
+        $this->assertNotContains(
+            (int) $archivedPeer->id,
+            $service->getManageableUserIds(),
+            'Fuer ein archiviertes Mitglied ist nichts mehr einzutragen.'
+        );
+    }
+
+    /**
+     * Ohne Verwaltungsrecht ist auch die Auswertung leer - dieselbe Grenze wie
+     * bei getManageableUserIds().
+     */
+    public function testWithoutManagementPermissionNobodyIsVisible(): void
+    {
+        $ownGroup = $this->createVoiceGroup();
+        $peer = $this->createUser(false);
+        $this->attachToVoiceGroup($peer, $ownGroup);
+
+        $_SESSION['voice_group_ids'] = [(int) $ownGroup->id];
+
+        $service = new AttendanceScopeService($_SESSION);
+
+        $this->assertSame([], $service->getVisibleUserIds());
+    }
+
     public function testPlainMemberManagesNobody(): void
     {
         $_SESSION['can_manage_users'] = false;

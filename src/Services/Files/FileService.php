@@ -51,6 +51,9 @@ final class FileService
     /** Ab so vielen Minuten ohne Speichern beginnt eine Office-Sitzung eine neue Version. */
     public const OFFICE_SESSION_IDLE_MINUTES = 60;
 
+    /** Pfade je Abfrage, wenn nach noch verwendeten gefragt wird. */
+    private const REFERENCE_CHECK_CHUNK_SIZE = 500;
+
     public function __construct(
         private readonly FileAccessService $access,
         private readonly FileFolderService $folders,
@@ -477,17 +480,40 @@ final class FileService
     /**
      * Speicherpfade entfernen, auf die keine Version mehr zeigt.
      *
+     * Gefragt wird blockweise und nicht je Pfad: Mehrere Versionen dürfen auf
+     * denselben Pfad zeigen (restoreVersion() legt eine neue Version auf den
+     * alten Pfad), deshalb muss jeder Pfad geprüft werden - aber eine
+     * entsorgte Ordnerstruktur bringt so viele Pfade mit, wie sie Versionen
+     * hatte, und das waren ebenso viele Abfragen.
+     *
      * @param iterable<array{storage_driver: string, storage_path: string}> $candidates
      */
     public function deleteUnreferencedStorage(iterable $candidates): void
     {
+        $pathsByDriver = [];
         foreach ($candidates as $candidate) {
-            $stillUsed = FileVersion::query()
-                ->where('storage_driver', $candidate['storage_driver'])
-                ->where('storage_path', $candidate['storage_path'])
-                ->exists();
-            if (!$stillUsed) {
-                $this->storages->for($candidate['storage_driver'])->delete($candidate['storage_path']);
+            $driver = (string) $candidate['storage_driver'];
+            $path = (string) $candidate['storage_path'];
+            if ($path === '') {
+                continue;
+            }
+            // Als Schlüssel, damit ein Pfad, der mehrfach mitkommt, nur einmal
+            // gefragt und nur einmal gelöscht wird.
+            $pathsByDriver[$driver][$path] = true;
+        }
+
+        foreach ($pathsByDriver as $driver => $paths) {
+            $storage = $this->storages->for((string) $driver);
+            foreach (array_chunk(array_keys($paths), self::REFERENCE_CHECK_CHUNK_SIZE) as $chunk) {
+                $stillUsed = FileVersion::query()
+                    ->where('storage_driver', $driver)
+                    ->whereIn('storage_path', $chunk)
+                    ->pluck('storage_path')
+                    ->map(static fn ($path): string => (string) $path)
+                    ->all();
+                foreach (array_diff($chunk, $stillUsed) as $path) {
+                    $storage->delete($path);
+                }
             }
         }
     }
