@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature;
 
+use App\Models\Attachment;
 use App\Models\FileFolder;
 use App\Models\FileFolderShare as Share;
 use App\Models\FileVersion;
@@ -185,6 +186,71 @@ class FileServiceFeatureTest extends TestCase
 
         $this->expectException(FileManagementException::class);
         $this->service(totalQuota: $used + 3)->upload($actor, $folder, $this->upload('a.txt', '1234'));
+    }
+
+    /**
+     * Antwort 2 aus Review-Lauf 92: Anhänge zählen gegen das Gesamtkontingent.
+     *
+     * Seit dem Umzug der Anhänge auf die Platte liegen sie im selben Volume wie
+     * die Dateiablage (FILES_STORAGE_PATH, Volume file_data). Gezählt wurden
+     * aber nur `file_versions` - die Anhänge liefen gegen gar keine Grenze, und
+     * füllten sie das Volume, scheiterten danach auch Datei-Uploads und das
+     * Backup. Das Kontingent misst jetzt, was wirklich im Volume liegt.
+     *
+     * Nur gegen das Gesamtkontingent: Ein Anhang gehört zu einer Entität und zu
+     * keinem Teamordner, also kann er auch kein Ordner-Kontingent belasten.
+     */
+    public function testAttachmentsOnDiskCountTowardsTheTotalQuota(): void
+    {
+        [$folder, $actor] = $this->folderWithLevel(Share::LEVEL_UPLOAD);
+        $quota = new FileQuotaService(new FileAccessService(), 0);
+        $before = $quota->totalUsedBytes();
+
+        Attachment::create([
+            'entity_type' => 'song',
+            'entity_id' => 1,
+            'filename' => bin2hex(random_bytes(16)) . '_Partitur.pdf',
+            'original_name' => 'Partitur.pdf',
+            'mime_type' => 'application/pdf',
+            'file_size' => 500,
+            'storage_driver' => Attachment::DRIVER_LOCAL,
+            'storage_path' => 'ab/cd/0123456789abcdef0123456789abcdef',
+            'sha256' => str_repeat('0', 64),
+        ]);
+
+        $this->assertSame($before + 500, $quota->totalUsedBytes(), 'Der Anhang belegt Platz im Volume.');
+        $this->assertSame(
+            0,
+            $quota->usedBytesInSubtree((int) $folder->id),
+            'Ein Anhang gehört zu keinem Teamordner und belastet dessen Kontingent nicht.'
+        );
+
+        $this->expectException(FileManagementException::class);
+        $this->service(totalQuota: $before + 502)->upload($actor, $folder, $this->upload('a.txt', '1234'));
+    }
+
+    /**
+     * Der Altbestand in der Datenbank zählt nicht mit: Er liegt im Dump, nicht
+     * im Volume der Dateiablage, und wird in der Speicherübersicht unter
+     * "Datenbank" geführt (DatabaseUsageProvider).
+     */
+    public function testAttachmentsStillInTheDatabaseDoNotCountTowardsTheQuota(): void
+    {
+        $quota = new FileQuotaService(new FileAccessService(), 0);
+        $before = $quota->totalUsedBytes();
+
+        Attachment::create([
+            'entity_type' => 'song',
+            'entity_id' => 1,
+            'filename' => bin2hex(random_bytes(16)) . '_Alt.pdf',
+            'original_name' => 'Alt.pdf',
+            'mime_type' => 'application/pdf',
+            'file_size' => 700,
+            'storage_driver' => Attachment::DRIVER_DATABASE,
+            'file_content' => 'alt',
+        ]);
+
+        $this->assertSame($before, $quota->totalUsedBytes());
     }
 
     public function testRestoreVersionMakesOldContentCurrentWithoutCopy(): void

@@ -46,7 +46,7 @@ final class FileBackupService implements FileBackupInterface
     {
         // Während des Dumps gelöschte Anhänge: Ihre Zeile kann im Dump stehen,
         // also gehört die Datei in den Pool - gelöscht wird sie erst danach.
-        $deferred = new DeferredFileDeletes($backupDir);
+        $deferred = new DeferredFileDeletes($backupDir, $this->logger);
         $deferredPaths = $deferred->take();
         $current = $this->currentEntries();
         foreach ($deferredPaths as $deferredPath) {

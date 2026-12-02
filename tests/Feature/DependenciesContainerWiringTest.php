@@ -655,6 +655,14 @@ final class DependenciesContainerWiringTest extends TestCase
         $deferred = $this->propertyOf($store, 'deferred');
         $this->assertInstanceOf(\App\Services\Files\DeferredFileDeletes::class, $deferred);
         $this->assertSame($container->get('settings')['backup']['dir'], $this->propertyOf($deferred, 'backupDir'));
+        // Mit dem NullLogger der Vorgabe bliebe die unlesbare Sperrdatei
+        // stumm - und das ist die eine Lage, in der die Liste von sich aus
+        // melden muss, dass etwas mit dem Backup-Verzeichnis nicht stimmt.
+        $this->assertSame(
+            $container->get(\Psr\Log\LoggerInterface::class),
+            $this->propertyOf($deferred, 'logger'),
+            'DeferredFileDeletes'
+        );
 
         $cleanupAttachments = $this->propertyOf($container->get(\App\Services\EntityCleanupService::class), 'attachments');
         $this->assertSame($store, $this->propertyOf($cleanupAttachments, 'store'), 'EntityCleanupService');

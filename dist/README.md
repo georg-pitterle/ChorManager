@@ -74,7 +74,7 @@ docker compose --env-file .env -f docker-compose.prod.yml up -d
 | `FILES_MAX_UPLOAD_MB`     | Per-file upload limit; keep below `client_max_body_size`             | `90`            | No       |
 | `FILES_MAX_VERSIONS`      | Versions kept per file                                               | `10`            | No       |
 | `FILES_TRASH_DAYS`        | Days in the trash before final deletion                              | `30`            | No       |
-| `FILES_TOTAL_QUOTA_MB`    | Total limit across all team folders (`0` = unlimited)                | `0`             | No       |
+| `FILES_TOTAL_QUOTA_MB`    | Total limit of `FILES_STORAGE_PATH`: team folders plus attachments   | `0`             | No       |
 | `FILES_MAX_ZIP_MB`        | Upper limit for downloading a folder as ZIP                          | `500`           | No       |
 
 `DB_SOCKET` is fixed in the compose file, not a stack variable: the app reaches

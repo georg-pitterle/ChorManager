@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\Files;
 
+use App\Models\Attachment;
 use App\Models\FileFolder;
 use Illuminate\Database\Capsule\Manager as DB;
 
@@ -11,6 +12,18 @@ use Illuminate\Database\Capsule\Manager as DB;
  * Belegung und Kontingente. Gezählt wird, was tatsächlich Platz belegt: alle
  * Versionen, auch die im Papierkorb. Teilen sich zwei Versionen denselben
  * Speicherpfad (nach dem Zurückholen einer alten Version), zählt er einmal.
+ *
+ * Zur Gesamtbelegung gehören auch die Anhänge auf der Platte (Antwort 2 aus
+ * Review-Lauf 92). Sie liegen seit dem Umzug aus der Datenbank im selben
+ * Volume wie die Dateiablage; gezählt wurden aber nur `file_versions`, und
+ * damit lief die größere der beiden Hälften gegen keine Grenze. Füllten die
+ * Anhänge das Volume, scheiterten danach Datei-Uploads und das Backup - das
+ * Kontingent hatte den freien Platz nur nicht gesehen.
+ *
+ * Nur in der Gesamtsumme, nicht im Teilbaum: Ein Anhang gehört zu einer
+ * Entität und zu keinem Teamordner, also kann er kein Ordner-Kontingent
+ * belasten. Der Altbestand in `file_content` zählt ebenfalls nicht mit - er
+ * liegt im Dump und nicht im Volume (DatabaseUsageProvider).
  */
 final class FileQuotaService
 {
@@ -27,7 +40,22 @@ final class FileQuotaService
 
     public function totalUsedBytes(): int
     {
-        return $this->sumForFolders(null);
+        return $this->sumForFolders(null) + $this->attachmentBytes();
+    }
+
+    /**
+     * Die Anhänge auf der Platte. Jeder Ablageort entsteht aus einem eigenen
+     * `put()` und kommt deshalb nur einmal vor - anders als bei den Versionen
+     * gibt es hier nichts zu entdoppeln.
+     *
+     * `file_content` kommt in der Abfrage nicht vor, auch nicht in einem
+     * COALESCE: InnoDB liest einen genannten BLOB für jede Zeile von der Platte.
+     */
+    private function attachmentBytes(): int
+    {
+        return (int) DB::table('attachments')
+            ->where('storage_driver', Attachment::DRIVER_LOCAL)
+            ->sum('file_size');
     }
 
     public function totalQuotaBytes(): int
@@ -55,7 +83,7 @@ final class FileQuotaService
         }
 
         if ($this->totalQuotaBytes > 0 && $this->totalUsedBytes() + $additionalBytes > $this->totalQuotaBytes) {
-            throw new FileManagementException('Der gesamte Speicherplatz der Dateiverwaltung ist erschöpft.', 413);
+            throw new FileManagementException('Der gesamte Speicherplatz ist erschöpft.', 413);
         }
     }
 

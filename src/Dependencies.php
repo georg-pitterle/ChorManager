@@ -860,7 +860,10 @@ return function (ContainerBuilder $containerBuilder) {
         AttachmentStore::class => function (ContainerInterface $c): AttachmentStore {
             return new AttachmentStore(
                 $c->get(LocalFileStorage::class),
-                new DeferredFileDeletes($c->get('settings')['backup']['dir'])
+                new DeferredFileDeletes(
+                    $c->get('settings')['backup']['dir'],
+                    $c->get(LoggerInterface::class)
+                )
             );
         },
         FileAccessService::class => \DI\autowire(),
