@@ -57,6 +57,29 @@ funktionieren, und aus dem Lesen der Ausgaben, die zurückkommen.
 
 - Host: `gpit` (Shell als `root`); `grafana.gpit.dedyn.io` für Logs und Alerts
   (`/log-analysis`).
+- Oracle Cloud (Frankfurt, aarch64), öffentliche IPv4 `141.144.242.125`. **Kein IPv6 nach
+  außen**: `curl -6` scheitert sofort, obwohl DNS für die Chomano-Hosts AAAA-Einträge liefert.
+- **Cloudflare-Proxy** vor `chomano.eu`, `www.chomano.eu` und `chorkuma.chomano.eu` (DNS zeigt
+  `104.21.x`/`172.67.x`/`2606:4700:…`, nicht den Server). Alle anderen Hosts
+  (`*.gpit.dedyn.io`, z. B. Vaultwarden, Grafana) gehen direkt auf den Server. Den Server ohne
+  Cloudflare prüfen:
+  `curl -sk --resolve chorkuma.chomano.eu:443:141.144.242.125 https://chorkuma.chomano.eu/login`.
+- **Uptime Kuma** (Container `uptime-kuma`) läuft auf demselben Host und prüft über die
+  öffentlichen Namen, also bei den Chomano-Hosts über Cloudflare. Kippen nur die
+  Chomano-Monitore und die direkten (Vaultwarden) bleiben grün, liegt es am Weg über
+  Cloudflare, nicht am Server. So am 2026-12-02 (Ausfälle 19-21 Uhr mit 48-s-Timeouts,
+  Host, SWAG und App unauffällig); die Ursache war bei Redaktionsschluss noch offen.
+  Fehlermeldungen: `docker logs uptime-kuma 2>&1 | grep Failing`.
+- **Oracle-Firewall (Security List) und `updateIp.sh`**: Pi-hole läuft auf dem Host, Port 53
+  darf aber nicht öffentlich sein (offener Resolver = DNS-Amplification). Deshalb erlaubt die
+  Security List Port 53 nur von der Heim-IP. `/root/scripts/updateip/updateIp.sh` (Cron
+  minütlich, Log `/var/log/updateIp.log`, logrotate `/etc/logrotate.d/updateip`) fragt
+  `dyn.gpit.dedyn.io` direkt bei `ns1.desec.io`/`ns2.desec.org` ab und ersetzt bei einem
+  Wechsel per `oci network security-list update --force` **alle** Ingress-Regeln aus
+  `ingress-security-rules.json.template`. Eine Änderung an den übrigen Ingress-Regeln gehört
+  deshalb in die Vorlage, sonst überschreibt der nächste IP-Wechsel sie. Das Log bleibt leer,
+  solange sich nichts ändert; `WARN`/`FEHLER` darin heißt: Regeln unverändert, neuer Versuch
+  in einer Minute.
 - Grafana hat **zwei Organisationen**. Dashboards wie `chormanager-logs.json` und
   `chormanager-usage.json` gehören ins Main-Org; dessen Datenquelle `loki` zeigt auf
   `http://loki:3100` (7 Tage, Seitenaufrufe 25 Monate). Das Claude-Org fragt `loki-claude`
