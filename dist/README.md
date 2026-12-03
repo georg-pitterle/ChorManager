@@ -460,7 +460,11 @@ the percentiles on a low-traffic instance.
 `app` writes one line `event: "page_view"` per HTML page a member navigates to:
 GET, status 2xx, `text/html`, not fetched by a script (`Sec-Fetch-Dest` other than
 `document` or `X-Requested-With: XMLHttpRequest` do not count). Form posts,
-redirects, JSON, downloads and error pages are not page views.
+redirects, JSON, downloads and error pages are not page views. Neither are requests
+from scripts, monitors and bots: a missing User-Agent, or one containing `curl/`,
+`wget/`, `Uptime-Kuma`, `HeadlessChrome`, `python-`, `Go-http-client`, `okhttp`,
+`libwww`, `crawl`, `spider` or `bot` followed by `/`, `;` or `)`. The User-Agent is
+only checked, never logged.
 
 ```json
 {"message":"Seitenaufruf","context":{"event":"page_view","route":"/events/{id}","duration_ms":84,"visitor":"3f9a0c1d2b4e5a67"},"level_name":"INFO","channel":"chormanager","extra":{"service":"chormanager","env":"production"}}
@@ -713,6 +717,40 @@ therefore talks to MySQL through its Unix socket: `db` and `app` share the
 Phinx and the backup at `mysqld.sock`. A socket connection counts as secure and
 needs no certificate. Keep both mounts and `DB_SOCKET` together - without them
 the app falls back to TCP and backups fail with error 2026.
+
+### Updating the database image
+
+The `db` service carries the label `com.centurylinklabs.watchtower.enable: "false"`.
+If the host runs Watchtower, it keeps updating `app` and `web` (stateless, a
+recreate costs a few seconds) but leaves the database alone. A new MySQL image,
+even a patch release of the same tag, may convert the data directory on its first
+start, and the only way back is a backup. Watchtower also restarts every container
+that depends on the one it updates, so an unattended database update takes the
+whole stack down: on 2026-12-03 that cost the live instance about three minutes at
+02:15, with no backup taken beforehand.
+
+The label only takes effect once the stack is redeployed with the current compose
+file. Check it on the host:
+
+```bash
+docker inspect -f '{{ index .Config.Labels "com.centurylinklabs.watchtower.enable" }}' <stack>-db-1
+```
+
+It must print `false`. Watchtower started with `--label-enable` updates only
+containers labelled `true`; there the label changes nothing.
+
+To update the database deliberately, in a quiet hour:
+
+1. Back up: `docker exec <stack>-app-1 php bin/create_backup.php --type=manual`.
+2. In Portainer, open the stack and redeploy it with "Re-pull image" enabled.
+3. Watch `docker logs -f <stack>-db-1` until MySQL reports it is ready for
+   connections and the healthcheck turns healthy; `app` waits for that.
+4. Load the app and run an in-app backup - that proves the socket and the
+   credentials still work.
+
+A major version (for example 9.7 to 10.x) is never just a re-pull: change the tag
+in the compose file and read that release's upgrade notes first, as in the section
+below.
 
 ### Upgrading from MySQL 8.4 to 9.7
 

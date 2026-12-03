@@ -102,6 +102,17 @@ funktionieren, und aus dem Lesen der Ausgaben, die zurückkommen.
 - Volumes (Präfix = Stack-Name): `_db_data`, `_backup_data`, `_file_data`,
   `_session_data`, `_maintenance_data`, `_snappymail_data` (Altname, enthält Tachyon).
   Auf dem Host unter `/var/lib/docker/volumes/<volume>/_data/`.
+- **Watchtower** (Container `watchtower`) aktualisiert nachts die Images auf dem Host und
+  startet dabei auch alle Container neu, die vom aktualisierten abhängen. Die `db`-Services
+  tragen deshalb `com.centurylinklabs.watchtower.enable: "false"` (Vorlage
+  `dist/docker-compose.prod.yml`). Grund: Am 2026-12-03 um 02:15 zog Watchtower ein neues
+  `mysql:9.7` und riss die Live-Instanz rund 3 Minuten mit, ohne Sicherung davor. Das Label
+  wirkt erst, wenn der Stack in Portainer mit der aktuellen Compose-Datei neu ausgerollt ist;
+  prüfen mit
+  `docker inspect -f '{{ index .Config.Labels "com.centurylinklabs.watchtower.enable" }}' "$DB"`
+  (muss `false` ausgeben). Die DB wird bewusst aktualisiert: `create_backup.php --type=manual`,
+  dann in Portainer mit „Re-pull image“ neu ausrollen, siehe `dist/README.md` → "Updating the
+  database image". App, nginx und Webmail zieht Watchtower weiter selbst nach.
 - App ↔ DB über den Unix-Socket (`db_socket`-Volume, `DB_SOCKET`). Ohne ihn scheitert das
   In-App-Backup mit Fehler 2026, siehe `dist/README.md` → Backup.
 - Nextcloud-Login (OIDC): Die App ist der Identity-Provider, Nextcloud unter
