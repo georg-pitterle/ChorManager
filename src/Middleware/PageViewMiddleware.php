@@ -24,7 +24,8 @@ use Slim\Routing\RouteContext;
  * bewusst keinen RequestContextProcessor - der hängte IP, Pfad und Benutzer-ID an.
  *
  * Gezählt wird nur, was eine Person als Seite sieht: GET, Status 2xx, HTML. Absenden,
- * Weiterleitungen, JSON-Abrufe, Downloads und Fehlerseiten zählen nicht.
+ * Weiterleitungen, JSON-Abrufe, Downloads und Fehlerseiten zählen nicht, ebenso wenig
+ * Skripte, Monitore und Bots.
  */
 final class PageViewMiddleware implements MiddlewareInterface
 {
@@ -77,7 +78,30 @@ final class PageViewMiddleware implements MiddlewareInterface
         return $request->getMethod() === 'GET'
             && $status >= 200 && $status < 300
             && str_starts_with(strtolower($response->getHeaderLine('Content-Type')), 'text/html')
-            && $this->isNavigation($request);
+            && $this->isNavigation($request)
+            && $this->isBrowser($request);
+    }
+
+    /**
+     * Messschleifen per curl und Uptime Kuma riefen die Anmeldeseite alle 15 Sekunden
+     * auf und stellten jede echte Seite in den Schatten. Gezählt wird deshalb nur, was
+     * sich als Browser ausgibt. Der User-Agent wird nur geprüft, nie protokolliert.
+     *
+     * "bot" zählt nur mit Trenner danach (`Googlebot/2.1`, `UptimeRobot/2.0;`), weil
+     * Handymarken wie CUBOT sonst als Bot gälten. `HeadlessChrome` erfasst Monitore mit
+     * Browser-Engine.
+     */
+    private function isBrowser(ServerRequestInterface $request): bool
+    {
+        $userAgent = trim($request->getHeaderLine('User-Agent'));
+        if ($userAgent === '') {
+            return false;
+        }
+
+        return preg_match(
+            '~curl/|wget/|uptime-kuma|headlesschrome|python-|go-http-client|okhttp|libwww|bot[/;)]|crawl|spider~i',
+            $userAgent
+        ) !== 1;
     }
 
     /**

@@ -89,7 +89,10 @@ final class PageViewMiddlewareWiringFeatureTest extends TestCase
         });
         $app->add($container->get(PageViewMiddleware::class));
         $app->addRoutingMiddleware();
-        $app->handle((new ServerRequestFactory())->createServerRequest('GET', '/events/4711'));
+        $app->handle(
+            (new ServerRequestFactory())->createServerRequest('GET', '/events/4711')
+                ->withHeader('User-Agent', 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 Chrome/131.0 Safari/537.36')
+        );
 
         $line = (string) file_get_contents($this->logFile);
         // Auch bei Laufzeit-Stufe ERROR wird gezählt - die Statistik bekommt keine Lücke.

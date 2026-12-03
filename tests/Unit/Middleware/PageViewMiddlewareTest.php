@@ -29,6 +29,8 @@ use Slim\Psr7\Factory\ServerRequestFactory;
  */
 final class PageViewMiddlewareTest extends TestCase
 {
+    private const BROWSER = 'Mozilla/5.0 (X11; Linux x86_64; rv:133.0) Gecko/20100101 Firefox/133.0';
+
     private TestHandler $handler;
 
     protected function setUp(): void
@@ -84,7 +86,7 @@ final class PageViewMiddlewareTest extends TestCase
             'GET',
             '/events/1',
             ['REQUEST_TIME_FLOAT' => microtime(true) - 0.25]
-        );
+        )->withHeader('User-Agent', self::BROWSER);
 
         $this->app()->handle($request);
 
@@ -140,6 +142,69 @@ final class PageViewMiddlewareTest extends TestCase
         self::assertCount(1, $this->handler->getRecords());
     }
 
+    /**
+     * Am 2026-12-02/03 riefen Messschleifen per curl und Uptime Kuma die Anmeldeseite
+     * alle 15 Sekunden auf; /login stand mit über 21.000 "Aufrufen" ganz oben.
+     *
+     * @return array<string, array{string}>
+     */
+    public static function notABrowser(): array
+    {
+        return [
+            'curl' => ['curl/8.5.0'],
+            'wget' => ['Wget/1.21.4'],
+            'Uptime Kuma' => ['Uptime-Kuma/2.0.0'],
+            'Uptime Kuma Browser Engine' => [
+                'Mozilla/5.0 (X11; Linux aarch64) AppleWebKit/537.36 HeadlessChrome/131.0.0.0 Safari/537.36',
+            ],
+            'Python-Skript' => ['python-requests/2.32.3'],
+            'Go-Programm' => ['Go-http-client/2.0'],
+            'Suchmaschine' => ['Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)'],
+            'UptimeRobot' => ['Mozilla/5.0+(compatible; UptimeRobot/2.0; http://www.uptimerobot.com/)'],
+            'Crawler' => ['Mozilla/5.0 (compatible; SemrushCrawler)'],
+            'ohne Kennung' => [''],
+        ];
+    }
+
+    #[DataProvider('notABrowser')]
+    public function testRequestsFromScriptsMonitorsAndBotsAreNotLogged(string $userAgent): void
+    {
+        $this->app()->handle($this->request('GET', '/events/1')->withHeader('User-Agent', $userAgent));
+
+        self::assertSame([], $this->handler->getRecords());
+    }
+
+    /**
+     * @return array<string, array{string}>
+     */
+    public static function browser(): array
+    {
+        return [
+            'Chrome Windows' => [
+                'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) '
+                    . 'Chrome/131.0.0.0 Safari/537.36',
+            ],
+            'Firefox' => ['Mozilla/5.0 (X11; Ubuntu; Linux x86_64; rv:133.0) Gecko/20100101 Firefox/133.0'],
+            'Safari iPhone' => [
+                'Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 '
+                    . '(KHTML, like Gecko) Version/18.1 Mobile/15E148 Safari/604.1',
+            ],
+            // Handymarke mit "bot" im Namen darf nicht als Bot gelten.
+            'Android CUBOT' => [
+                'Mozilla/5.0 (Linux; Android 12; CUBOT X50) AppleWebKit/537.36 (KHTML, like Gecko) '
+                    . 'Chrome/131.0.0.0 Mobile Safari/537.36',
+            ],
+        ];
+    }
+
+    #[DataProvider('browser')]
+    public function testRequestsFromBrowsersAreLogged(string $userAgent): void
+    {
+        $this->app()->handle($this->request('GET', '/events/1')->withHeader('User-Agent', $userAgent));
+
+        self::assertCount(1, $this->handler->getRecords());
+    }
+
     public function testUnknownRouteIsNotLogged(): void
     {
         try {
@@ -179,6 +244,7 @@ final class PageViewMiddlewareTest extends TestCase
 
     private function request(string $method, string $path): ServerRequestInterface
     {
-        return (new ServerRequestFactory())->createServerRequest($method, $path);
+        return (new ServerRequestFactory())->createServerRequest($method, $path)
+            ->withHeader('User-Agent', self::BROWSER);
     }
 }
