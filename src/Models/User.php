@@ -183,9 +183,28 @@ class User extends Model
         self::query()->whereKey($userId)->update(['last_login_at' => Carbon::now()]);
     }
 
+    /**
+     * Die Rollen dieser Person, das höchste Hierarchie-Level zuerst, der Name
+     * bricht den Gleichstand.
+     *
+     * Dieselbe Reihenfolge wie die Rollenverwaltung (`RoleController::index()`),
+     * und aus demselben Grund absteigend: Wer die Abzeichen eines Mitglieds
+     * liest, sucht zuerst das, was es über die Mitgliedschaft hinaus hält.
+     *
+     * Die Sortierung steht hier und nicht an der Aufrufstelle - gleiche
+     * Begründung wie bei `Event::audienceFilters()`: Vorher kam die Beziehung
+     * ohne `ORDER BY` zurück, und weder `users/manage.twig` noch
+     * `profile/index.twig` sortierten nach. Dieselbe Person konnte ihre
+     * Abzeichen auf den beiden Seiten in verschiedener Reihenfolge tragen, und
+     * das Hierarchie-Level war daran überhaupt nicht zu erkennen.
+     *
+     * Die Spalten sind qualifiziert, weil die Beziehung über `user_roles` joint.
+     */
     public function roles()
     {
-        return $this->belongsToMany(Role::class, 'user_roles', 'user_id', 'role_id');
+        return $this->belongsToMany(Role::class, 'user_roles', 'user_id', 'role_id')
+            ->orderBy('roles.hierarchy_level', 'desc')
+            ->orderBy('roles.name');
     }
 
     /**

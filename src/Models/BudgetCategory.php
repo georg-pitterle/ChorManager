@@ -38,10 +38,27 @@ class BudgetCategory extends Model
         'finance_group_id' => 'integer',
     ];
 
-    /** @return \Illuminate\Database\Eloquent\Relations\HasMany */
+    /**
+     * Die Posten dieser Kategorie, in der Reihenfolge, in der sie angelegt
+     * wurden.
+     *
+     * Die Sortierung steht hier und nicht an der Aufrufstelle - gleiche
+     * Begründung wie bei `Event::audienceFilters()`: Vorher kam die Beziehung
+     * ohne `ORDER BY` zurück, `BudgetService::getOverview()` reichte sie
+     * unverändert an die Vorlage weiter, und `budget/index.twig` stellte die
+     * Zeilen in der Reihenfolge der Datenbank dar.
+     *
+     * Bewusst die Eingabereihenfolge und nicht die Beschreibung: Ein Budget wird
+     * in einer gemeinten Ordnung erfasst - die großen Posten zuerst -, und die
+     * soll es behalten. Alphabetisch umsortieren kann die Tabelle in der
+     * Oberfläche jeder selbst.
+     *
+     * @return \Illuminate\Database\Eloquent\Relations\HasMany
+     */
     public function items()
     {
-        return $this->hasMany(BudgetItem::class, 'budget_category_id', 'id');
+        return $this->hasMany(BudgetItem::class, 'budget_category_id', 'id')
+            ->orderBy('id');
     }
 
     /** @return \Illuminate\Database\Eloquent\Relations\BelongsTo */

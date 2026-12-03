@@ -102,9 +102,30 @@ class Sponsor extends Model
         return $this->belongsTo(SponsorCategory::class, 'category_id');
     }
 
+    /**
+     * Die Vorgänge mit diesem Sponsor, der jüngste zuerst - dieselbe
+     * Reihenfolge wie seine Kontakthistorie, die auf der Steckbriefseite
+     * darunter steht. `id` bricht den Gleichstand.
+     *
+     * Die Sortierung steht hier und nicht an der Aufrufstelle, gleiche
+     * Begründung wie bei `contacts()`: Vorher kam die Beziehung ohne `ORDER BY`
+     * zurück, und `sponsoring/sponsors/detail.twig` stellte die Vorgangskarten
+     * in der Reihenfolge der Datenbank untereinander.
+     *
+     * Der zweite Schlüssel wiegt auch hier: Mehrere Vorgänge entstehen oft in
+     * derselben Sekunde, wenn eine Anfragerunde an einen Sponsor für mehrere
+     * Projekte gleichzeitig angelegt wird.
+     *
+     * `SponsorController::buildSponsorRows()` ordnet für die Spalte "Paket"
+     * weiter selbst - es braucht dort nicht den jüngsten, sondern den
+     * maßgeblichen Vorgang (zugesagt vor angefragt). Sein Gleichstand löst sich
+     * jetzt aber zugesichert auf und nicht mehr nach Datenbanklaune.
+     */
     public function sponsorships()
     {
-        return $this->hasMany(Sponsorship::class, 'sponsor_id');
+        return $this->hasMany(Sponsorship::class, 'sponsor_id')
+            ->orderBy('created_at', 'desc')
+            ->orderBy('id', 'desc');
     }
 
     /**

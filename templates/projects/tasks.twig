@@ -117,7 +117,9 @@
                                             </td>
                                             <td data-label="Verantwortlich">
                                                 {% if task.assignees|length > 0 %}
-                                                    {{ task.assignees|map(u => u|person_name)|sort|join(", ") }}
+                                                    {# Ohne eigenes |sort: Task::assignees() steht schon nach Nachname,
+                                                       und die Kanban-Karte daneben zeigt dieselbe Gruppe. #}
+                                                    {{ task.assignees|map(u => u|person_name)|join(", ") }}
                                                 {% else %}
                                                     <span class="text-muted fst-italic">Nicht zugewiesen</span>
                                                 {% endif %}

@@ -61,17 +61,36 @@ class Song extends Model
      * Einziger Weg vom Lied zum Projekt. Eine direkte belongsTo-Relation gibt es
      * nicht mehr: `songs.project_id` ist mit
      * 20260421120000_drop_songs_project_id entfallen.
+     *
+     * In der Reihenfolge, in der die Zuordnungen angelegt wurden. Die
+     * Sortierung steht hier und nicht an der Aufrufstelle - gleiche Begründung
+     * wie bei `categories()`: Vorher kam die Beziehung ohne `ORDER BY` zurück,
+     * und `songs/detail.twig` stellte die Zeilen der Tabelle
+     * "Projektzuordnungen" in der Reihenfolge der Datenbank dar.
+     *
+     * Bewusst die Eingabereihenfolge und nicht der Projektname: Der steht in
+     * `projects`, eine Sortierung danach bräuchte an der Beziehung einen Join.
+     * Die Tabelle lässt sich in der Oberfläche ohnehin umsortieren; zugesichert
+     * sein muss nur, womit sie anfängt.
      */
     public function projectAssignments()
     {
-        return $this->hasMany(ProjectSongAssignment::class, 'song_id', 'id');
+        return $this->hasMany(ProjectSongAssignment::class, 'song_id', 'id')
+            ->orderBy('id');
     }
 
-    public function resources()
-    {
-        return $this->hasMany(SongResource::class, 'song_id', 'id');
-    }
-
+    /**
+     * Die Quellen eines Liedes. Es gibt nur eine Art davon
+     * (`SongResource::RESOURCE_TYPES`), deshalb steht hier der Filter darauf und
+     * nicht daneben noch eine ungefilterte Beziehung.
+     *
+     * Die gab es bis hierher als `resources()`: dieselbe Beziehung ohne Filter
+     * und ohne Sortierung, von keiner Stelle aufgerufen - Controller, Vorlagen
+     * und Seed nehmen durchweg diese hier. Zwei Beziehungen auf dieselbe
+     * Tabelle, von denen eine nie gelesen wird, laden nur zum Griff nach der
+     * falschen ein; kommt eine zweite Quellenart dazu, ist die ungefilterte
+     * Beziehung in einem Zug wieder angelegt.
+     */
     public function linkResources()
     {
         return $this->hasMany(SongResource::class, 'song_id', 'id')

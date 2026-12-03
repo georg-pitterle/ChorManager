@@ -74,7 +74,9 @@
     {% set _is_overdue = _is_open and _due_ymd != "" and _due_ymd < "now"|date("Y-m-d") %}
     {% set _me = session.user_id|default(0) %}
     {% set _assignee_names = [] %}
-    {% for _assignee in task.assignees|sort((a, b) => a.last_name <=> b.last_name) %}
+    {# Ohne eigenes |sort: Task::assignees() steht schon nach Nachname, Vorname, Kennung -
+       das frühere |sort kannte nur den Nachnamen und ließ Gleichnamige der Datenbank. #}
+    {% for _assignee in task.assignees %}
         {% set _self_mark = _assignee.id == _me ? " (du)" : "" %}
         {% set _assignee_names = _assignee_names|merge([(_assignee|person_name) ~ _self_mark]) %}
     {% endfor %}

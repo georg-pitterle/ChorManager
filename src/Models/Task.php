@@ -202,10 +202,29 @@ class Task extends Model
      * Zugewiesene Personen. Eine Aufgabe kann mehreren gehören - bis
      * 20260830120000 hielt `tasks.assigned_to` genau eine, und wer zu zweit an
      * etwas arbeitete, legte die Aufgabe doppelt an.
+     *
+     * Nach Nachname, dann Vorname; die Kennung bricht den letzten Gleichstand,
+     * denn zwei Mitglieder mit demselben Namen sind in einem Chor keine
+     * Ausnahme. Die Sortierung steht hier und nicht in den Vorlagen - gleiche
+     * Begründung wie bei `HasEntityComments::comments()`: Vorher stand dieselbe
+     * Personengruppe in drei Ordnungen da. `projects/tasks.twig` sortierte die
+     * Namenszelle mit `|sort` nach dem angezeigten Namen,
+     * `projects/task_detail.twig` mit einem eigenen `|sort` nach `last_name`,
+     * und die Namenskürzel auf der Kanban-Karte sortierten gar nicht - die
+     * Datenbank entschied. Eine Regel, die jede Vorlage neu formuliert, ist in
+     * einer davon vergessen.
+     *
+     * Die Spalten sind qualifiziert, weil die Beziehung über `task_assignees`
+     * joint. Die Sortierspalte der Listenansicht bleibt davon unberührt: Sie
+     * nimmt den alphabetisch ersten angezeigten Namen und hängt nicht an der
+     * Reihenfolge, in der die Namen dastehen.
      */
     public function assignees()
     {
-        return $this->belongsToMany(User::class, 'task_assignees', 'task_id', 'user_id');
+        return $this->belongsToMany(User::class, 'task_assignees', 'task_id', 'user_id')
+            ->orderBy('users.last_name')
+            ->orderBy('users.first_name')
+            ->orderBy('users.id');
     }
 
     public function createdBy()
