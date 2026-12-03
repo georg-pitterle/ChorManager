@@ -208,6 +208,17 @@ class CsrfMiddleware implements MiddlewareInterface
             return $handler->handle($request);
         }
 
+        // Erst ermitteln, ob eine Weiterleitung überhaupt in Frage kommt: Ein Aufruf
+        // per `fetch` kann damit nichts anfangen - er folgt ihr, bekommt die
+        // Anmeldeseite als HTML mit Status 200 zurück und scheitert erst beim
+        // Auswerten, mit einer Meldung, die nichts mit der abgelaufenen Sitzung zu
+        // tun hat.
+        $expectsJson = RequestFormat::expectsJson($request);
+
+        if (!$expectsJson && isset($_SESSION['user_id']) && $this->isLoginForm($request)) {
+            return $this->staleLoginFormResponse();
+        }
+
         $this->logger->warning('CSRF token rejected.', [
             'event' => 'security.csrf.rejected',
             // Token fehlt (Formular ohne Feld, Aufruf ohne Header) oder passt nicht zur
@@ -216,12 +227,6 @@ class CsrfMiddleware implements MiddlewareInterface
             'reason' => $providedToken === null ? 'token_missing' : 'token_mismatch',
             'authenticated' => isset($_SESSION['user_id']),
         ]);
-
-        // Ein Aufruf per `fetch` kann mit einer Weiterleitung nichts anfangen - er
-        // folgt ihr, bekommt die Anmeldeseite als HTML mit Status 200 zurück und
-        // scheitert erst beim Auswerten, mit einer Meldung, die nichts mit der
-        // abgelaufenen Sitzung zu tun hat.
-        $expectsJson = RequestFormat::expectsJson($request);
 
         // Ist die Sitzung verfallen, während die Seite offen lag, und ist dieser POST die
         // erste Anfrage danach, landete die Person bisher auf der Anmeldeseite - obwohl sie
@@ -297,6 +302,38 @@ class CsrfMiddleware implements MiddlewareInterface
         }
 
         return '/login?redirect=' . rawurlencode($target);
+    }
+
+    private function isLoginForm(Request $request): bool
+    {
+        return rtrim($request->getUri()->getPath(), '/') === '/login';
+    }
+
+    /**
+     * Antwort auf ein Anmeldeformular, das eine bereits angemeldete Sitzung abschickt.
+     *
+     * Führt die Weiterleitung nach der Anmeldung auf einen Datei-Download, lädt der
+     * Browser keine neue Seite: Das Formular mit dem Token von vor der Anmeldung
+     * bleibt stehen, und jeder weitere Klick auf "Anmelden" endete bisher in einer
+     * weißen Seite "Ungültiger CSRF-Token" (Log-Analyse 2026-12-03).
+     *
+     * Abgeschwächt wird damit nichts: Das Formular wird nicht verarbeitet, die
+     * Sitzung bleibt, wie sie ist, und das Ziel ist fest. Eine gefälschte Anmeldung
+     * gegen eine angemeldete Sitzung erreicht so nur, dass die Person ihr eigenes
+     * Dashboard sieht. Das Weiterleitungsziel des Formulars wird bewusst nicht
+     * genommen - war es der Download, stünde die Person wieder vor demselben Formular.
+     */
+    private function staleLoginFormResponse(): Response
+    {
+        $this->logger->info('Stale sign-in form submitted by a signed-in session.', [
+            'event' => 'security.csrf.stale_login_form',
+        ]);
+
+        $_SESSION['success'] = 'Du bist bereits angemeldet.';
+
+        return (new SlimResponse())
+            ->withHeader('Location', '/dashboard')
+            ->withStatus(302);
     }
 
     /**

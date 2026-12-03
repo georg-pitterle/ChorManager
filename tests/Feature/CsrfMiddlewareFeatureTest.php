@@ -334,6 +334,79 @@ class CsrfMiddlewareFeatureTest extends TestCase
     }
 
     /**
+     * Ein Anmeldeformular, das nach erfolgreicher Anmeldung stehen blieb, ist
+     * kein Angriff: Führte die Weiterleitung nach der Anmeldung auf einen
+     * Datei-Download, lädt der Browser keine neue Seite, und das alte Formular
+     * mit dem Token von vor der Anmeldung bleibt sichtbar. Jeder weitere Klick
+     * auf "Anmelden" endete in einer weißen Seite "Ungültiger CSRF-Token"
+     * (Log-Analyse 2026-12-03). Die Person ist angemeldet - sie gehört aufs
+     * Dashboard, nicht noch einmal auf das Download-Ziel, das die Falle
+     * wieder aufstellen würde.
+     */
+    public function testStaleLoginFormOfAnAuthenticatedSessionGoesToTheDashboard(): void
+    {
+        $handlerLog = new TestHandler();
+        $logger = new Logger('test');
+        $logger->pushHandler($handlerLog);
+
+        $middleware = new CsrfMiddleware($logger);
+        $_SESSION['user_id'] = 7;
+        $_SESSION[Csrf::SESSION_KEY] = bin2hex(random_bytes(32));
+
+        $result = $middleware->process(
+            $this->makeRequest('POST', '/login', [
+                '_csrf' => 'token-von-vor-der-anmeldung',
+                'redirect' => '/attachments/22/download',
+            ]),
+            $this->handlerThatMustNotRun()
+        );
+
+        $this->assertSame(302, $result->getStatusCode());
+        $this->assertSame('/dashboard', $result->getHeaderLine('Location'));
+        $this->assertSame('Du bist bereits angemeldet.', $_SESSION['success'] ?? null);
+
+        $events = array_map(
+            static fn ($record): mixed => $record->context['event'] ?? null,
+            $handlerLog->getRecords()
+        );
+        $this->assertNotContains('security.csrf.rejected', $events);
+        $this->assertContains('security.csrf.stale_login_form', $events);
+    }
+
+    /**
+     * Die Ausnahme gilt nur für das Anmeldeformular. Ein falscher Token an
+     * einem Pfad, der bloß mit `/login` beginnt, bleibt eine Abweisung - und
+     * ein JSON-Aufruf bekommt den Fehler weiter als Fehler.
+     *
+     * @return array<string, array{0: string, 1: array<string, string>}>
+     */
+    public static function nonLoginFormProvider(): array
+    {
+        return [
+            'anderer Pfad' => ['/login/oidc', []],
+            'JSON-Aufruf' => ['/login', ['Accept' => 'application/json']],
+        ];
+    }
+
+    /**
+     * @param array<string, string> $headers
+     */
+    #[\PHPUnit\Framework\Attributes\DataProvider('nonLoginFormProvider')]
+    public function testOnlyTheClassicLoginFormIsForwardedToTheDashboard(string $path, array $headers): void
+    {
+        $middleware = new CsrfMiddleware();
+        $_SESSION['user_id'] = 7;
+        $_SESSION[Csrf::SESSION_KEY] = bin2hex(random_bytes(32));
+
+        $result = $middleware->process(
+            $this->makeRequest('POST', $path, ['_csrf' => 'invalid-token'], [], $headers),
+            $this->handlerThatMustNotRun()
+        );
+
+        $this->assertSame(403, $result->getStatusCode());
+    }
+
+    /**
      * Die Oberfläche wertet JSON aus und kann mit einer Weiterleitung nichts
      * anfangen; sie braucht den Fehler als Fehler.
      */
