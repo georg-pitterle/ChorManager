@@ -290,7 +290,11 @@
             {% endif %}
         </section>
 
-        {% if sees_totals %}
+        {# Nicht an sees_totals: Die Zeilen nennen den Einzelbetrag einer Zusage,
+           und den darf sehen, wer die Zahlung bestätigen darf - siehe
+           SponsoringPolicy::canSeeOpenPayments(). Die Gesamtsummen oben bleiben
+           beim Vollrecht. #}
+        {% if sees_open_payments %}
             <section class="sponsoring-panel" aria-labelledby="sponsoring-unpaid-title">
                 <header class="sponsoring-panel-head">
                     <h2 class="sponsoring-panel-title" id="sponsoring-unpaid-title">Zahlung offen</h2>

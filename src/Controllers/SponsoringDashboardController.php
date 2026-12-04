@@ -133,6 +133,12 @@ class SponsoringDashboardController
             ->all();
 
         $seesTotals = $this->policy->canSeeFinancialTotals();
+        // Die Liste "Zahlung offen" folgt nicht den Summen, sondern dem Recht,
+        // eine Zahlung zu bestätigen. Sie hing zuvor am Vollrecht, und die
+        // Navigation blendet die eigene Seite /sponsoring/payments aus, sobald
+        // jemand den Bereich ohnehin hat: Ein Kassier, der nebenbei selbst
+        // Sponsoren betreut, fand die Liste damit nirgends mehr.
+        $seesOpenPayments = $this->policy->canSeeOpenPayments();
         $canManageAll = $this->policy->canManageAll();
         $unassigned = $canManageAll ? $this->unassignedSponsorships() : [];
 
@@ -155,7 +161,8 @@ class SponsoringDashboardController
             'logo_deadline_projects' => $canManageAll ? $this->logoDeadlineProjects() : [],
             'open_benefits'     => $this->openBenefits(),
             'open_deliverables' => $this->openDeliverables(),
-            'unpaid'            => $seesTotals ? $this->unpaidCommitments() : [],
+            'sees_open_payments' => $seesOpenPayments,
+            'unpaid'            => $seesOpenPayments ? $this->unpaidCommitments() : [],
             'today_iso'         => $todayIso,
             'guide_videos'      => $this->guideVideos($canManageAll),
             'shows_own_only'    => $ownUserId !== null,

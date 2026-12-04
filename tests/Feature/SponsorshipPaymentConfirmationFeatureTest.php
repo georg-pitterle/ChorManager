@@ -158,6 +158,64 @@ final class SponsorshipPaymentConfirmationFeatureTest extends TestCase
         $this->assertNotContains((int) $this->commitment->id, $this->paymentPageIds());
     }
 
+    /**
+     * Der Kassier, der nebenbei selbst Sponsoren betreut, hält neben dem
+     * Finanzrecht auch das Beitragsrecht. Die Navigation blendet ihm die eigene
+     * Seite "Sponsoring-Zahlungen" dann aus - er hat den Bereich ohnehin -, also
+     * muss die Liste "Zahlung offen" auf der Übersicht stehen. Sie hing dort
+     * zuvor an canSeeFinancialTotals(), also am Vollrecht: Er fand sie damit
+     * weder in der Navigation noch auf der Übersicht.
+     */
+    public function testTheOverviewListsOpenCommitmentsForAContributingTreasurer(): void
+    {
+        $_SESSION = [
+            'user_id' => (int) $this->person()->id,
+            'can_manage_finances' => true,
+            'can_create_own_sponsorships' => true,
+        ];
+
+        $data = $this->overviewData();
+
+        $this->assertTrue($data['sees_open_payments']);
+        $this->assertContains((int) $this->commitment->id, array_column($data['unpaid'] ?? [], 'id'));
+    }
+
+    /**
+     * Die Gesamtsummen folgen dem nicht - sie bleiben dem Vollrecht vorbehalten
+     * (SponsoringPolicy::canSeeFinancialTotals()).
+     */
+    public function testTheOverviewKeepsTheTotalsFromAContributingTreasurer(): void
+    {
+        $_SESSION = [
+            'user_id' => (int) $this->person()->id,
+            'can_manage_finances' => true,
+            'can_create_own_sponsorships' => true,
+        ];
+
+        $data = $this->overviewData();
+
+        $this->assertFalse($data['sees_totals']);
+        $this->assertNull($data['total_amount']);
+        $this->assertNull($data['unpaid_amount']);
+    }
+
+    /**
+     * Ein beitragendes Mitglied ohne Finanzrecht bekommt die Liste nicht - es
+     * darf keine Zahlung bestätigen (siehe testWhoMayConfirmAPayment()).
+     */
+    public function testTheOverviewKeepsOpenCommitmentsFromPlainContributors(): void
+    {
+        $_SESSION = [
+            'user_id' => (int) $this->person()->id,
+            'can_create_own_sponsorships' => true,
+        ];
+
+        $data = $this->overviewData();
+
+        $this->assertFalse($data['sees_open_payments']);
+        $this->assertSame([], $data['unpaid']);
+    }
+
     public function testThePaymentsPageIsClosedToContributors(): void
     {
         $_SESSION = ['user_id' => (int) $this->author->id, 'can_create_own_sponsorships' => true];
@@ -194,6 +252,27 @@ final class SponsorshipPaymentConfirmationFeatureTest extends TestCase
         $this->dashboard($twig)->payments($this->makeRequest('GET', '/sponsoring/payments'), $this->makeResponse());
 
         return array_column($captured['unpaid'] ?? [], 'id');
+    }
+
+    /**
+     * Die Daten, die die Übersicht an das Template gibt.
+     *
+     * @return array<string, mixed>
+     */
+    private function overviewData(): array
+    {
+        $captured = [];
+        $twig = $this->createStub(Twig::class);
+        $twig->method('render')->willReturnCallback(
+            function ($response, string $template, array $data) use (&$captured): ResponseInterface {
+                $captured = $data;
+                return $response;
+            }
+        );
+
+        $this->dashboard($twig)->index($this->makeRequest('GET', '/sponsoring'), $this->makeResponse());
+
+        return $captured;
     }
 
     private function dashboard(Twig $twig): SponsoringDashboardController
