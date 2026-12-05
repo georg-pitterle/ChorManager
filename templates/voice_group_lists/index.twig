@@ -61,3 +61,7 @@
         {{ include("voice_group_lists/_new_list_modal.twig") }}
     {% endif %}
 {% endblock content %}
+
+{% block scripts %}
+    <script src="{{ asset_path("/js/voice-group-list-projects.js") }}"></script>
+{% endblock scripts %}

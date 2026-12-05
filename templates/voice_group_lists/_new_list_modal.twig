@@ -31,7 +31,10 @@
                     <select class="form-select" id="new-list-project" name="project_id">
                         <option value="">Ohne Projekt</option>
                         {% for project in projects %}
-                            <option value="{{ project.id }}" {{ project.id == current_project_id ? "selected" : "" }}>
+                            {% set _groups = project_voice_groups[project.id]|default([])|join(" ") %}
+                            <option value="{{ project.id }}"
+                                    {{ project.id == current_project_id ? "selected" : "" }}
+                                    data-voice-group-ids="{{ _groups }}">
                                 {{ project.name }}
                             </option>
                         {% endfor %}

@@ -187,6 +187,93 @@ final class VoiceGroupListQueryFeatureTest extends TestCase
     }
 
     /**
+     * Die Aufteilung nach Stimmgruppe sagt dasselbe wie die Auswahl, gegen die beim
+     * Speichern geprüft wird.
+     *
+     * Der Dialog "Neue Liste" bietet die Projekte aller zugänglichen Stimmgruppen an
+     * und engt sein Projektfeld auf die gewählte Gruppe ein; geprüft wird beim
+     * Speichern mit allowedProjects([$gruppe]). Angebot und Gegenprobe sind damit zwei
+     * Formulierungen derselben Frage - genau die Lage, die
+     * SponsoringResponsibilityFeatureTest::testBothFormsOfTheSponsoringAccessRuleAgree()
+     * für das Sponsoring zusammenhält. Hier hält sie dieser Test: Jede Gruppe bekommt
+     * aus der Aufteilung genau die Projekte, die ihre eigene Abfrage auch liefert, in
+     * derselben Reihenfolge.
+     */
+    public function testTheSplitByVoiceGroupAgreesWithTheCheckedChoice(): void
+    {
+        $sopran = $this->makeVoiceGroup('Sopran');
+        $bass = $this->makeVoiceGroup('Bass');
+        $sopranMember = $this->makeMember($sopran);
+        $bassMember = $this->makeMember($bass);
+        $archivedSopran = $this->makeMember($sopran, null, false);
+
+        $sopranOnly = $this->makeProject([$sopranMember]);
+        $bassOnly = $this->makeProject([$bassMember]);
+        $both = $this->makeProject([$sopranMember, $bassMember]);
+        $archivedOnly = $this->makeProject([$archivedSopran]);
+
+        $groupIds = [(int) $sopran->id, (int) $bass->id];
+        $query = new VoiceGroupListQuery();
+
+        $union = $query->allowedProjects($groupIds)
+            ->pluck('id')
+            ->map(static fn($id): int => (int) $id)
+            ->all();
+        $byProject = $query->voiceGroupIdsByProject($groupIds);
+
+        self::assertNotContains((int) $archivedOnly->id, $union);
+        self::assertArrayNotHasKey((int) $archivedOnly->id, $byProject);
+
+        foreach ($groupIds as $groupId) {
+            $offered = array_values(array_filter(
+                $union,
+                static fn(int $projectId): bool => in_array($groupId, $byProject[$projectId] ?? [], true)
+            ));
+            $checked = $query->allowedProjects([$groupId])
+                ->pluck('id')
+                ->map(static fn($id): int => (int) $id)
+                ->all();
+
+            self::assertSame($checked, $offered, 'Angebot und Gegenprobe der Gruppe ' . $groupId);
+        }
+
+        self::assertSame([(int) $sopran->id], $byProject[(int) $sopranOnly->id]);
+        self::assertSame([(int) $bass->id], $byProject[(int) $bassOnly->id]);
+        self::assertSame($groupIds, $byProject[(int) $both->id]);
+    }
+
+    /**
+     * Ohne Stimmgruppen gibt es nichts aufzuteilen - und keine Abfrage.
+     */
+    public function testNoGroupsMeansNoSplit(): void
+    {
+        self::assertSame([], (new VoiceGroupListQuery())->voiceGroupIdsByProject([]));
+    }
+
+    /**
+     * Die Stimmgruppen je Projekt stehen aufsteigend und nicht in der Laune des
+     * Treibers: Die Vorlage schreibt sie in ein data-Attribut, und ein Test, der
+     * sich auf die Reihenfolge der Datenbank verlässt, ist nur zufällig grün.
+     */
+    public function testTheVoiceGroupsOfAProjectComeSortedAndWithoutDuplicates(): void
+    {
+        $first = $this->makeVoiceGroup('Erste');
+        $second = $this->makeVoiceGroup('Zweite');
+        // Zwei Mitglieder derselben Gruppe im selben Projekt: Die Gruppe darf trotzdem
+        // nur einmal dastehen.
+        $project = $this->makeProject([
+            $this->makeMember($second),
+            $this->makeMember($second),
+            $this->makeMember($first),
+        ]);
+
+        $byProject = (new VoiceGroupListQuery())
+            ->voiceGroupIdsByProject([(int) $second->id, (int) $first->id]);
+
+        self::assertSame([(int) $first->id, (int) $second->id], $byProject[(int) $project->id]);
+    }
+
+    /**
      * Die beiden Bedingungen - Mitwirkung einer der Stimmgruppen ODER das bisherige
      * Projekt - stehen in einer Klammer.
      *

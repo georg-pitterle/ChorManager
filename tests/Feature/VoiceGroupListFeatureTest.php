@@ -153,8 +153,11 @@ final class VoiceGroupListFeatureTest extends TestCase
         $html = (string) $this->controller()->index($this->makeRequest('GET', '/voice-group-lists'), $this->makeResponse())
             ->getBody();
 
-        $this->assertMatchesRegularExpression('/<option value="' . $running->id . '"\s+selected>/', $html);
-        $this->assertDoesNotMatchRegularExpression('/<option value="' . $past->id . '"\s+selected>/', $html);
+        // Nicht `selected>`: Die Option trägt seit dem Projektfeld, das der Stimmgruppe
+        // folgt, auch ihre Stimmgruppen - `selected` steht nicht mehr unmittelbar vor
+        // der schließenden Klammer.
+        $this->assertMatchesRegularExpression('/<option value="' . $running->id . '"[^>]*\sselected\b/', $html);
+        $this->assertDoesNotMatchRegularExpression('/<option value="' . $past->id . '"[^>]*\sselected\b/', $html);
     }
 
     public function testWithoutARunningProjectNothingIsPreselected(): void
@@ -165,7 +168,51 @@ final class VoiceGroupListFeatureTest extends TestCase
         $html = (string) $this->controller()->index($this->makeRequest('GET', '/voice-group-lists'), $this->makeResponse())
             ->getBody();
 
-        $this->assertDoesNotMatchRegularExpression('/<option value="\d+"\s+selected>/', $html);
+        $this->assertDoesNotMatchRegularExpression('/<option value="\d+"[^>]*\sselected\b/', $html);
+    }
+
+    /**
+     * Der Dialog "Neue Liste" schreibt an jedes Projekt, zu welchen Stimmgruppen es
+     * gehört. Daran engt `public/js/voice-group-list-projects.js` das Projektfeld auf
+     * die gewählte Stimmgruppe ein.
+     *
+     * Vorher bot das Feld die Projekte aller zugänglichen Stimmgruppen an, geprüft
+     * wurde beim Speichern aber gegen die gewählte Gruppe allein
+     * (VoiceGroupListController::chosenProjectId()). Wer zwei Gruppen betreut, bekam
+     * damit "Dieses Projekt passt nicht zur Stimmgruppe" und verlor den eingegebenen
+     * Titel. Ohne JavaScript ändert sich nichts am bisherigen Verhalten: Das Feld
+     * bietet weiter alles an, und die Prüfung beim Speichern fängt es ab.
+     */
+    public function testTheNewListDialogMarksEveryProjectWithItsVoiceGroups(): void
+    {
+        $_SESSION = $this->representativeSession($this->representative, $this->group, $this->foreignGroup);
+        $ownProject = $this->makeProject([$this->representative]);
+        $foreignProject = $this->makeProject([$this->makeMember($this->foreignGroup)]);
+
+        $html = (string) $this->controller()->index($this->makeRequest('GET', '/voice-group-lists'), $this->makeResponse())
+            ->getBody();
+
+        $this->assertMatchesRegularExpression(
+            '/<option value="' . $ownProject->id . '"[^>]*data-voice-group-ids="' . $this->group->id . '"/',
+            $html
+        );
+        $this->assertMatchesRegularExpression(
+            '/<option value="' . $foreignProject->id . '"[^>]*data-voice-group-ids="' . $this->foreignGroup->id . '"/',
+            $html
+        );
+    }
+
+    /**
+     * Das Projektfeld des Dialogs bekommt sein Skript mitgeliefert. Ohne das
+     * `<script>` bliebe die Einengung auf die Stimmgruppe unwirksam, und die
+     * data-Attribute darüber wären Zierde.
+     */
+    public function testTheOverviewLoadsTheScriptForTheProjectField(): void
+    {
+        $html = (string) $this->controller()->index($this->makeRequest('GET', '/voice-group-lists'), $this->makeResponse())
+            ->getBody();
+
+        $this->assertStringContainsString('/js/voice-group-list-projects.js', $html);
     }
 
     public function testTheListPageShowsItsProject(): void

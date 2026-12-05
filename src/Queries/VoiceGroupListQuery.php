@@ -7,6 +7,7 @@ namespace App\Queries;
 use App\Models\Project;
 use App\Models\VoiceGroup;
 use App\Models\VoiceGroupList;
+use Illuminate\Database\Capsule\Manager as Capsule;
 use Illuminate\Support\Collection;
 
 /**
@@ -114,5 +115,64 @@ class VoiceGroupListQuery
             })
             ->chronological()
             ->get(['id', 'name', 'start_date']);
+    }
+
+    /**
+     * Welche der übergebenen Stimmgruppen in welchem Projekt mitwirken - die
+     * Auswahl von allowedProjects() aufgeteilt auf die einzelnen Stimmgruppen.
+     *
+     * Der Dialog "Neue Liste" braucht die Aufteilung, weil er die Stimmgruppe erst
+     * abfragt: Sein Projektfeld bietet die Projekte aller zugänglichen Stimmgruppen
+     * an und engt sich an diesen Kennungen auf die gewählte Gruppe ein
+     * (public/js/voice-group-list-projects.js). Geprüft wird beim Speichern
+     * weiterhin mit allowedProjects([$gruppe]) - ohne die Einengung bot das Feld ein
+     * Projekt an, das das Speichern danach ablehnte, und der eingegebene Titel war
+     * weg.
+     *
+     * Eine Abfrage für alle Gruppen und nicht je Gruppe eine: Die Zahl der
+     * zugänglichen Stimmgruppen ist klein, aber eine Abfrage je Zeile einer Auswahl
+     * ist genau das N+1, das frühere Läufe an anderer Stelle abgeräumt haben.
+     *
+     * Dass die Aufteilung dasselbe sagt wie die Abfrage, gegen die geprüft wird,
+     * hält
+     * VoiceGroupListQueryFeatureTest::testTheSplitByVoiceGroupAgreesWithTheCheckedChoice()
+     * fest. Deshalb steht hier auch derselbe Filter auf aktive Mitglieder wie dort:
+     * Zwei Formulierungen derselben Frage dürfen nicht auseinanderlaufen.
+     *
+     * Das bisherige Projekt einer Liste kennt die Aufteilung nicht - sie dient dem
+     * Anlegen, und dort gibt es noch keines. Der Bearbeiten-Dialog fragt
+     * allowedProjects() unmittelbar für seine eine Stimmgruppe.
+     *
+     * @param list<int> $voiceGroupIds
+     * @return array<int, list<int>> Projekt => Stimmgruppen, aufsteigend
+     */
+    public function voiceGroupIdsByProject(array $voiceGroupIds): array
+    {
+        if ($voiceGroupIds === []) {
+            return [];
+        }
+
+        $rows = Capsule::table('project_users')
+            ->join('user_voice_groups', 'user_voice_groups.user_id', '=', 'project_users.user_id')
+            ->join('users', 'users.id', '=', 'project_users.user_id')
+            ->whereIn('user_voice_groups.voice_group_id', $voiceGroupIds)
+            ->where('users.is_active', 1)
+            ->distinct()
+            ->get(['project_users.project_id', 'user_voice_groups.voice_group_id']);
+
+        $byProject = [];
+        foreach ($rows as $row) {
+            $byProject[(int) $row->project_id][] = (int) $row->voice_group_id;
+        }
+
+        // Aufsteigend und nicht in der Reihenfolge des Treibers: Die Vorlage schreibt
+        // die Kennungen in ein data-Attribut, und ein Test darauf wäre sonst nur
+        // zufällig grün - dieselbe Begründung wie bei
+        // ProjectQuery::getUserVoiceGroupIds().
+        foreach ($byProject as &$ids) {
+            sort($ids);
+        }
+
+        return $byProject;
     }
 }

@@ -42,9 +42,11 @@ Im Seitenkopf stehen **Hilfe** und **Neue Liste**.
 - **Titel** ist Pflicht.
 - **Projekt** ist vorausgewählt mit dem laufenden Projekt. Du kannst ein anderes Projekt
   oder **Ohne Projekt** wählen. Zur Auswahl stehen Projekte, in denen mindestens ein
-  Mitglied deiner Stimmgruppe mitwirkt.
+  aktives Mitglied deiner Stimmgruppe mitwirkt.
 - Gehörst du mehreren Stimmgruppen an, fragt der Dialog zusätzlich nach der
-  **Stimmgruppe**.
+  **Stimmgruppe**. Die Projektauswahl folgt ihr: Nach einem Wechsel der Stimmgruppe
+  stehen nur noch deren Projekte darin. Passt das vorausgewählte Projekt nicht zur
+  gewählten Stimmgruppe, springt das Feld auf **Ohne Projekt**.
 
 ![Dialog "Neue Liste" mit vorausgewähltem Projekt](images/voice-group-lists/02-new-list-modal.png)
 

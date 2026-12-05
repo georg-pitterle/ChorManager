@@ -117,11 +117,17 @@ class VoiceGroupListController
         $currentProjectId = $this->projectQuery->findCurrentProjectId(
             $projects->pluck('id')->map(static fn($id): int => (int) $id)->all()
         );
+        // Der Dialog fragt die Stimmgruppe erst ab, bietet aber die Projekte aller
+        // zugänglichen Gruppen an. Damit sein Projektfeld der gewählten Gruppe folgt,
+        // bekommt jede Option ihre Stimmgruppen mit - geprüft wird beim Speichern
+        // weiter mit allowedProjects([$gruppe]) in chosenProjectId().
+        $projectVoiceGroups = $this->listQuery->voiceGroupIdsByProject($groupIds);
 
         return $this->view->render($response, 'voice_group_lists/index.twig', [
             'sections' => $sections,
             'voice_groups' => array_values(VoiceGroupOrder::sortNameKeyedMap($voiceGroups)),
             'projects' => $projects,
+            'project_voice_groups' => $projectVoiceGroups,
             'current_project_id' => $currentProjectId,
             'summaries' => $summaries,
             'active_nav' => 'voice_group_lists',
