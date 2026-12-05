@@ -26,8 +26,16 @@ class VoiceGroupListRows
      */
     public function members(VoiceGroupList $list): array
     {
+        // Nur die Listenspalten und nicht `users.*`: Die Modelle gehen unverändert in
+        // voice_group_lists/show.twig, und ein `select *` zog den Passwort-Hash mit in
+        // die Vorlage - dieselbe Lücke, die vorher die Personenauswahl des Sponsorings
+        // und die Empfängervorschau des Newsletters hatten. Gelesen werden dort nur
+        // `id` und der formatierte Name. Seitdem wacht
+        // UserColumnExposureFeatureTest auch über diese Zeilen.
+        $columns = array_map(static fn (string $column): string => 'users.' . $column, User::LIST_COLUMNS);
+
         $query = User::query()
-            ->select('users.*', 'sub_voices.name as sub_voice_name')
+            ->select([...$columns, 'sub_voices.name as sub_voice_name'])
             ->join('user_voice_groups', 'user_voice_groups.user_id', '=', 'users.id')
             ->leftJoin('sub_voices', 'sub_voices.id', '=', 'user_voice_groups.sub_voice_id')
             ->where('user_voice_groups.voice_group_id', (int) $list->voice_group_id)

@@ -153,6 +153,40 @@ final class VoiceGroupListQueryFeatureTest extends TestCase
     }
 
     /**
+     * Gezählt wird die Mitwirkung aktiver Mitglieder. Ein Projekt, in dem von
+     * dieser Stimmgruppe nur ein archiviertes Mitglied steht, ist nicht wählbar.
+     *
+     * Die Zeilen einer Liste sind die aktiven Mitglieder der Stimmgruppe -
+     * VoiceGroupListRows::members() filtert auf `users.is_active = 1`. Zählte die
+     * Auswahl archivierte mit, bot sie ein Projekt an, dessen Liste danach leer
+     * bleibt: Das Formular verspricht "nur die Projektmitglieder der Stimmgruppe"
+     * und liefert niemanden. Dieselbe Lage wie bei SponsoringQuery, wo Angebot und
+     * Gegenprobe aus einer Quelle kommen müssen - hier sind es Angebot und
+     * Zeilenaufbau.
+     *
+     * Die zweite Hälfte des Tests hält die Gegenrichtung fest: Ein Projekt, in
+     * dem neben dem archivierten noch ein aktives Mitglied steht, bleibt wählbar.
+     * Ohne sie wäre auch ein Filter grün, der zu viel wegnimmt.
+     */
+    public function testOnlyActiveMembersMakeAProjectSelectable(): void
+    {
+        $group = $this->makeVoiceGroup();
+        $archived = $this->makeMember($group, null, false);
+        $active = $this->makeMember($group);
+
+        $archivedOnly = $this->makeProject([$archived]);
+        $mixed = $this->makeProject([$archived, $active]);
+
+        $allowed = (new VoiceGroupListQuery())->allowedProjects([(int) $group->id])
+            ->pluck('id')
+            ->map(static fn($id): int => (int) $id)
+            ->all();
+
+        self::assertNotContains((int) $archivedOnly->id, $allowed);
+        self::assertContains((int) $mixed->id, $allowed);
+    }
+
+    /**
      * Die beiden Bedingungen - Mitwirkung einer der Stimmgruppen ODER das bisherige
      * Projekt - stehen in einer Klammer.
      *

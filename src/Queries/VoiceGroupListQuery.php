@@ -49,8 +49,18 @@ class VoiceGroupListQuery
 
     /**
      * Die Projekte, zu denen eine Liste dieser Stimmgruppen gehören darf: Projekte, in
-     * denen mindestens ein Mitglied einer der Stimmgruppen mitwirkt - dazu das bisherige
-     * Projekt der Liste, damit eine Bearbeitung es nicht verliert.
+     * denen mindestens ein aktives Mitglied einer der Stimmgruppen mitwirkt - dazu das
+     * bisherige Projekt der Liste, damit eine Bearbeitung es nicht verliert.
+     *
+     * "Aktiv" steht hier, weil die Zeilen der Liste genauso entstehen:
+     * VoiceGroupListRows::members() filtert auf `users.is_active = 1`. Ohne den Filter
+     * zählte die Auswahl archivierte Mitglieder mit und bot ein Projekt an, dessen
+     * Liste danach leer blieb - das Formular verspricht daneben "nur die
+     * Projektmitglieder der Stimmgruppe" und hätte niemanden geliefert. Dieselbe
+     * Forderung wie bei SponsoringQuery::isAssignable(): Angebot und Gegenprobe
+     * derselben Frage dürfen nicht auseinanderlaufen, hier Angebot und Zeilenaufbau.
+     * Festgehalten in
+     * VoiceGroupListQueryFeatureTest::testOnlyActiveMembersMakeAProjectSelectable().
      *
      * Die Reihenfolge kommt aus Project::scopeChronological() und stand hier zuvor
      * abgeschrieben daneben - genau das, was der Scope verhindern soll: Wer ihn ändert,
@@ -90,8 +100,11 @@ class VoiceGroupListQuery
                         $sub->selectRaw('1')
                             ->from('project_users')
                             ->join('user_voice_groups', 'user_voice_groups.user_id', '=', 'project_users.user_id')
+                            ->join('users', 'users.id', '=', 'project_users.user_id')
                             ->whereColumn('project_users.project_id', 'projects.id')
-                            ->whereIn('user_voice_groups.voice_group_id', $voiceGroupIds);
+                            ->whereIn('user_voice_groups.voice_group_id', $voiceGroupIds)
+                            // Nur aktive Mitglieder, wie beim Zeilenaufbau der Liste.
+                            ->where('users.is_active', 1);
                     });
                 }
 

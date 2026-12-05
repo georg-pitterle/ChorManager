@@ -10,10 +10,12 @@ use App\Queries\ProjectQuery;
 use App\Queries\SponsoringQuery;
 use App\Queries\UserQuery;
 use App\Services\NameFormatterService;
+use App\Services\VoiceGroupListRows;
 use Illuminate\Database\Capsule\Manager as Capsule;
 use Illuminate\Database\Eloquent\Collection;
 use App\Models\Project;
 use App\Models\VoiceGroup;
+use App\Models\VoiceGroupList;
 use PHPUnit\Framework\TestCase;
 use Tests\Unit\Bootstrap;
 
@@ -137,7 +139,34 @@ class UserColumnExposureFeatureTest extends TestCase
             // in den Controllern und fiel damit durch diesen Wächter hindurch,
             // obwohl die Regel für sie genauso gilt.
             'SponsoringQuery::getAssignableUsers' => $sponsoringQuery->getAssignableUsers(),
+            // Die Zeilen einer Stimmgruppen-Liste. Sie kommen nicht aus
+            // src/Queries, sondern aus einem Dienst - und fielen damit durch
+            // diesen Wächter hindurch, obwohl seine Regel wörtlich für sie
+            // gilt: voice_group_lists/show.twig bekommt die User-Modelle
+            // unverändert. Dieselbe Lücke wie vorher bei der Personenauswahl
+            // des Sponsorings und der Empfängervorschau des Newsletters.
+            'VoiceGroupListRows::members' => $this->voiceGroupListRowUsers(),
         ];
+    }
+
+    /**
+     * Die Mitglieder-Modelle hinter den Zeilen einer Stimmgruppen-Liste.
+     *
+     * Der Dienst liefert `['user' => User, 'sub_voice_name' => ?string]` je Zeile;
+     * geprüft wird das Modell darin.
+     *
+     * @return Collection<int, User>
+     */
+    private function voiceGroupListRowUsers(): Collection
+    {
+        $list = VoiceGroupList::create([
+            'voice_group_id' => $this->sopranId,
+            'title' => 'Spaltenprüfung ' . bin2hex(random_bytes(4)),
+        ]);
+
+        $rows = (new VoiceGroupListRows())->members($list);
+
+        return new Collection(array_map(static fn (array $row): User => $row['user'], $rows));
     }
 
     public function testListQueriesNeverLoadThePasswordHash(): void
