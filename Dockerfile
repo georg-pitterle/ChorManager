@@ -144,6 +144,15 @@ RUN echo "upload_max_filesize = 0" >> /usr/local/etc/php/conf.d/uploads.ini \
 # php-fpm.d/*.conf is read in alphabetical order and the last value wins.
 RUN printf '[www]\naccess.log = /dev/null\n' > /usr/local/etc/php-fpm.d/zz-access-log.conf
 
+# Poolgröße. Der Standard des Basis-Images (pm.max_children = 5) war bei jeder
+# Scanner-Welle ausgeschöpft (Log-Analyse 2026-12-06), echte Anfragen standen dann
+# in der Schlange. Zwölf Prozesse bleiben auch im schlechtesten Fall im Rahmen:
+# ein Prozess braucht im Leerlauf einige zehn MB, memory_limit = 512M ist nur die
+# Obergrenze einer einzelnen Bildverarbeitung. Die Scanner-Pfade selbst weist
+# nginx.conf schon vor PHP ab; der größere Pool fängt den Rest ab.
+RUN printf '[www]\npm = dynamic\npm.max_children = 12\npm.start_servers = 3\npm.min_spare_servers = 2\npm.max_spare_servers = 6\n' \
+    > /usr/local/etc/php-fpm.d/zz-pool-size.conf
+
 # Der Code gehört root und ist für alle nur lesbar; www-data, unter dem PHP-FPM
 # läuft, besitzt allein var/. Vorher gehörte der ganze Baum www-data - eine
 # Schreiblücke irgendwo in der Anwendung hätte dann src/ oder public/index.php
