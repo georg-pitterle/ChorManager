@@ -192,6 +192,17 @@ class SecurityHeadersMiddleware implements MiddlewareInterface
             // 'wasm-unsafe-eval' erlaubt pdf.js das Übersetzen seiner JBIG2-/JPEG2000-Module.
             // Es erlaubt kein eval() für JavaScript, und woher die Bytes stammen dürfen, regeln
             // weiterhin default-src/connect-src 'self' - also nur die eigene Herkunft.
+            //
+            // Anders als die drei Lockerungen darunter und daneben - Collabora auf
+            // /files/{id}/edit, die Videos auf /sponsoring, das Einbetten auf
+            // /newsletters/{id}/preview-frame - gilt diese auf jeder Seite, und das bleibt
+            // so. Eng ziehen hieße, die Seiten aufzuzählen, auf denen eine Vorschau
+            // aufgehen kann; public/js/attachment-preview.js hängt aber in layout.twig und
+            // damit überall, und ein Anhang liegt an Terminen, Aufgaben, Liedern, Buchungen,
+            // Sponsoren und in der Dateiablage. Die Liste wäre ab der nächsten
+            // Vorschau-Stelle still falsch, und der Gewinn bliebe klein - ohne eval() für
+            // JavaScript und mit 'self' als einziger Herkunft kann WebAssembly hier nichts
+            // holen und nichts abgeben (so entschieden in der Nacharbeit zu Review-Lauf 96).
             "script-src 'self' 'wasm-unsafe-eval'",
             // 'unsafe-inline' bleibt, und das ist eine gemessene Entscheidung, keine
             // Nachlässigkeit. Naheliegend wäre

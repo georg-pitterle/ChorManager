@@ -129,6 +129,7 @@ use App\Services\FlashMessageService;
 use App\Services\MysqldumpRunner;
 use App\Services\PhinxMigrationRunner;
 use App\Services\MailBadgeService;
+use App\Services\AppSettingsProvider;
 use App\Services\MailBadgeViewService;
 use App\Services\Notifications\InAppNotificationStore;
 use App\Services\Notifications\NotificationBadgeViewService;
@@ -457,7 +458,8 @@ return function (ContainerBuilder $containerBuilder) {
             return new AppSettingController(
                 $c->get(Twig::class),
                 $c->get(LoggerInterface::class),
-                $c->get(NotificationService::class)
+                $c->get(NotificationService::class),
+                $c->get(AppSettingsProvider::class)
             );
         },
         ProfileController::class => function (ContainerInterface $c): ProfileController {
@@ -652,7 +654,8 @@ return function (ContainerBuilder $containerBuilder) {
                 $c->get(UserQuery::class),
                 $c->get(RememberLoginService::class),
                 $c->get(SessionAuthService::class),
-                $c->get(LoggerInterface::class)
+                $c->get(LoggerInterface::class),
+                $c->get(AppSettingsProvider::class)
             );
         },
         // Der Logger ist optional mit NullLogger-Default (bestehende Tests bauen den
@@ -1008,6 +1011,10 @@ return function (ContainerBuilder $containerBuilder) {
                 3
             );
         },
+        // Je Anfrage eine Instanz, und genau darum geht es: Die AuthMiddleware und
+        // die Twig-Global `app_settings` teilen sich damit einen Stand statt
+        // zweimal zu lesen (Antwort 3B aus Review-Lauf 96).
+        AppSettingsProvider::class => \DI\autowire(),
         MailBadgeViewService::class => \DI\autowire(),
         MailBadgeController::class => \DI\autowire(),
         FlashMessageService::class => \DI\autowire(),
@@ -1147,11 +1154,13 @@ return function (ContainerBuilder $containerBuilder) {
             $environment->addGlobal('current_path', $currentPath);
 
             // Add App Settings to Twig
-            // Über textSettings() und nicht über all()->pluck(): Diese Global
-            // entsteht bei jedem gerenderten Seitenaufruf, und all() holte das
-            // Logo mit - siehe AppSetting::textSettings().
+            // Über den AppSettingsProvider und nicht über das Modell: Diese
+            // Global entsteht bei jedem gerenderten Seitenaufruf, und die
+            // AuthMiddleware hat den Stand kurz davor schon gelesen - geteilt
+            // bleibt es bei einer Abfrage statt zwei. Das Logo kommt weiterhin
+            // nicht mit, siehe AppSetting::textSettings().
             try {
-                $appSettings = \App\Models\AppSetting::textSettings();
+                $appSettings = $c->get(AppSettingsProvider::class)->all();
             } catch (\Exception $e) {
                 $appSettings = [];
             }

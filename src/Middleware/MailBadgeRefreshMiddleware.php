@@ -18,6 +18,31 @@ use Psr\Http\Server\MiddlewareInterface;
 use Psr\Http\Server\RequestHandlerInterface as RequestHandler;
 use Psr\Log\LoggerInterface;
 
+/**
+ * Der Zähler der Postfach-Glocke, nebenbei im Anfrageweg abgeglichen.
+ *
+ * Die Betriebsart `mailqueue_trigger_mode` wird hier bewusst **nicht** gefragt.
+ * Die drei anderen nebenbei erledigten Arbeiten - Mailwarteschlange,
+ * Anmelde-Erinnerung, Benachrichtigungs-Erinnerung - tun das über
+ * `OpportunisticRunGate::tryClaim()` und stellen sich bei reinem Cron-Betrieb
+ * ein. Sie können das, weil für jede von ihnen ein Kommando in `bin/` steht, das
+ * die Arbeit dann übernimmt (`mail-queue-worker.sh`,
+ * `notification-reminder-worker.sh`, `registration-reminder-worker.sh`). Für
+ * diesen Abgleich gibt es keines: Mit der Abfrage blieben die Zähler an der
+ * Glocke im Cron-Betrieb dauerhaft auf ihrem letzten Stand stehen, und von außen
+ * sähe man nur eine Glocke, die nichts mehr meldet.
+ *
+ * Teuer ist die Ausnahme nicht mehr: Der IMAP-Abgleich läuft seit dem Umbau erst
+ * hinter der Antwort (siehe `process()`), die Person wartet also nicht auf ihn.
+ * Ein unerreichbares Postfach fängt die gewachsene Wartezeit ab
+ * (LONG_BACK_OFF_SECONDS), und von mehreren gleichzeitigen Anfragen arbeitet nur
+ * eine (siehe `claim()`).
+ *
+ * So entschieden in der Nacharbeit zu Review-Lauf 96.
+ * MailBadgeRefreshMiddlewareTest::testTheBadgeRefreshRunsEvenInPureCronMode hält
+ * die Absicht fest - ohne ihn sähe die fehlende Abfrage wie ein Versehen aus und
+ * würde beim nächsten Durchgang "zur Vereinheitlichung" nachgezogen.
+ */
 class MailBadgeRefreshMiddleware implements MiddlewareInterface
 {
     private const STALENESS_MINUTES = 5;

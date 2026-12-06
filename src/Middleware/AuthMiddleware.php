@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace App\Middleware;
 
-use App\Models\AppSetting;
 use App\Queries\UserQuery;
+use App\Services\AppSettingsProvider;
 use App\Services\RememberLoginRestoreService;
 use App\Services\RememberLoginService;
 use App\Services\SessionAuthService;
@@ -25,6 +25,7 @@ class AuthMiddleware implements MiddlewareInterface
     private SessionAuthService $sessionAuthService;
     private RememberLoginRestoreService $rememberLoginRestoreService;
     private LoggerInterface $logger;
+    private AppSettingsProvider $appSettings;
 
     /**
      * Der Wiederherstellungs-Dienst wird hier gebaut und nicht übergeben: Er
@@ -39,17 +40,27 @@ class AuthMiddleware implements MiddlewareInterface
      * kommt aus dem Container, der den echten Logger an diesem Parameter
      * einsetzt. Die acht Testklassen, die sie selbst bauen, brauchen deshalb
      * kein weiteres Argument, und keine von ihnen protokolliert ins Leere.
+     *
+     * Dasselbe gilt für die Einstellungen: Der Container setzt hier den Stand
+     * ein, den auch die Twig-Global `app_settings` liest, und damit kommt
+     * `session_valid_after` je Seitenaufruf aus einer Abfrage statt aus zwei.
+     * Ohne Argument - in den Tests, die die Middleware selbst bauen - liest
+     * diese Instanz für sich allein; richtig ist das Ergebnis in beiden Fällen,
+     * geteilt wird es nur aus dem Container
+     * (AppSettingsProviderFeatureTest wacht darüber).
      */
     public function __construct(
         UserQuery $userQuery,
         RememberLoginService $rememberLoginService,
         SessionAuthService $sessionAuthService,
-        LoggerInterface $logger = new NullLogger()
+        LoggerInterface $logger = new NullLogger(),
+        ?AppSettingsProvider $appSettings = null
     ) {
         $this->userQuery = $userQuery;
         $this->rememberLoginService = $rememberLoginService;
         $this->sessionAuthService = $sessionAuthService;
         $this->logger = $logger;
+        $this->appSettings = $appSettings ?? new AppSettingsProvider();
         $this->rememberLoginRestoreService = new RememberLoginRestoreService(
             $rememberLoginService,
             $userQuery,
@@ -77,7 +88,7 @@ class AuthMiddleware implements MiddlewareInterface
             return LoginRedirect::respond($request);
         }
 
-        $sessionValidAfter = (int) AppSetting::text('session_valid_after', '0');
+        $sessionValidAfter = (int) $this->appSettings->text('session_valid_after', '0');
         $authEpoch = (int) ($_SESSION['auth_epoch'] ?? 0);
 
         if ($sessionValidAfter > 0 && $authEpoch < $sessionValidAfter) {

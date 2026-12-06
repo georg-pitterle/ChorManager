@@ -66,7 +66,11 @@ final class ControllerDataAccessTest extends TestCase
         // Darunter zwölf AppSetting::putText(): Seit Review-Lauf 77 schreibt der Controller über
         // diesen Modell-Helfer statt über updateOrCreate(). Der Zähler kennt putText nicht als
         // Schreibmethode und führt die Aufrufe deshalb hier - es bleiben Schreibzugriffe.
-        'AppSettingController' => 14,
+        //
+        // 14 zu 13 in der Nacharbeit zu Review-Lauf 96: `index()` liest die Einstellungen
+        // nicht mehr selbst über AppSetting::textSettings(), sondern über den injizierten
+        // AppSettingsProvider - denselben Stand, den die Twig-Global ohnehin liest.
+        'AppSettingController' => 13,
         'AttachmentController' => 1,
         'AttendanceController' => 1,
         'AuthController' => 5,

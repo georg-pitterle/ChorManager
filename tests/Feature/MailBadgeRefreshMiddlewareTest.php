@@ -5,12 +5,14 @@ declare(strict_types=1);
 namespace Tests\Feature;
 
 use App\Middleware\MailBadgeRefreshMiddleware;
+use App\Models\AppSetting;
 use App\Models\User;
 use App\Models\UserMailAccount;
 use App\Services\MailBadgeService;
 use App\Services\MailCredentialCryptoService;
 use App\Controllers\MailBadgeController;
 use App\Util\AfterResponse;
+use App\Util\MailQueueTriggerMode;
 use App\Util\PasswordHasher;
 use Carbon\Carbon;
 use Illuminate\Database\QueryException;
@@ -900,6 +902,64 @@ final class MailBadgeRefreshMiddlewareTest extends TestCase
                 return (new Response())->withStatus(200);
             }
         };
+    }
+
+    /**
+     * Der Postfach-Zähler läuft auch bei reinem Cron-Betrieb.
+     *
+     * Die drei anderen nebenbei im Anfrageweg erledigten Arbeiten fragen ueber
+     * `OpportunisticRunGate::tryClaim()` zuerst die Betriebsart ab und stellen
+     * sich bei `mailqueue_trigger_mode = cron` ein. Dieser Abgleich nicht, und
+     * das ist Absicht: Es gibt kein Kommando in `bin/`, das ihn im Cron-Betrieb
+     * übernehmen würde - ohne diese Ausnahme blieben die Zähler an der Glocke
+     * dort dauerhaft auf ihrem letzten Stand stehen, ohne dass es jemandem
+     * auffiele.
+     *
+     * Der Test hält genau diese Absicht fest. Ohne ihn sähe die fehlende
+     * Abfrage wie ein Versehen aus, und der nächste Durchgang zöge sie "zur
+     * Vereinheitlichung" nach (so entschieden in der Nacharbeit zu
+     * Review-Lauf 96).
+     */
+    public function testTheBadgeRefreshRunsEvenInPureCronMode(): void
+    {
+        $user = $this->createUser();
+        $_SESSION['user_id'] = $user->id;
+        $crypto = new MailCredentialCryptoService();
+
+        AppSetting::putText('mailqueue_trigger_mode', MailQueueTriggerMode::CRON);
+
+        try {
+            $this->assertFalse(
+                MailQueueTriggerMode::allowsOpportunisticWork(),
+                'Vorbedingung: Die Betriebsart muss nebenbei erledigte Arbeit verbieten.'
+            );
+
+            UserMailAccount::create([
+                'user_id' => $user->id,
+                'imap_host' => '127.0.0.1',
+                'imap_port' => 1,
+                'imap_encryption' => 'none',
+                'imap_username' => 'someone@example.test',
+                'imap_password_enc' => $crypto->encrypt('irrelevant'),
+                'imap_enabled' => true,
+                'mail_badge_enabled' => true,
+                'mail_last_checked_at' => Carbon::now()->subMinutes(10),
+            ]);
+
+            $calls = new \ArrayObject();
+            $middleware = new MailBadgeRefreshMiddleware(
+                fn () => $this->makeRecordingBadgeService($calls),
+                new NullLogger(),
+                $this->afterResponse
+            );
+
+            $middleware->process($this->makeRequest('GET', '/dashboard'), $this->makeHandler());
+            $this->afterResponse->runPending();
+
+            $this->assertSame(['refresh'], $calls->getArrayCopy());
+        } finally {
+            AppSetting::query()->whereKey('mailqueue_trigger_mode')->delete();
+        }
     }
 
     private function makeRecordingBadgeService(\ArrayObject $calls): MailBadgeService

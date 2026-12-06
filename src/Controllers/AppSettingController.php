@@ -9,6 +9,7 @@ use Psr\Http\Message\ResponseInterface as Response;
 use Psr\Http\Message\ServerRequestInterface as Request;
 use Slim\Views\Twig;
 use App\Models\AppSetting;
+use App\Services\AppSettingsProvider;
 use App\Services\NotificationService;
 use App\Util\NotificationType;
 use App\Util\UploadValidator;
@@ -72,14 +73,24 @@ class AppSettingController
      */
     private ?NotificationService $notificationService;
 
+    /**
+     * Der Stand der Einstellungen dieser Anfrage - geteilt mit der
+     * AuthMiddleware und der Twig-Global `app_settings`, sofern der Controller
+     * aus dem Container kommt. Aus demselben Grund optional und am Ende wie der
+     * Dienst darüber.
+     */
+    private AppSettingsProvider $appSettings;
+
     public function __construct(
         Twig $view,
         LoggerInterface $logger,
-        ?NotificationService $notificationService = null
+        ?NotificationService $notificationService = null,
+        ?AppSettingsProvider $appSettings = null
     ) {
         $this->view = $view;
         $this->logger = $logger;
         $this->notificationService = $notificationService;
+        $this->appSettings = $appSettings ?? new AppSettingsProvider();
     }
 
     /**
@@ -111,8 +122,10 @@ class AppSettingController
     public function index(Request $request, Response $response): Response
     {
         // Das Formular zeigt Texte und den Dateinamen des Logos, nie dessen
-        // Inhalt - siehe AppSetting::textSettings().
-        $settings = AppSetting::textSettings();
+        // Inhalt - siehe AppSetting::textSettings(). Gelesen wird über den
+        // Stand dieser Anfrage: Die Twig-Global `app_settings` braucht beim
+        // Rendern dieselbe Tabelle, und zweimal muss sie nicht gelesen werden.
+        $settings = $this->appSettings->all();
 
         ['success' => $success, 'error' => $error] = $this->takeFlash();
 
@@ -249,6 +262,13 @@ class AppSettingController
                     ['app_name', 'primary_color', 'name_display_format', 'log_level', 'log_db_writes']
                 )),
             ]);
+
+            // Der Stand dieser Anfrage ist mit dem Schreiben überholt. Heute
+            // merkt das niemand - unten folgt eine Weiterleitung, und die
+            // nächste Anfrage liest ohnehin neu. Die Zeile nimmt der nächsten
+            // Änderung die Falle weg: Würde hier einmal das Formular erneut
+            // gerendert, zeigte es ohne sie die Werte von vor dem Speichern.
+            $this->appSettings->forget();
 
             $_SESSION['success'] = 'Einstellungen erfolgreich gespeichert.';
         } catch (\Exception $e) {
