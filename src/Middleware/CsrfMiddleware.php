@@ -9,6 +9,7 @@ use App\Services\RememberLoginRestoreService;
 use App\Util\Csrf;
 use App\Util\RefererTarget;
 use App\Util\RequestFormat;
+use App\Util\ResponseStorage;
 use App\Util\SessionConfig;
 use App\Util\SessionExpiredSignal;
 use Psr\Http\Message\ResponseInterface as Response;
@@ -125,7 +126,7 @@ class CsrfMiddleware implements MiddlewareInterface
      */
     private function withCurrentToken(Response $response): Response
     {
-        if ($this->mayBeStored($response)) {
+        if (ResponseStorage::mayBeStored($response)) {
             return $response;
         }
 
@@ -135,52 +136,6 @@ class CsrfMiddleware implements MiddlewareInterface
         }
 
         return $response->withHeader(Csrf::RESPONSE_HEADER, $token);
-    }
-
-    /**
-     * Darf diese Antwort aufbewahrt werden?
-     *
-     * Dann bekommt sie den Token nicht. Zwei Wege führen von einer aufbewahrten
-     * Antwort zurück:
-     *
-     * - Ein gemeinsamer Zwischenspeicher - Reverse Proxy, CDN - darf eine
-     *   `public`-Antwort samt Kopfzeilen aufbewahren und dem nächsten Abruf
-     *   ausliefern. Dann kennt eine fremde Person den Token einer anderen
-     *   Sitzung, und genau damit lässt sich die Fälschungs-Sperre aushebeln,
-     *   gegen die er schützt. Das deckte diese Prüfung schon seit Lauf 61.
-     * - Der Zwischenspeicher des aufrufenden Browsers behält eine
-     *   `private`-Antwort mit Dauer genauso samt Kopfzeilen, nur auf dessen
-     *   Platte. Zwei Routen weisen sich so aus: die Hilfe-Bilder
-     *   (`private, max-age=86400`) und das Logo (`private, max-age=300`). Weil
-     *   alles andere `no-store` trägt, lag der Token damit als einziges
-     *   überhaupt auf der Platte - und public/js/csrf-token-sync.js übernimmt
-     *   ihn aus **jeder** fetch-Antwort in Seite und Formulare. Holte künftig
-     *   ein fetch eine dieser Routen und der Browser lieferte sie aus seinem
-     *   Zwischenspeicher, überschriebe die Seite ihren gültigen Token mit dem
-     *   alten, und der nächste POST endete in "Ungültiger CSRF-Token". Heute
-     *   holt kein fetch eine solche Route; die Prüfung nimmt der nächsten
-     *   Änderung die Falle weg (Lauf 68).
-     *
-     * Verloren geht nichts: Was eine Dauer nennt, ist hier ein Bild - kein
-     * Formular, das seinen Token nachziehen müsste. Alles andere behält den
-     * Kopf, und das ist der Regelfall: Ohne eigene Angabe setzt die
-     * SecurityHeadersMiddleware `no-store`, und die hängt außerhalb dieser
-     * Middleware - hier steht dann noch gar kein `Cache-Control`.
-     */
-    private function mayBeStored(Response $response): bool
-    {
-        $cacheControl = strtolower($response->getHeaderLine('Cache-Control'));
-
-        if ($cacheControl === '' || str_contains($cacheControl, 'no-store')) {
-            return false;
-        }
-
-        if (str_contains($cacheControl, 'public')) {
-            return true;
-        }
-
-        // Eine Dauer von 0 ist keine Aufbewahrung.
-        return (bool) preg_match('/\b(?:s-maxage|max-age)\s*=\s*[1-9]\d*/', $cacheControl);
     }
 
     private function guard(Request $request, RequestHandler $handler): Response

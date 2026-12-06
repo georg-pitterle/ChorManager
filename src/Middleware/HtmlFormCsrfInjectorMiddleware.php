@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Middleware;
 
 use App\Util\Csrf;
+use App\Util\ResponseStorage;
 use App\Util\SessionConfig;
 use Psr\Http\Message\ResponseInterface as Response;
 use Psr\Http\Message\ServerRequestInterface as Request;
@@ -131,11 +132,23 @@ class HtmlFormCsrfInjectorMiddleware implements MiddlewareInterface
      *
      * Ausgenommen bleibt jede Auslieferung mit `Content-Disposition`: Dort ist der
      * Rumpf eine Datei zum Herunterladen, auch wenn sie HTML enthält.
+     *
+     * Und ausgenommen bleibt jede Antwort, die die Route zum Aufbewahren
+     * freigegeben hat (`ResponseStorage`). Die CsrfMiddleware prüft das seit
+     * Lauf 61 für den Antwortkopf; hier fehlte es, obwohl der Rumpf die
+     * gefährlichere Stelle ist - ein aufbewahrtes Formular trägt den Token einer
+     * fremden Sitzung auch ohne mitlaufendes Skript. Heute setzt keine
+     * HTML-Route eine Dauer; die Prüfung nimmt der nächsten Änderung die Falle
+     * weg (Lauf 96).
      */
     private function isRewritableHtml(Response $response): bool
     {
         $contentType = strtolower($response->getHeaderLine('Content-Type'));
         if (!str_contains($contentType, 'text/html')) {
+            return false;
+        }
+
+        if (ResponseStorage::mayBeStored($response)) {
             return false;
         }
 

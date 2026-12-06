@@ -234,12 +234,10 @@ class RoleMiddleware implements MiddlewareInterface
             );
         }
 
-        // Über self::GATES laufen, nicht über $gates: So bestimmt die Tabelle die
-        // Prüfreihenfolge, nicht die Schreibweise an der Route.
-        $this->activeGates = array_values(array_filter(
-            array_keys(self::GATES),
-            static fn (string $gate): bool => in_array($gate, $gates, true)
-        ));
+        // Der Schnitt läuft über self::GATES und nicht über $gates: So bestimmt die
+        // Tabelle die Prüfreihenfolge, nicht die Schreibweise an der Route.
+        // `array_intersect_key` behält die Reihenfolge seines ersten Arguments.
+        $this->activeGates = array_keys(array_intersect_key(self::GATES, array_flip($gates)));
 
         $this->logger = $logger ?? self::$defaultLogger ?? new NullLogger();
     }

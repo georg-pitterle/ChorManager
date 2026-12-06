@@ -66,13 +66,28 @@ return function (App $app): void {
 
     $app->add(MailBadgeRefreshMiddleware::class);
 
+    // Außerhalb der CSRF-Prüfung und aller Controller: Hat PHP Dateien verworfen,
+    // kommt die Anfrage gar nicht erst bis zu einer Stelle, die etwas speichert.
+    //
+    // Vor dem Fehler-Handler und nicht wie zuvor dahinter: Dahinter lag sie außen,
+    // und eine Ausnahme von hier verließ `$app->handle()` ungefangen - ohne
+    // Fehlerseite und ohne Protokollzeile, genau der Zustand, aus dem die inneren
+    // Middlewares schon geholt wurden. Dass sie außerhalb der CSRF-Prüfung und aller
+    // Controller hängt, bleibt unberührt: Die stehen alle weiter innen
+    // (Review-Lauf 96).
+    $app->add(UploadFileCountMiddleware::class);
+
     // Der Fehler-Handler kommt nach den inneren Middlewares und vor den beiden
-    // äußeren: Er fängt damit alles von der Mailwarteschlange einwärts, und die
+    // äußeren: Er fängt damit alles von der Upload-Zählung einwärts, und die
     // Fehlerseite bekommt von der SecurityHeadersMiddleware weiterhin ihre
     // Kopfzeilen. Stand er - wie zuvor - vor allen `add`-Aufrufen, lag er ganz
     // innen: Eine Ausnahme aus CsrfMiddleware, HtmlFormCsrfInjectorMiddleware
     // oder einer der nebenbei laufenden Middlewares verließ `$app->handle()`
     // ungefangen - ohne Fehlerseite und ohne Protokollzeile.
+    //
+    // Außen bleiben nur die beiden, die auch die Fehlerseite noch anfassen müssen:
+    // Kopfzeilen und Request-Kontext. MiddlewareErrorHandlingFeatureTest wacht
+    // darüber, dass keine dritte dazukommt.
     $errorMiddleware = $app->addErrorMiddleware($displayErrorDetails, true, true, $logger);
     if ($logger !== null) {
         $errorMiddleware->setDefaultErrorHandler(
@@ -121,10 +136,6 @@ return function (App $app): void {
             return $defaultErrorHandler($request, $exception, $displayErrorDetails, false, false);
         }
     );
-
-    // Außerhalb der CSRF-Prüfung und aller Controller: Hat PHP Dateien verworfen,
-    // kommt die Anfrage gar nicht erst bis zu einer Stelle, die etwas speichert.
-    $app->add(UploadFileCountMiddleware::class);
 
     $app->add(SecurityHeadersMiddleware::class);
     $app->add(RequestContextMiddleware::class);

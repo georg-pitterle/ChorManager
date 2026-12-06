@@ -150,6 +150,47 @@ class MiddlewareErrorHandlingFeatureTest extends TestCase
         $this->assertInstanceOf(RuntimeException::class, $record->context['exception'] ?? null);
     }
 
+    /**
+     * Jede Middleware, deren Ausnahme eine Fehlerseite bekommen soll, wird vor
+     * `addErrorMiddleware()` registriert.
+     *
+     * Die Reihenfolge lässt sich nicht an einer laufenden Anwendung prüfen: Die
+     * äußeren drei - Upload-Zählung, Kopfzeilen, Request-Kontext - hängen bewusst
+     * außerhalb, und ob eine davon zu Recht dort steht, entscheidet die Absicht,
+     * nicht das Verhalten. Deshalb wacht dieser Test über die Datei selbst.
+     *
+     * Die Upload-Zählung stand als einzige der inneren Middlewares nach
+     * `addErrorMiddleware()` und lag damit außen - eine Ausnahme von dort verließ
+     * `$app->handle()` ungefangen, ohne Fehlerseite und ohne Protokollzeile. Dass
+     * sie außerhalb der CSRF-Prüfung und aller Controller hängt, verlangt der
+     * Kommentar dort zu Recht; außerhalb des Fehler-Handlers muss sie nicht hängen
+     * (Review-Lauf 96).
+     */
+    public function testOnlyTheTwoOutermostMiddlewaresAreRegisteredAfterTheErrorHandler(): void
+    {
+        $middlewareConfig = file_get_contents(dirname(__DIR__) . '/../src/Middleware.php');
+        $this->assertIsString($middlewareConfig);
+
+        $errorHandlerAt = strpos($middlewareConfig, 'addErrorMiddleware(');
+        $this->assertIsInt($errorHandlerAt);
+
+        $after = substr($middlewareConfig, $errorHandlerAt);
+
+        preg_match_all('/\$app->add\(([A-Za-z]+Middleware)::class\)/', $after, $matches);
+        $this->assertSame(
+            ['SecurityHeadersMiddleware', 'RequestContextMiddleware'],
+            $matches[1],
+            'Nach dem Fehler-Handler dürfen nur die beiden äußeren Middlewares dazukommen; '
+            . 'alles andere bekommt bei einer Ausnahme keine Fehlerseite und keine Protokollzeile.'
+        );
+
+        $this->assertLessThan(
+            $errorHandlerAt,
+            strpos($middlewareConfig, '$app->add(UploadFileCountMiddleware::class)'),
+            'Die Upload-Zählung gehört vor den Fehler-Handler.'
+        );
+    }
+
     private function recordWithEvent(TestHandler $handler, string $event): ?\Monolog\LogRecord
     {
         foreach ($handler->getRecords() as $record) {

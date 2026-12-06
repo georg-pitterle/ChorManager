@@ -303,4 +303,81 @@ class HtmlFormCsrfInjectorMiddlewareFeatureTest extends TestCase
         $this->assertNotNull($record);
         $this->assertSame('Backtrack limit exhausted', $record->context['reason'] ?? null);
     }
+
+    /**
+     * Eine Antwort, die die Route zum Aufbewahren freigegeben hat, bekommt keinen
+     * Token in den Rumpf.
+     *
+     * Die CsrfMiddleware prüft das seit Lauf 61 für den Antwortkopf
+     * (`ResponseStorage::mayBeStored`) - der Einschub hier schreibt denselben
+     * Token in den **Rumpf** und war die gefährlichere der beiden Stellen: Ein
+     * gemeinsamer Zwischenspeicher darf eine `public`-Antwort dem naechsten
+     * Abruf ausliefern, und dann traegt das Formular einer fremden Person den
+     * Token einer anderen Sitzung - genau das, wogegen er schützt.
+     */
+    public function testAResponseThatMayBeStoredGetsNoTokenInItsBody(): void
+    {
+        foreach (['public, max-age=86400', 'private, max-age=300'] as $cacheControl) {
+            $_SESSION = [];
+
+            $middleware = new HtmlFormCsrfInjectorMiddleware();
+            $response = $middleware->process(
+                $this->createStub(ServerRequestInterface::class),
+                $this->formHandler($cacheControl)
+            );
+
+            $this->assertStringNotContainsString(
+                'name="_csrf"',
+                (string) $response->getBody(),
+                "Mit `{$cacheControl}` darf kein Token in den Rumpf."
+            );
+            $this->assertArrayNotHasKey(
+                Csrf::SESSION_KEY,
+                $_SESSION,
+                "Mit `{$cacheControl}` darf auch kein Token entstehen."
+            );
+        }
+    }
+
+    /**
+     * Die Gegenrichtung: Was nicht aufbewahrt werden darf, bekommt den Token wie
+     * bisher. Das ist der Regelfall - jede Seite hinter der Anmeldung.
+     */
+    public function testAResponseThatMayNotBeStoredStillGetsItsToken(): void
+    {
+        foreach (['no-store, max-age=0', 'private, max-age=0'] as $cacheControl) {
+            $_SESSION = [];
+
+            $middleware = new HtmlFormCsrfInjectorMiddleware();
+            $response = $middleware->process(
+                $this->createStub(ServerRequestInterface::class),
+                $this->formHandler($cacheControl)
+            );
+
+            $this->assertStringContainsString(
+                'name="_csrf"',
+                (string) $response->getBody(),
+                "Mit `{$cacheControl}` fehlt der Token."
+            );
+        }
+    }
+
+    private function formHandler(string $cacheControl): RequestHandlerInterface
+    {
+        return new class ($cacheControl) implements RequestHandlerInterface {
+            public function __construct(private readonly string $cacheControl)
+            {
+            }
+
+            public function handle(ServerRequestInterface $request): ResponseInterface
+            {
+                $response = new Response();
+                $response->getBody()->write('<form action="/profile" method="post"><button>Save</button></form>');
+
+                return $response
+                    ->withHeader('Content-Type', 'text/html; charset=utf-8')
+                    ->withHeader('Cache-Control', $this->cacheControl);
+            }
+        };
+    }
 }
