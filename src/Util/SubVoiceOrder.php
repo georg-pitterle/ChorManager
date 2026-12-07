@@ -9,7 +9,7 @@ use App\Models\SubVoice;
 /**
  * Zentrale Stelle für die projektweite Reihenfolge der Teilstimmen: sie folgt dem
  * Namen, sortiert von der Datenbank (`sub_voices.name`, Kollation
- * utf8mb4_general_ci - Groß/Klein spielt keine Rolle, Umlaute stehen bei ihrem
+ * utf8mb4_unicode_ci - Groß/Klein spielt keine Rolle, Umlaute stehen bei ihrem
  * Grundbuchstaben). Genauso liefert die Beziehung `User::subVoices()` ihre Werte.
  *
  * Gruppierungen, die in PHP entstehen, sortierten die Teilstimmen vorher per

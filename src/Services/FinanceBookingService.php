@@ -359,7 +359,7 @@ class FinanceBookingService
      * Gruppennamen zu IDs; unbekannte Gruppen werden angelegt.
      *
      * Getrimmt und ohne Rücksicht auf Groß-/Kleinschreibung zusammengefasst -
-     * wie die Spalte `finance_groups.name` (utf8mb4_general_ci) es ohnehin tut.
+     * wie die Spalte `finance_groups.name` (utf8mb4_unicode_ci) es ohnehin tut.
      * Sonst träfe "Konzert" und " konzert" zweimal dieselbe Gruppe, und die
      * zweite Zuordnung scheiterte am Primärschlüssel.
      *

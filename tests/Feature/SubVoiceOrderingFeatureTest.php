@@ -18,7 +18,7 @@ use Tests\Unit\Bootstrap;
 /**
  * Die Teilstimmen der Projektbesetzung stehen in derselben Reihenfolge wie in
  * jeder anderen Auflistung: der, die die Datenbank über `sub_voices.name` liefert
- * (Kollation utf8mb4_general_ci - Groß und klein spielt keine Rolle, Umlaute
+ * (Kollation utf8mb4_unicode_ci - Groß und klein spielt keine Rolle, Umlaute
  * stehen bei ihrem Grundbuchstaben).
  *
  * Vorher sortierte die Gruppierung per ksort() nach Bytefolge. Damit standen
