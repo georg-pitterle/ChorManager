@@ -14,6 +14,8 @@ use App\Policies\NewsletterPolicy;
 use App\Policies\TaskPolicy;
 use App\Services\EventAudienceService;
 use App\Services\EventScheduleFormatter;
+use App\Services\Files\FileActor;
+use App\Services\Files\FolderOverviewService;
 use App\Services\NewsletterPlaceholderService;
 use App\Services\PendingRegistrationSummaryService;
 use App\Services\PollAudienceService;
@@ -50,7 +52,8 @@ class DashboardController
         PendingRegistrationSummaryService $registrationSummaryService,
         array $settings = [],
         private readonly ?StorageUsageService $storageUsage = null,
-        private readonly LoggerInterface $logger = new NullLogger()
+        private readonly LoggerInterface $logger = new NullLogger(),
+        private readonly ?FolderOverviewService $folderOverview = null
     ) {
         $this->view = $view;
         $this->mailQueueAdminService = $mailQueueAdminService;
@@ -182,6 +185,7 @@ class DashboardController
         }
 
         $data = [
+            'shared_folders' => $this->sharedFolders(),
             'storage_tile' => $storageTile,
             'current_project' => $currentProject,
             'upcoming_project' => $upcomingProject,
@@ -199,6 +203,28 @@ class DashboardController
         ];
 
         return $this->view->render($response, 'dashboard/index.twig', $data);
+    }
+
+    /**
+     * Die Ordner, die für die Person freigegeben sind - nur mit eingeschaltetem
+     * Dateimodul. Ohne Freigabe gibt es den Abschnitt gar nicht.
+     *
+     * @return array{items: list<array<string, mixed>>, total: int}|null
+     */
+    private function sharedFolders(): ?array
+    {
+        if ($this->folderOverview === null || !(bool) ($this->settings['modules']['files'] ?? false)) {
+            return null;
+        }
+
+        $actor = FileActor::fromSession($_SESSION ?? []);
+        if ($actor === null) {
+            return null;
+        }
+
+        $overview = $this->folderOverview->forActor($actor);
+
+        return $overview['items'] === [] ? null : $overview;
     }
 
     /**

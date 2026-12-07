@@ -97,7 +97,8 @@ async function desktop(browser) {
 
         // 1. Startseite
         await page.goto(`${BASE_URL}/dashboard`, { waitUntil: 'networkidle' });
-        await shotCapped(page, '01-dashboard');
+        // Die Startseite ist lang: hoch genug, dass auch "Dein Bereich" ins Bild kommt.
+        await shotCapped(page, '01-dashboard', 1900);
 
         // 2. Schnellsuche, leer: zuletzt besuchte Seiten und alle Seiten
         await openSearch(page);

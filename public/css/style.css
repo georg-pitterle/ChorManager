@@ -485,6 +485,26 @@ body.app-shell {
     font-variant-numeric: tabular-nums;
 }
 
+/* Deine Ordner: dieselben Zeilen wie "Dein Bereich", der Ordnername trägt ein Symbol in
+   der lesbaren Vereinsfarbe. Lange Namen brechen um statt abzuschneiden. */
+.dashboard-folder__name {
+    display: inline-flex;
+    align-items: baseline;
+    gap: 0.5rem;
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.dashboard-folder__icon {
+    flex-shrink: 0;
+    color: var(--theme-primary-strong);
+}
+
+.dashboard-folder--more {
+    min-height: 0;
+    padding-block: 0.6rem;
+}
+
 .dashboard-panel {
     min-height: 100%;
     display: flex;

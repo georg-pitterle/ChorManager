@@ -8,15 +8,16 @@ Nach der Anmeldung landest du auf der **Startseite**. Von dort aus erreichst du 
 
 Klickpfad: **Start** ganz oben in der Seitenleiste, oder ein Klick auf Logo und Chornamen in der Kopfzeile.
 
-Die Startseite zeigt, was als Nächstes ansteht und wo du etwas tun musst. Sie besteht aus bis zu fünf Abschnitten. Ein Abschnitt, für den bei dir nichts vorliegt, fehlt ganz.
+Die Startseite zeigt, was als Nächstes ansteht und wo du etwas tun musst. Sie besteht aus bis zu sechs Abschnitten. Ein Abschnitt, für den bei dir nichts vorliegt, fehlt ganz.
 
-![Die Startseite mit Handlungsbedarf, Offenen Umfragen, Als Nächstes und Dein Bereich](images/navigation/01-dashboard.png)
+![Die Startseite mit Handlungsbedarf, Offenen Umfragen, Als Nächstes, Deine Ordner und Dein Bereich](images/navigation/01-dashboard.png)
 
 | Abschnitt | Was du siehst | Wer ihn sieht |
 | --- | --- | --- |
 | **Handlungsbedarf** | **"N Termine warten auf deine Antwort"** und **"N E-Mails nicht zugestellt"** | Die Terminzeile: alle, solange Termine mit offener Anmeldung auf deine Antwort warten, bei eingeschaltetem Anmelde-Modul. Die E-Mail-Zeile: Recht **"Mailversand verwalten"** |
 | **Offene Umfragen** | Umfragen, bei denen du noch abstimmen kannst (siehe Abschnitt 2) | alle, bei eingeschaltetem Umfragen-Modul, solange eine solche Umfrage offen ist |
 | **Als Nächstes** | Die nächsten drei Termine, die für dich gelten, mit Datum, Uhrzeit und Ort | alle |
+| **Deine Ordner** | Die Ordner der Dateiablage, die für dich freigegeben sind (siehe unten) | alle, bei eingeschaltetem Datei-Modul, sobald dir mindestens ein Ordner freigegeben ist |
 | **Dein Bereich** | Einstiege mit aktuellem Stand (siehe unten) | je nach Recht, ohne Recht fehlt der ganze Abschnitt |
 | **Newsletter** | Der neueste Newsletter, den du erhalten hast | alle, bei eingeschaltetem Newsletter-Modul – mit dem Recht **"Newsletter verwalten"** zeigt er stattdessen den neuesten versendeten Newsletter und die Zahl der Entwürfe |
 
@@ -25,6 +26,12 @@ Die Startseite zeigt, was als Nächstes ansteht und wo du etwas tun musst. Sie b
 ### Direkt antworten
 
 Steht bei einem Termin **Zusage**, **Vielleicht** und **Absage**, tippst du einfach auf deine Antwort – sie wird sofort gespeichert. **Antwort zurücknehmen** macht sie wieder offen, **Mit Begründung antworten** öffnet die Anmeldeseite des Termins. Die Knöpfe fehlen, wenn für den Termin keine Anmeldung vorgesehen ist oder der Anmeldeschluss vorbei ist; dann siehst du nur deine bisherige Antwort. Alle Termine mit ihrer Anmeldung findest du unter **Termine → Anmeldungen** (nur sichtbar, wenn das Anmelde-Modul eingeschaltet ist), den ganzen Plan über **Alle Termine**.
+
+### Deine Ordner
+
+Hier stehen die Teamordner, auf die du Zugriff hast. Dazu kommen Ordner tiefer in einem Teamordner, die direkt für dich freigegeben sind, obwohl du den Teamordner selbst nicht öffnen darfst. Unterordner eines Teamordners, den du schon siehst, stehen nicht eigens da – du findest sie im Teamordner. Rechts neben dem Namen steht, wo der Ordner liegt und was du darin darfst: **Lesen**, **Hochladen**, **Bearbeiten** oder **Verwalten**. Ein Tipp auf die Zeile öffnet den Ordner.
+
+Es stehen höchstens sechs Ordner da; sind es mehr, zeigt die letzte Zeile, wie viele noch fehlen („und 2 weitere Ordner“). **Alle Dateien** führt in die ganze Dateiablage. Mit dem Recht **"Dateiverwaltung verwalten"** erreichst du alle Ordner – dann stehen hier alle Teamordner mit der Stufe **Verwalten**.
 
 ### Dein Bereich
 

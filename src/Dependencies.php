@@ -107,6 +107,7 @@ use App\Services\BackupPackageService;
 use App\Services\BackupService;
 use App\Commands\PurgeFileTrashCommand;
 use App\Services\Files\FileAccessService;
+use App\Services\Files\FolderOverviewService;
 use App\Services\Files\FileBackupService;
 use App\Services\Files\FileFolderService;
 use App\Services\Files\FileQuotaService;
@@ -572,7 +573,8 @@ return function (ContainerBuilder $containerBuilder) {
                 $c->get(PendingRegistrationSummaryService::class),
                 $c->get('settings'),
                 $c->get(StorageUsageService::class),
-                $c->get(LoggerInterface::class)
+                $c->get(LoggerInterface::class),
+                $c->get(FolderOverviewService::class)
             );
         },
         RoleController::class => function (ContainerInterface $c) {
@@ -870,6 +872,7 @@ return function (ContainerBuilder $containerBuilder) {
             );
         },
         FileAccessService::class => \DI\autowire(),
+        FolderOverviewService::class => \DI\autowire(),
         FileBackupService::class => \DI\autowire(),
         FileQuotaService::class => function (ContainerInterface $c): FileQuotaService {
             return new FileQuotaService(

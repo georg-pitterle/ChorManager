@@ -7,6 +7,7 @@ namespace Tests\Feature;
 use App\Controllers\DashboardController;
 use App\Models\Event;
 use App\Models\EventRegistration;
+use App\Models\FileFolderShare;
 use App\Models\Newsletter;
 use App\Models\NewsletterArchive;
 use App\Models\Project;
@@ -15,6 +16,8 @@ use App\Models\VoiceGroup;
 use App\Navigation\NavigationBuilder;
 use App\Navigation\NavigationContext;
 use App\Policies\TaskPolicy;
+use App\Services\Files\FileAccessService;
+use App\Services\Files\FolderOverviewService;
 use App\Services\MailQueueAdminService;
 use App\Services\Storage\StorageUsageNode;
 use App\Services\Storage\StorageUsageProvider;
@@ -36,6 +39,7 @@ class DashboardFeatureTest extends TestCase
     use TwigViewStubs;
     use AudienceFixtures;
     use BuildsControllers;
+    use FileFixtures;
 
     protected function setUp(): void
     {
@@ -43,6 +47,7 @@ class DashboardFeatureTest extends TestCase
         Bootstrap::setupTestDatabase();
         Bootstrap::getCapsule()?->connection()->beginTransaction();
         $_SESSION = [];
+        FileAccessService::invalidate();
     }
 
     protected function tearDown(): void
@@ -745,6 +750,91 @@ class DashboardFeatureTest extends TestCase
 
         $this->assertStringContainsString('nicht ermittelbar', $body);
         $this->assertStringContainsString('Dein Bereich', $body);
+    }
+
+    private function renderFolderDashboard(bool $filesModule = true): string
+    {
+        $settings = ['modules' => ['files' => $filesModule]];
+        $controller = $this->dashboardController([
+            'view' => $this->createDashboardTwig($settings),
+            'settings' => $settings,
+            'folderOverview' => new FolderOverviewService(new FileAccessService()),
+        ]);
+
+        return (string) $controller->index($this->makeRequest('GET', '/dashboard'), $this->makeResponse())->getBody();
+    }
+
+    /**
+     * Die Startseite zeigt die Ordner, die für die Person freigegeben sind: Teamordner und
+     * tiefer liegende Ordner, deren Teamordner sie nicht betreten darf - samt Stufe und Ort.
+     * Nicht freigegebene Ordner erscheinen nicht.
+     */
+    public function testDashboardListsFoldersSharedWithTheMember(): void
+    {
+        $user = $this->createMember();
+        $role = $this->createRoleFor($user);
+        $sheetMusic = $this->createFolder('Noten Frühjahr');
+        $board = $this->createFolder('Vorstandsablage');
+        $minutes = $this->createFolder('Protokolle 2026', $board);
+        $this->createFolder('Kassabelege');
+        $this->share($sheetMusic, 'role', (int) $role->id, FileFolderShare::LEVEL_READ);
+        $this->share($minutes, 'user', (int) $user->id, FileFolderShare::LEVEL_UPLOAD);
+        $_SESSION = ['user_id' => (int) $user->id];
+
+        $body = $this->renderFolderDashboard();
+
+        $this->assertStringContainsString('Deine Ordner', $body);
+        $this->assertStringContainsString('href="/files/folders/' . $sheetMusic->id . '"', $body);
+        $this->assertStringContainsString('href="/files/folders/' . $minutes->id . '"', $body);
+        $this->assertStringContainsString('Teamordner · Lesen', $body);
+        $this->assertStringContainsString('In Vorstandsablage · Hochladen', $body);
+        $this->assertStringNotContainsString('Kassabelege', $body);
+        $this->assertStringNotContainsString('href="/files/folders/' . $board->id . '"', $body);
+        $this->assertStringContainsString('href="/files"', $body);
+    }
+
+    public function testFolderSectionIsHiddenWithoutSharesOrWithoutFilesModule(): void
+    {
+        $user = $this->createMember();
+        $_SESSION = ['user_id' => (int) $user->id];
+
+        $this->assertStringNotContainsString('Deine Ordner', $this->renderFolderDashboard());
+
+        $folder = $this->createFolder('Noten Herbst');
+        $this->share($folder, 'user', (int) $user->id, FileFolderShare::LEVEL_READ);
+
+        $this->assertStringNotContainsString('Deine Ordner', $this->renderFolderDashboard(false));
+    }
+
+    /**
+     * Die Startseite bleibt kurz: höchstens sechs Ordner, der Rest steht als Zahl da und
+     * führt in die Dateiablage.
+     */
+    public function testFolderSectionShowsAtMostSixFoldersAndCountsTheRest(): void
+    {
+        $user = $this->createMember();
+        for ($i = 1; $i <= 8; $i++) {
+            $folder = $this->createFolder('Ordner ' . $i . ' ' . bin2hex(random_bytes(3)));
+            $this->share($folder, 'user', (int) $user->id, FileFolderShare::LEVEL_READ);
+        }
+        $_SESSION = ['user_id' => (int) $user->id];
+
+        $body = $this->renderFolderDashboard();
+
+        $this->assertSame(6, substr_count($body, 'href="/files/folders/'));
+        $this->assertStringContainsString('und 2 weitere Ordner', $body);
+    }
+
+    public function testOneRemainingFolderIsCountedInTheSingular(): void
+    {
+        $user = $this->createMember();
+        for ($i = 1; $i <= 7; $i++) {
+            $folder = $this->createFolder('Ordner ' . $i . ' ' . bin2hex(random_bytes(3)));
+            $this->share($folder, 'user', (int) $user->id, FileFolderShare::LEVEL_READ);
+        }
+        $_SESSION = ['user_id' => (int) $user->id];
+
+        $this->assertStringContainsString('und 1 weiterer Ordner', $this->renderFolderDashboard());
     }
 
     public function testDashboardTemplateUsesNeutralCommunicationEmptyState(): void

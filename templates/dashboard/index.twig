@@ -163,6 +163,41 @@
             {% endif %}
         </section>
 
+        {% if shared_folders %}
+            {% set _more_folders = shared_folders.total - shared_folders.items|length %}
+            <section class="dashboard-section dashboard-section--flat" aria-labelledby="dashboard-folders-title">
+                <div class="dashboard-section-head">
+                    <h2 class="dashboard-section-title" id="dashboard-folders-title">Deine Ordner</h2>
+                    <a href="/files" class="btn btn-outline-secondary btn-sm">Alle Dateien</a>
+                </div>
+
+                <ul class="dashboard-areas">
+                    {% for folder in shared_folders.items %}
+                        {% set _place = folder.is_root ? "Teamordner" : "In " ~ folder.location %}
+                        {% set _icon = folder.is_root ? "bi-folder2" : "bi-folder-symlink" %}
+                        <li>
+                            <a href="/files/folders/{{ folder.id }}" class="dashboard-area dashboard-folder">
+                                <span class="dashboard-area__title dashboard-folder__name">
+                                    <i class="bi {{ _icon }} dashboard-folder__icon" aria-hidden="true"></i>
+                                    {{ folder.name }}
+                                </span>
+                                <span class="dashboard-area__status">{{ _place }} · {{ folder.level_label }}</span>
+                            </a>
+                        </li>
+                    {% endfor %}
+                    {% if _more_folders > 0 %}
+                        <li>
+                            <a href="/files" class="dashboard-area dashboard-folder dashboard-folder--more">
+                                <span class="dashboard-area__status">
+                                    {{ _more_folders == 1 ? "und 1 weiterer Ordner" : "und " ~ _more_folders ~ " weitere Ordner" }}
+                                </span>
+                            </a>
+                        </li>
+                    {% endif %}
+                </ul>
+            </section>
+        {% endif %}
+
         {% if _areas_visible %}
             <section class="dashboard-section dashboard-section--flat" aria-labelledby="dashboard-areas-title">
                 <div class="dashboard-section-head">
