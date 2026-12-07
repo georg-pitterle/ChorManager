@@ -68,8 +68,19 @@ funktionieren, und aus dem Lesen der Ausgaben, die zurückkommen.
   öffentlichen Namen, also bei den Chomano-Hosts über Cloudflare. Kippen nur die
   Chomano-Monitore und die direkten (Vaultwarden) bleiben grün, liegt es am Weg über
   Cloudflare, nicht am Server. So am 2026-12-02 (Ausfälle 19-21 Uhr mit 48-s-Timeouts,
-  Host, SWAG und App unauffällig); die Ursache war bei Redaktionsschluss noch offen.
-  Fehlermeldungen: `docker logs uptime-kuma 2>&1 | grep Failing`.
+  Host, SWAG und App unauffällig). Messläufe vom 2026-12-02 bis 2026-12-05 (alle 15 s über
+  Cloudflare, direkt und an nginx) zeigten: seltene, kurze Hänger nur auf dem Weg über
+  Cloudflare, gehäuft am 2026-12-02, danach vereinzelt; der Server war nie beteiligt.
+  Monitor #7 prüft deshalb direkt (`https://141.144.242.125/login`, Header
+  `Host: chorkuma.chomano.eu`, TLS-Fehler ignoriert) und ist der verlässliche Melder für
+  echte Ausfälle. Die Cloudflare-Monitore #5/#6 brauchen "Retries", sonst meldet ein
+  einzelner Hänger einen Ausfall. Fehlermeldungen:
+  `docker logs uptime-kuma 2>&1 | grep Failing`. So liest man sie:
+  - `502` an #5 und #7 zugleich: Live-Stack startet neu (meist Watchtower, siehe unten).
+  - `ECONNREFUSED …:443` an #7, `521`/`525` an #5/#6: SWAG (`letsencrypt`) ist weg.
+  - Timeout nur an #5/#6, #7 grün: Hänger über Cloudflare.
+  Messschleifen per curl gegen die Instanz zählen seit `ac5266ac` nicht mehr als
+  Seitenaufruf, landen aber weiter im SWAG-Access-Log: nach der Messung beenden.
 - **Oracle-Firewall (Security List) und `updateIp.sh`**: Pi-hole läuft auf dem Host, Port 53
   darf aber nicht öffentlich sein (offener Resolver = DNS-Amplification). Deshalb erlaubt die
   Security List Port 53 nur von der Heim-IP. `/root/scripts/updateip/updateIp.sh` (Cron
@@ -102,8 +113,9 @@ funktionieren, und aus dem Lesen der Ausgaben, die zurückkommen.
 - Volumes (Präfix = Stack-Name): `_db_data`, `_backup_data`, `_file_data`,
   `_session_data`, `_maintenance_data`, `_snappymail_data` (Altname, enthält Tachyon).
   Auf dem Host unter `/var/lib/docker/volumes/<volume>/_data/`.
-- **Watchtower** (Container `watchtower`) aktualisiert nachts die Images auf dem Host und
-  startet dabei auch alle Container neu, die vom aktualisierten abhängen. Die `db`-Services
+- **Watchtower** (Container `watchtower`) aktualisiert jede Nacht um 02:15 die Images auf
+  dem Host und startet dabei auch alle Container neu, die vom aktualisierten abhängen. Ein
+  neues App-Image bedeutet rund 2 Minuten Ausfall (erst alle stoppen, dann alle starten). Die `db`-Services
   tragen deshalb `com.centurylinklabs.watchtower.enable: "false"` (Vorlage
   `dist/docker-compose.prod.yml`). Grund: Am 2026-12-03 um 02:15 zog Watchtower ein neues
   `mysql:9.7` und riss die Live-Instanz rund 3 Minuten mit, ohne Sicherung davor. Das Label
