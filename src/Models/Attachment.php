@@ -39,6 +39,17 @@ class Attachment extends Model
     public const DRIVER_DATABASE = 'database';
     public const DRIVER_LOCAL = 'local';
 
+    /**
+     * Seit 20261207120000 ist die Spalte ein ENUM; diese Liste spiegelt sie,
+     * damit `ModelSchemaConsistencyTest` beide Seiten gegeneinander halten kann.
+     *
+     * @var list<string>
+     */
+    public const DRIVERS = [
+        self::DRIVER_DATABASE,
+        self::DRIVER_LOCAL,
+    ];
+
     protected $table = 'attachments';
     public $timestamps = false;
 

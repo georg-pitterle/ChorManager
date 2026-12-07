@@ -85,6 +85,7 @@ final class ModelSchemaConsistencyTest extends TestCase
         'ACTIONS' => 'action',
         'ANSWER_KINDS' => 'answer_kind',
         'DELIVERY_MODES' => 'delivery_mode',
+        'DRIVERS' => 'storage_driver',
         'SOURCE_CHANNELS' => 'source_channel',
         'SOURCE_TYPES' => 'source_type',
         'IMAP_ENCRYPTIONS' => 'imap_encryption',

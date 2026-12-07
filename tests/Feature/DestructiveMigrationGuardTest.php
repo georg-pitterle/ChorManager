@@ -15,10 +15,13 @@ use CreateFinanceGroupsAndLink;
 use DropEventsProjectId;
 use DropTypeFromEvents;
 use AddStorageColumnsToAttachments;
+use KeepNewslettersWhenTheirCreatorIsDeleted;
 use KeepTasksWhenTheirCreatorIsDeleted;
 use MoveFileSharesToAudienceFilters;
 use MoveSponsorLogosToOwnAttachments;
 use RequireFileSizeOnAttachments;
+use RequireAttachmentContentMatchingItsDriver;
+use RequireKnownAttachmentStorageDriver;
 use RequireKnownAttendanceStatus;
 use RequireKnownSongResourceType;
 use Illuminate\Database\Capsule\Manager as Capsule;
@@ -47,6 +50,12 @@ require_once dirname(__DIR__, 2)
     . '/db/migrations/20261123140000_keep_tasks_when_their_creator_is_deleted.php';
 require_once dirname(__DIR__, 2)
     . '/db/migrations/20261201120000_add_storage_columns_to_attachments.php';
+require_once dirname(__DIR__, 2)
+    . '/db/migrations/20261207120000_require_known_attachment_storage_driver.php';
+require_once dirname(__DIR__, 2)
+    . '/db/migrations/20261207121000_require_attachment_content_matching_its_driver.php';
+require_once dirname(__DIR__, 2)
+    . '/db/migrations/20261207122000_keep_newsletters_when_their_creator_is_deleted.php';
 
 /**
  * Einige Migrationen führen einen Schritt aus, der Daten unwiederbringlich
@@ -86,6 +95,7 @@ final class DestructiveMigrationGuardTest extends TestCase
     private const SONG_RESOURCES_TABLE = 'test_guard_song_resources';
     private const TYPE_EVENTS_TABLE = 'test_guard_type_events';
     private const ATTACHMENTS_TABLE = 'test_guard_attachments';
+    private const NEWSLETTER_TEMPLATES_TABLE = 'test_guard_newsletter_templates';
 
     private const SCRATCH_TABLES = [
         self::AUDIENCE_TABLE,
@@ -96,6 +106,7 @@ final class DestructiveMigrationGuardTest extends TestCase
         self::FILE_SHARES_TABLE,
         self::FILTERS_TABLE,
         self::NEWSLETTERS_TABLE,
+        self::NEWSLETTER_TEMPLATES_TABLE,
         self::REVISIONS_TABLE,
         self::SETTINGS_TABLE,
         self::ASSIGNEES_TABLE,
@@ -151,13 +162,25 @@ final class DestructiveMigrationGuardTest extends TestCase
             self::BUDGET_TABLE
         ));
 
+        // Dieselbe Wegwerf-Tabelle trägt beide Newsletter-Prüfungen:
+        // 20260811190000 zählt über project_id, 20261207122000 über created_by.
         Capsule::connection()->statement(sprintf(
             'CREATE TABLE %s (
                 id int(11) NOT NULL AUTO_INCREMENT,
                 project_id int(11) DEFAULT NULL,
+                created_by int(11) DEFAULT NULL,
                 PRIMARY KEY (id)
             ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci',
             self::NEWSLETTERS_TABLE
+        ));
+
+        Capsule::connection()->statement(sprintf(
+            'CREATE TABLE %s (
+                id int(11) NOT NULL AUTO_INCREMENT,
+                created_by int(11) DEFAULT NULL,
+                PRIMARY KEY (id)
+            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci',
+            self::NEWSLETTER_TEMPLATES_TABLE
         ));
 
         Capsule::connection()->statement(sprintf(
@@ -284,19 +307,23 @@ final class DestructiveMigrationGuardTest extends TestCase
             self::SONG_RESOURCES_TABLE
         ));
 
-        // Dieselbe Wegwerf-Tabelle trägt beide Anhang-Prüfungen: 20261101120000
-        // zählt über file_size, 20261023124000 über entity_type/entity_id.
+        // Dieselbe Wegwerf-Tabelle trägt alle Anhang-Prüfungen: 20261101120000
+        // zählt über file_size, 20261023124000 über entity_type/entity_id,
+        // 20261201120000 und 20261207120000 über storage_driver, 20261207121000
+        // über das Zusammenspiel von Treiber, storage_path und file_content.
         // `entity_type`/`entity_id` haben deshalb einen Vorgabewert, damit das
-        // Insert der Größen-Prüfung sie nicht nennen muss; `file_content` bleibt
-        // NOT NULL wie in der echten Tabelle.
+        // Insert der Größen-Prüfung sie nicht nennen muss; `file_content` und
+        // `storage_path` sind nullbar wie in der echten Tabelle seit
+        // 20261201120000.
         Capsule::connection()->statement(sprintf(
             'CREATE TABLE %s (
                 id int(11) NOT NULL AUTO_INCREMENT,
                 entity_type varchar(50) NOT NULL DEFAULT \'sponsor\',
                 entity_id int(11) NOT NULL DEFAULT 0,
                 file_size int(11) DEFAULT NULL,
-                file_content longblob NOT NULL,
                 storage_driver varchar(20) NOT NULL DEFAULT \'database\',
+                storage_path varchar(80) DEFAULT NULL,
+                file_content longblob DEFAULT NULL,
                 PRIMARY KEY (id)
             ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci',
             self::ATTACHMENTS_TABLE
@@ -1100,6 +1127,135 @@ final class DestructiveMigrationGuardTest extends TestCase
             AddStorageColumnsToAttachments::OFF_DATABASE_SQL,
             ['attachments' => self::ATTACHMENTS_TABLE],
             'off_database'
+        ));
+    }
+
+    /**
+     * 20261207120000 macht `storage_driver` zu einem ENUM. Ein Wert außerhalb
+     * der beiden würde beim ALTER zur leeren Zeichenkette - die Prüfung davor
+     * findet genau die Zeilen, die das träfe.
+     */
+    public function testUnknownStorageDriverGuardFindsTheForeignDriver(): void
+    {
+        Capsule::connection()->insert(sprintf(
+            "INSERT INTO %s (file_size, file_content, storage_driver, storage_path) VALUES
+             (3, 'abc', 'database', NULL), (0, NULL, 'local', 'ab/cd/ff'),
+             (0, NULL, 's3', 'ab/cd/ee'), (0, NULL, '', NULL)",
+            self::ATTACHMENTS_TABLE
+        ));
+
+        $this->assertSame(2, $this->countFrom(
+            RequireKnownAttachmentStorageDriver::UNKNOWN_DRIVERS_SQL,
+            ['attachments' => self::ATTACHMENTS_TABLE],
+            'unknown_drivers'
+        ));
+    }
+
+    public function testUnknownStorageDriverGuardStaysQuietForTheTwoKnownDrivers(): void
+    {
+        Capsule::connection()->insert(sprintf(
+            "INSERT INTO %s (file_size, file_content, storage_driver, storage_path) VALUES
+             (3, 'abc', 'database', NULL), (0, NULL, 'local', 'ab/cd/ff')",
+            self::ATTACHMENTS_TABLE
+        ));
+
+        $this->assertSame(0, $this->countFrom(
+            RequireKnownAttachmentStorageDriver::UNKNOWN_DRIVERS_SQL,
+            ['attachments' => self::ATTACHMENTS_TABLE],
+            'unknown_drivers'
+        ));
+    }
+
+    /**
+     * 20261207121000 sichert zu, dass der Inhalt dort liegt, wo der Treiber ihn
+     * ansagt. Die Prüfung davor findet beide Richtungen: die Zeile auf der
+     * Platte ohne Pfad und die in der Datenbank ohne BLOB.
+     */
+    public function testContentMismatchGuardFindsBothEmptyShapes(): void
+    {
+        Capsule::connection()->insert(sprintf(
+            "INSERT INTO %s (file_size, file_content, storage_driver, storage_path) VALUES
+             (3, 'abc', 'database', NULL), (0, NULL, 'local', 'ab/cd/ff'),
+             (0, NULL, 'local', NULL), (0, NULL, 'database', NULL)",
+            self::ATTACHMENTS_TABLE
+        ));
+
+        $this->assertSame(2, $this->countFrom(
+            RequireAttachmentContentMatchingItsDriver::MISMATCHED_ROWS_SQL,
+            ['attachments' => self::ATTACHMENTS_TABLE],
+            'mismatched'
+        ));
+    }
+
+    /**
+     * Eine Zeile auf der Platte ohne Prüfsumme ist keine Abweichung: Die Zählung
+     * darf sie nicht mitnehmen, sonst blockierte sie eine Umstellung, die
+     * `FileBackupService` ausdrücklich verkraftet.
+     */
+    public function testContentMismatchGuardStaysQuietForRowsWithTheirContentInPlace(): void
+    {
+        Capsule::connection()->insert(sprintf(
+            "INSERT INTO %s (file_size, file_content, storage_driver, storage_path) VALUES
+             (3, 'abc', 'database', NULL), (0, NULL, 'local', 'ab/cd/ff')",
+            self::ATTACHMENTS_TABLE
+        ));
+
+        $this->assertSame(0, $this->countFrom(
+            RequireAttachmentContentMatchingItsDriver::MISMATCHED_ROWS_SQL,
+            ['attachments' => self::ATTACHMENTS_TABLE],
+            'mismatched'
+        ));
+    }
+
+    /**
+     * 20261207122000 macht `created_by` von Newsletter und Vorlage nullbar,
+     * damit beide die Löschung ihres Verfassers überleben. Ihr `down()` verengt
+     * die Spalten wieder auf NOT NULL - die Prüfungen davor finden genau die
+     * Zeilen, die dann keinen Platz mehr hätten.
+     */
+    public function testAuthorlessNewsletterGuardsFindTheRowsWithoutAnAuthor(): void
+    {
+        Capsule::connection()->insert(sprintf(
+            'INSERT INTO %s (created_by) VALUES (7), (NULL), (NULL)',
+            self::NEWSLETTERS_TABLE
+        ));
+        Capsule::connection()->insert(sprintf(
+            'INSERT INTO %s (created_by) VALUES (7), (NULL)',
+            self::NEWSLETTER_TEMPLATES_TABLE
+        ));
+
+        $this->assertSame(2, $this->countFrom(
+            KeepNewslettersWhenTheirCreatorIsDeleted::AUTHORLESS_NEWSLETTERS_SQL,
+            ['newsletters' => self::NEWSLETTERS_TABLE],
+            'rows_left'
+        ));
+        $this->assertSame(1, $this->countFrom(
+            KeepNewslettersWhenTheirCreatorIsDeleted::AUTHORLESS_TEMPLATES_SQL,
+            ['newsletter_templates' => self::NEWSLETTER_TEMPLATES_TABLE],
+            'rows_left'
+        ));
+    }
+
+    public function testAuthorlessNewsletterGuardsStayQuietWhenEveryRowHasAnAuthor(): void
+    {
+        Capsule::connection()->insert(sprintf(
+            'INSERT INTO %s (created_by) VALUES (7), (9)',
+            self::NEWSLETTERS_TABLE
+        ));
+        Capsule::connection()->insert(sprintf(
+            'INSERT INTO %s (created_by) VALUES (7)',
+            self::NEWSLETTER_TEMPLATES_TABLE
+        ));
+
+        $this->assertSame(0, $this->countFrom(
+            KeepNewslettersWhenTheirCreatorIsDeleted::AUTHORLESS_NEWSLETTERS_SQL,
+            ['newsletters' => self::NEWSLETTERS_TABLE],
+            'rows_left'
+        ));
+        $this->assertSame(0, $this->countFrom(
+            KeepNewslettersWhenTheirCreatorIsDeleted::AUTHORLESS_TEMPLATES_SQL,
+            ['newsletter_templates' => self::NEWSLETTER_TEMPLATES_TABLE],
+            'rows_left'
         ));
     }
 
