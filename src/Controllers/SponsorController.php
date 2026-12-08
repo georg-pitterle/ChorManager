@@ -265,6 +265,10 @@ class SponsorController
             ]);
             $_SESSION['success'] = 'Sponsor erfolgreich angelegt.';
         } catch (\Throwable $e) {
+            $this->logger->error('Creating a sponsor failed.', [
+                'event' => 'sponsor.create.failed',
+                'exception' => $e,
+            ]);
             $_SESSION['error'] = 'Fehler beim Anlegen des Sponsors.';
         }
 
@@ -452,6 +456,11 @@ class SponsorController
             $sponsor->update($validation['values']);
             $_SESSION['success'] = 'Sponsor erfolgreich aktualisiert.';
         } catch (\Throwable $e) {
+            $this->logger->error('Updating a sponsor failed.', [
+                'event' => 'sponsor.update.failed',
+                'sponsor_id' => $id,
+                'exception' => $e,
+            ]);
             $_SESSION['error'] = 'Fehler beim Aktualisieren des Sponsors.';
         }
 
@@ -492,6 +501,11 @@ class SponsorController
             $sponsor->delete();
             $_SESSION['success'] = 'Sponsor erfolgreich gelöscht.';
         } catch (\Throwable $e) {
+            $this->logger->error('Deleting a sponsor failed.', [
+                'event' => 'sponsor.delete.failed',
+                'sponsor_id' => $id,
+                'exception' => $e,
+            ]);
             $_SESSION['error'] = 'Fehler beim Löschen des Sponsors.';
         }
 

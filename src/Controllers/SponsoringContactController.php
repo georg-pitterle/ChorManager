@@ -19,6 +19,7 @@ use Psr\Log\NullLogger;
 use App\Util\SponsoringUrl;
 use App\Util\SponsorshipStatus;
 use Illuminate\Database\Capsule\Manager as Capsule;
+use Illuminate\Database\Eloquent\ModelNotFoundException;
 
 class SponsoringContactController
 {
@@ -184,6 +185,11 @@ class SponsoringContactController
                 ? self::NO_REQUEST_NOTICE
                 : 'Kontakt erfolgreich protokolliert.';
         } catch (\Throwable $e) {
+            $this->logger->error('Saving a sponsoring contact failed.', [
+                'event' => 'sponsoring_contact.create.failed',
+                'sponsor_id' => $sponsorId,
+                'exception' => $e,
+            ]);
             $_SESSION['error'] = 'Fehler beim Speichern des Kontakts.';
         }
 
@@ -213,9 +219,21 @@ class SponsoringContactController
             $contact->update(['follow_up_done' => 1]);
             $sponsorId = (int) $contact->sponsor_id;
             $_SESSION['success'] = 'Erinnerung als erledigt markiert.';
+        } catch (ModelNotFoundException $e) {
+            // Der häufigste Weg hierher: Die Seite lag offen, während jemand
+            // anderes den Eintrag entfernt hat. Kein Betriebsfehler, deshalb
+            // auch keine Protokollzeile - wie in SponsorPackageController.
+            $_SESSION['error'] = 'Die Erinnerung wurde nicht gefunden. '
+                . 'Möglicherweise wurde sie bereits gelöscht.';
+            $sponsorId = $providedSponsorId;
         } catch (\Throwable $e) {
+            $this->logger->error('Marking a sponsoring follow-up as done failed.', [
+                'event' => 'sponsoring_contact.mark_done.failed',
+                'sponsoring_contact_id' => $id,
+                'exception' => $e,
+            ]);
             $_SESSION['error'] = 'Fehler beim Aktualisieren der Erinnerung.';
-            $sponsorId = (int) ($data['sponsor_id'] ?? 0);
+            $sponsorId = $providedSponsorId;
         }
 
         // Vom Dashboard geht es dorthin zurück; ohne Sponsor ebenfalls, denn die
@@ -259,7 +277,15 @@ class SponsoringContactController
             $contact->update($validation['values']);
 
             $_SESSION['success'] = 'Kontakt erfolgreich aktualisiert.';
+        } catch (ModelNotFoundException $e) {
+            $_SESSION['error'] = 'Der Kontakt wurde nicht gefunden. '
+                . 'Möglicherweise wurde er bereits gelöscht.';
         } catch (\Throwable $e) {
+            $this->logger->error('Updating a sponsoring contact failed.', [
+                'event' => 'sponsoring_contact.update.failed',
+                'sponsoring_contact_id' => $id,
+                'exception' => $e,
+            ]);
             $_SESSION['error'] = 'Fehler beim Aktualisieren des Kontakts.';
         }
 
@@ -286,9 +312,18 @@ class SponsoringContactController
             $sponsorId = (int) $contact->sponsor_id;
             $contact->delete();
             $_SESSION['success'] = 'Kontakt erfolgreich gelöscht.';
+        } catch (ModelNotFoundException $e) {
+            $_SESSION['error'] = 'Der Kontakt wurde nicht gefunden. '
+                . 'Möglicherweise wurde er bereits gelöscht.';
+            $sponsorId = $providedSponsorId;
         } catch (\Throwable $e) {
+            $this->logger->error('Deleting a sponsoring contact failed.', [
+                'event' => 'sponsoring_contact.delete.failed',
+                'sponsoring_contact_id' => $id,
+                'exception' => $e,
+            ]);
             $_SESSION['error'] = 'Fehler beim Löschen des Kontakts.';
-            $sponsorId = (int) ($data['sponsor_id'] ?? 0);
+            $sponsorId = $providedSponsorId;
         }
 
         return $response->withHeader('Location', SponsoringUrl::sponsorDetail($sponsorId))->withStatus(302);

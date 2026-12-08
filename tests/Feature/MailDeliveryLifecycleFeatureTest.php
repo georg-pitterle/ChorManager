@@ -17,6 +17,7 @@ use Dotenv\Dotenv;
 use Illuminate\Database\Capsule\Manager as Capsule;
 use InvalidArgumentException;
 use PHPUnit\Framework\TestCase;
+use Psr\Log\NullLogger;
 use Slim\Psr7\Factory\ServerRequestFactory;
 use Slim\Psr7\Factory\StreamFactory;
 use Slim\Psr7\Response;
@@ -344,7 +345,11 @@ final class MailDeliveryLifecycleFeatureTest extends TestCase
             ->withBody((new StreamFactory())->createStream((string) json_encode($payload, JSON_UNESCAPED_UNICODE)));
 
         $response = new Response();
-        $controller = new MailDeliveryWebhookController(new ProviderWebhookVerifier(), new MailEventMapperService());
+        $controller = new MailDeliveryWebhookController(
+            new ProviderWebhookVerifier(),
+            new MailEventMapperService(),
+            new NullLogger()
+        );
         $result = $controller->ingest($request, $response);
 
         $this->assertSame(401, $result->getStatusCode());
@@ -380,7 +385,11 @@ final class MailDeliveryLifecycleFeatureTest extends TestCase
                 ->withBody((new StreamFactory())->createStream($rawBody));
 
             $response = new Response();
-            $controller = new MailDeliveryWebhookController(new ProviderWebhookVerifier(), new MailEventMapperService());
+            $controller = new MailDeliveryWebhookController(
+                new ProviderWebhookVerifier(),
+                new MailEventMapperService(),
+                new NullLogger()
+            );
             $result = $controller->ingest($request, $response);
 
             $queue->refresh();
@@ -415,7 +424,11 @@ final class MailDeliveryLifecycleFeatureTest extends TestCase
             'X-Mail-Dsn-Token' => 'task5-dsn-token',
         ]);
         $response = new Response();
-        $controller = new MailDeliveryDsnController(new ProviderWebhookVerifier(), new MailEventMapperService());
+        $controller = new MailDeliveryDsnController(
+            new ProviderWebhookVerifier(),
+            new MailEventMapperService(),
+            new NullLogger()
+        );
 
         try {
             $result = $controller->ingest($request, $response);
@@ -447,7 +460,11 @@ final class MailDeliveryLifecycleFeatureTest extends TestCase
 
         $request = $this->makeRequest('POST', '/mail/delivery/dsn', $payload);
         $response = new Response();
-        $controller = new MailDeliveryDsnController(new ProviderWebhookVerifier(), new MailEventMapperService());
+        $controller = new MailDeliveryDsnController(
+            new ProviderWebhookVerifier(),
+            new MailEventMapperService(),
+            new NullLogger()
+        );
         $result = $controller->ingest($request, $response);
 
         $queue->refresh();

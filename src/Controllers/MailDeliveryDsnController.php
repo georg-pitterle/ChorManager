@@ -11,6 +11,7 @@ use App\Util\InputValidator;
 use InvalidArgumentException;
 use Psr\Http\Message\ResponseInterface as Response;
 use Psr\Http\Message\ServerRequestInterface as Request;
+use Psr\Log\LoggerInterface;
 use Throwable;
 
 final class MailDeliveryDsnController
@@ -19,11 +20,23 @@ final class MailDeliveryDsnController
 
     private ProviderWebhookVerifier $verifier;
     private MailEventMapperService $mapper;
+    private LoggerInterface $logger;
 
-    public function __construct(ProviderWebhookVerifier $verifier, MailEventMapperService $mapper)
-    {
+    /**
+     * Der Logger ist Pflicht und hat bewusst keinen Vorgabewert: PHP-DI füllt
+     * optionale Parameter nicht aus dem Container (siehe
+     * SessionInvalidationService in Dependencies.php), und der Endpunkt liefe
+     * dann im Betrieb still mit einem NullLogger - also genau so, wie er es vor
+     * Review-Lauf 98 ohnehin tat.
+     */
+    public function __construct(
+        ProviderWebhookVerifier $verifier,
+        MailEventMapperService $mapper,
+        LoggerInterface $logger
+    ) {
         $this->verifier = $verifier;
         $this->mapper = $mapper;
+        $this->logger = $logger;
     }
 
     public function ingest(Request $request, Response $response): Response
@@ -66,7 +79,16 @@ final class MailDeliveryDsnController
                 'status' => 'error',
                 'message' => $exception->getMessage(),
             ], 400);
-        } catch (Throwable) {
+        } catch (Throwable $exception) {
+            // Ohne diese Zeile blieb vom Fehlschlag nur die 500 an den
+            // Aufrufer: Die Rückmeldung war weg, und im Protokoll war nicht zu
+            // sehen, dass überhaupt eine angekommen war. Wie in
+            // ScalewayWebhookController::ingest().
+            $this->logger->error('Delivery status notification could not be stored.', [
+                'event' => 'mail.dsn.failed',
+                'exception' => $exception,
+            ]);
+
             return $this->json($response, [
                 'status' => 'error',
                 'message' => 'DSN ingest failed.',
