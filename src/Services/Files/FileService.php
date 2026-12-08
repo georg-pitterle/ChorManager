@@ -13,6 +13,7 @@ use App\Util\UploadValidator;
 use Carbon\Carbon;
 use Illuminate\Database\Capsule\Manager as DB;
 use Psr\Http\Message\UploadedFileInterface;
+use App\Services\Files\Concerns\LogsAccessDenial;
 use Psr\Log\LoggerInterface;
 
 /**
@@ -24,6 +25,8 @@ use Psr\Log\LoggerInterface;
  */
 final class FileService
 {
+    use LogsAccessDenial;
+
     /**
      * Endungen, die sich auf einem Server oder Rechner ausführen lassen. Geliefert
      * wird zwar nie inline, aber die Dateiverwaltung ist kein Verteilweg für
@@ -444,6 +447,7 @@ final class FileService
             throw FileManagementException::notFound();
         }
         if ($actual < $level) {
+            $this->logFileAccessDenied($actor, (int) $file->id, $level, $actual);
             throw FileManagementException::forbidden();
         }
 

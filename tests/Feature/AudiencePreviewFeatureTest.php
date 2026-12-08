@@ -9,7 +9,9 @@ use App\Models\AudienceFilter;
 use App\Models\FileFolderShare as Share;
 use DI\ContainerBuilder;
 use Illuminate\Database\Capsule\Manager as Capsule;
+use Monolog\Handler\TestHandler;
 use PHPUnit\Framework\TestCase;
+use Psr\Log\LoggerInterface;
 use Tests\Unit\Bootstrap;
 
 /**
@@ -22,6 +24,7 @@ class AudiencePreviewFeatureTest extends TestCase
     use TestHttpHelpers;
 
     private AudiencePreviewController $controller;
+    private TestHandler $handler;
 
     protected function setUp(): void
     {
@@ -31,6 +34,9 @@ class AudiencePreviewFeatureTest extends TestCase
         (require dirname(__DIR__, 2) . '/src/Dependencies.php')($builder);
         $container = $builder->build();
         $container->set(Capsule::class, Bootstrap::getCapsule());
+        [$logger, $handler] = $this->logger();
+        $this->handler = $handler;
+        $container->set(LoggerInterface::class, $logger);
         $this->controller = $container->get(AudiencePreviewController::class);
     }
 
@@ -127,6 +133,35 @@ class AudiencePreviewFeatureTest extends TestCase
 
         $this->assertSame(403, $status);
         $this->assertArrayNotHasKey('count', $payload);
+    }
+
+    /**
+     * Die Abweisung fällt erst hier, hinter der Anmelde-Middleware: Ohne diese
+     * Zeile war ein Versuch, die Trefferzahl einer Zielgruppe ohne jedes Recht
+     * zu erfragen, im Protokoll nicht von einem Klick zu unterscheiden, den
+     * niemand gemacht hat (Antwort B aus Review-Lauf 98).
+     */
+    public function testTheRejectionIsLoggedAsAuthzDenied(): void
+    {
+        $member = $this->createMember();
+        $_SESSION = ['user_id' => (int) $member->id];
+
+        [$status] = $this->preview(['all' => '1']);
+
+        $this->assertSame(403, $status);
+        $record = $this->recordFor($this->handler, 'authz.denied');
+        $this->assertNotNull($record, 'Die Abweisung muss als authz.denied im Protokoll stehen.');
+        $this->assertSame('audience_preview', $record->context['reason']);
+        $this->assertSame((int) $member->id, $record->context['user_id']);
+    }
+
+    public function testAnAllowedPreviewIsNotLoggedAsDenial(): void
+    {
+        $_SESSION = ['user_id' => (int) $this->createMember()->id, 'can_manage_events' => true];
+
+        $this->preview(['all' => '1']);
+
+        $this->assertFalse($this->hasEvent($this->handler, 'authz.denied'));
     }
 
     public function testPreviewLeavesNoFilterBehind(): void

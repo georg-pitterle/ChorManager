@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Controllers;
 
+use App\Controllers\Concerns\ActorName;
 use App\Controllers\Concerns\FlashMessages;
 use App\Controllers\Concerns\AttachmentUploadJson;
 use App\Models\Project;
@@ -34,6 +35,7 @@ use Carbon\Carbon;
 
 class TaskController
 {
+    use ActorName;
     use FlashMessages;
 
     use AttachmentUploadJson;
@@ -324,17 +326,6 @@ class TaskController
             ],
             $actorId ?: null
         );
-    }
-
-    private function actorName(int $actorId): ?string
-    {
-        if ($actorId <= 0) {
-            return null;
-        }
-
-        $actor = User::find($actorId);
-
-        return $actor === null ? null : $this->nameFormatter->formatPerson($actor);
     }
 
     private function taskUrl(Request $request, Task $task): string

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Controllers;
 
 use App\Controllers\Concerns\FlashMessages;
+use App\Controllers\Concerns\JsonResponses;
 use App\Models\Event;
 use App\Models\Newsletter;
 use App\Models\NewsletterTemplate;
@@ -32,6 +33,7 @@ use Slim\Views\Twig;
 class NewsletterTemplateController
 {
     use FlashMessages;
+    use JsonResponses;
 
     private Twig $view;
     private HtmlSanitizer $htmlSanitizer;
@@ -51,18 +53,6 @@ class NewsletterTemplateController
         $this->templatePersistence = $templatePersistence;
         $this->recipientService = $recipientService;
         $this->nameFormatter = $nameFormatter;
-    }
-
-    /**
-     * @param array<string, mixed> $payload
-     */
-    private function jsonResponse(Response $response, array $payload, int $status = 200): Response
-    {
-        $response->getBody()->write((string) json_encode($payload, JSON_UNESCAPED_UNICODE));
-
-        return $response
-            ->withHeader('Content-Type', 'application/json')
-            ->withStatus($status);
     }
 
     /**

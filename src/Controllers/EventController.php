@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Controllers;
 
 use App\Controllers\Concerns\AccessDenial;
+use App\Controllers\Concerns\ActorName;
 use App\Controllers\Concerns\FlashMessages;
 use Carbon\Carbon;
 use Exception;
@@ -47,6 +48,7 @@ use Psr\Log\LoggerInterface;
 class EventController
 {
     use AccessDenial;
+    use ActorName;
     use FlashMessages;
 
     /**
@@ -315,17 +317,6 @@ class EventController
     private function audienceUsersFor(array $events): \Illuminate\Support\Collection
     {
         return $this->notifier->recipientsFor($events);
-    }
-
-    private function actorName(int $actorId): ?string
-    {
-        if ($actorId <= 0) {
-            return null;
-        }
-
-        $actor = User::find($actorId);
-
-        return $actor === null ? null : $this->nameFormatter->formatPerson($actor);
     }
 
     /**

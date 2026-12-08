@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Controllers;
 
+use App\Controllers\Concerns\AccessDenial;
 use App\Models\FileFolderShare;
 use App\Services\Audience\AudienceFilterNormalizer;
 use App\Services\Audience\AudienceFilterService;
@@ -13,6 +14,7 @@ use App\Services\Files\FileAccessService;
 use App\Services\Files\FileActor;
 use Psr\Http\Message\ResponseInterface as Response;
 use Psr\Http\Message\ServerRequestInterface as Request;
+use Psr\Log\LoggerInterface;
 
 /**
  * Trefferzahl einer Zielgruppen-Zeile, während sie bearbeitet wird. Nur die
@@ -25,16 +27,31 @@ use Psr\Http\Message\ServerRequestInterface as Request;
  */
 final class AudiencePreviewController
 {
+    // Nur für die Protokollzeile: Eine 403-Seite gibt es hier nicht, der
+    // Aufrufer ist das Formular und erwartet JSON.
+    use AccessDenial;
+
+    /**
+     * Der Logger hat bewusst keinen Vorgabewert: PHP-DI verdrahtet diesen
+     * Controller ohne eigene Definition und füllt optionale Parameter nicht
+     * aus dem Container - die Abweisung liefe dann wieder ins Leere.
+     */
     public function __construct(
         private readonly FileAccessService $access,
         private readonly AudienceFilterService $filters,
-        private readonly AudienceFilterNormalizer $normalizer
+        private readonly AudienceFilterNormalizer $normalizer,
+        private readonly LoggerInterface $logger
     ) {
     }
 
     public function preview(Request $request, Response $response): Response
     {
         if (!$this->maySetAudiences()) {
+            $this->logAccessDenied([
+                'reason' => 'audience_preview',
+                'user_id' => (int) ($_SESSION['user_id'] ?? 0),
+            ]);
+
             return $this->json($response, ['ok' => false, 'error' => 'Dafür fehlt die Berechtigung.'], 403);
         }
 

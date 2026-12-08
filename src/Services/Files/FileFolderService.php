@@ -10,6 +10,7 @@ use App\Services\Audience\AudienceFilterNormalizer;
 use App\Services\Audience\AudienceFilterService;
 use App\Services\Audience\InvalidAudienceFilterException;
 use Illuminate\Database\Capsule\Manager as DB;
+use App\Services\Files\Concerns\LogsAccessDenial;
 use Psr\Log\LoggerInterface;
 
 /**
@@ -19,6 +20,8 @@ use Psr\Log\LoggerInterface;
  */
 final class FileFolderService
 {
+    use LogsAccessDenial;
+
     public function __construct(
         private readonly FileAccessService $access,
         private readonly FileQuotaService $quota,
@@ -256,13 +259,7 @@ final class FileFolderService
             throw FileManagementException::notFound();
         }
         if ($actual < $level) {
-            $this->logger->warning('File management action denied.', [
-                'event' => 'files.access_denied',
-                'folder_id' => (int) $folder->id,
-                'required_level' => $level,
-                'actual_level' => $actual,
-                'user_id' => $actor->userId,
-            ]);
+            $this->logFolderAccessDenied($actor, (int) $folder->id, $level, $actual);
             throw FileManagementException::forbidden();
         }
     }

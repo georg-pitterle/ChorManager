@@ -10,6 +10,7 @@ use App\Models\FileFolderShare;
 use App\Models\FileVersion;
 use App\Models\StoredFile;
 use Carbon\Carbon;
+use App\Services\Files\Concerns\LogsAccessDenial;
 use Psr\Log\LoggerInterface;
 
 /**
@@ -24,6 +25,8 @@ use Psr\Log\LoggerInterface;
  */
 final class FileTrashService
 {
+    use LogsAccessDenial;
+
     public function __construct(
         private readonly FileAccessService $access,
         private readonly FileService $files,
@@ -289,6 +292,7 @@ final class FileTrashService
             throw FileManagementException::notFound();
         }
         if ($actual < $level) {
+            $this->logFolderAccessDenied($actor, $containerId, $level, $actual);
             throw FileManagementException::forbidden();
         }
     }

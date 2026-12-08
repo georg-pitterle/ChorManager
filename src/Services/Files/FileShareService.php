@@ -12,6 +12,7 @@ use App\Services\Audience\AudienceFilterService;
 use App\Util\PasswordHasher;
 use Carbon\Carbon;
 use Illuminate\Database\Capsule\Manager as DB;
+use App\Services\Files\Concerns\LogsAccessDenial;
 use Psr\Log\LoggerInterface;
 
 /**
@@ -23,6 +24,8 @@ use Psr\Log\LoggerInterface;
  */
 final class FileShareService
 {
+    use LogsAccessDenial;
+
     /**
      * 32 Zeichen aus dem base64url-Alphabet - base64 von 24 Zufallsbytes, ohne Polster.
      *
@@ -192,6 +195,7 @@ final class FileShareService
             throw FileManagementException::notFound();
         }
         if ($level < FileFolderShare::LEVEL_MANAGE) {
+            $this->logFileAccessDenied($actor, (int) $file->id, FileFolderShare::LEVEL_MANAGE, $level);
             throw FileManagementException::forbidden();
         }
     }

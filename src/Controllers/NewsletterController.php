@@ -6,6 +6,7 @@ namespace App\Controllers;
 
 use App\Controllers\Concerns\AccessDenial;
 use App\Controllers\Concerns\FlashMessages;
+use App\Controllers\Concerns\JsonResponses;
 use Psr\Http\Message\ResponseInterface as Response;
 use Psr\Http\Message\ServerRequestInterface as Request;
 use Slim\Views\Twig;
@@ -48,6 +49,7 @@ class NewsletterController
 {
     use AccessDenial;
     use FlashMessages;
+    use JsonResponses;
 
     private Twig $view;
     private NewsletterService $newsletterService;
@@ -118,23 +120,6 @@ class NewsletterController
         // gilt. Gelesen werden in edit.twig ohnehin nur `id` und der
         // formatierte Name.
         return $this->userQuery->getUsersByIds($recipientIds);
-    }
-
-    /**
-     * Build a JSON response without relying on framework-specific helper functions.
-     *
-     * @param Response $response
-     * @param array<string, mixed> $payload
-     * @param int $status
-     * @return Response
-     */
-    private function jsonResponse(Response $response, array $payload, int $status = 200): Response
-    {
-        $response->getBody()->write((string) json_encode($payload, JSON_UNESCAPED_UNICODE));
-
-        return $response
-            ->withHeader('Content-Type', 'application/json')
-            ->withStatus($status);
     }
 
     /**
