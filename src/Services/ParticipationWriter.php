@@ -52,10 +52,33 @@ class ParticipationWriter
         int $actorId
     ): void {
         Capsule::connection()->transaction(function () use ($eventId, $entries, $userIdsToClear, $actorId): void {
-            foreach ($entries as $entry) {
-                EventRegistration::updateOrCreate(
-                    ['event_id' => $eventId, 'user_id' => $entry['user_id']],
-                    ['status' => $entry['status'], 'note' => $entry['note'], 'updated_by' => $actorId]
+            if ($entries !== []) {
+                // upsert statt updateOrCreate je Zeile - aus demselben Grund wie
+                // in saveAttendances() darüber: Zwischen dem SELECT und dem
+                // INSERT passt die Selbstauskunft des Mitglieds, und der
+                // Eindeutigkeits-Index `(event_id, user_id)` lässt die zweite
+                // Einfügung scheitern. Weil alles in einer Transaktion steht,
+                // verlor die Stimmvertretung dann nicht eine Zeile, sondern
+                // ihren ganzen Eintrag für die Stimmgruppe - und las nur
+                // "Fehler beim Speichern".
+                //
+                // Nebenbei kostete jede Zeile zwei Rundreisen; eine Stimmgruppe
+                // mit zwanzig Personen also vierzig statt einer.
+                $rows = [];
+                foreach ($entries as $entry) {
+                    $rows[] = [
+                        'event_id' => $eventId,
+                        'user_id' => (int) $entry['user_id'],
+                        'status' => $entry['status'],
+                        'note' => $entry['note'],
+                        'updated_by' => $actorId,
+                    ];
+                }
+
+                EventRegistration::upsert(
+                    $rows,
+                    ['event_id', 'user_id'],
+                    ['status', 'note', 'updated_by']
                 );
             }
 

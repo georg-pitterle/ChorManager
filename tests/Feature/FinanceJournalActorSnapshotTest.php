@@ -102,6 +102,45 @@ final class FinanceJournalActorSnapshotTest extends TestCase
         );
     }
 
+    /**
+     * Der Name wird je handelnder Person einmal nachgeschlagen, nicht je
+     * Journalzeile.
+     *
+     * Ein Kontoauszug-Import und eine Stapeländerung schreiben eine Zeile je
+     * Buchung - bei zweihundert Zeilen waren das zweihundert gleiche Abfragen
+     * auf dieselbe Person, alle innerhalb derselben Transaktion.
+     */
+    public function testTheActorIsLookedUpOncePerMember(): void
+    {
+        $user = $this->createUser('Roswitha', 'Öllinger');
+        $bookings = [$this->createBooking(), $this->createBooking(), $this->createBooking()];
+
+        $connection = Capsule::connection();
+        $connection->flushQueryLog();
+        $connection->enableQueryLog();
+
+        try {
+            foreach ($bookings as $booking) {
+                $this->journal->recordCreate($booking, (int) $user->id);
+            }
+            $queries = $connection->getQueryLog();
+        } finally {
+            $connection->disableQueryLog();
+            $connection->flushQueryLog();
+        }
+
+        $lookups = count(array_filter(
+            $queries,
+            static fn (array $entry): bool => str_contains((string) $entry['query'], '`users`')
+        ));
+
+        $this->assertSame(
+            1,
+            $lookups,
+            'Drei Journalzeilen derselben Person dürfen eine Abfrage auf users kosten, nicht drei.'
+        );
+    }
+
     private function createUser(string $firstName, string $lastName): User
     {
         return User::create([

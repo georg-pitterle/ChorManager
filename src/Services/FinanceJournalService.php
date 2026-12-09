@@ -64,6 +64,14 @@ class FinanceJournalService
     private ?array $groupNames = null;
 
     /**
+     * Die Namen der handelnden Personen, je Kennung einmal nachgeschlagen -
+     * wie $accountNames und $groupNames darüber.
+     *
+     * @var array<int, array{first_name: ?string, last_name: ?string}>
+     */
+    private array $actorNames = [];
+
+    /**
      * Letzter abgeschlossener Tag, oder null wenn nichts gesperrt ist.
      */
     public function closedUntil(): ?Carbon
@@ -382,6 +390,30 @@ class FinanceJournalService
     }
 
     /**
+     * Vor- und Nachname der handelnden Person, je Kennung einmal abgefragt.
+     *
+     * Ein Kontoauszug-Import und eine Stapeländerung schreiben eine Journalzeile
+     * je Buchung, alle von derselben Person: Bei zweihundert Zeilen waren das
+     * zweihundert gleiche Abfragen innerhalb einer Transaktion. Eine fehlende
+     * Zeile wird mitgemerkt - sie entsteht, wenn das Mitglied in derselben
+     * Anfrage gelöscht wurde, und ein zweiter Versuch fände es auch nicht.
+     *
+     * @return array{first_name: ?string, last_name: ?string}
+     */
+    private function actorName(int $userId): array
+    {
+        if (!array_key_exists($userId, $this->actorNames)) {
+            $actor = User::find($userId);
+            $this->actorNames[$userId] = [
+                'first_name' => $actor?->first_name,
+                'last_name' => $actor?->last_name,
+            ];
+        }
+
+        return $this->actorNames[$userId];
+    }
+
+    /**
      * @param array<string, array{from: mixed, to: mixed}> $changes
      */
     private function write(?int $financeId, ?int $userId, string $action, array $changes): void
@@ -389,13 +421,13 @@ class FinanceJournalService
         // Der Name wird beim Schreiben festgehalten, nicht beim Anzeigen
         // nachgeschlagen: Nach dem Löschen des Mitglieds gäbe es sonst nichts
         // mehr nachzuschlagen, und der Eintrag verlöre seine handelnde Person.
-        $actor = $userId === null ? null : User::find($userId);
+        $actor = $userId === null ? null : $this->actorName($userId);
 
         FinanceRevision::create([
             'finance_id' => $financeId,
             'user_id' => $userId,
-            'user_first_name' => $actor?->first_name,
-            'user_last_name' => $actor?->last_name,
+            'user_first_name' => $actor['first_name'] ?? null,
+            'user_last_name' => $actor['last_name'] ?? null,
             'action' => $action,
             'change_set' => $changes === [] ? null : $changes,
             'created_at' => Carbon::now()->format('Y-m-d H:i:s'),
