@@ -221,6 +221,37 @@ final class FinanceAccountBalanceTest extends TestCase
     }
 
     /**
+     * Gezählt werden nur die Buchungen *im Berichtszeitraum*.
+     *
+     * Der Hinweis erklärt die Differenz zwischen Bericht und Buchungsliste, und
+     * die Liste zeigt genau diesen Zeitraum. Eine Buchung aus einem früheren
+     * Jahr taucht dort gar nicht auf; als Hinweis wäre sie nicht
+     * nachvollziehbar und der Zähler stünde ohne erkennbaren Grund höher.
+     *
+     * Die Regel stand bis Lauf 99 nur im Kommentar: Beide Buchungen des Tests
+     * darüber liegen innerhalb des Zeitraums, die Grenze war damit von keinem
+     * Test berührt.
+     */
+    public function testStatementCountsOnlyBookingsBeforeTheOpeningDateInsideThePeriod(): void
+    {
+        $cash = $this->account('Barkassa', FinanceAccount::TYPE_CASH, '0.00', '2026-01-01');
+        // Vor dem Stichtag, aber im Vorvorjahr - außerhalb des Berichts.
+        $this->booking($cash, 7101, '2024-03-03', 'income', '70.00');
+        // Vor dem Stichtag und im Bericht.
+        $this->booking($cash, 7102, '2025-05-04', 'income', '120.00');
+
+        $statement = $this->service->statement(
+            Carbon::parse('2025-01-01'),
+            Carbon::parse('2025-12-31')
+        );
+
+        $row = $statement['accounts'][0];
+        $this->assertSame(1, $row['before_opening_count']);
+        $this->assertSame('2025-05-04', $row['before_opening_first']);
+        $this->assertSame(1, $statement['totals']['before_opening_count']);
+    }
+
+    /**
      * Ein Konto, dessen Stichtag nach dem Berichtsende liegt, gab es im
      * Berichtszeitraum noch nicht. Sein Anfangsbestand ist eine Aussage ueber
      * einen spaeteren Tag und hat im abgeschlossenen Vorjahr nichts verloren -
@@ -276,5 +307,71 @@ final class FinanceAccountBalanceTest extends TestCase
         $this->assertSame(0, $statement['accounts'][0]['before_opening_count']);
         $this->assertNull($statement['accounts'][0]['before_opening_first']);
         $this->assertSame(0, $statement['totals']['before_opening_count']);
+    }
+
+    /**
+     * Der Kassabericht fragt nicht je Konto.
+     *
+     * Er stellte sechs bis sieben Abfragen pro Zahlungskreis: zwei für den
+     * Anfangsbestand, zwei für Einnahmen und Ausgaben, zwei für den Endbestand
+     * und eine bis zwei für die Buchungen vor dem Stichtag. Bei sechs Konten
+     * waren das gut vierzig Rundreisen für eine Seite.
+     *
+     * Gemessen wird die Steigung und keine absolute Schranke - dieselbe
+     * Richtung wie in RegistrationQueryCountFeatureTest: Eine feste Zahl müsste
+     * bei jeder harmlosen Änderung nachgezogen werden und sagte nichts über das
+     * eigentliche Problem.
+     */
+    public function testTheStatementDoesNotQueryPerAccount(): void
+    {
+        $withTwo = $this->countStatementQueries(2);
+        $withSix = $this->countStatementQueries(6);
+
+        $this->assertSame(
+            $withTwo,
+            $withSix,
+            'Vier weitere Zahlungskreise dürfen keine einzige Abfrage kosten'
+        );
+    }
+
+    /**
+     * Legt $accountCount Konten mit je einer Buchung vor dem Stichtag, einer
+     * Einnahme und einer Ausgabe an und zählt die Abfragen des Berichts.
+     *
+     * Die Buchung vor dem Stichtag gehört dazu: Sie löst den Hinweis
+     * "vor dem Anfangsbestand" aus, und der kostete die zweite Abfrage je
+     * Konto.
+     */
+    private function countStatementQueries(int $accountCount): int
+    {
+        Finance::query()->delete();
+        FinanceAccount::query()->delete();
+
+        $number = 0;
+        for ($i = 0; $i < $accountCount; $i++) {
+            $account = $this->account(
+                'Zählkonto ' . $i,
+                FinanceAccount::TYPE_CASH,
+                '100.00',
+                '2026-02-01'
+            );
+            $this->booking($account, ++$number, '2026-01-15', Finance::TYPE_INCOME, '10.00');
+            $this->booking($account, ++$number, '2026-03-01', Finance::TYPE_INCOME, '20.00');
+            $this->booking($account, ++$number, '2026-03-02', Finance::TYPE_EXPENSE, '5.00');
+        }
+
+        $connection = Capsule::connection();
+        $connection->flushQueryLog();
+        $connection->enableQueryLog();
+
+        try {
+            $this->service->statement(Carbon::parse('2026-01-01'), Carbon::parse('2026-12-31'));
+        } finally {
+            $queries = count($connection->getQueryLog());
+            $connection->disableQueryLog();
+            $connection->flushQueryLog();
+        }
+
+        return $queries;
     }
 }

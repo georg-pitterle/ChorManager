@@ -669,6 +669,28 @@ final class DependenciesContainerWiringTest extends TestCase
     }
 
     /**
+     * Dieselbe Falle ein drittes Mal: Das Kontingent ist ein optionaler
+     * Parameter, und ohne ihn prüft der Anhang-Upload gar nichts. Anhänge
+     * zählen seit Review-Lauf 92 gegen das Gesamtkontingent - gebremst werden
+     * sie erst seit Antwort 1A aus Lauf 99, und zwar nur, wenn sie den Dienst
+     * aus dem Container bekommen.
+     */
+    public function testTheAttachmentServiceUsesTheBoundQuota(): void
+    {
+        $container = $this->buildContainer();
+
+        $quota = $this->propertyOf($container->get(EntityAttachmentService::class), 'quota');
+
+        $this->assertSame($container->get(\App\Services\Files\FileQuotaService::class), $quota);
+        // Ohne echten Logger bliebe das vollgelaufene Volume stumm.
+        $this->assertSame(
+            $container->get(\Psr\Log\LoggerInterface::class),
+            $this->propertyOf($quota, 'logger'),
+            'FileQuotaService'
+        );
+    }
+
+    /**
      * Auch die Controller, die Anhänge anlegen oder löschen, müssen den Dienst
      * aus dem Container bekommen - ein optionaler Parameter, den die Factory
      * nicht übergibt, baut sonst einen eigenen Speicher aus der Umgebung.

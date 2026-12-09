@@ -7,6 +7,8 @@ namespace App\Services\Files;
 use App\Models\Attachment;
 use App\Models\FileFolder;
 use Illuminate\Database\Capsule\Manager as DB;
+use Psr\Log\LoggerInterface;
+use Psr\Log\NullLogger;
 
 /**
  * Belegung und Kontingente. Gezählt wird, was tatsächlich Platz belegt: alle
@@ -27,9 +29,19 @@ use Illuminate\Database\Capsule\Manager as DB;
  */
 final class FileQuotaService
 {
+    /**
+     * Die eine Meldung für ein erschöpftes Gesamtkontingent - für die
+     * Dateiablage und für den Anhang-Upload dieselbe, weil es derselbe Speicher
+     * ist. Sie nennt das auch: Wer in der Dateiablage abgewiesen wird, räumt
+     * sonst dort auf, während die Anhänge den Platz belegen.
+     */
+    public const TOTAL_EXHAUSTED_MESSAGE = 'Der gesamte Speicherplatz ist erschöpft. '
+        . 'Dateiablage und Anhänge teilen sich denselben Speicher.';
+
     public function __construct(
         private readonly FileAccessService $access,
-        private readonly int $totalQuotaBytes
+        private readonly int $totalQuotaBytes,
+        private readonly LoggerInterface $logger = new NullLogger()
     ) {
     }
 
@@ -82,9 +94,47 @@ final class FileQuotaService
             );
         }
 
-        if ($this->totalQuotaBytes > 0 && $this->totalUsedBytes() + $additionalBytes > $this->totalQuotaBytes) {
-            throw new FileManagementException('Der gesamte Speicherplatz ist erschöpft.', 413);
+        if (!$this->totalFits($additionalBytes)) {
+            throw new FileManagementException(self::TOTAL_EXHAUSTED_MESSAGE, 413);
         }
+    }
+
+    /**
+     * Ist im gemeinsamen Speicher noch Platz für diese Bytes?
+     *
+     * Die fragende Fassung neben assertFits(): Der Anhang-Upload sammelt
+     * Beanstandungen je Datei und gibt sie zurück, statt mit einer Ausnahme
+     * abzubrechen (EntityAttachmentService::storeUploads()) - eine
+     * FileManagementException quer über die Bereichsgrenze müsste er nur wieder
+     * in eine Meldung zurückverwandeln.
+     *
+     * `0` heißt "kein Gesamtkontingent" und damit immer Platz; dann wird auch
+     * nicht gezählt, die Abfrage kostet in dieser Einstellung also nichts.
+     *
+     * Protokolliert wird hier und nicht beim Aufrufer: Beide Wege sollen
+     * dieselbe Zeile schreiben, und ein vollgelaufenes Volume ist ein
+     * Betriebsproblem - ohne Protokoll merkt es erst der nächste, dem ein
+     * Upload scheitert.
+     */
+    public function totalFits(int $additionalBytes): bool
+    {
+        if ($additionalBytes <= 0 || $this->totalQuotaBytes <= 0) {
+            return true;
+        }
+
+        $used = $this->totalUsedBytes();
+        if ($used + $additionalBytes <= $this->totalQuotaBytes) {
+            return true;
+        }
+
+        $this->logger->warning('Shared storage quota exhausted.', [
+            'event' => 'files.quota.exhausted',
+            'used_bytes' => $used,
+            'quota_bytes' => $this->totalQuotaBytes,
+            'additional_bytes' => $additionalBytes,
+        ]);
+
+        return false;
     }
 
     /**

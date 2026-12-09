@@ -877,7 +877,11 @@ return function (ContainerBuilder $containerBuilder) {
         FileQuotaService::class => function (ContainerInterface $c): FileQuotaService {
             return new FileQuotaService(
                 $c->get(FileAccessService::class),
-                $c->get('settings')['files']['total_quota_bytes']
+                $c->get('settings')['files']['total_quota_bytes'],
+                // Mit dem NullLogger der Vorgabe bliebe das vollgelaufene
+                // Volume stumm, und gemerkt würde es erst am nächsten
+                // gescheiterten Upload.
+                $c->get(LoggerInterface::class)
             );
         },
         // Dateiablage nur mit aktivem Modul - ohne sie gibt es weder Dateien noch ein
@@ -1064,8 +1068,12 @@ return function (ContainerBuilder $containerBuilder) {
         SponsoringPolicy::class => static fn (): SponsoringPolicy => new SponsoringPolicy($_SESSION),
         // Den Speicher ausdrücklich: \DI\autowire() überspringt optionale
         // Parameter, der Dienst baute sich sonst einen eigenen aus der Umgebung.
+        // Dasselbe für das Kontingent - ohne es liefen die Anhänge gegen keine
+        // Grenze, obwohl sie gegen das Gesamtkontingent zählen (Antwort 1A aus
+        // Review-Lauf 99).
         EntityAttachmentService::class => \DI\autowire()
-            ->constructorParameter('store', \DI\get(AttachmentStore::class)),
+            ->constructorParameter('store', \DI\get(AttachmentStore::class))
+            ->constructorParameter('quota', \DI\get(FileQuotaService::class)),
         EntityCleanupService::class => \DI\autowire()
             ->constructorParameter('attachments', \DI\get(EntityAttachmentService::class)),
         TaskPolicy::class => static fn (): TaskPolicy => new TaskPolicy($_SESSION),

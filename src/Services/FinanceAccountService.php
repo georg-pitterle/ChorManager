@@ -120,14 +120,6 @@ class FinanceAccountService
     }
 
     /**
-     * Balance at the start of the given day, i.e. before any booking of that day.
-     */
-    public function balanceBefore(FinanceAccount $account, Carbon $date): float
-    {
-        return $this->balanceAt($account, $date->copy()->subDay());
-    }
-
-    /**
      * Kassabericht for a fiscal year: opening balance, movements and closing
      * balance per account plus the totals across all accounts.
      *
@@ -137,11 +129,27 @@ class FinanceAccountService
      * Buchungsliste. Ohne diesen Ausweis wäre der Unterschied zwischen Bericht
      * und Liste von außen nicht erklärbar.
      *
+     * Fünf Abfragen, gleich wie viele Zahlungskreise es gibt (Antwort 2B aus
+     * Review-Lauf 99). Vorher stellte der Bericht sechs bis sieben je Konto -
+     * zwei für den Anfangsbestand, zwei für Einnahmen und Ausgaben, zwei für den
+     * Endbestand und eine bis zwei für die Buchungen vor dem Stichtag. Bei sechs
+     * Konten waren das 37 Rundreisen für eine Seite; `balancesFor()` daneben
+     * zeigte seit dem Kontoüberblick, dass die Datenbank den Stichtag je Konto
+     * selbst berücksichtigen kann.
+     *
+     * Der Endbestand bleibt eine eigene Abfrage, obwohl er sich als
+     * Anfangsbestand + Einnahmen - Ausgaben ausrechnen ließe. Genau das ist die
+     * Konvention, über die `periodSums()` wacht, und sie soll geprüft bleiben
+     * statt vorausgesetzt zu werden: Gerechnet statt gelesen, ginge die Zeile
+     * des Berichts immer auf - auch wenn eine der beiden Summen falsch wäre.
+     * Die Abfrage kostet nichts, weil sie nicht je Konto läuft, und
+     * testStatementCarriesTheClosingBalanceIntoTheNextYear prüft die Gleichheit.
+     *
      * @return array{accounts: list<array<string, mixed>>, totals: array<string, mixed>}
      */
     public function statement(Carbon $fiscalStart, Carbon $fiscalEnd): array
     {
-        $accounts = [];
+        $rows = [];
         $totals = [
             'opening' => 0.0,
             'income' => 0.0,
@@ -152,7 +160,17 @@ class FinanceAccountService
 
         $periodEnd = $fiscalEnd->format('Y-m-d');
 
-        foreach ($this->allAccounts() as $account) {
+        $accounts = $this->allAccounts();
+        // Der Anfangsbestand ist der Stand am Ende des Vortags - copy(), weil
+        // Carbons subDay() die übergebene Instanz sonst verschiebt.
+        $openings = $this->balancesFor($accounts, $fiscalStart->copy()->subDay());
+        $closings = $this->balancesFor($accounts, $fiscalEnd);
+        $movements = $this->periodSums($accounts, $fiscalStart, $fiscalEnd);
+        $beforeOpening = $this->bookingsBeforeOpeningFor($accounts, $fiscalStart, $fiscalEnd);
+
+        foreach ($accounts as $account) {
+            $id = (int) $account->id;
+
             // Ein Konto, dessen Stichtag erst nach dem Berichtsende liegt, gab es
             // in diesem Geschäftsjahr noch nicht. Sein Anfangsbestand ist eine
             // Aussage über einen späteren Tag; im längst abgeschlossenen
@@ -160,72 +178,140 @@ class FinanceAccountService
             $accountOpening = self::openingDate($account);
             $notYetOpen = $accountOpening !== '' && $accountOpening > $periodEnd;
 
-            $opening = $notYetOpen ? 0.0 : $this->balanceBefore($account, $fiscalStart);
-            $income = $this->periodSum($account, Finance::TYPE_INCOME, $fiscalStart, $fiscalEnd);
-            $expense = $this->periodSum($account, Finance::TYPE_EXPENSE, $fiscalStart, $fiscalEnd);
-            $closing = $notYetOpen ? 0.0 : $this->balanceAt($account, $fiscalEnd);
-            $beforeOpening = $this->bookingsBeforeOpening($account, $fiscalStart, $fiscalEnd);
+            $opening = $notYetOpen ? 0.0 : ($openings[$id] ?? 0.0);
+            $income = $movements[$id][Finance::TYPE_INCOME] ?? 0.0;
+            $expense = $movements[$id][Finance::TYPE_EXPENSE] ?? 0.0;
+            $closing = $notYetOpen ? 0.0 : ($closings[$id] ?? 0.0);
+            $before = $beforeOpening[$id] ?? ['count' => 0, 'first' => null];
 
-            $accounts[] = [
+            $rows[] = [
                 'account' => $account,
                 'opening' => $opening,
                 'income' => $income,
                 'expense' => $expense,
                 'closing' => $closing,
-                'before_opening_count' => $beforeOpening['count'],
-                'before_opening_first' => $beforeOpening['first'],
+                'before_opening_count' => $before['count'],
+                'before_opening_first' => $before['first'],
             ];
 
             $totals['opening'] += $opening;
             $totals['income'] += $income;
             $totals['expense'] += $expense;
             $totals['closing'] += $closing;
-            $totals['before_opening_count'] += $beforeOpening['count'];
+            $totals['before_opening_count'] += $before['count'];
         }
 
-        return ['accounts' => $accounts, 'totals' => $totals];
+        return ['accounts' => $rows, 'totals' => $totals];
     }
 
     /**
-     * Buchungen des Kontos, die vor dessen Stichtag liegen und deshalb in keiner
-     * Bewegungssumme auftauchen.
+     * Bewegungssummen der Periode je Konto und Art, in einer Abfrage.
+     *
+     * Der Anfangsbestand deckt bereits alles vor dem Stichtag ab, deshalb zählt
+     * frühestens der Stichtag selbst - sonst ginge Anfangsbestand + Einnahmen -
+     * Ausgaben nicht auf den Endbestand auf. Die Untergrenze ist damit der
+     * spätere der beiden Tage, Periodenbeginn oder Stichtag des Kontos; in SQL
+     * steht sie als zweite Bedingung neben dem Zeitraum, wie in
+     * `balancesFor()`. Ohne Stichtag (`opening_date IS NULL`) gilt allein der
+     * Zeitraum.
+     *
+     * Eine Art ohne Buchung fehlt im Ergebnis; der Aufrufer liest mit `?? 0.0`.
+     *
+     * @param iterable<FinanceAccount> $accounts
+     * @return array<int, array<string, float>>
+     */
+    private function periodSums(iterable $accounts, Carbon $from, Carbon $to): array
+    {
+        $ids = self::idsOf($accounts);
+        if ($ids === []) {
+            return [];
+        }
+
+        $rows = Finance::query()
+            ->join('finance_accounts', 'finance_accounts.id', '=', 'finances.finance_account_id')
+            ->whereIn('finances.finance_account_id', $ids)
+            ->whereNotNull('finances.payment_date')
+            ->whereBetween('finances.payment_date', [$from->format('Y-m-d'), $to->format('Y-m-d')])
+            ->where(static function ($query): void {
+                $query->whereNull('finance_accounts.opening_date')
+                    ->orWhereColumn('finances.payment_date', '>=', 'finance_accounts.opening_date');
+            })
+            ->groupBy('finances.finance_account_id', 'finances.type')
+            ->selectRaw('finances.finance_account_id AS account_id, finances.type AS type, SUM(finances.amount) AS total')
+            ->get();
+
+        $sums = [];
+        foreach ($rows as $row) {
+            $sums[(int) $row->account_id][(string) $row->type] = (float) $row->total;
+        }
+
+        return $sums;
+    }
+
+    /**
+     * Buchungen, die vor dem Stichtag ihres Kontos liegen und deshalb in keiner
+     * Bewegungssumme auftauchen - je Konto, in einer Abfrage.
      *
      * Gezählt wird nur innerhalb des Berichtszeitraums: Erklärt werden soll die
      * Differenz zwischen Bericht und Buchungsliste, und die Liste zeigt genau
      * diesen Zeitraum. Eine Buchung aus einem längst abgeschlossenen Vorjahr
      * taucht dort gar nicht auf und wäre als Hinweis nicht nachvollziehbar.
      *
-     * @return array{count: int, first: string|null}
+     * Ein Konto ohne Stichtag kommt nicht vor: Vor "kein Stichtag" liegt nichts.
+     * Ein Konto ohne solche Buchung fehlt ebenfalls; der Aufrufer liest mit
+     * einem Ersatzwert.
+     *
+     * @param iterable<FinanceAccount> $accounts
+     * @return array<int, array{count: int, first: string|null}>
      */
-    private function bookingsBeforeOpening(
-        FinanceAccount $account,
-        Carbon $fiscalStart,
-        Carbon $fiscalEnd
-    ): array {
-        $openingDate = self::openingDate($account);
-        if ($openingDate === '') {
-            return ['count' => 0, 'first' => null];
+    private function bookingsBeforeOpeningFor(iterable $accounts, Carbon $fiscalStart, Carbon $fiscalEnd): array
+    {
+        $ids = self::idsOf($accounts);
+        if ($ids === []) {
+            return [];
         }
 
-        $query = Finance::where('finance_account_id', $account->id)
-            ->whereNotNull('payment_date')
-            ->whereDate('payment_date', '<', $openingDate)
-            ->whereBetween('payment_date', [
+        $rows = Finance::query()
+            ->join('finance_accounts', 'finance_accounts.id', '=', 'finances.finance_account_id')
+            ->whereIn('finances.finance_account_id', $ids)
+            ->whereNotNull('finances.payment_date')
+            ->whereNotNull('finance_accounts.opening_date')
+            ->whereColumn('finances.payment_date', '<', 'finance_accounts.opening_date')
+            ->whereBetween('finances.payment_date', [
                 $fiscalStart->format('Y-m-d'),
                 $fiscalEnd->format('Y-m-d'),
-            ]);
+            ])
+            ->groupBy('finances.finance_account_id')
+            ->selectRaw(
+                'finances.finance_account_id AS account_id, COUNT(*) AS bookings,'
+                . ' MIN(finances.payment_date) AS first_payment'
+            )
+            ->get();
 
-        $count = $query->count();
-        if ($count === 0) {
-            return ['count' => 0, 'first' => null];
+        $before = [];
+        foreach ($rows as $row) {
+            $first = $row->first_payment;
+            $before[(int) $row->account_id] = [
+                'count' => (int) $row->bookings,
+                'first' => $first === null ? null : Carbon::parse((string) $first)->format('Y-m-d'),
+            ];
         }
 
-        $first = $query->min('payment_date');
+        return $before;
+    }
 
-        return [
-            'count' => $count,
-            'first' => $first === null ? null : Carbon::parse((string) $first)->format('Y-m-d'),
-        ];
+    /**
+     * @param iterable<FinanceAccount> $accounts
+     * @return list<int>
+     */
+    private static function idsOf(iterable $accounts): array
+    {
+        $ids = [];
+        foreach ($accounts as $account) {
+            $ids[] = (int) $account->id;
+        }
+
+        return $ids;
     }
 
     /**
@@ -278,26 +364,6 @@ class FinanceAccountService
             ->sum('amount');
 
         return $income - $expense;
-    }
-
-    /**
-     * Bewegungssumme eines Kontos in der Periode. Der Anfangsbestand deckt bereits
-     * alles vor dem Stichtag ab, deshalb zählt frühestens der Stichtag selbst -
-     * sonst ginge Anfangsbestand + Einnahmen - Ausgaben nicht auf den Endbestand auf.
-     */
-    private function periodSum(FinanceAccount $account, string $type, Carbon $from, Carbon $to): float
-    {
-        $effectiveFrom = max($from->format('Y-m-d'), self::openingDate($account));
-        $until = $to->format('Y-m-d');
-
-        if ($until < $effectiveFrom) {
-            return 0.0;
-        }
-
-        return (float) Finance::where('finance_account_id', $account->id)
-            ->where('type', $type)
-            ->whereBetween('payment_date', [$effectiveFrom, $until])
-            ->sum('amount');
     }
 
     /**

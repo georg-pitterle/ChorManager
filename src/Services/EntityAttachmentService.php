@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Services;
 
 use App\Models\Attachment;
+use App\Services\Files\FileQuotaService;
 use App\Util\UploadValidator;
 use Illuminate\Database\Capsule\Manager as DB;
 use Psr\Http\Message\UploadedFileInterface;
@@ -69,8 +70,18 @@ class EntityAttachmentService
      */
     private ?array $deferredFiles = null;
 
-    public function __construct(LoggerInterface $logger, ?AttachmentStore $store = null)
-    {
+    /**
+     * `$quota` ist freiwillig: Ohne gesetztes Gesamtkontingent gibt es nichts
+     * zu prüfen, und die Dienste, die sich diesen hier selbst bauen (Tests,
+     * Konsolenbefehle), sollen deswegen nicht die halbe Dateiablage mitbauen
+     * müssen. Im Container ist er verdrahtet - siehe Dependencies.php und
+     * DependenciesContainerWiringTest.
+     */
+    public function __construct(
+        LoggerInterface $logger,
+        ?AttachmentStore $store = null,
+        private readonly ?FileQuotaService $quota = null
+    ) {
         $this->logger = $logger;
         $this->store = $store ?? AttachmentStore::fromEnvironment();
     }
@@ -161,6 +172,19 @@ class EntityAttachmentService
                         'entity_type' => $entityType,
                     ]);
                     $error ??= $validation['error'];
+                    continue;
+                }
+
+                // Nach der Typ- und Größenprüfung: Eine Datei, die ohnehin
+                // nicht erlaubt ist, soll ihren eigenen Grund zu lesen bekommen
+                // und nicht den vollen Speicher.
+                //
+                // Gezählt wird je Datei neu, nicht einmal für den ganzen Lauf:
+                // Die eben gespeicherten Zeilen stehen schon in `attachments`
+                // und zählen damit von selbst mit. Zwei Dateien, die einzeln
+                // passen und zusammen nicht, kämen sonst beide durch.
+                if ($this->quota !== null && !$this->quota->totalFits($size)) {
+                    $error ??= FileQuotaService::TOTAL_EXHAUSTED_MESSAGE;
                     continue;
                 }
 
