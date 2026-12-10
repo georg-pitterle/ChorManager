@@ -76,6 +76,22 @@ class OidcClient extends Model
     }
 
     /**
+     * Die gespeicherte Liste lesen. Was keine Zeichenkette ist, fällt heraus.
+     *
+     * Vorher stand hier `array_map('strval', $decoded)`. Ein verschachtelter
+     * Eintrag wurde damit zur Zeichenkette "Array" - samt PHP-Warnung aus der
+     * Modellschicht -, ein `null` zur leeren Zeichenkette. Beides sind Werte,
+     * die niemand eingetragen hat, und sie landeten in einer Erlaubnisliste:
+     * Die Rücksprungadresse wird vollständig und genau verglichen (siehe
+     * Klassenkommentar), die Liste entscheidet also, wohin ein frisch
+     * ausgestellter Code gehen darf. Ein erfundener Eintrag darf darin nicht
+     * entstehen; eine Zeile, die sich nicht lesen lässt, führt zu einer
+     * kürzeren Liste und nie zu einer längeren.
+     *
+     * Geschrieben wird die Spalte nur über `encodeUriList()`, aus der
+     * Anwendung heraus entsteht der Fall also nicht - wohl aber aus einer von
+     * Hand geänderten Zeile.
+     *
      * @return list<string>
      */
     private static function decodeUriList(mixed $raw): array
@@ -89,6 +105,9 @@ class OidcClient extends Model
             return [];
         }
 
-        return array_values(array_map('strval', $decoded));
+        return array_values(array_filter(
+            $decoded,
+            static fn (mixed $uri): bool => is_string($uri) && $uri !== ''
+        ));
     }
 }

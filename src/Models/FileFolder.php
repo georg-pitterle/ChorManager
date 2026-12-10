@@ -44,9 +44,34 @@ class FileFolder extends Model
         return $this->parent_id === null;
     }
 
+    /**
+     * Der Ordner darüber - auch dann, wenn er im Papierkorb liegt.
+     *
+     * `withTrashed()` ist hier keine Bequemlichkeit, sondern die Bedingung
+     * dafür, dass die Beziehung nicht lügt: Landet ein Ordner im Papierkorb,
+     * bleiben seine Unterordner unverändert stehen (siehe Klassenkommentar),
+     * `parent_id` zeigt weiter auf ihn. Ohne `withTrashed()` antwortet so ein
+     * Unterordner auf die Frage nach seinem Vorfahren trotzdem mit `null`, und
+     * das ist im Dateibereich nicht "weiß nicht", sondern eine Aussage: Ohne
+     * Vorfahren ist ein Ordner ein Teamordner (`isRoot()`), und nur dort gilt
+     * ein Kontingent und legt jemand mit "Dateiverwaltung verwalten" neue
+     * Wurzeln an. Ein begrabener Unterordner stünde damit als Teamordner da.
+     *
+     * Dieselbe Grenze und dieselbe Begründung wie bei `StoredFile::folder()`
+     * und `FileVersion::file()`, die beide aus genau diesem Grund
+     * `withTrashed()` tragen: Die Zugehörigkeit ist Struktur, die Löschung ein
+     * eigenes Merkmal daneben. Auch `FileAccessService::folderTree()` liest den
+     * Baum über `FileFolder::withTrashed()` und führt die Löschung als eigenes
+     * Feld - es umgeht diese Beziehung bisher, statt sich auf sie zu stützen.
+     *
+     * Die Freigaben gehen bewusst den anderen Weg: `FileShare::file()` und
+     * `FileFolderShare::folder()` bleiben ohne `withTrashed()`, denn eine
+     * Freigabe auf ein gelöschtes Ziel soll leer bleiben und nicht in den
+     * Papierkorb führen.
+     */
     public function parent(): BelongsTo
     {
-        return $this->belongsTo(self::class, 'parent_id');
+        return $this->belongsTo(self::class, 'parent_id')->withTrashed();
     }
 
     public function children(): HasMany
