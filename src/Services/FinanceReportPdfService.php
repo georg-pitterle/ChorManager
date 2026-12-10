@@ -319,7 +319,7 @@ final class FinanceReportPdfService
     private function appName(): string
     {
         try {
-            $name = AppSetting::query()->find('app_name')?->setting_value;
+            $name = AppSetting::query()->find(AppSetting::KEY_APP_NAME)?->setting_value;
         } catch (\Throwable) {
             $name = null;
         }
@@ -354,7 +354,7 @@ final class FinanceReportPdfService
     private function logoBytes(): ?string
     {
         try {
-            $content = AppSetting::query()->find('app_logo')?->binary_content;
+            $content = AppSetting::query()->find(AppSetting::KEY_APP_LOGO)?->binary_content;
             if ($content !== null && $content !== '') {
                 return (string) $content;
             }

@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Middleware;
 
+use App\Models\AppSetting;
+
 /**
  * Die Erinnerung an offene Terminanmeldungen.
  *
@@ -14,7 +16,7 @@ class RegistrationReminderMiddleware extends OpportunisticReminderMiddleware
 {
     protected function markerKey(): string
     {
-        return 'registration_reminder_last_check_at';
+        return AppSetting::KEY_REGISTRATION_REMINDER_LAST_CHECK_AT;
     }
 
     protected function eventPrefix(): string

@@ -21,6 +21,7 @@ use Slim\Psr7\UploadedFile;
 use App\Models\AppSetting;
 use App\Models\Activity;
 use App\Models\Attendance;
+use App\Models\AudienceFilterCondition;
 use App\Models\BudgetCategory;
 use App\Models\BudgetItem;
 use App\Models\CalendarSubscriptionToken;
@@ -34,6 +35,7 @@ use App\Models\FinanceAccount;
 use App\Models\FinanceGroup;
 use App\Models\FinanceRevision;
 use App\Models\Attachment;
+use App\Models\MailDeliveryEvent;
 use App\Models\MailQueue;
 use App\Models\Newsletter;
 use App\Models\NewsletterTemplate;
@@ -88,11 +90,13 @@ use App\Models\Task;
 use App\Models\User;
 use App\Models\UserNotification;
 use App\Models\UserNotificationSetting;
+use App\Util\MailQueueTriggerMode;
 use App\Util\NotificationChannel;
 use App\Util\NotificationType;
 use App\Models\UserMailAccount;
 use App\Models\VoiceGroup;
 use App\Util\PasswordHasher;
+use App\Util\SponsorshipStatus;
 use Carbon\Carbon;
 use DateTimeImmutable;
 use Illuminate\Database\Capsule\Manager as Capsule;
@@ -107,6 +111,22 @@ class DevSeedService
 {
     /** Anlass, der im laufenden Geschäftsjahr eine eigene Budget-Kategorie hat. */
     private const SEED_TRIP_GROUP = 'Chorreise Wien';
+
+    /**
+     * Die Kurzform, in der die Freigaben hier geschrieben werden, und die
+     * Zielgruppen-Kategorie, die daraus wird. Stand als anonyme Zuordnung
+     * mitten im Ausdruck und schrieb die vier Kategorien als Zeichenketten aus;
+     * benannt sind sie an `AudienceFilterCondition`, und von dort kommen sie
+     * jetzt.
+     *
+     * @var array<string, string>
+     */
+    private const SHARE_CONDITION_CATEGORIES = [
+        'role' => AudienceFilterCondition::CATEGORY_ROLE,
+        'voice_group' => AudienceFilterCondition::CATEGORY_VOICE_GROUP,
+        'user' => AudienceFilterCondition::CATEGORY_USER,
+        'project_members' => AudienceFilterCondition::CATEGORY_PROJECT,
+    ];
 
     private const MODE_APPEND = 'append';
     private const MODE_RESET = 'reset-and-seed';
@@ -662,9 +682,16 @@ class DevSeedService
 
     private function seedSettings(): void
     {
+        // Nur die Finanzschlüssel: `settings` führt genau sie, alles andere
+        // liegt in `app_settings` (siehe die Begründung der Trennung am Modell
+        // `Setting`). Bis zur Nacharbeit zu Lauf 100 stand hier zusätzlich
+        // `app_name` mit "Chor-Manager (Dev Seed)" - eine Zeile, die niemand
+        // liest: Den Namen holt die Anwendung über `AppSetting::KEY_APP_NAME`
+        // aus `app_settings`, wo ihn `seedAppSettings()` als
+        // "Chor-Manager (Seed)" setzt. Zwei Namen in zwei Tabellen, von denen
+        // einer nie wirkte.
         $settings = [
-            ['setting_key' => 'app_name', 'setting_value' => 'Chor-Manager (Dev Seed)'],
-            ['setting_key' => 'fiscal_year_start', 'setting_value' => '01.09.'],
+            ['setting_key' => Setting::KEY_FISCAL_YEAR_START, 'setting_value' => '01.09.'],
         ];
 
         foreach ($settings as $setting) {
@@ -1293,7 +1320,7 @@ class DevSeedService
                 [
                     'title' => 'Gesamtprobe',
                     'type' => 'Probe',
-                    'frequency' => 'weekly',
+                    'frequency' => EventSeries::FREQUENCY_WEEKLY,
                     'interval' => 1,
                     'offsetDays' => 0,
                     'count' => 20,
@@ -1302,7 +1329,7 @@ class DevSeedService
                 [
                     'title' => 'Registerprobe',
                     'type' => 'Registerprobe',
-                    'frequency' => 'weekly',
+                    'frequency' => EventSeries::FREQUENCY_WEEKLY,
                     'interval' => 1,
                     'offsetDays' => 2,
                     'count' => 10,
@@ -1311,7 +1338,7 @@ class DevSeedService
                 [
                     'title' => 'Ensembleprobe',
                     'type' => 'Probe',
-                    'frequency' => 'weekly',
+                    'frequency' => EventSeries::FREQUENCY_WEEKLY,
                     'interval' => 2,
                     'offsetDays' => 4,
                     'count' => 7,
@@ -1320,7 +1347,7 @@ class DevSeedService
                 [
                     'title' => 'Technikprobe',
                     'type' => 'Sondertermin',
-                    'frequency' => 'monthly',
+                    'frequency' => EventSeries::FREQUENCY_MONTHLY,
                     'interval' => 1,
                     'offsetDays' => 9,
                     'count' => 2,
@@ -1844,7 +1871,7 @@ class DevSeedService
     {
         $note = Comment::updateOrCreate(
             [
-                'entity_type' => 'event',
+                'entity_type' => Event::ENTITY_TYPE,
                 'entity_id' => $eventId,
                 'user_id' => $author->id,
                 'comment' => $definition['comment'],
@@ -1886,7 +1913,7 @@ class DevSeedService
 
                     $note = null;
                     if (mt_rand(1, 100) <= 12) {
-                        $note = $status === 'excused' ? 'Krank gemeldet' : 'Automatisch generierte Notiz';
+                        $note = $status === Attendance::STATUS_EXCUSED ? 'Krank gemeldet' : 'Automatisch generierte Notiz';
                     }
 
                     // Vereinzelt eine Notiz ohne Bewertung: dieser offene Eintrag
@@ -2282,7 +2309,7 @@ class DevSeedService
                 'invoice_date' => $invoiceDate->format('Y-m-d'),
                 'payment_date' => $paymentDate?->format('Y-m-d'),
                 'description' => $descriptionBase . ' - ' . $project->name,
-                'type' => $isIncome ? 'income' : 'expense',
+                'type' => $isIncome ? Finance::TYPE_INCOME : Finance::TYPE_EXPENSE,
                 'amount' => $amount,
                 'payment_method' => $paymentMethod,
                 'finance_account_id' => $accounts[$paymentMethod === Finance::PAYMENT_METHOD_CASH ? 'cash' : 'bank']->id,
@@ -2323,7 +2350,7 @@ class DevSeedService
                 $belegName = sprintf('beleg-%05d.%s', $finance->running_number, $fixture['extension']);
 
                 $this->seedAttachment(null, [
-                    'entity_type' => 'finance',
+                    'entity_type' => Finance::ENTITY_TYPE,
                     'entity_id' => $finance->id,
                     'filename' => $belegName,
                     'original_name' => $belegName,
@@ -2350,7 +2377,7 @@ class DevSeedService
             $zusatzName = sprintf('beleg-zusatz-%05d.%s', $finance->running_number, $fixture['extension']);
 
             $this->seedAttachment(null, [
-                'entity_type' => 'finance',
+                'entity_type' => Finance::ENTITY_TYPE,
                 'entity_id' => $finance->id,
                 'filename' => $zusatzName,
                 'original_name' => $zusatzName,
@@ -2496,7 +2523,7 @@ class DevSeedService
             [
                 // Ein Anlass als kurzlebige Kostenart: nur in diesem Jahr budgetiert.
                 'group_name' => self::SEED_TRIP_GROUP,
-                'type' => 'expense',
+                'type' => Finance::TYPE_EXPENSE,
                 'items' => [
                     ['description' => 'Bus Innsbruck–Wien und zurück', 'planned_amount' => 2400.00],
                     ['description' => 'Unterkunft zwei Nächte', 'planned_amount' => 3800.00],
@@ -2504,7 +2531,7 @@ class DevSeedService
             ],
             [
                 'group_name' => 'Mitgliedsbeiträge',
-                'type' => 'income',
+                'type' => Finance::TYPE_INCOME,
                 'items' => [
                     ['description' => 'Jahresbeiträge aktive Mitglieder', 'planned_amount' => 14500.00],
                     ['description' => 'Jahresbeiträge fördernde Mitglieder', 'planned_amount' => 5200.00],
@@ -2513,7 +2540,7 @@ class DevSeedService
             ],
             [
                 'group_name' => 'Konzert',
-                'type' => 'income',
+                'type' => Finance::TYPE_INCOME,
                 'items' => [
                     ['description' => 'Ticketverkauf Frühlingskonzert', 'planned_amount' => 9200.00],
                     ['description' => 'Ticketverkauf Adventkonzert', 'planned_amount' => 10800.00],
@@ -2522,7 +2549,7 @@ class DevSeedService
             ],
             [
                 'group_name' => 'Förderung',
-                'type' => 'income',
+                'type' => Finance::TYPE_INCOME,
                 'items' => [
                     ['description' => 'Kulturförderung Gemeinde', 'planned_amount' => 6000.00],
                     ['description' => 'Landesförderung Projektchor', 'planned_amount' => 4500.00],
@@ -2531,7 +2558,7 @@ class DevSeedService
             ],
             [
                 'group_name' => 'Notenmaterial',
-                'type' => 'expense',
+                'type' => Finance::TYPE_EXPENSE,
                 'items' => [
                     ['description' => 'Neue Chorsätze Saisonprogramm', 'planned_amount' => 2800.00],
                     ['description' => 'Kopierrechte und Lizenzen', 'planned_amount' => 900.00],
@@ -2540,7 +2567,7 @@ class DevSeedService
             ],
             [
                 'group_name' => 'Raummiete',
-                'type' => 'expense',
+                'type' => Finance::TYPE_EXPENSE,
                 'items' => [
                     ['description' => 'Probenraum Wochentermine', 'planned_amount' => 4200.00],
                     ['description' => 'Saalmiete Hauptprobe', 'planned_amount' => 1500.00],
@@ -2549,7 +2576,7 @@ class DevSeedService
             ],
             [
                 'group_name' => 'Honorare',
-                'type' => 'expense',
+                'type' => Finance::TYPE_EXPENSE,
                 'items' => [
                     ['description' => 'Chorleitung Proben', 'planned_amount' => 9800.00],
                     ['description' => 'Korrepetition', 'planned_amount' => 2200.00],
@@ -2558,7 +2585,7 @@ class DevSeedService
             ],
             [
                 'group_name' => 'Technik',
-                'type' => 'expense',
+                'type' => Finance::TYPE_EXPENSE,
                 'items' => [
                     ['description' => 'Tontechnik Konzert', 'planned_amount' => 3100.00],
                     ['description' => 'Lichttechnik Bühne', 'planned_amount' => 1900.00],
@@ -2836,23 +2863,23 @@ class DevSeedService
     private function seedAppSettings(): void
     {
         $settings = [
-            'app_name' => 'Chor-Manager (Seed)',
-            'primary_color' => '#E8A817',
-            'mailqueue_trigger_mode' => 'hybrid',
-            'mailqueue_opportunistic_rate_limit' => '10',
-            'mailqueue_batch_size' => '50',
-            'registration_reminder_days_before' => '3',
-            'name_display_format' => 'first_last',
-            'log_level' => 'INFO',
-            'log_db_writes' => '0',
-            'notification_task_due_days_before' => '3',
-            'notification_sponsoring_follow_up_days_before' => '1',
+            AppSetting::KEY_APP_NAME => 'Chor-Manager (Seed)',
+            AppSetting::KEY_PRIMARY_COLOR => '#E8A817',
+            AppSetting::KEY_MAILQUEUE_TRIGGER_MODE => MailQueueTriggerMode::HYBRID,
+            AppSetting::KEY_MAILQUEUE_OPPORTUNISTIC_RATE_LIMIT => '10',
+            AppSetting::KEY_MAILQUEUE_BATCH_SIZE => '50',
+            AppSetting::KEY_REGISTRATION_REMINDER_DAYS_BEFORE => '3',
+            AppSetting::KEY_NAME_DISPLAY_FORMAT => 'first_last',
+            AppSetting::KEY_LOG_LEVEL => 'INFO',
+            AppSetting::KEY_LOG_DB_WRITES => '0',
+            AppSetting::KEY_NOTIFICATION_TASK_DUE_DAYS_BEFORE => '3',
+            AppSetting::KEY_NOTIFICATION_SPONSORING_FOLLOW_UP_DAYS_BEFORE => '1',
             // Platzhalter-Kennungen der Erklärvideos: Die Kurzanleitung auf der
             // Sponsoring-Übersicht zeigt damit beide Vorschaubilder. Geladen wird
             // erst nach einem Klick; die echten Kennungen trägt die Installation ein.
-            'sponsoring_video_member' => 'aaaaaaaaaaa',
-            'sponsoring_video_member_portrait' => 'ccccccccccc',
-            'sponsoring_video_admin' => 'bbbbbbbbbbb',
+            AppSetting::KEY_SPONSORING_VIDEO_MEMBER => 'aaaaaaaaaaa',
+            AppSetting::KEY_SPONSORING_VIDEO_MEMBER_PORTRAIT => 'ccccccccccc',
+            AppSetting::KEY_SPONSORING_VIDEO_ADMIN => 'bbbbbbbbbbb',
         ];
 
         // Alle Anlässe ausdrücklich eingeschaltet: Im Dev soll sichtbar sein,
@@ -2948,7 +2975,7 @@ class DevSeedService
         $share = static fn (string $type, int $referenceId, int $level): array => $type === 'all_members'
             ? ['level' => $level, 'all' => '1']
             : ['level' => $level, 'conditions' => [
-                ['role' => 'role', 'voice_group' => 'voice_group', 'user' => 'user', 'project_members' => 'project'][$type]
+                self::SHARE_CONDITION_CATEGORIES[$type]
                     => [$referenceId],
             ]];
 
@@ -3202,7 +3229,7 @@ class DevSeedService
                     'newsletter_id' => $draftNewsletter->id,
                     'recipient_id' => $newsletterRecipient->id,
                 ],
-                'status' => 'queued',
+                'status' => MailQueue::STATUS_QUEUED,
                 'attempts' => 0,
                 'max_attempts' => 3,
                 'next_attempt_at' => null,
@@ -3223,7 +3250,7 @@ class DevSeedService
                 'payload_json' => [
                     'newsletter_id' => $sentNewsletter->id,
                 ],
-                'status' => 'sent',
+                'status' => MailQueue::STATUS_SENT,
                 'attempts' => 1,
                 'max_attempts' => 3,
                 'next_attempt_at' => null,
@@ -3248,7 +3275,7 @@ class DevSeedService
             'payload_json' => [
                 'user_id' => $sampleUser->id,
             ],
-            'status' => 'sent',
+            'status' => MailQueue::STATUS_SENT,
             'attempts' => 1,
             'max_attempts' => 3,
             'next_attempt_at' => null,
@@ -3271,7 +3298,7 @@ class DevSeedService
             'payload_json' => [
                 'user_id' => $sampleUser->id,
             ],
-            'status' => 'failed',
+            'status' => MailQueue::STATUS_FAILED,
             'attempts' => 1,
             'max_attempts' => 3,
             'next_attempt_at' => (new DateTimeImmutable('+15 minutes'))->format('Y-m-d H:i:s'),
@@ -3297,7 +3324,7 @@ class DevSeedService
             'payload_json' => [
                 'user_id' => $sampleUser->id,
             ],
-            'status' => 'dead',
+            'status' => MailQueue::STATUS_DEAD,
             'attempts' => 3,
             'max_attempts' => 3,
             'next_attempt_at' => null,
@@ -3319,7 +3346,7 @@ class DevSeedService
                     'user_id' => $sampleUser->id,
                     'event_id' => $reminderEvent->id,
                 ],
-                'status' => 'queued',
+                'status' => MailQueue::STATUS_QUEUED,
                 'attempts' => 0,
                 'max_attempts' => 3,
                 'next_attempt_at' => (new DateTimeImmutable('+5 minutes'))->format('Y-m-d H:i:s'),
@@ -3354,13 +3381,13 @@ class DevSeedService
             [
                 'recipient' => (string) $sampleUser->email,
                 'tem_type' => 'email_delivered',
-                'normalized' => 'delivered',
+                'normalized' => MailQueue::DELIVERY_STATUS_DELIVERED,
                 'response' => [250, '2.0.0 OK'],
             ],
             [
                 'recipient' => 'ehemaliges.mitglied@example.test',
                 'tem_type' => 'email_dropped',
-                'normalized' => 'bounced',
+                'normalized' => MailQueue::DELIVERY_STATUS_BOUNCED,
                 'response' => [550, '5.1.1 The email account that you tried to reach does not exist'],
             ],
         ];
@@ -3375,7 +3402,7 @@ class DevSeedService
                 'subject' => 'Probenplan Herbst',
                 'body_html' => '<p>Seeded Scaleway newsletter.</p>',
                 'payload_json' => ['seed' => 'scaleway-webhook'],
-                'status' => 'sent',
+                'status' => MailQueue::STATUS_SENT,
                 'delivery_status' => MailQueue::DELIVERY_STATUS_ACCEPTED,
                 'provider_name' => 'smtp',
                 'provider_message_id' => $messageId,
@@ -3403,7 +3430,7 @@ class DevSeedService
                 'mail_queue_id' => (int) $queue->id,
                 'provider_name' => 'scaleway',
                 'provider_message_id' => $messageId,
-                'source_channel' => 'webhook',
+                'source_channel' => MailDeliveryEvent::SOURCE_CHANNEL_WEBHOOK,
                 'event_type_normalized' => $sample['normalized'],
                 'event_type_raw' => $sample['tem_type'],
                 'idempotency_key' => 'scaleway:seed-tem-event-' . $index,
@@ -3436,10 +3463,10 @@ class DevSeedService
                 [
                     'imap_host' => 'imap.example.org',
                     'imap_port' => 993,
-                    'imap_encryption' => 'ssl',
+                    'imap_encryption' => UserMailAccount::IMAP_ENCRYPTION_SSL,
                     'smtp_host' => 'smtp.example.org',
                     'smtp_port' => 587,
-                    'smtp_encryption' => 'tls',
+                    'smtp_encryption' => UserMailAccount::IMAP_ENCRYPTION_TLS,
                     'imap_username' => $user->email,
                     'imap_password_enc' => $crypto->encrypt('dev-seed-' . bin2hex(random_bytes(6))),
                     'imap_enabled' => true,
@@ -3569,7 +3596,7 @@ class DevSeedService
     {
         $definitions = [
             [
-                'type' => 'organization',
+                'type' => Sponsor::TYPE_ORGANIZATION,
                 'name' => 'Musikhaus Weber',
                 'contact_person' => 'Hannes Weber',
                 'email' => 'partnerschaft@musikhaus-weber.local',
@@ -3579,7 +3606,7 @@ class DevSeedService
                 'notes' => 'Langjähriger Förderer regionaler Kulturprojekte.',
             ],
             [
-                'type' => 'organization',
+                'type' => Sponsor::TYPE_ORGANIZATION,
                 'name' => 'Kulturstiftung am Fluss',
                 'contact_person' => 'Dr. Eva Sonnleitner',
                 'email' => 'förderungen@kulturstiftung-fluss.local', // naming:ascii
@@ -3589,7 +3616,7 @@ class DevSeedService
                 'notes' => 'Interessiert an Jugend- und Bildungsprojekten.',
             ],
             [
-                'type' => 'organization',
+                'type' => Sponsor::TYPE_ORGANIZATION,
                 'name' => 'Druckerei Klangfarbe',
                 'contact_person' => 'Miriam Pichler',
                 'email' => 'miriam.pichler@klangfarbe.local',
@@ -3602,7 +3629,7 @@ class DevSeedService
             // Anlegen über das Formular meldet die Dublettenwarnung genau so ein
             // Paar. Hier eine eigene Filiale, also bewusst ein zweiter Sponsor.
             [
-                'type' => 'organization',
+                'type' => Sponsor::TYPE_ORGANIZATION,
                 'name' => 'Druckerei Klangfarbe GmbH',
                 'contact_person' => 'Thomas Pichler',
                 'email' => 'thomas.pichler@klangfarbe.local',
@@ -3612,7 +3639,7 @@ class DevSeedService
                 'notes' => 'Filiale in der Stadt, eigene Ansprechperson.',
             ],
             [
-                'type' => 'organization',
+                'type' => Sponsor::TYPE_ORGANIZATION,
                 'name' => 'ProAudio Salzburg',
                 'contact_person' => 'Robert Unger',
                 'email' => 'office@proaudio-salzburg.local',
@@ -3622,7 +3649,7 @@ class DevSeedService
                 'notes' => 'Gute Option für Technik-Sponsoring bei Konzerten.',
             ],
             [
-                'type' => 'organization',
+                'type' => Sponsor::TYPE_ORGANIZATION,
                 'name' => 'Bankhaus Fortschritt',
                 'contact_person' => 'Thomas König',
                 'email' => 'kultur@bankhaus-fortschritt.local',
@@ -3632,7 +3659,7 @@ class DevSeedService
                 'notes' => 'Fragt nach Gegenleistungen im Jahresbericht.',
             ],
             [
-                'type' => 'organization',
+                'type' => Sponsor::TYPE_ORGANIZATION,
                 'name' => 'Hotel Harmonie',
                 'contact_person' => 'Sabine Leitner',
                 'email' => 'sabine.leitner@hotel-harmonie.local',
@@ -3642,7 +3669,7 @@ class DevSeedService
                 'notes' => 'Prüft Unterstützung für Gastkünstler-Unterbringung.',
             ],
             [
-                'type' => 'person',
+                'type' => Sponsor::TYPE_PERSON,
                 'name' => 'Barbara Singer',
                 'contact_person' => 'Barbara Singer',
                 'email' => 'barbara.singer@privat.local',
@@ -3652,7 +3679,7 @@ class DevSeedService
                 'notes' => 'Private Förderin mit starkem Bezug zum Chor.',
             ],
             [
-                'type' => 'person',
+                'type' => Sponsor::TYPE_PERSON,
                 'name' => 'Martin Reiter',
                 'contact_person' => 'Martin Reiter',
                 'email' => 'martin.reiter@privat.local',
@@ -3662,7 +3689,7 @@ class DevSeedService
                 'notes' => 'Hat nach erstem Konzertbesuch Interesse signalisiert.',
             ],
             [
-                'type' => 'organization',
+                'type' => Sponsor::TYPE_ORGANIZATION,
                 'name' => 'Bäckerei Morgenstern',
                 'contact_person' => 'Lisa Morgenstern',
                 'email' => 'kontakt@baeckerei-morgenstern.local', // naming:ascii
@@ -3674,7 +3701,7 @@ class DevSeedService
                 'requests_blocked_note' => 'Bittet ausdrücklich darum, nicht erneut angefragt zu werden.',
             ],
             [
-                'type' => 'organization',
+                'type' => Sponsor::TYPE_ORGANIZATION,
                 'name' => 'Eventagentur Taktvoll',
                 'contact_person' => 'Claudia Aigner',
                 'email' => 'claudia.aigner@taktvoll.local',
@@ -3759,7 +3786,7 @@ class DevSeedService
                     'project_offset' => -1,
                     'assigned_user_offset' => 0,
                     'amount' => 3200.00,
-                    'status' => 'accepted',
+                    'status' => SponsorshipStatus::ACCEPTED,
                     'paid' => '-7 months',
                     'start_date' => '-8 months',
                     'end_date' => '+4 months',
@@ -3770,7 +3797,7 @@ class DevSeedService
                     'project_offset' => null,
                     'assigned_user_offset' => 1,
                     'amount' => 1500.00,
-                    'status' => 'closed',
+                    'status' => SponsorshipStatus::CLOSED,
                     'start_date' => '-20 months',
                     'end_date' => '-8 months',
                     'notes' => 'Abgeschlossene Unterstützung für vergangene Konzertreihe.',
@@ -3782,7 +3809,7 @@ class DevSeedService
                     'project_offset' => -2,
                     'assigned_user_offset' => 2,
                     'amount' => 7500.00,
-                    'status' => 'reminded',
+                    'status' => SponsorshipStatus::REMINDED,
                     'start_date' => '+1 month',
                     'end_date' => '+13 months',
                     'notes' => 'Förderantrag für Jubiläumsprojekt in finaler Abstimmung.',
@@ -3794,7 +3821,7 @@ class DevSeedService
                     'project_offset' => -1,
                     'assigned_user_offset' => 3,
                     'amount' => 650.00,
-                    'status' => 'requested',
+                    'status' => SponsorshipStatus::REQUESTED,
                     'start_date' => '-1 month',
                     'end_date' => '+11 months',
                     'notes' => 'Sachleistung für Programmhefte wurde angeboten.',
@@ -3806,7 +3833,7 @@ class DevSeedService
                     'project_offset' => -1,
                     'assigned_user_offset' => 4,
                     'amount' => 1400.00,
-                    'status' => 'requested',
+                    'status' => SponsorshipStatus::REQUESTED,
                     'start_date' => '+2 months',
                     'end_date' => '+14 months',
                     'notes' => 'Erstgespräch für Technikpartnerschaft geplant.',
@@ -3818,7 +3845,7 @@ class DevSeedService
                     'project_offset' => null,
                     'assigned_user_offset' => 5,
                     'amount' => 2600.00,
-                    'status' => 'reminded',
+                    'status' => SponsorshipStatus::REMINDED,
                     'start_date' => '-10 months',
                     'end_date' => '+2 months',
                     'notes' => 'Entscheidung vertagt bis nach Budgetrunde.',
@@ -3833,7 +3860,7 @@ class DevSeedService
                     // Zeile "bisher ..., nicht mehr aktiv" auf dem Dashboard.
                     'assigned_archived' => true,
                     'amount' => 1800.00,
-                    'status' => 'reminded',
+                    'status' => SponsorshipStatus::REMINDED,
                     'start_date' => '+3 months',
                     'end_date' => '+15 months',
                     'notes' => 'Kombination aus Zimmerkontingent und Geldleistung in Verhandlung.',
@@ -3845,7 +3872,7 @@ class DevSeedService
                     'project_offset' => null,
                     'assigned_user_offset' => 7,
                     'amount' => 800.00,
-                    'status' => 'accepted',
+                    'status' => SponsorshipStatus::ACCEPTED,
                     'paid' => '-3 months',
                     'start_date' => '-4 months',
                     'end_date' => '+8 months',
@@ -3860,7 +3887,7 @@ class DevSeedService
                     // Dashboard und den Filter "Niemand" der Sponsorenliste.
                     'assigned_user_offset' => null,
                     'amount' => 500.00,
-                    'status' => 'requested',
+                    'status' => SponsorshipStatus::REQUESTED,
                     'start_date' => '+1 month',
                     'end_date' => '+12 months',
                     'notes' => 'Nachfragen nach persönlicher Zusage offen.',
@@ -3872,7 +3899,7 @@ class DevSeedService
                     'project_offset' => -3,
                     'assigned_user_offset' => 9,
                     'amount' => 700.00,
-                    'status' => 'declined',
+                    'status' => SponsorshipStatus::DECLINED,
                     'start_date' => '-24 months',
                     'end_date' => '-13 months',
                     'notes' => 'Absage nach der letzten Anfrage, weitere Anfragen sind nicht erwünscht.',
@@ -3886,7 +3913,7 @@ class DevSeedService
                     'project_offset' => -2,
                     'assigned_user_offset' => 6,
                     'amount' => 900.00,
-                    'status' => 'accepted',
+                    'status' => SponsorshipStatus::ACCEPTED,
                     'start_date' => '-3 months',
                     'end_date' => '+3 months',
                     'notes' => 'Filiale sponsert das Frühjahrskonzert, Logo noch ausständig.',
@@ -3896,7 +3923,7 @@ class DevSeedService
                     'project_offset' => -3,
                     'assigned_user_offset' => 6,
                     'amount' => 900.00,
-                    'status' => 'accepted',
+                    'status' => SponsorshipStatus::ACCEPTED,
                     'start_date' => '-1 month',
                     'end_date' => '+6 months',
                     'notes' => 'Zusage auch für das Folgeprojekt.',
@@ -3908,7 +3935,7 @@ class DevSeedService
                     'project_offset' => -1,
                     'assigned_user_offset' => 10,
                     'amount' => 6200.00,
-                    'status' => 'accepted',
+                    'status' => SponsorshipStatus::ACCEPTED,
                     'start_date' => '-2 months',
                     'end_date' => '+10 months',
                     'notes' => 'Leitpartnerschaft für Herbstprojekt inklusive Social-Media-Paket.',
@@ -3920,7 +3947,7 @@ class DevSeedService
                     // die Person und zugleich den Vorgang ohne.
                     'assigned_user_offset' => null,
                     'amount' => 3000.00,
-                    'status' => 'reminded',
+                    'status' => SponsorshipStatus::REMINDED,
                     'start_date' => '+5 months',
                     'end_date' => '+17 months',
                     'notes' => 'Zusätzliche Kooperation für Sommergala in Vorbereitung.',
@@ -4137,7 +4164,7 @@ class DevSeedService
                 'sponsorship_key' => 'Musikhaus Weber-0',
                 'user_offset' => 0,
                 'contact_date' => '-21 days',
-                'type' => 'meeting',
+                'type' => SponsoringContact::TYPE_MEETING,
                 'summary' => 'Quartalsgespräch zur Sichtbarkeit beim Sommerkonzert.',
                 'follow_up_date' => '+3 days',
                 'follow_up_done' => 0,
@@ -4153,7 +4180,7 @@ class DevSeedService
                 'sponsorship_key' => 'Musikhaus Weber-0',
                 'user_offset' => 1,
                 'contact_date' => '-5 days',
-                'type' => 'call',
+                'type' => SponsoringContact::TYPE_CALL,
                 'summary' => 'Rückruf zur Logoplatzierung, Entscheidung liegt bei der zuständigen Person.',
                 'follow_up_date' => '+5 days',
                 'follow_up_done' => 0,
@@ -4163,7 +4190,7 @@ class DevSeedService
                 'sponsorship_key' => 'Kulturstiftung am Fluss-0',
                 'user_offset' => 1,
                 'contact_date' => '-10 days',
-                'type' => 'email',
+                'type' => SponsoringContact::TYPE_EMAIL,
                 'summary' => 'Finale Unterlagen für Förderentscheidung übermittelt.',
                 'follow_up_date' => '-1 day',
                 'follow_up_done' => 0,
@@ -4173,7 +4200,7 @@ class DevSeedService
                 'sponsorship_key' => 'Druckerei Klangfarbe-0',
                 'user_offset' => 2,
                 'contact_date' => '-14 days',
-                'type' => 'call',
+                'type' => SponsoringContact::TYPE_CALL,
                 'summary' => 'Telefonat zu Druckkontingent und Lieferterminen geführt.',
                 'follow_up_date' => '+5 days',
                 'follow_up_done' => 0,
@@ -4183,7 +4210,7 @@ class DevSeedService
                 'sponsorship_key' => 'ProAudio Salzburg-0',
                 'user_offset' => 3,
                 'contact_date' => '-5 days',
-                'type' => 'email',
+                'type' => SponsoringContact::TYPE_EMAIL,
                 'summary' => 'Angebotsanfrage für Technikpartnerschaft versendet.',
                 'follow_up_date' => '+9 days',
                 'follow_up_done' => 0,
@@ -4193,7 +4220,7 @@ class DevSeedService
                 'sponsorship_key' => 'Bankhaus Fortschritt-0',
                 'user_offset' => 4,
                 'contact_date' => '-35 days',
-                'type' => 'meeting',
+                'type' => SponsoringContact::TYPE_MEETING,
                 'summary' => 'Budgetgespräch mit Hinweis auf spätere Erinnerung.',
                 'follow_up_date' => '-7 days',
                 'follow_up_done' => 0,
@@ -4203,7 +4230,7 @@ class DevSeedService
                 'sponsorship_key' => 'Hotel Harmonie-0',
                 'user_offset' => 5,
                 'contact_date' => '-8 days',
-                'type' => 'call',
+                'type' => SponsoringContact::TYPE_CALL,
                 'summary' => 'Zimmerkontingent für Herbstprojekt mündlich zugesagt.',
                 'follow_up_date' => '+4 days',
                 'follow_up_done' => 1,
@@ -4213,7 +4240,7 @@ class DevSeedService
                 'sponsorship_key' => 'Barbara Singer-0',
                 'user_offset' => 6,
                 'contact_date' => '-18 days',
-                'type' => 'letter',
+                'type' => SponsoringContact::TYPE_LETTER,
                 'summary' => 'Persönliches Dankschreiben mit Konzertfotos versendet.',
                 'follow_up_date' => null,
                 'follow_up_done' => 0,
@@ -4223,7 +4250,7 @@ class DevSeedService
                 'sponsorship_key' => 'Martin Reiter-0',
                 'user_offset' => 7,
                 'contact_date' => '-3 days',
-                'type' => 'other',
+                'type' => SponsoringContact::TYPE_OTHER,
                 'summary' => 'Kurzes Gespräch nach Probe, Interesse an Privatförderung bekräftigt.',
                 'follow_up_date' => '+11 days',
                 'follow_up_done' => 0,
@@ -4233,7 +4260,7 @@ class DevSeedService
                 'sponsorship_key' => 'Bäckerei Morgenstern-0',
                 'user_offset' => 8,
                 'contact_date' => '-60 days',
-                'type' => 'email',
+                'type' => SponsoringContact::TYPE_EMAIL,
                 'summary' => 'Archivnotiz zum Ende der früheren Kooperation ergänzt.',
                 'follow_up_date' => null,
                 'follow_up_done' => 1,
@@ -4243,7 +4270,7 @@ class DevSeedService
                 'sponsorship_key' => 'Eventagentur Taktvoll-0',
                 'user_offset' => 9,
                 'contact_date' => '-6 days',
-                'type' => 'meeting',
+                'type' => SponsoringContact::TYPE_MEETING,
                 'summary' => 'Abstimmung zum Bühnenbranding für das Herbstprojekt.',
                 'follow_up_date' => '+2 days',
                 'follow_up_done' => 0,
@@ -4253,7 +4280,7 @@ class DevSeedService
                 'sponsorship_key' => 'Eventagentur Taktvoll-1',
                 'user_offset' => 10,
                 'contact_date' => '-2 days',
-                'type' => 'email',
+                'type' => SponsoringContact::TYPE_EMAIL,
                 'summary' => 'Zusätzliche Kooperationsidee für Sommergala angefragt.',
                 'follow_up_date' => '+12 days',
                 'follow_up_done' => 0,
@@ -4263,7 +4290,7 @@ class DevSeedService
                 'sponsorship_key' => null,
                 'user_offset' => 11,
                 'contact_date' => '-90 days',
-                'type' => 'letter',
+                'type' => SponsoringContact::TYPE_LETTER,
                 'summary' => 'Jahresrückblick postalisch an Geschäftsführung übermittelt.',
                 'follow_up_date' => null,
                 'follow_up_done' => 1,
@@ -4361,7 +4388,7 @@ class DevSeedService
 
             $attachment = $this->seedAttachment(
                 [
-                    'entity_type' => 'sponsorship',
+                    'entity_type' => Sponsorship::ENTITY_TYPE,
                     'entity_id' => $sponsorship->id,
                     'original_name' => $originalName,
                 ],
@@ -4413,13 +4440,13 @@ class DevSeedService
                 'sponsor' => 'Kulturstiftung am Fluss',
                 'base_name' => 'mediadaten-kulturstiftung',
                 'fixture' => DevSeedAttachmentFixtures::pdf('Mediadaten Kulturstiftung am Fluss'),
-                'entity_type' => 'sponsor',
+                'entity_type' => Sponsor::ENTITY_TYPE,
             ],
             [
                 'sponsor' => 'Eventagentur Taktvoll',
                 'base_name' => 'sponsorenportraet-taktvoll', // naming:ascii
                 'fixture' => DevSeedAttachmentFixtures::wordDocument('Sponsorenporträt Eventagentur Taktvoll'),
-                'entity_type' => 'sponsor',
+                'entity_type' => Sponsor::ENTITY_TYPE,
             ],
         ];
 
@@ -4692,7 +4719,7 @@ class DevSeedService
             // (allowLegacy) - siehe seedAttachment().
             $attachment = $this->seedAttachment(
                 [
-                    'entity_type' => 'song',
+                    'entity_type' => Song::ENTITY_TYPE,
                     'entity_id' => $song->id,
                     'original_name' => $originalName,
                 ],
@@ -4743,7 +4770,7 @@ class DevSeedService
 
             $attachment = $this->seedAttachment(
                 [
-                    'entity_type' => 'song',
+                    'entity_type' => Song::ENTITY_TYPE,
                     'entity_id' => $song->id,
                     'original_name' => $originalName,
                 ],
@@ -5016,7 +5043,7 @@ class DevSeedService
             foreach ($templates as $templateIndex => $template) {
                 $activity = Activity::updateOrCreate(
                     [
-                        'entity_type' => 'task',
+                        'entity_type' => Task::ENTITY_TYPE,
                         'entity_id' => $task->id,
                         'action' => $template['action'],
                         'description' => $template['description'],
@@ -5060,7 +5087,7 @@ class DevSeedService
 
                 $comment = Comment::updateOrCreate(
                     [
-                        'entity_type' => 'task',
+                        'entity_type' => Task::ENTITY_TYPE,
                         'entity_id' => $task->id,
                         'user_id' => $activeUsers[($taskIndex + $i + 2) % $userCount]->id,
                         'comment' => $text,
@@ -5099,7 +5126,7 @@ class DevSeedService
 
             $attachment = $this->seedAttachment(
                 [
-                    'entity_type' => 'task',
+                    'entity_type' => Task::ENTITY_TYPE,
                     'entity_id' => $task->id,
                     'original_name' => $originalName,
                 ],

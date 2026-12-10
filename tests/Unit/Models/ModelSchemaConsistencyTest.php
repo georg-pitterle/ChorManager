@@ -79,6 +79,7 @@ final class ModelSchemaConsistencyTest extends TestCase
         'CALENDAR_TASK_FEEDS' => 'calendar_task_feed',
         'CALENDAR_TASK_FORMATS' => 'calendar_task_format',
         'TYPES' => 'type',
+        'FREQUENCIES' => 'frequency',
         'PAYMENT_METHODS' => 'payment_method',
         'PRIORITIES' => 'priority',
         'RESOURCE_TYPES' => 'resource_type',

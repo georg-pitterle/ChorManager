@@ -18,7 +18,7 @@ class BudgetService
      */
     public function getFiscalConfig(): array
     {
-        $setting = Setting::find('fiscal_year_start');
+        $setting = Setting::find(Setting::KEY_FISCAL_YEAR_START);
         $startStr = $setting ? $setting->setting_value : '01.09.';
         $parts = explode('.', $startStr);
         $day = (int) ($parts[0] ?? 1);

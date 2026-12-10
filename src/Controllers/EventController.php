@@ -29,7 +29,6 @@ use App\Services\CalendarFeedService;
 use App\Policies\EventPolicy;
 use App\Services\EventAudienceNotifier;
 use App\Services\EventAudienceService;
-use App\Services\EventRecurrenceService;
 use App\Services\EventScheduleFormatter;
 use App\Services\EventWriteService;
 use App\Services\Notifications\InAppNotificationStore;
@@ -621,6 +620,11 @@ class EventController
             'success' => $success,
             'error' => $error,
             'create_form' => $createState,
+            // Die Takte der Terminserie samt Beschriftung: Das Auswahlfeld
+            // trug sie als vier ausgeschriebene Optionen, ein per Migration
+            // ergänzter Takt wäre dort nicht aufgetaucht.
+            'frequencies' => EventSeries::FREQUENCY_LABELS,
+            'weekly_frequency' => EventSeries::FREQUENCY_WEEKLY,
             'view_mode' => $viewMode,
             'can_use_table' => $seesAllEvents,
             'has_active_filter' => $projectId !== null || $eventTypeId !== null || $showOldEvents !== 0,
@@ -1062,7 +1066,7 @@ class EventController
             'location' => trim(InputValidator::asString($data['location'] ?? null)),
             'repeat' => $repeat,
             'recurrence_interval' => trim(InputValidator::asString($data['recurrence_interval'] ?? '1')),
-            'frequency' => trim(InputValidator::asString($data['frequency'] ?? 'weekly')),
+            'frequency' => trim(InputValidator::asString($data['frequency'] ?? EventSeries::FREQUENCY_WEEKLY)),
             'weekdays' => array_values(array_map('intval', (array) ($data['weekdays'] ?? [1]))),
             'series_end_date' => trim(InputValidator::asString($data['series_end_date'] ?? null)),
             'registration_enabled' => $registrationEnabled,
@@ -1114,7 +1118,7 @@ class EventController
         // vier Takte und `min="1"` an, ein manipulierter Beitrag käme sonst aber bis
         // in die Erzeugungsschleife - mit unbekanntem Takt endlos, mit Intervall 0
         // oder weniger mit 501 Terminen auf demselben Tag.
-        $frequency = 'weekly';
+        $frequency = EventSeries::FREQUENCY_WEEKLY;
         $interval = 1;
         $weekdays = [];
         if ($repeat) {
@@ -1137,7 +1141,7 @@ class EventController
             // Wochentage gehören zum Wochentakt. Bei täglich, monatlich und jährlich
             // wertet sie niemand aus; gespeichert würden sie eine Regel behaupten,
             // die die Serie nicht befolgt.
-            if ($frequency !== EventRecurrenceService::FREQUENCY_WEEKLY) {
+            if ($frequency !== EventSeries::FREQUENCY_WEEKLY) {
                 $weekdays = [];
             }
 

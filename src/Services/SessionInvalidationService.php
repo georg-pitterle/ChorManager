@@ -38,7 +38,7 @@ class SessionInvalidationService
 
     public function invalidateAllLogins(): void
     {
-        AppSetting::putText('session_valid_after', (string) time());
+        AppSetting::putText(AppSetting::KEY_SESSION_VALID_AFTER, (string) time());
 
         $deletedTokens = (int) RememberLogin::query()->delete();
 

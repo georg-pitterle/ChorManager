@@ -1068,7 +1068,10 @@ class FinanceController
             return $response->withHeader('Location', '/finances')->withStatus(302);
         }
 
-        Setting::updateOrCreate(['setting_key' => 'fiscal_year_start'], ['setting_value' => $startStr]);
+        Setting::updateOrCreate(
+            ['setting_key' => Setting::KEY_FISCAL_YEAR_START],
+            ['setting_value' => $startStr]
+        );
 
         // Der Buchungsabschluss lässt sich zurückdatieren und öffnet damit einen
         // bereits geprüften Zeitraum wieder. Ohne Protokoll bliebe offen, wer das

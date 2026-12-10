@@ -17,6 +17,95 @@ use Illuminate\Database\Eloquent\Model;
  */
 class AppSetting extends Model
 {
+    /**
+     * Die Schlüssel dieser Tabelle. Sie standen bis zur Nacharbeit zu Lauf 100
+     * nur als Prosa im Klassenkommentar darüber und als Zeichenketten in
+     * einundzwanzig Dateien - vom AppSettingController über die beiden
+     * Erinnerungen und die Warteschlange bis in den Seed. Nach
+     * `instructions/naming.md` ist ein im Code adressierter Konfig-Key ein
+     * Bezeichner; benannt wird er deshalb hier, an der Tabelle, zu der er
+     * gehört.
+     *
+     * Das ist nicht bloß Ordnung: Der leere gegen den fehlenden Eintrag lief
+     * schon einmal auseinander (siehe `text()` weiter unten), und zwei
+     * Schlüssel, die sich um einen Buchstaben unterscheiden, fallen an keiner
+     * Stelle auf - weder `putText()` noch `text()` können einen unbekannten
+     * Schlüssel von einem leeren unterscheiden. Ein Vertipper auf der
+     * Schreibseite legt einfach eine zweite Zeile an, und die Leseseite nimmt
+     * weiter ihren Ersatzwert.
+     *
+     * Die Vorlagen bleiben außen vor: Sie lesen die Twig-Global `app_settings`
+     * als Zuordnung (`app_settings.app_name`), und Twig kommt an eine
+     * PHP-Konstante nicht heran. Gemeint ist diese Liste also für PHP.
+     */
+    public const KEY_APP_NAME = 'app_name';
+    public const KEY_APP_LOGO = 'app_logo';
+    public const KEY_PRIMARY_COLOR = 'primary_color';
+    public const KEY_NAME_DISPLAY_FORMAT = 'name_display_format';
+    public const KEY_LOG_LEVEL = 'log_level';
+    public const KEY_LOG_DB_WRITES = 'log_db_writes';
+    /** Sitzungsgrenze der ganzen Installation - nicht die eines Kontos (`users.sessions_valid_after`). */
+    public const KEY_SESSION_VALID_AFTER = 'session_valid_after';
+    public const KEY_MAILQUEUE_BATCH_SIZE = 'mailqueue_batch_size';
+    public const KEY_MAILQUEUE_TRIGGER_MODE = 'mailqueue_trigger_mode';
+    public const KEY_MAILQUEUE_OPPORTUNISTIC_RATE_LIMIT = 'mailqueue_opportunistic_rate_limit';
+    public const KEY_REGISTRATION_REMINDER_DAYS_BEFORE = 'registration_reminder_days_before';
+    public const KEY_NOTIFICATION_TASK_DUE_DAYS_BEFORE = 'notification_task_due_days_before';
+    public const KEY_NOTIFICATION_SPONSORING_FOLLOW_UP_DAYS_BEFORE = 'notification_sponsoring_follow_up_days_before';
+    /**
+     * Die Merkzettel der nebenbei erledigten Arbeiten: Wann hat der letzte Lauf
+     * stattgefunden? `OpportunisticRunGate::tryClaim()` schreibt sie, und erst
+     * sie verhindern, dass jeder Seitenaufruf die Warteschlange und die beiden
+     * Erinnerungen erneut anstösst.
+     *
+     * Sie standen in der jeweiligen Middleware - zweimal als Rückgabewert einer
+     * `markerKey()`-Methode, einmal als eigene Konstante. Das war nicht falsch,
+     * aber es verteilte die Schlüssel einer Tabelle auf drei Dateien, und
+     * keiner davon war an `app_settings` zu erkennen.
+     */
+    public const KEY_MAILQUEUE_LAST_OPPORTUNISTIC_RUN_AT = 'mailqueue_last_opportunistic_run_at';
+    public const KEY_NOTIFICATION_REMINDER_LAST_CHECK_AT = 'notification_reminder_last_check_at';
+    public const KEY_REGISTRATION_REMINDER_LAST_CHECK_AT = 'registration_reminder_last_check_at';
+
+    public const KEY_SPONSORING_VIDEO_ADMIN = 'sponsoring_video_admin';
+    public const KEY_SPONSORING_VIDEO_MEMBER = 'sponsoring_video_member';
+    public const KEY_SPONSORING_VIDEO_MEMBER_PORTRAIT = 'sponsoring_video_member_portrait';
+
+    /**
+     * Alle festen Schlüssel, für den Wächter. `SettingKeysAreNamedFeatureTest`
+     * hält damit zusammen, was im Code adressiert wird und was benannt ist.
+     *
+     * Nicht aufgezählt sind die Schalter je Benachrichtigungs-Anlass: Sie
+     * heißen `notification_<anlass>_enabled` und entstehen aus
+     * `App\Util\NotificationType::settingKey()`. Eine Aufzählung daneben wäre
+     * genau die Doppelung, die diese Liste abschafft - die Anlässe stehen in
+     * `NotificationType`, und ihre Schlüssel folgen daraus. Der Wächter nimmt
+     * sie deshalb über denselben Erzeuger dazu.
+     *
+     * @var list<string>
+     */
+    public const KEYS = [
+        self::KEY_APP_NAME,
+        self::KEY_APP_LOGO,
+        self::KEY_PRIMARY_COLOR,
+        self::KEY_NAME_DISPLAY_FORMAT,
+        self::KEY_LOG_LEVEL,
+        self::KEY_LOG_DB_WRITES,
+        self::KEY_SESSION_VALID_AFTER,
+        self::KEY_MAILQUEUE_BATCH_SIZE,
+        self::KEY_MAILQUEUE_TRIGGER_MODE,
+        self::KEY_MAILQUEUE_OPPORTUNISTIC_RATE_LIMIT,
+        self::KEY_REGISTRATION_REMINDER_DAYS_BEFORE,
+        self::KEY_NOTIFICATION_TASK_DUE_DAYS_BEFORE,
+        self::KEY_NOTIFICATION_SPONSORING_FOLLOW_UP_DAYS_BEFORE,
+        self::KEY_MAILQUEUE_LAST_OPPORTUNISTIC_RUN_AT,
+        self::KEY_NOTIFICATION_REMINDER_LAST_CHECK_AT,
+        self::KEY_REGISTRATION_REMINDER_LAST_CHECK_AT,
+        self::KEY_SPONSORING_VIDEO_ADMIN,
+        self::KEY_SPONSORING_VIDEO_MEMBER,
+        self::KEY_SPONSORING_VIDEO_MEMBER_PORTRAIT,
+    ];
+
     protected $table = 'app_settings';
     protected $primaryKey = 'setting_key';
     protected $keyType = 'string';

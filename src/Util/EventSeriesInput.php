@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Util;
 
+use App\Models\EventSeries;
 use Carbon\CarbonImmutable;
 
 /**
@@ -26,8 +27,14 @@ final class EventSeriesInput
      * Zugelassene Takte einer Terminserie. Ein unbekannter Takt darf nicht bis in
      * die Terminerzeugung durchkommen - EventRecurrenceService kennt ihn nicht und
      * würde ihn als Wochentakt auslegen.
+     *
+     * Genommen von `EventSeries::FREQUENCIES` statt hier ein zweites Mal
+     * aufgeschrieben: Dort spiegelt die Liste das ENUM der Spalte, und nur dort
+     * hält `ModelSchemaConsistencyTest` sie damit zusammen. Als eigene
+     * Aufzählung hätte diese Prüfung einen per Migration ergänzten Takt
+     * abgewiesen, obwohl die Spalte ihn kennt.
      */
-    public const FREQUENCIES = ['daily', 'weekly', 'monthly', 'yearly'];
+    public const FREQUENCIES = EventSeries::FREQUENCIES;
 
     /**
      * Feldgruppen, die eine Serienänderung auf die Folgetermine überträgt. Ohne
@@ -54,7 +61,7 @@ final class EventSeriesInput
     public static function frequency(mixed $value): ?string
     {
         if ($value === null) {
-            return 'weekly';
+            return EventSeries::FREQUENCY_WEEKLY;
         }
 
         $candidate = strtolower(trim(InputValidator::asString($value)));

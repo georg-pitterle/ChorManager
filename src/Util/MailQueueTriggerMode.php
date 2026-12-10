@@ -29,7 +29,7 @@ final class MailQueueTriggerMode
      */
     public static function current(): string
     {
-        return (string) AppSetting::text('mailqueue_trigger_mode', self::HYBRID);
+        return (string) AppSetting::text(AppSetting::KEY_MAILQUEUE_TRIGGER_MODE, self::HYBRID);
     }
 
     /**

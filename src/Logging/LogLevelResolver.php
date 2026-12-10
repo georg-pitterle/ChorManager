@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Logging;
 
+use App\Models\AppSetting;
 use Monolog\Level;
 
 /**
@@ -29,14 +30,14 @@ final class LogLevelResolver
 
     public function level(): Level
     {
-        $name = $this->settings()['log_level'] ?? $this->fallbackLevel;
+        $name = $this->settings()[AppSetting::KEY_LOG_LEVEL] ?? $this->fallbackLevel;
 
         return self::toLevel($name) ?? self::toLevel($this->fallbackLevel) ?? Level::Info;
     }
 
     public function isDbWriteLoggingEnabled(): bool
     {
-        return ($this->settings()['log_db_writes'] ?? '0') === '1';
+        return ($this->settings()[AppSetting::KEY_LOG_DB_WRITES] ?? '0') === '1';
     }
 
     public function reset(): void

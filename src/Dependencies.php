@@ -255,7 +255,7 @@ return function (ContainerBuilder $containerBuilder) {
                     $c->get(Capsule::class);
 
                     return AppSetting::query()
-                        ->whereIn('setting_key', ['log_level', 'log_db_writes'])
+                        ->whereIn('setting_key', [AppSetting::KEY_LOG_LEVEL, AppSetting::KEY_LOG_DB_WRITES])
                         ->pluck('setting_value', 'setting_key')
                         ->map(static fn ($value): string => (string) $value)
                         ->toArray();
@@ -1121,7 +1121,7 @@ return function (ContainerBuilder $containerBuilder) {
             // greift der Default des Service.
             try {
                 $stored = \App\Models\AppSetting::query()
-                    ->find('name_display_format')?->setting_value;
+                    ->find(AppSetting::KEY_NAME_DISPLAY_FORMAT)?->setting_value;
             } catch (\Throwable $e) {
                 $stored = null;
             }

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Middleware;
 
+use App\Models\AppSetting;
 use App\Queries\UserQuery;
 use App\Services\AppSettingsProvider;
 use App\Services\RememberLoginRestoreService;
@@ -88,7 +89,7 @@ class AuthMiddleware implements MiddlewareInterface
             return LoginRedirect::respond($request);
         }
 
-        $sessionValidAfter = (int) $this->appSettings->text('session_valid_after', '0');
+        $sessionValidAfter = (int) $this->appSettings->text(AppSetting::KEY_SESSION_VALID_AFTER, '0');
         $authEpoch = (int) ($_SESSION['auth_epoch'] ?? 0);
 
         if ($sessionValidAfter > 0 && $authEpoch < $sessionValidAfter) {

@@ -45,7 +45,13 @@ final class MailEventMapperService
             'last_event_at' => $occurredAt,
         ];
 
-        if ($normalizedType === 'delivered') {
+        // Verglichen wird gegen `MailQueue::DELIVERY_STATUS_*`, nicht gegen
+        // eigene Zeichenketten: Der normalisierte Ereignistyp und der
+        // Zustellstand teilen ihr Vokabular, und bis zur Nacharbeit zu Lauf 100
+        // stand es hier links ausgeschrieben und rechts benannt. Ein Vertipper
+        // links hätte den Zweig nie genommen - die Mail bliebe ohne Fehler und
+        // ohne Hinweis auf `accepted` stehen.
+        if ($normalizedType === MailQueue::DELIVERY_STATUS_DELIVERED) {
             $queue->update($baseUpdate + [
                 'delivery_status' => MailQueue::DELIVERY_STATUS_DELIVERED,
                 'delivered_at' => $occurredAt,
@@ -54,7 +60,7 @@ final class MailEventMapperService
             return;
         }
 
-        if ($normalizedType === 'bounced') {
+        if ($normalizedType === MailQueue::DELIVERY_STATUS_BOUNCED) {
             $queue->update($baseUpdate + [
                 'delivery_status' => MailQueue::DELIVERY_STATUS_BOUNCED,
                 'bounced_at' => $occurredAt,
@@ -63,7 +69,7 @@ final class MailEventMapperService
             return;
         }
 
-        if ($normalizedType === 'complained') {
+        if ($normalizedType === MailQueue::DELIVERY_STATUS_COMPLAINED) {
             $queue->update($baseUpdate + [
                 'delivery_status' => MailQueue::DELIVERY_STATUS_COMPLAINED,
                 'complained_at' => $occurredAt,

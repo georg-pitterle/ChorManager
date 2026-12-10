@@ -46,15 +46,15 @@ class FinanceBookingService
 
         Capsule::connection()->statement(
             "INSERT IGNORE INTO settings (setting_key, setting_value) VALUES (?, '0')",
-            ['finance_next_running_number']
+            [Setting::KEY_NEXT_RUNNING_NUMBER]
         );
 
-        $counterRow = Setting::where('setting_key', 'finance_next_running_number')->lockForUpdate()->first();
+        $counterRow = Setting::where('setting_key', Setting::KEY_NEXT_RUNNING_NUMBER)->lockForUpdate()->first();
         $counterNext = ((int) $counterRow->setting_value) + 1;
         $tableNext = ((int) Finance::max('running_number')) + 1;
         $first = max($counterNext, $tableNext);
 
-        Setting::where('setting_key', 'finance_next_running_number')
+        Setting::where('setting_key', Setting::KEY_NEXT_RUNNING_NUMBER)
             ->update(['setting_value' => (string) ($first + $count - 1)]);
 
         return $first;

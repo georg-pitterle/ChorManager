@@ -53,16 +53,16 @@ final class MailBranding
 
         try {
             $settings = AppSetting::query()
-                ->whereIn('setting_key', ['app_name', 'primary_color'])
+                ->whereIn('setting_key', [AppSetting::KEY_APP_NAME, AppSetting::KEY_PRIMARY_COLOR])
                 ->pluck('setting_value', 'setting_key')
                 ->toArray();
 
-            $configuredAppName = trim((string) ($settings['app_name'] ?? ''));
+            $configuredAppName = trim((string) ($settings[AppSetting::KEY_APP_NAME] ?? ''));
             if ($configuredAppName !== '') {
                 $appName = $configuredAppName;
             }
 
-            $primaryColor = PrimaryColor::normalize($settings['primary_color'] ?? null);
+            $primaryColor = PrimaryColor::normalize($settings[AppSetting::KEY_PRIMARY_COLOR] ?? null);
         } catch (\Throwable) {
             $primaryColor = PrimaryColor::DEFAULT;
         }
@@ -148,7 +148,7 @@ final class MailBranding
     private static function resolveLogoBinary(): array
     {
         try {
-            $logo = AppSetting::query()->find('app_logo');
+            $logo = AppSetting::query()->find(AppSetting::KEY_APP_LOGO);
             if ($logo instanceof AppSetting && $logo->binary_content !== '') {
                 $mimeType = trim((string) $logo->mime_type);
 

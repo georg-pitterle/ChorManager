@@ -25,7 +25,11 @@ document.addEventListener('DOMContentLoaded', function () {
             return;
         }
 
-        weekdaySelector.hidden = frequencySelect.value !== 'weekly';
+        // Welcher Takt der Wochentakt ist, sagt die Vorlage am Element
+        // (`data-weekly-frequency`, aus EventSeries::FREQUENCY_WEEKLY). Vorher
+        // stand der Wert hier als Zeichenkette und war damit die fünfte Stelle,
+        // die das Vokabular der Spalte kannte.
+        weekdaySelector.hidden = frequencySelect.value !== weekdaySelector.dataset.weeklyFrequency;
     }
 
     // Der Anmeldeschluss hat nur eine Bedeutung, wenn die Anmeldung offen ist.

@@ -136,7 +136,7 @@ class NotificationReminderService
 
     private function processDueTasks(string $baseUrl): int
     {
-        $daysBefore = $this->daysBefore('notification_task_due_days_before', 3);
+        $daysBefore = $this->daysBefore(AppSetting::KEY_NOTIFICATION_TASK_DUE_DAYS_BEFORE, 3);
         if ($daysBefore === 0 || !$this->notificationService->isAvailable(NotificationType::TASK_DUE_SOON)) {
             return 0;
         }
@@ -190,7 +190,7 @@ class NotificationReminderService
 
     private function processDueFollowUps(string $baseUrl): int
     {
-        $daysBefore = $this->daysBefore('notification_sponsoring_follow_up_days_before', 1);
+        $daysBefore = $this->daysBefore(AppSetting::KEY_NOTIFICATION_SPONSORING_FOLLOW_UP_DAYS_BEFORE, 1);
         if ($daysBefore === 0 || !$this->notificationService->isAvailable(NotificationType::SPONSORING_FOLLOW_UP_DUE)) {
             return 0;
         }

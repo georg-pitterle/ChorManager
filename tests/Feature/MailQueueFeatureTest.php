@@ -144,7 +144,7 @@ class MailQueueFeatureTest extends TestCase
         $this->assertIsString($command);
 
         $tryPosition = strpos($command, 'try {');
-        $lookupPosition = strpos($command, "'mailqueue_batch_size'");
+        $lookupPosition = strpos($command, 'AppSetting::KEY_MAILQUEUE_BATCH_SIZE');
 
         $this->assertNotFalse($tryPosition);
         $this->assertNotFalse($lookupPosition);
@@ -162,13 +162,19 @@ class MailQueueFeatureTest extends TestCase
         $this->assertIsString($runner);
         $this->assertIsString($seedService);
         $this->assertStringContainsString('mail:process-queue', $command);
-        $this->assertStringContainsString("'mailqueue_batch_size'", $command);
+        $this->assertStringContainsString('AppSetting::KEY_MAILQUEUE_BATCH_SIZE', $command);
         $this->assertStringNotContainsString('writeln(', $command);
         $this->assertStringContainsString('addCommand', $runner);
         $this->assertStringContainsString('setDefaultCommand', $runner);
-        $this->assertStringContainsString("'mailqueue_trigger_mode' => 'hybrid'", $seedService);
-        $this->assertStringContainsString("'mailqueue_opportunistic_rate_limit' => '10'", $seedService);
-        $this->assertStringContainsString("'mailqueue_batch_size' => '50'", $seedService);
+        $this->assertStringContainsString(
+            'AppSetting::KEY_MAILQUEUE_TRIGGER_MODE => MailQueueTriggerMode::HYBRID',
+            $seedService
+        );
+        $this->assertStringContainsString(
+            "AppSetting::KEY_MAILQUEUE_OPPORTUNISTIC_RATE_LIMIT => '10'",
+            $seedService
+        );
+        $this->assertStringContainsString("AppSetting::KEY_MAILQUEUE_BATCH_SIZE => '50'", $seedService);
         $this->assertStringContainsString("'mail_queue' => 0", $seedService);
         $this->assertStringContainsString('private function seedMailQueue', $seedService);
     }
@@ -250,10 +256,10 @@ class MailQueueFeatureTest extends TestCase
         // Aufruf bis zum Schlüssel, damit sie beim nächsten Umbau nicht auseinanderfällt.
         $this->assertStringContainsString('OpportunisticRunGate::tryClaim(', $middleware);
         $this->assertStringContainsString('MailQueueTriggerMode::allowsOpportunisticWork()', $runGate);
-        $this->assertStringContainsString('mailqueue_trigger_mode', $triggerMode);
-        $this->assertStringContainsString('mailqueue_opportunistic_rate_limit', $middleware);
-        $this->assertStringContainsString('mailqueue_batch_size', $middleware);
-        $this->assertStringContainsString('mailqueue_last_opportunistic_run_at', $middleware);
+        $this->assertStringContainsString('AppSetting::KEY_MAILQUEUE_TRIGGER_MODE', $triggerMode);
+        $this->assertStringContainsString('AppSetting::KEY_MAILQUEUE_OPPORTUNISTIC_RATE_LIMIT', $middleware);
+        $this->assertStringContainsString('AppSetting::KEY_MAILQUEUE_BATCH_SIZE', $middleware);
+        $this->assertStringContainsString('AppSetting::KEY_MAILQUEUE_LAST_OPPORTUNISTIC_RUN_AT', $middleware);
         $this->assertStringContainsString('processDueEntries($batchSize)', $middleware);
         $this->assertStringContainsString('$app->add(MailQueueProcessingMiddleware::class);', $pipeline);
     }

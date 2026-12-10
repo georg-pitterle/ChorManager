@@ -17,7 +17,7 @@ use Psr\Log\LoggerInterface;
 
 class MailQueueProcessingMiddleware implements MiddlewareInterface
 {
-    private const MARKER_KEY = 'mailqueue_last_opportunistic_run_at';
+    private const MARKER_KEY = AppSetting::KEY_MAILQUEUE_LAST_OPPORTUNISTIC_RUN_AT;
 
     public function __construct(
         private readonly MailDeliveryService $deliveryService,
@@ -57,14 +57,14 @@ class MailQueueProcessingMiddleware implements MiddlewareInterface
             function (): void {
                 // Anders als bei den beiden Erinnerungen ist die Wartezeit hier nicht fest,
                 // sondern folgt der eingestellten Obergrenze an Läufen pro Minute.
-                $rateLimit = max(1, (int) AppSetting::text('mailqueue_opportunistic_rate_limit', '10'));
+                $rateLimit = max(1, (int) AppSetting::text(AppSetting::KEY_MAILQUEUE_OPPORTUNISTIC_RATE_LIMIT, '10'));
                 $minimumIntervalSeconds = max(1, (int) ceil(60 / $rateLimit));
 
                 if (!OpportunisticRunGate::tryClaim(self::MARKER_KEY, $minimumIntervalSeconds)) {
                     return;
                 }
 
-                $batchSize = max(1, (int) AppSetting::text('mailqueue_batch_size', '50'));
+                $batchSize = max(1, (int) AppSetting::text(AppSetting::KEY_MAILQUEUE_BATCH_SIZE, '50'));
 
                 $this->deliveryService->processDueEntries($batchSize);
             }

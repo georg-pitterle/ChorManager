@@ -43,6 +43,9 @@ final class NameFormatterWiringFeatureTest extends TestCase
         $seed = file_get_contents(dirname(__DIR__) . '/../src/Services/DevSeedService.php');
 
         $this->assertIsString($seed);
-        $this->assertStringContainsString('name_display_format', $seed);
+        // Benannt, nicht ausgeschrieben: Seit der Nacharbeit zu Lauf 100 heißt
+        // der Schlüssel AppSetting::KEY_NAME_DISPLAY_FORMAT, und darauf prüft
+        // dieser Wächter - ein Vertipper im Seed wäre sonst wieder unsichtbar.
+        $this->assertStringContainsString('AppSetting::KEY_NAME_DISPLAY_FORMAT', $seed);
     }
 }

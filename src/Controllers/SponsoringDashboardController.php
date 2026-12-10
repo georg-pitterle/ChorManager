@@ -188,10 +188,10 @@ class SponsoringDashboardController
     private function guideVideos(bool $canManageAll): array
     {
         $offered = [
-            'sponsoring_video_member' => ['Sponsoring für Mitglieder', '/img/sponsoring/video-member.png'],
+            AppSetting::KEY_SPONSORING_VIDEO_MEMBER => ['Sponsoring für Mitglieder', '/img/sponsoring/video-member.png'],
         ];
         if ($canManageAll) {
-            $offered['sponsoring_video_admin'] = ['Sponsoring verwalten', '/img/sponsoring/video-admin.png'];
+            $offered[AppSetting::KEY_SPONSORING_VIDEO_ADMIN] = ['Sponsoring verwalten', '/img/sponsoring/video-admin.png'];
         }
 
         $stored = AppSetting::whereIn('setting_key', [...array_keys($offered), self::PORTRAIT_SETTING])
@@ -204,7 +204,7 @@ class SponsoringDashboardController
                 continue;
             }
 
-            $portraitId = $key === 'sponsoring_video_member'
+            $portraitId = $key === AppSetting::KEY_SPONSORING_VIDEO_MEMBER
                 ? YoutubeVideoId::normalize($stored[self::PORTRAIT_SETTING] ?? '')
                 : '';
 
@@ -224,7 +224,7 @@ class SponsoringDashboardController
         return $videos;
     }
 
-    private const PORTRAIT_SETTING = 'sponsoring_video_member_portrait';
+    private const PORTRAIT_SETTING = AppSetting::KEY_SPONSORING_VIDEO_MEMBER_PORTRAIT;
     private const PORTRAIT_POSTER = '/img/sponsoring/video-member-portrait.png';
     private const PUBLIC_DIR = __DIR__ . '/../../public';
 

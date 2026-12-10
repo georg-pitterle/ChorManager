@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services;
 
+use App\Models\EventSeries;
 use Carbon\CarbonImmutable;
 
 /**
@@ -26,10 +27,13 @@ class EventRecurrenceService
     /** Obergrenze der erzeugten Termine, damit eine Serie kein Jahrzehnt füllt. */
     public const MAX_OCCURRENCES = 500;
 
-    public const FREQUENCY_DAILY = 'daily';
-    public const FREQUENCY_WEEKLY = 'weekly';
-    public const FREQUENCY_MONTHLY = 'monthly';
-    public const FREQUENCY_YEARLY = 'yearly';
+    /*
+     * Die vier Takte heißen `EventSeries::FREQUENCY_*` und standen hier bis
+     * Lauf 100 als eigene Konstanten mit denselben Werten ein zweites Mal.
+     * Entfallen, damit es nur einen Namen gibt: Die Werte spiegeln das ENUM der
+     * Spalte `event_series.frequency`, und eine Liste, die das behauptet, gehört
+     * an das Modell dieser Tabelle - nur dort prüft sie ein Wächter.
+     */
 
     /**
      * Termine der Serie, aufsteigend, jeweils auf Tagesbasis.
@@ -53,9 +57,9 @@ class EventRecurrenceService
         }
 
         return match ($frequency) {
-            self::FREQUENCY_DAILY => $this->daily($start, $interval, $end),
-            self::FREQUENCY_MONTHLY => $this->monthly($start, $interval, $end),
-            self::FREQUENCY_YEARLY => $this->yearly($start, $interval, $end),
+            EventSeries::FREQUENCY_DAILY => $this->daily($start, $interval, $end),
+            EventSeries::FREQUENCY_MONTHLY => $this->monthly($start, $interval, $end),
+            EventSeries::FREQUENCY_YEARLY => $this->yearly($start, $interval, $end),
             default => $this->weekly($start, $interval, $weekdays, $end),
         };
     }

@@ -23,6 +23,7 @@ use RequireFileSizeOnAttachments;
 use RequireAttachmentContentMatchingItsDriver;
 use RequireKnownAttachmentStorageDriver;
 use RequireKnownAttendanceStatus;
+use RequireKnownEventSeriesFrequency;
 use RequireKnownSongResourceType;
 use Illuminate\Database\Capsule\Manager as Capsule;
 use PHPUnit\Framework\TestCase;
@@ -44,6 +45,7 @@ require_once dirname(__DIR__, 2) . '/db/migrations/20261022120000_require_known_
 require_once dirname(__DIR__, 2) . '/db/migrations/20261023124000_move_sponsor_logos_to_own_attachments.php';
 require_once dirname(__DIR__, 2) . '/db/migrations/20261022130000_use_english_task_status_values.php';
 require_once dirname(__DIR__, 2) . '/db/migrations/20261029120000_require_known_song_resource_type.php';
+require_once dirname(__DIR__, 2) . '/db/migrations/20261210030000_require_known_event_series_frequency.php';
 require_once dirname(__DIR__, 2) . '/db/migrations/20261101120000_require_file_size_on_attachments.php';
 require_once dirname(__DIR__, 2) . '/db/migrations/20261112120000_drop_type_from_events.php';
 require_once dirname(__DIR__, 2)
@@ -93,6 +95,7 @@ final class DestructiveMigrationGuardTest extends TestCase
     private const ATTENDANCE_TABLE = 'test_guard_attendance';
     private const TASKS_TABLE = 'test_guard_tasks';
     private const SONG_RESOURCES_TABLE = 'test_guard_song_resources';
+    private const EVENT_SERIES_TABLE = 'test_guard_event_series';
     private const TYPE_EVENTS_TABLE = 'test_guard_type_events';
     private const ATTACHMENTS_TABLE = 'test_guard_attachments';
     private const NEWSLETTER_TEMPLATES_TABLE = 'test_guard_newsletter_templates';
@@ -117,6 +120,7 @@ final class DestructiveMigrationGuardTest extends TestCase
         self::ATTENDANCE_TABLE,
         self::TASKS_TABLE,
         self::SONG_RESOURCES_TABLE,
+        self::EVENT_SERIES_TABLE,
         self::ATTACHMENTS_TABLE,
         self::TYPE_EVENTS_TABLE,
     ];
@@ -305,6 +309,17 @@ final class DestructiveMigrationGuardTest extends TestCase
                 PRIMARY KEY (id)
             ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci',
             self::SONG_RESOURCES_TABLE
+        ));
+
+        // Gleiche Begründung wie oben: varchar, damit die Prüfung den Takt
+        // findet, den das ENUM nicht mehr zulassen würde.
+        Capsule::connection()->statement(sprintf(
+            'CREATE TABLE %s (
+                id int(11) NOT NULL AUTO_INCREMENT,
+                frequency varchar(20) NOT NULL,
+                PRIMARY KEY (id)
+            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci',
+            self::EVENT_SERIES_TABLE
         ));
 
         // Dieselbe Wegwerf-Tabelle trägt alle Anhang-Prüfungen: 20261101120000
@@ -955,6 +970,39 @@ final class DestructiveMigrationGuardTest extends TestCase
             RequireKnownSongResourceType::UNKNOWN_TYPES_SQL,
             ['song_resources' => self::SONG_RESOURCES_TABLE],
             'unknown_types'
+        ));
+    }
+
+    /**
+     * 20261210030000 verengt `event_series.frequency` auf ein ENUM mit den vier
+     * Takten. Ein anderer Takt würde vom ALTER zur leeren Zeichenkette, und die
+     * Serie hinge danach an keinem Takt mehr.
+     */
+    public function testEventSeriesGuardFindsTheFrequencyOutsideTheEnum(): void
+    {
+        Capsule::connection()->insert(sprintf(
+            "INSERT INTO %s (frequency) VALUES ('weekly'), ('monthly'), ('monthy')",
+            self::EVENT_SERIES_TABLE
+        ));
+
+        $this->assertSame(1, $this->countFrom(
+            RequireKnownEventSeriesFrequency::UNKNOWN_FREQUENCIES_SQL,
+            ['event_series' => self::EVENT_SERIES_TABLE],
+            'unknown_frequencies'
+        ));
+    }
+
+    public function testEventSeriesGuardStaysQuietWhenEveryFrequencyIsKnown(): void
+    {
+        Capsule::connection()->insert(sprintf(
+            "INSERT INTO %s (frequency) VALUES ('daily'), ('weekly'), ('monthly'), ('yearly')",
+            self::EVENT_SERIES_TABLE
+        ));
+
+        $this->assertSame(0, $this->countFrom(
+            RequireKnownEventSeriesFrequency::UNKNOWN_FREQUENCIES_SQL,
+            ['event_series' => self::EVENT_SERIES_TABLE],
+            'unknown_frequencies'
         ));
     }
 

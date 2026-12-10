@@ -153,7 +153,7 @@ class AppSettingFeatureTest extends TestCase
         $seedContent = file_get_contents(dirname(__DIR__) . '/../src/Services/DevSeedService.php');
 
         $this->assertIsString($seedContent);
-        $this->assertStringContainsString("'primary_color' => '#E8A817'", $seedContent);
+        $this->assertStringContainsString("AppSetting::KEY_PRIMARY_COLOR => '#E8A817'", $seedContent);
     }
 
     public function testSettingsTemplateShowsMailQueueSettings(): void

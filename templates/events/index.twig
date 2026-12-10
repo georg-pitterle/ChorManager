@@ -408,29 +408,20 @@
                                 <div class="col-md-6">
                                     <label for="frequency" class="form-label"></label>
                                     <select class="form-select" name="frequency" id="frequency" aria-label="Zeiteinheit">
-                                        <option value="daily"
-                                                {% if create_form.form.frequency == "daily" %}selected{% endif %}>
-                                            Tag
-                                        </option>
-                                        <option value="weekly"
-                                                {% if create_form.form.frequency == "weekly" %}selected{% endif %}>
-                                            Woche
-                                        </option>
-                                        <option value="monthly"
-                                                {% if create_form.form.frequency == "monthly" %}selected{% endif %}>
-                                            Monat
-                                        </option>
-                                        <option value="yearly"
-                                                {% if create_form.form.frequency == "yearly" %}selected{% endif %}>
-                                            Jahr
-                                        </option>
+                                        {% for value, label in frequencies %}
+                                            <option value="{{ value }}"
+                                                    {% if create_form.form.frequency == value %}selected{% endif %}>
+                                                {{ label }}
+                                            </option>
+                                        {% endfor %}
                                     </select>
                                 </div>
                             </div>
 
                             <div id="weekday_selector"
                                  class="mb-3"
-                                 {% if create_form.form.frequency != "weekly" %}hidden{% endif %}>
+                                 data-weekly-frequency="{{ weekly_frequency }}"
+                                 {% if create_form.form.frequency != weekly_frequency %}hidden{% endif %}>
                                 <label class="form-label">am</label>
                                 <div class="d-flex flex-wrap gap-1">
                                     {% for day in ["Mo", "Di", "Mi", "Do", "Fr", "Sa", "So"] %}

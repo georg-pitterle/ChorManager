@@ -22,7 +22,13 @@ use Carbon\Carbon;
  */
 class FinanceJournalService
 {
-    public const CLOSED_UNTIL_KEY = 'finance_closed_until';
+    /**
+     * Der Schlüssel des Buchungsabschlusses. Genommen von `Setting::KEY_CLOSED_UNTIL`
+     * statt hier eigenständig benannt: Der Schlüssel gehört der Tabelle `settings`,
+     * nicht diesem Dienst. Die Konstante bleibt unter ihrem Namen stehen, weil
+     * Controller und Tests sie so ansprechen.
+     */
+    public const CLOSED_UNTIL_KEY = Setting::KEY_CLOSED_UNTIL;
 
     /** Felder, deren Änderung protokolliert wird. */
     private const TRACKED_FIELDS = [

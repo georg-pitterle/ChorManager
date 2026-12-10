@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Middleware;
 
+use App\Models\AppSetting;
+
 /**
  * Die Erinnerung an fällige Aufgaben und Sponsoring-Wiedervorlagen.
  *
@@ -16,7 +18,7 @@ class NotificationReminderMiddleware extends OpportunisticReminderMiddleware
 {
     protected function markerKey(): string
     {
-        return 'notification_reminder_last_check_at';
+        return AppSetting::KEY_NOTIFICATION_REMINDER_LAST_CHECK_AT;
     }
 
     protected function eventPrefix(): string

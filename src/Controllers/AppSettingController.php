@@ -50,8 +50,8 @@ class AppSettingController
      * `registration_reminder_days_before`.
      */
     private const NOTIFICATION_DAY_SETTINGS = [
-        'notification_task_due_days_before' => 3,
-        'notification_sponsoring_follow_up_days_before' => 1,
+        AppSetting::KEY_NOTIFICATION_TASK_DUE_DAYS_BEFORE => 3,
+        AppSetting::KEY_NOTIFICATION_SPONSORING_FOLLOW_UP_DAYS_BEFORE => 1,
     ];
 
     /**
@@ -59,10 +59,10 @@ class AppSettingController
      * Sponsoring-Übersicht in ihrer Kurzanleitung anbietet.
      */
     public const VIDEO_SETTINGS = [
-        'sponsoring_video_member',
+        AppSetting::KEY_SPONSORING_VIDEO_MEMBER,
         // Dasselbe Video im Hochformat fürs Handy; leer heißt: dort das normale.
-        'sponsoring_video_member_portrait',
-        'sponsoring_video_admin',
+        AppSetting::KEY_SPONSORING_VIDEO_MEMBER_PORTRAIT,
+        AppSetting::KEY_SPONSORING_VIDEO_ADMIN,
     ];
 
     private LoggerInterface $logger;
@@ -165,14 +165,20 @@ class AppSettingController
 
         try {
             if ($appName) {
-                AppSetting::putText('app_name', $appName);
+                AppSetting::putText(AppSetting::KEY_APP_NAME, $appName);
             }
 
-            AppSetting::putText('primary_color', $primaryColor);
-            AppSetting::putText('mailqueue_trigger_mode', $mailQueueTriggerMode);
-            AppSetting::putText('mailqueue_opportunistic_rate_limit', (string) $mailQueueOpportunisticRateLimit);
-            AppSetting::putText('mailqueue_batch_size', (string) $mailQueueBatchSize);
-            AppSetting::putText('registration_reminder_days_before', (string) $registrationReminderDaysBefore);
+            AppSetting::putText(AppSetting::KEY_PRIMARY_COLOR, $primaryColor);
+            AppSetting::putText(AppSetting::KEY_MAILQUEUE_TRIGGER_MODE, $mailQueueTriggerMode);
+            AppSetting::putText(
+                AppSetting::KEY_MAILQUEUE_OPPORTUNISTIC_RATE_LIMIT,
+                (string) $mailQueueOpportunisticRateLimit
+            );
+            AppSetting::putText(AppSetting::KEY_MAILQUEUE_BATCH_SIZE, (string) $mailQueueBatchSize);
+            AppSetting::putText(
+                AppSetting::KEY_REGISTRATION_REMINDER_DAYS_BEFORE,
+                (string) $registrationReminderDaysBefore
+            );
 
             // Nicht angehakte Kästchen sendet der Browser nicht mit - deshalb
             // wird über die angebotenen Anlässe iteriert, nicht über die
@@ -214,9 +220,9 @@ class AppSettingController
                 AppSetting::putText($key, \App\Util\YoutubeVideoId::normalize($data[$key]));
             }
 
-            AppSetting::putText('name_display_format', $nameDisplayFormat);
-            AppSetting::putText('log_level', $logLevel);
-            AppSetting::putText('log_db_writes', $logDbWrites);
+            AppSetting::putText(AppSetting::KEY_NAME_DISPLAY_FORMAT, $nameDisplayFormat);
+            AppSetting::putText(AppSetting::KEY_LOG_LEVEL, $logLevel);
+            AppSetting::putText(AppSetting::KEY_LOG_DB_WRITES, $logDbWrites);
 
             $uploadedFiles = $request->getUploadedFiles();
             if (isset($uploadedFiles['app_logo'])) {
@@ -245,7 +251,7 @@ class AppSettingController
                     $safeName = DownloadFileName::sanitize((string) $file->getClientFilename());
 
                     AppSetting::updateOrCreate(
-                        ['setting_key' => 'app_logo'],
+                        ['setting_key' => AppSetting::KEY_APP_LOGO],
                         [
                             'binary_content' => $file->getStream()->getContents(),
                             'mime_type' => $mimeType,
@@ -259,7 +265,13 @@ class AppSettingController
                 'event' => 'settings.updated',
                 'keys' => array_values(array_intersect(
                     array_keys($data),
-                    ['app_name', 'primary_color', 'name_display_format', 'log_level', 'log_db_writes']
+                    [
+                        AppSetting::KEY_APP_NAME,
+                        AppSetting::KEY_PRIMARY_COLOR,
+                        AppSetting::KEY_NAME_DISPLAY_FORMAT,
+                        AppSetting::KEY_LOG_LEVEL,
+                        AppSetting::KEY_LOG_DB_WRITES,
+                    ]
                 )),
             ]);
 
@@ -287,7 +299,7 @@ class AppSettingController
         $themeColor = PrimaryColor::DEFAULT;
 
         try {
-            $themeColor = PrimaryColor::normalize(AppSetting::query()->find('primary_color')?->setting_value);
+            $themeColor = PrimaryColor::normalize(AppSetting::query()->find(AppSetting::KEY_PRIMARY_COLOR)?->setting_value);
         } catch (\Throwable $exception) {
             $themeColor = PrimaryColor::DEFAULT;
         }
@@ -327,7 +339,7 @@ class AppSettingController
      */
     public function logo(Request $request, Response $response): Response
     {
-        $logo = AppSetting::find('app_logo');
+        $logo = AppSetting::find(AppSetting::KEY_APP_LOGO);
         if ($logo && $logo->binary_content) {
             $safeName = DownloadFileName::sanitize((string) $logo->setting_value);
 
