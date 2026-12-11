@@ -339,8 +339,11 @@ class EventFeatureTest extends TestCase
 
         $seriesContent = file_get_contents(dirname(__DIR__) . '/../src/Controllers/EventSeriesController.php');
         $this->assertIsString($seriesContent);
+        // canEditEvent() seit Antwort 3A aus Review-Lauf 101: Recht und
+        // Sichtbarkeit stehen an einer Stelle, nicht die Sichtbarkeit hier und
+        // das Recht in der Route.
         $this->assertStringContainsString(
-            'fn (Event $seriesEvent): bool => !$this->policy->canAccessEvent($seriesEvent)',
+            'fn (Event $seriesEvent): bool => !$this->policy->canEditEvent($seriesEvent)',
             $seriesContent
         );
     }

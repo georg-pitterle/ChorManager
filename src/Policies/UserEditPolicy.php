@@ -126,6 +126,17 @@ class UserEditPolicy
      * Eine eigens gebaute Rolle mit "Mitglieder editieren erlauben", aber ohne
      * "Projektmitglieder verwalten", verliert das Feld; wer es dort braucht,
      * hängt der Rolle das zweite Recht an, statt das erste zu verbreitern.
+     *
+     * Das zweite, stimmgruppen-beschränkte Recht
+     * can_assign_own_voice_group_to_project öffnet dieses Feld bewusst NICHT
+     * (Antwort 2B aus Review-Lauf 101). Es wirkt allein auf der Besetzungsseite
+     * eines Projekts, und zwar weil dort die Einschränkung mitkommt, die das
+     * Recht ausmacht: nur eigene Projekte, nur Mitglieder der eigenen
+     * Stimmgruppe (ProjectMemberPolicy). Dieses Formular schreibt eine Liste von
+     * Projekt-Ids und müsste beide Grenzen nachbauen; ohne sie wirkte das
+     * schmalere Recht hier breiter als auf der Seite, für die es gedacht ist.
+     * Festgehalten in UserEditPolicyTest::
+     * testOwnVoiceGroupAssignmentRightDoesNotReachTheMemberForm().
      */
     public function canEditProjects(User $target): bool
     {

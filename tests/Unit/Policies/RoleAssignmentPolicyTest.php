@@ -60,6 +60,65 @@ final class RoleAssignmentPolicyTest extends TestCase
         $this->assertTrue($policy->canAssign($this->role(20, ['can_read_finances'])));
     }
 
+    /**
+     * Antwort 1A aus Review-Lauf 101: `roles.external_group` vergibt eine Gruppe
+     * in der angeschlossenen Anwendung (OidcClaimsBuilder baut daraus `groups`)
+     * und ist damit ein Recht - nur eben keines in `Role::PERMISSIONS`. Eine
+     * Rolle ohne ein einziges ChorManager-Recht und mit Stufe 0 war deshalb für
+     * jeden vergebbar, der Profile schreiben darf, und reichte damit eine
+     * Nextcloud-Gruppe durch. Jetzt braucht es dafür can_manage_roles - das
+     * Recht, mit dem die Rolle überhaupt eingerichtet wird.
+     */
+    public function testRoleWithAnExternalGroupNeedsRoleManagement(): void
+    {
+        $withoutRoleManagement = new RoleAssignmentPolicy(['role_level' => 50]);
+        $withRoleManagement = new RoleAssignmentPolicy([
+            'role_level' => 50,
+            'can_manage_roles' => true,
+        ]);
+
+        $groupRole = $this->role(0, [], 1, 'chor-alle');
+
+        $this->assertFalse($withoutRoleManagement->canAssign($groupRole));
+        $this->assertTrue($withRoleManagement->canAssign($groupRole));
+
+        // Ohne Gruppe bleibt alles wie bisher.
+        $this->assertTrue($withoutRoleManagement->canAssign($this->role(0, [], 2)));
+    }
+
+    /**
+     * Eine leere Gruppe ist keine Gruppe - dieselbe Grenze, die
+     * OidcClaimsBuilder und OidcAdminService ziehen (`trim()`, dann `''` als
+     * "ohne"). Sonst sperrte ein versehentliches Leerzeichen in der Spalte die
+     * Rolle für jeden ohne can_manage_roles.
+     */
+    public function testBlankExternalGroupIsNoGroup(): void
+    {
+        $policy = new RoleAssignmentPolicy(['role_level' => 50]);
+
+        $this->assertTrue($policy->canAssign($this->role(0, [], 1, '')));
+        $this->assertTrue($policy->canAssign($this->role(0, [], 2, '   ')));
+    }
+
+    /**
+     * Die sichere Richtung bei enger Spaltenauswahl: Ist `external_group` gar
+     * nicht geladen, kommt sie als `null` zurück und wäre von "keine Gruppe"
+     * nicht zu unterscheiden. Dieselbe Überlegung wie bei
+     * UserEditPolicy::passesBaseGuards() - abgewiesen wird, was nicht belegt
+     * ist, denn das sperrt den erlaubten Fall und fällt auf, statt den
+     * verbotenen lautlos zu öffnen.
+     */
+    public function testRoleWithoutTheLoadedGroupColumnIsRefused(): void
+    {
+        $policy = new RoleAssignmentPolicy(['role_level' => 50]);
+
+        $partiallyLoaded = new Role();
+        $partiallyLoaded->forceFill(['id' => 1, 'hierarchy_level' => 0]);
+
+        $this->assertFalse($policy->canAssign($partiallyLoaded));
+        $this->assertSame([], $policy->assignableIds([$partiallyLoaded]));
+    }
+
     public function testAssignableIdsFilterAList(): void
     {
         $policy = new RoleAssignmentPolicy(['role_level' => 50, 'can_manage_events' => true]);
@@ -77,9 +136,9 @@ final class RoleAssignmentPolicyTest extends TestCase
     /**
      * @param list<string> $permissions
      */
-    private function role(int $level, array $permissions, int $id = 1): Role
+    private function role(int $level, array $permissions, int $id = 1, ?string $externalGroup = null): Role
     {
-        $attributes = ['id' => $id, 'hierarchy_level' => $level];
+        $attributes = ['id' => $id, 'hierarchy_level' => $level, 'external_group' => $externalGroup];
         foreach (Role::PERMISSIONS as $permission) {
             $attributes[$permission] = in_array($permission, $permissions, true) ? 1 : 0;
         }

@@ -421,6 +421,37 @@ final class UserEditPolicyTest extends TestCase
         $this->assertTrue($this->policy($session)->canEditProfile($this->makeUser(7, [1])));
     }
 
+    /**
+     * Antwort 2B aus Review-Lauf 101: Das stimmgruppen-beschränkte Recht
+     * can_assign_own_voice_group_to_project wirkt allein auf der Besetzungsseite
+     * eines Projekts, nicht im Mitglieder-Formular - und das ist Absicht.
+     *
+     * Die Besetzungsseite bringt die Einschränkung mit, die das Recht ausmacht:
+     * nur eigene Projekte, nur Mitglieder der eigenen Stimmgruppe
+     * (ProjectMemberPolicy::canViewMembers() und ::canManageMember()). Das
+     * Mitglieder-Formular schreibt eine Liste von Projekt-Ids und müsste beide
+     * Grenzen nachbauen; ohne sie würde das schmalere Recht dort breiter wirken
+     * als auf der Seite, für die es gedacht ist.
+     *
+     * Die Prüfung steht hier, damit die Frage beim nächsten Durchgang nicht neu
+     * gestellt wird.
+     */
+    public function testOwnVoiceGroupAssignmentRightDoesNotReachTheMemberForm(): void
+    {
+        $session = [
+            'can_edit_users' => true,
+            'can_manage_project_members' => false,
+            'can_assign_own_voice_group_to_project' => true,
+            'can_manage_own_voice_group' => true,
+            'voice_group_ids' => [1],
+        ];
+
+        $this->assertFalse($this->policy($session)->canEditProjects($this->makeUser(7, [1])));
+        $this->assertFalse($this->policy($session)->canAssignProjectsOnCreate());
+        // Die übrigen Mitgliedsdaten bleiben offen - gesperrt ist nur das Feld.
+        $this->assertTrue($this->policy($session)->canEditProfile($this->makeUser(7, [1])));
+    }
+
     public function testWithoutProjectMemberRightNoProjectEditing(): void
     {
         $session = [

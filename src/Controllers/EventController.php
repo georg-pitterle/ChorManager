@@ -1273,10 +1273,10 @@ class EventController
             return $response->withHeader('Location', '/events')->withStatus(302);
         }
 
-        if (!$this->canAccessEvent($event)) {
+        if (!$this->canEditEvent($event)) {
             return $this->denyEventAccess(
                 $response,
-                'Du gehörst nicht zur Zielgruppe dieses Termins.',
+                'Du darfst diesen Termin nicht bearbeiten.',
                 'event.edit.forbidden',
                 (int) $event->id
             );
@@ -1335,10 +1335,10 @@ class EventController
             return $response->withHeader('Location', '/events')->withStatus(302);
         }
 
-        if (!$this->canAccessEvent($event)) {
+        if (!$this->canEditEvent($event)) {
             return $this->denyEventAccess(
                 $response,
-                'Du gehörst nicht zur Zielgruppe dieses Termins.',
+                'Du darfst diesen Termin nicht bearbeiten.',
                 'event.update.forbidden',
                 (int) $event->id
             );
@@ -1453,7 +1453,7 @@ class EventController
                     ->get();
 
                 $hasUnauthorizedSeriesEvent = $eventsToUpdate->contains(function ($seriesEvent) {
-                    return !$this->canAccessEvent($seriesEvent);
+                    return !$this->canEditEvent($seriesEvent);
                 });
 
                 if ($hasUnauthorizedSeriesEvent) {
@@ -1568,7 +1568,7 @@ class EventController
     {
         $id = $args['id'];
         $event = Event::find($id);
-        if ($event && $this->canAccessEvent($event)) {
+        if ($event && $this->canEditEvent($event)) {
             // Empfänger und Eckdaten stehen fest, bevor gelöscht wird: Die
             // Zielgruppen-Zeilen hängen am Termin und gehen mit ihm (CASCADE) -
             // danach wüsste niemand mehr, wer die Absage bekommen müsste.
@@ -1595,7 +1595,7 @@ class EventController
         } elseif ($event) {
             return $this->denyEventAccess(
                 $response,
-                'Du gehörst nicht zur Zielgruppe dieses Termins.',
+                'Du darfst diesen Termin nicht löschen.',
                 'event.delete.forbidden',
                 (int) $event->id
             );
@@ -1680,6 +1680,20 @@ class EventController
         return $this->canEditEvent($event);
     }
 
+    /**
+     * Der Weg für alles, was einen Termin ändert - bearbeiten, speichern,
+     * löschen - und für das Moderieren einer fremden Bemerkung
+     * (canManageEventNote()).
+     *
+     * Die drei Terminwege prüften bis Antwort 3A aus Review-Lauf 101 nur
+     * canAccessEvent(), also die Sichtbarkeit; das Recht can_manage_events kam
+     * allein aus der Route (RoleMiddleware mit requiresEventManagement).
+     * Dieselbe Regel lag damit auf zwei Schultern, und canEditEvent() - gebaut
+     * genau dafür, beides zu verknüpfen - wurde auf keinem der drei benutzt. Am
+     * Verhalten ändert der Wechsel nichts, solange die Route davor steht: Wer
+     * das Recht hält, sieht laut canAccessEvent() jeden Termin. Er hält aber
+     * auch dann, wenn die Routen einmal anders gruppiert werden.
+     */
     private function canEditEvent(Event $event): bool
     {
         return $this->policy->canEditEvent($event);

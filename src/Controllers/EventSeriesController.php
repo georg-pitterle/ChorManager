@@ -62,10 +62,13 @@ class EventSeriesController
             return $this->back($response);
         }
 
-        if (!$this->policy->canAccessEvent($event)) {
+        // canEditEvent() und nicht canAccessEvent(): Recht und Sichtbarkeit an
+        // einer Stelle, siehe EventController::canEditEvent() und Antwort 3A aus
+        // Review-Lauf 101.
+        if (!$this->policy->canEditEvent($event)) {
             return $this->deny(
                 $response,
-                'Du gehörst nicht zur Zielgruppe dieses Termins.',
+                'Du darfst diesen Termin nicht löschen.',
                 'event.delete_series.forbidden',
                 (int) $event->id
             );
@@ -80,7 +83,7 @@ class EventSeriesController
             ->get();
 
         $hasUnauthorizedSeriesEvent = $eventsToDelete->contains(
-            fn (Event $seriesEvent): bool => !$this->policy->canAccessEvent($seriesEvent)
+            fn (Event $seriesEvent): bool => !$this->policy->canEditEvent($seriesEvent)
         );
         if ($hasUnauthorizedSeriesEvent) {
             return $this->deny(

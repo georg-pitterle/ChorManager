@@ -7,13 +7,16 @@ namespace Tests\Feature;
 use App\Controllers\RoleController;
 use App\Logging\RequestContext;
 use App\Middleware\RoleMiddleware;
+use App\Models\Event;
 use App\Models\Role;
 use App\Models\User;
 use App\Navigation\NavigationBuilder;
 use App\Navigation\NavigationContext;
+use App\Policies\EventPolicy;
 use App\Services\RolePermissionCatalog;
 use App\Services\SessionAuthService;
 use App\Util\PasswordHasher;
+use Illuminate\Database\Capsule\Manager as Capsule;
 use PHPUnit\Framework\TestCase;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
@@ -29,6 +32,11 @@ use Tests\Unit\Bootstrap;
  */
 final class EventManagementPermissionFeatureTest extends TestCase
 {
+    use AudienceFixtures;
+    use TestHttpHelpers;
+    use TwigViewStubs;
+    use BuildsControllers;
+
     protected function setUp(): void
     {
         $_SESSION = ['user_id' => 7];
@@ -145,6 +153,74 @@ final class EventManagementPermissionFeatureTest extends TestCase
         $this->assertStringContainsString('{% if can_edit_event %}', $detail);
         $this->assertStringNotContainsString('{% if session.can_manage_users %}', $index);
         $this->assertStringNotContainsString('{% if session.can_manage_users %}', $detail);
+    }
+
+    /**
+     * Antwort 3A aus Review-Lauf 101: Das Recht steht jetzt auch im Controller.
+     *
+     * `edit()`, `update()` und `delete()` prüften allein `canAccessEvent()`,
+     * also die Sichtbarkeit; das Recht kam aus der Route
+     * (`RoleMiddleware(gates: ['requiresEventManagement'])`). Dieselbe Regel lag
+     * damit auf zwei Schultern, und `EventPolicy::canEditEvent()` - gebaut
+     * genau dafür, Recht und Sichtbarkeit zu verknüpfen - wurde auf keinem
+     * dieser drei Wege benutzt.
+     *
+     * Geprüft wird deshalb der Controller ohne die Middleware davor: Ein
+     * Mitglied, das den Termin sehen darf, kommt an ihn nicht heran.
+     */
+    public function testTheControllerItselfRequiresTheEventRight(): void
+    {
+        Bootstrap::setupTestDatabase();
+        Capsule::connection()->beginTransaction();
+
+        try {
+            $person = User::create([
+                'first_name' => 'Mia',
+                'last_name' => 'Mitglied',
+                'email' => 'mia.mitglied.' . bin2hex(random_bytes(4)) . '@example.test', // naming:ascii
+                'password' => PasswordHasher::hash('test123'),
+                'is_active' => 1,
+            ]);
+
+            $event = Event::create([
+                'title' => 'Offene Probe',
+                'starts_at' => '2027-04-06 19:00:00',
+                'ends_at' => '2027-04-06 21:00:00',
+                'location' => 'Pfarrsaal',
+            ]);
+            $this->giveAudience('event_id', (int) $event->id, []);
+
+            $_SESSION = ['user_id' => (int) $person->id];
+
+            // Sehen darf sie den Termin - daran liegt es also nicht.
+            $this->assertTrue((new EventPolicy($_SESSION))->canAccessEvent($event));
+
+            $controller = $this->eventController(['view' => $this->createAppTwig('/events')]);
+            $args = ['id' => (string) $event->id];
+
+            $this->assertSame(
+                403,
+                $controller->edit($this->makeRequest('GET', '/events/' . $event->id . '/edit'), $this->makeResponse(), $args)
+                    ->getStatusCode()
+            );
+
+            $update = $this->makeRequest('POST', '/events/' . $event->id . '/update')
+                ->withParsedBody(['title' => 'Umbenannt', 'starts_at' => '2027-04-06T19:00']);
+            $this->assertSame(403, $controller->update($update, $this->makeResponse(), $args)->getStatusCode());
+            $this->assertSame('Offene Probe', (string) Event::findOrFail($event->id)->title);
+
+            $this->assertSame(
+                403,
+                $controller->delete($this->makeRequest('POST', '/events/' . $event->id . '/delete'), $this->makeResponse(), $args)
+                    ->getStatusCode()
+            );
+            $this->assertNotNull(Event::find($event->id));
+        } finally {
+            $connection = Capsule::connection();
+            if ($connection->transactionLevel() > 0) {
+                $connection->rollBack();
+            }
+        }
     }
 
     public function testRolesUiOffersEventPermission(): void
