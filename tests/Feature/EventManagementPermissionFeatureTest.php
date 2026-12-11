@@ -137,8 +137,12 @@ final class EventManagementPermissionFeatureTest extends TestCase
         $this->assertIsString($index);
         $this->assertIsString($detail);
 
-        $this->assertStringContainsString('session.can_manage_events', $index);
-        $this->assertStringContainsString('session.can_manage_events', $detail);
+        // Die Antwort kommt aus EventPolicy und nicht aus dem Sitzungsschlüssel:
+        // `can_manage_events` für das Anlegen, `can_edit_event` für den einzelnen
+        // Termin. Dass keine Terminvorlage die Regel selbst zusammensetzt, hält
+        // EventPolicyReachesTheTemplatesFeatureTest fest.
+        $this->assertStringContainsString('{% if can_manage_events %}', $index);
+        $this->assertStringContainsString('{% if can_edit_event %}', $detail);
         $this->assertStringNotContainsString('{% if session.can_manage_users %}', $index);
         $this->assertStringNotContainsString('{% if session.can_manage_users %}', $detail);
     }

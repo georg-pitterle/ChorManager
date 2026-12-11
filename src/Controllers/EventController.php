@@ -627,6 +627,11 @@ class EventController
             'weekly_frequency' => EventSeries::FREQUENCY_WEEKLY,
             'view_mode' => $viewMode,
             'can_use_table' => $seesAllEvents,
+            // Dieselbe Antwort wie 'can_use_table', unter dem Namen, den die
+            // Vorlage für die Terminverwaltung braucht: Sie las dafür zuvor
+            // `session.can_manage_events` und damit eine zweite Abschrift der
+            // Regel, die EventPolicy::canManageEvents() schon beantwortet.
+            'can_manage_events' => $seesAllEvents,
             'has_active_filter' => $projectId !== null || $eventTypeId !== null || $showOldEvents !== 0,
             'next_event' => $nextEvent,
             'event_months' => $eventMonths,
@@ -662,6 +667,11 @@ class EventController
 
         return $this->view->render($response, 'events/detail.twig', [
             'event' => $event,
+            // Die Frage je Termin, nicht der Sitzungsschlüssel: Die Vorlage
+            // schaltet daran den Bearbeiten-Knopf und das Moderieren fremder
+            // Bemerkungen - beides endet in canManageEventNote() bzw. in den
+            // Terminwegen auf genau dieser Prüfung.
+            'can_edit_event' => $this->canEditEvent($event),
             'success' => $success,
             'error' => $error,
             'calendar_subscription' => $this->calendarSubscriptionState($request, $userId),

@@ -43,7 +43,7 @@
                     <i class="bi bi-calendar2-week me-1" aria-hidden="true"></i> Kalender abonnieren
                 </button>
             {% endif %}
-            {% if session.can_manage_events %}
+            {% if can_manage_events %}
                 <button type="button"
                         class="btn btn-primary"
                         data-bs-toggle="modal"
@@ -224,13 +224,13 @@
                 <div class="card-body">
                     <div id="event-calendar"
                          data-calendar-events="{{ calendar_events|e("html_attr") }}"
-                         {% if session.can_manage_events %}data-calendar-admin="1"{% endif %}></div>
+                         {% if can_manage_events %}data-calendar-admin="1"{% endif %}></div>
                 </div>
             </div>
         </section>
     {% endif %}
 
-    {% if session.can_manage_events %}
+    {% if can_manage_events %}
         <!-- Add Event Modal -->
         <div class="modal fade"
              id="addEventModal"
