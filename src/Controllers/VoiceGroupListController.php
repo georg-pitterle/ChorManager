@@ -95,11 +95,10 @@ class VoiceGroupListController
         $lists = $this->listQuery->listsForVoiceGroups($groupIds);
 
         // Je Liste der Stand der ersten Häkchen-Spalte - daran erkennt man in der
-        // Übersicht, welche Liste noch offen ist.
-        $summaries = [];
-        foreach ($lists as $list) {
-            $summaries[(int) $list->id] = $this->summary($list);
-        }
+        // Übersicht, welche Liste noch offen ist. Gerechnet wird für alle Listen
+        // zusammen: je Liste einzeln waren es drei Abfragen, siehe
+        // VoiceGroupListRows::summaries().
+        $summaries = $this->rows->summaries($lists);
 
         $sections = [];
         foreach (VoiceGroupOrder::sortNameKeyedMap($voiceGroups) as $voiceGroup) {
@@ -463,23 +462,6 @@ class VoiceGroupListController
         ], JSON_UNESCAPED_UNICODE));
 
         return $response->withHeader('Content-Type', 'application/json')->withStatus(200);
-    }
-
-    /**
-     * Name und Stand der ersten Häkchen-Spalte einer Liste, null ohne eine.
-     *
-     * @return array{label: string, done: int, total: int}|null
-     */
-    private function summary(VoiceGroupList $list): ?array
-    {
-        $column = $list->columns()->where('type', VoiceGroupListColumn::TYPE_CHECKBOX)->first();
-        if ($column === null) {
-            return null;
-        }
-
-        $progress = $this->rows->progressFor($list, $column) ?? ['done' => 0, 'total' => 0];
-
-        return ['label' => (string) $column->label] + $progress;
     }
 
     /**

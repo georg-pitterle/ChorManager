@@ -32,8 +32,20 @@ class VoiceGroupListQuery
     }
 
     /**
+     * Die Spalten kommen mit: Die Übersicht zeigt je Liste den Stand ihrer ersten
+     * Häkchen-Spalte und holte sie bis hierher je Liste mit einer eigenen Abfrage
+     * ($list->columns() im Rumpf von VoiceGroupListController::summary()). Eine
+     * archivierte Liste bleibt in der Übersicht stehen, die Listen sammeln sich
+     * über die Jahre also an - und die Seite wurde mit jeder einzelnen langsamer.
+     * Dieselbe Richtung wie bei SongQuery::forIndex(), das seine Anhänge und
+     * Kategorien ebenfalls vorab lädt.
+     *
+     * Die Reihenfolge der Spalten bleibt die von VoiceGroupList::columns()
+     * (`sort_order`, dann `id`) - das Vorladen ändert daran nichts, und "die erste
+     * Häkchen-Spalte" meint damit weiter dieselbe.
+     *
      * @param list<int> $voiceGroupIds
-     * @return Collection<int, VoiceGroupList> mit ihrem Projekt, nach Titel
+     * @return Collection<int, VoiceGroupList> mit ihrem Projekt und ihren Spalten, nach Titel
      */
     public function listsForVoiceGroups(array $voiceGroupIds): Collection
     {
@@ -42,7 +54,7 @@ class VoiceGroupListQuery
         }
 
         return VoiceGroupList::query()
-            ->with('project')
+            ->with(['project', 'columns'])
             ->whereIn('voice_group_id', $voiceGroupIds)
             ->orderBy('title')
             ->get();

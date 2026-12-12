@@ -83,6 +83,110 @@ class VoiceGroupListRows
     }
 
     /**
+     * Der Stand der ersten Häkchen-Spalte je Liste - daran erkennt die Übersicht,
+     * welche Liste noch offen ist. Listen ohne Häkchen-Spalte fehlen im Ergebnis;
+     * die Vorlage liest den Eintrag mit `|default(null)` und schreibt dafür "keine
+     * Häkchen-Spalte".
+     *
+     * Eine Methode für alle Listen und nicht eine Frage je Liste: Zuvor rechnete
+     * VoiceGroupListController::summary() den Stand je Liste einzeln und kostete
+     * dabei drei Abfragen - die Spalte, die Zeilen und die gesetzten Häkchen. Bei
+     * zwanzig Listen waren das sechzig Rundreisen für eine Übersicht, und
+     * archivierte Listen bleiben darin stehen.
+     *
+     * Gebündelt wird über die Zeilen-Signatur aus Stimmgruppe und Projekt: Welche
+     * Mitglieder in einer Liste stehen, hängt an genau diesen beiden Angaben
+     * (members()), zwei Listen derselben Stimmgruppe im selben Projekt haben also
+     * zwangsläufig dieselben Zeilen. Dieselbe Bündelung wie in
+     * EventAudienceService::userIdsForEvents(), die die Zielgruppe über ihre
+     * Signatur wiederverwendet. Danach hängt die Zahl der Abfragen an der Zahl der
+     * verschiedenen Zeilenmengen, nicht mehr an der Zahl der Listen.
+     *
+     * Die Spalten sollten vorab geladen sein (`with('columns')`, siehe
+     * VoiceGroupListQuery::listsForVoiceGroups()), sonst holt Eloquent sie je Liste
+     * nach und die Zahl der Abfragen wächst wieder mit den Listen.
+     *
+     * @param iterable<VoiceGroupList> $lists
+     * @return array<int, array{label: string, done: int, total: int}>
+     */
+    public function summaries(iterable $lists): array
+    {
+        /** @var array<string, list<VoiceGroupList>> $listsBySignature */
+        $listsBySignature = [];
+        /** @var array<int, VoiceGroupListColumn> $columnByList */
+        $columnByList = [];
+
+        foreach ($lists as $list) {
+            $column = $this->firstCheckboxColumn($list);
+            if ($column === null) {
+                continue;
+            }
+
+            $columnByList[(int) $list->id] = $column;
+            $listsBySignature[$this->rowSignature($list)][] = $list;
+        }
+
+        $summaries = [];
+        foreach ($listsBySignature as $group) {
+            // Dieselbe Signatur, dieselben Zeilen - einmal ermittelt reicht.
+            $memberIds = $this->memberIds($group[0]);
+
+            $columnIds = [];
+            foreach ($group as $list) {
+                $columnIds[] = (int) $columnByList[(int) $list->id]->id;
+            }
+
+            // Eine Zählung über alle Spalten dieser Zeilenmenge, gruppiert nach
+            // Spalte - nicht eine Zählung je Liste.
+            $done = $this->checkedCounts($columnIds, $memberIds);
+
+            foreach ($group as $list) {
+                $column = $columnByList[(int) $list->id];
+                $summaries[(int) $list->id] = [
+                    'label' => (string) $column->label,
+                    'done' => $done[(int) $column->id] ?? 0,
+                    'total' => count($memberIds),
+                ];
+            }
+        }
+
+        return $summaries;
+    }
+
+    /**
+     * Woran die Zeilen einer Liste hängen: ihre Stimmgruppe und ihr Projekt. Zwei
+     * Listen mit derselben Signatur haben dieselben Zeilen - siehe members().
+     *
+     * "Ohne Projekt" bekommt einen eigenen Wert und nicht die leere Zeichenkette:
+     * Sonst fiele die Signatur einer Liste ohne Projekt mit der einer Liste
+     * zusammen, deren Projekt die Kennung 0 trüge.
+     */
+    private function rowSignature(VoiceGroupList $list): string
+    {
+        $projectId = $list->project_id === null ? 'none' : (string) (int) $list->project_id;
+
+        return (int) $list->voice_group_id . '|' . $projectId;
+    }
+
+    /**
+     * Die erste Häkchen-Spalte einer Liste, in der Reihenfolge von
+     * VoiceGroupList::columns() (`sort_order`, dann `id`).
+     *
+     * Gelesen wird die Beziehung und nicht ihre Abfrage (`$list->columns` statt
+     * `$list->columns()`): Mit vorgeladenen Spalten kostet das keine Abfrage.
+     */
+    private function firstCheckboxColumn(VoiceGroupList $list): ?VoiceGroupListColumn
+    {
+        foreach ($list->columns as $column) {
+            if ($column->isCheckbox()) {
+                return $column;
+            }
+        }
+
+        return null;
+    }
+
+    /**
      * Einträge der aktuellen Zeilen, nach Spalte und Mitglied.
      *
      * @param list<int>|null $memberIds schon berechnete Zeilen, sonst neu ermittelt
