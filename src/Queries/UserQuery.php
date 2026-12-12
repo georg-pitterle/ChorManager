@@ -213,6 +213,20 @@ class UserQuery
      *
      * Eine leere Id-Liste heißt "keine Mitglieder" und kommt ohne Abfrage aus.
      *
+     * Deaktivierte Konten bleiben draußen - dieselbe Grenze wie in
+     * findForSession(), findForOidc() und findByEmail(). Bis zur Antwort auf Lauf
+     * 102 war dies die einzige Listenabfrage ohne diesen Filter. Am Verhalten
+     * ändert er nichts: Die beiden Aufrufstellen lösen ihre Kennungen vorher
+     * selbst auf aktive Mitglieder ein - die Empfängervorschau über
+     * NewsletterRecipientService, EventAudienceNotifier über
+     * AudienceFilterService::membersQueryForSets() -, eine Lücke war es also
+     * nie. Aber eine dritte Aufrufstelle kann den Filter nicht mehr vergessen,
+     * und das wäre hier ein archiviertes Mitglied in einem Mailversand.
+     *
+     * Wer die archivierten mitbraucht, bekommt eine eigene Methode mit
+     * sprechendem Namen - so wie findIncludingArchived() neben findForSession()
+     * steht. Ein Schalter am Aufruf wäre an dieser Stelle leicht zu überlesen.
+     *
      * @param array<int> $userIds
      */
     public function getUsersByIds(array $userIds): Collection
@@ -221,7 +235,9 @@ class UserQuery
             return new Collection();
         }
 
-        $query = User::select(User::LIST_COLUMNS)->whereIn('id', $userIds);
+        $query = User::select(User::LIST_COLUMNS)
+            ->where('is_active', 1)
+            ->whereIn('id', $userIds);
 
         $this->nameFormatter->applyNameOrder($query);
 
