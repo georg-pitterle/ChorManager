@@ -358,8 +358,8 @@ class RegistrationViewFeatureTest extends TestCase
 
         $generalEvent = Event::create([
             'title' => 'Allgemeiner Anmeldetermin',
-            'starts_at' => Carbon::now()->addDays(9),
-            'ends_at' => Carbon::now()->addDays(9)->addHours(2),
+            'starts_at' => Carbon::today()->addDays(9)->setTime(19, 0),
+            'ends_at' => Carbon::today()->addDays(9)->setTime(21, 0),
             'registration_enabled' => true,
         ]);
         $this->openToEveryone($generalEvent);
@@ -446,8 +446,10 @@ class RegistrationViewFeatureTest extends TestCase
 
         $event = Event::create([
             'title' => 'Projektprobe mit Anmeldung',
-            'starts_at' => Carbon::now()->addDays(10),
-            'ends_at' => Carbon::now()->addDays(10)->addHours(2),
+            // Feste Uhrzeit: Ab 22 Uhr endete der Termin sonst am Folgetag und
+            // erschiene als mehrtägig.
+            'starts_at' => Carbon::today()->addDays(10)->setTime(19, 0),
+            'ends_at' => Carbon::today()->addDays(10)->setTime(21, 0),
             'event_type_id' => $eventType->id,
             'registration_enabled' => true,
         ]);
