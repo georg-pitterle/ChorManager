@@ -304,13 +304,13 @@
 
 {% block scripts %}
     {{ parent() }}
-    <script src="/js/table-plugins/sponsors-state-plugin.js"></script>
-    <script src="/js/table-plugins/sponsors-category-plugin.js"></script>
-    <script src="/js/table-plugins/sponsors-assignee-plugin.js"></script>
-    <script src="/js/sponsor-form-reopen.js"></script>
-    <script src="/js/sponsorship-form.js"></script>
+    <script src="{{ asset_path("/js/table-plugins/sponsors-state-plugin.js") }}"></script>
+    <script src="{{ asset_path("/js/table-plugins/sponsors-category-plugin.js") }}"></script>
+    <script src="{{ asset_path("/js/table-plugins/sponsors-assignee-plugin.js") }}"></script>
+    <script src="{{ asset_path("/js/sponsor-form-reopen.js") }}"></script>
+    <script src="{{ asset_path("/js/sponsorship-form.js") }}"></script>
     <script src="/vendor/tom-select/js/tom-select.complete.min.js"></script>
-    <script src="/js/sponsor-category-select.js"></script>
+    <script src="{{ asset_path("/js/sponsor-category-select.js") }}"></script>
 {% endblock scripts %}
 
 {% block styles %}

@@ -31,10 +31,25 @@ Betrag: Einnahmen stehen grün mit **+**, Ausgaben rot mit **−**. Hat eine Buc
 Belege, steht neben der Beschreibung eine Büroklammer mit ihrer Anzahl.
 
 Oben rechts wählst du im Feld **Jahr** das Geschäftsjahr; über **Suche** und die
-Tabellenleiste kannst du filtern und sortieren. Unter der Liste steht die **Summe
-der Treffer**: Einnahmen, Ausgaben und Saldo genau der Buchungen, die Suche und
-Filter übrig lassen. Suchst du etwa nach einer Gruppe, siehst du sofort, was sie
-eingebracht oder gekostet hat.
+Tabellenleiste kannst du filtern und sortieren. Gefiltert wird über die Knöpfe unter
+der Suche (am Telefon hinter **Filter**):
+
+- **Rechnungsdatum** und **Zahldatum**: ein Zeitraum mit "von" und "bis"; jede Grenze
+  darf leer bleiben, etwa für "ab 1. März".
+- **Gruppe** und **Konto**: Häkchen bei einem oder mehreren Einträgen. Eine Buchung
+  zählt, wenn eine ihrer Gruppen angehakt ist; **Ohne Gruppe** findet Buchungen, denen
+  noch keine Gruppe zugeordnet ist.
+- **Betrag**: **Einnahmen** oder **Ausgaben** und ein Bereich, etwa Ausgaben von 100
+  bis 500 €. Der Bereich gilt ohne Vorzeichen.
+
+![Filter "Betrag" geöffnet: Ausgaben ab 100 €](images/finance/18-filters.png)
+
+Die Filter wirken zusammen, und **Auswahl aufheben** im jeweiligen Knopf nimmt einen
+einzelnen Filter zurück. Unter der Liste steht die **Summe der Treffer**: Einnahmen,
+Ausgaben und Saldo genau der Buchungen, die Suche und Filter übrig lassen. Wählst du
+etwa eine Gruppe und einen Zeitraum, siehst du sofort, was sie in dieser Zeit
+eingebracht oder gekostet hat. Die Liste zeigt immer ein Geschäftsjahr; einen
+Zeitraum über den Jahreswechsel siehst du in zwei Schritten.
 
 Mit dem Recht **"Finanzen lesen und schreiben"** steht vor jeder Zeile außerdem ein
 Kästchen für die Stapelbearbeitung der Gruppen (Abschnitt "Mehrere Buchungen auf einmal Gruppen zuordnen" weiter unten).
@@ -55,7 +70,8 @@ Menü **"Mehr"**.
 Buchungen ohne Zahldatum sind noch nicht geflossen. Sie erscheinen unterhalb der
 Buchungsliste im eigenen Abschnitt **Offene Posten** – unabhängig vom gewählten
 Jahr – und zählen in kein Geschäftsjahr und in keine Auswertung. Sobald du das
-Zahldatum nachträgst, wandert die Buchung ins passende Geschäftsjahr.
+Zahldatum nachträgst, wandert die Buchung ins passende Geschäftsjahr. Auch hier
+filterst du nach Rechnungsdatum, Gruppe und Betrag.
 
 ![Abschnitt Offene Posten unterhalb der Buchungsliste](images/finance/11-open-items.png)
 

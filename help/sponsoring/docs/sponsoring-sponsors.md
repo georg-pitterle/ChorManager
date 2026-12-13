@@ -16,7 +16,7 @@ Klicke in der Leiste oben auf **Sponsoren**. Die Liste zeigt je Sponsor:
 - mit dem Recht "Sponsoring verwalten" die Summe **Zugesagt**
 - Telefon und E-Mail zum direkten Anklicken
 
-Über die Tabellenleiste suchst du nach Namen, filterst nach Zustand, Kategorie und **Zuständig** – dort stehen alle Personen, die in der Liste vorkommen, und "Niemand" – und sortierst nach den Spalten. **Öffnen** führt zur Seite des Sponsors.
+Über die Tabellenleiste suchst du nach Namen, filterst nach Zustand, Kategorie und **Zuständig** – dort stehen alle Personen, die in der Liste vorkommen, und "Niemand" – und sortierst nach den Spalten. In jedem Filter kannst du mehrere Einträge anhaken, etwa die Zustände "Anfrage läuft" und "Zusage"; die Liste zeigt dann alle Sponsoren, auf die einer davon zutrifft. **Öffnen** führt zur Seite des Sponsors.
 
 Diese Liste ist der Grund, warum jedes Mitglied mit Sponsoring-Zugang alle Sponsoren sieht: Vor einer Anfrage siehst du hier, wo bereits jemand angefragt hat – und musst dich nicht vorher abstimmen.
 

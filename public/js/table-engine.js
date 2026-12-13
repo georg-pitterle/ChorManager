@@ -809,25 +809,48 @@
                     createSelectGroup: createSelectGroup
                 });
 
-                if (!plugin || typeof plugin !== 'object') {
-                    return;
-                }
-
-                if (typeof plugin.setState === 'function') {
-                    const persistedPluginState = state.pluginFilters && typeof state.pluginFilters === 'object'
-                        ? state.pluginFilters[name]
-                        : null;
-                    plugin.setState(persistedPluginState && typeof persistedPluginState === 'object' ? persistedPluginState : {});
-                }
-
-                if (pluginSlot && typeof plugin.mount === 'function') {
-                    plugin.mount();
-                }
-
-                plugins.push({ name: name, plugin: plugin });
+                addPlugin(name, plugin);
             });
 
+            // Spaltenfilter: an der Überschrift erklärt (data-filter), gebaut von
+            // table-column-filters.js. Sie stehen hinter den Plugins der Seite.
+            const columnFilters = window.ChorTableColumnFilters;
+            if (columnFilters && typeof columnFilters.createColumnFilter === 'function'
+                && typeof table.querySelectorAll === 'function') {
+                Array.from(table.querySelectorAll('thead th[data-filter]')).forEach(function (header) {
+                    const entry = columnFilters.createColumnFilter({
+                        header: header,
+                        rows: rows,
+                        document: document,
+                        pluginSlot: pluginSlot,
+                        onPluginStateChange: onPluginStateChange
+                    });
+                    if (entry) {
+                        addPlugin(entry.name, entry.plugin);
+                    }
+                });
+            }
+
             syncPluginStateIntoTableState();
+        }
+
+        function addPlugin(name, plugin) {
+            if (!plugin || typeof plugin !== 'object') {
+                return;
+            }
+
+            if (typeof plugin.setState === 'function') {
+                const persistedPluginState = state.pluginFilters && typeof state.pluginFilters === 'object'
+                    ? state.pluginFilters[name]
+                    : null;
+                plugin.setState(persistedPluginState && typeof persistedPluginState === 'object' ? persistedPluginState : {});
+            }
+
+            if (pluginSlot && typeof plugin.mount === 'function') {
+                plugin.mount();
+            }
+
+            plugins.push({ name: name, plugin: plugin });
         }
 
         function syncToolbarState(totalPages) {

@@ -87,6 +87,14 @@ export const ACCOUNTS = {
         openingBalanceValue: 800,
         sortOrder: 10,
     },
+    filters: {
+        name: 'Konto Filter',
+        type: 'bank',
+        iban: '',
+        openingBalance: '500,00',
+        openingBalanceValue: 500,
+        sortOrder: 12,
+    },
     groups: {
         name: 'Konto Gruppen',
         type: 'bank',

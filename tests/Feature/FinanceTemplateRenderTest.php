@@ -7,6 +7,7 @@ namespace Tests\Feature;
 use App\Controllers\FinanceAccountController;
 use App\Models\Finance;
 use App\Models\FinanceAccount;
+use App\Models\FinanceGroup;
 use App\Models\FinanceRevision;
 use App\Models\Setting;
 use App\Models\User;
@@ -161,6 +162,53 @@ final class FinanceTemplateRenderTest extends TestCase
         // Nur die stornierbare Buchung bietet die Aktion an.
         $this->assertStringContainsString('/finances/' . $normal->id . '/reverse', $html);
         $this->assertStringNotContainsString('/finances/' . $reversed->id . '/reverse', $html);
+    }
+
+    /**
+     * Die Filter im Kassabuch laufen im Browser (table-column-filters.js): Die
+     * Spaltenüberschriften erklären die Filterart, die Zeilen tragen Gruppen als
+     * JSON-Liste und das Konto in Anzeigeform - in beiden Tabellen, Buchungen und
+     * offene Posten.
+     */
+    public function testKassabuchColumnsDeclareTheirFilters(): void
+    {
+        $booked = $this->booking(5101, '2025-10-01', 'expense', '80.00');
+        $notes = FinanceGroup::create(['name' => 'Noten, Chor']);
+        $trip = FinanceGroup::create(['name' => 'Chorreise']);
+        $booked->groups()->attach([$notes->id, $trip->id]);
+        $open = Finance::create([
+            'running_number' => 5102,
+            'invoice_date' => '2025-10-03',
+            'payment_date' => null,
+            'description' => 'Offene Rechnung',
+            'type' => 'expense',
+            'amount' => '25.00',
+            'payment_method' => 'bank_transfer',
+            'finance_account_id' => $this->account->id,
+        ]);
+
+        $request = $this->makeRequest('GET', '/finances', [], ['year' => '2025']);
+        $response = $this->financeController(['view' => $this->createTwig('/finances')])->index($request, $this->makeResponse());
+        $html = (string) $response->getBody();
+
+        // html_attr maskiert Klammern und Leerzeichen; verglichen wird, was der Browser liest.
+        $decoded = html_entity_decode($html, ENT_QUOTES | ENT_HTML5);
+
+        // Buchungen: Rechnungs- und Zahldatum, Gruppe, Betrag, Konto.
+        // Offene Posten: Rechnungsdatum, Gruppe, Betrag.
+        $this->assertSame(3, substr_count($decoded, 'data-filter="date"'));
+        $this->assertSame(3, substr_count($decoded, 'data-filter="choice"'));
+        $this->assertSame(2, substr_count($decoded, 'data-filter="amount"'));
+
+        // Die Gruppen in Anzeigeform als Liste; der offene Posten ohne Gruppe als leere Liste.
+        $this->assertStringContainsString('data-filter-group_name="["Chorreise","Noten, Chor"]"', $decoded);
+        $this->assertSame(1, substr_count($decoded, 'data-filter-group_name="[]"'), 'offener Posten ' . $open->id);
+        $this->assertStringContainsString('data-filter-account="' . $this->account->name . '"', $decoded);
+
+        // Der Gruppenfilter läuft über die Spalte, nicht mehr über ein eigenes Plugin.
+        $this->assertStringNotContainsString('financeGroup', $decoded);
+        $this->assertStringNotContainsString('data-group-options', $decoded);
+        $this->assertStringContainsString('/js/table-column-filters.js', $decoded);
     }
 
     public function testAuswertungRendersTheAccountStatement(): void

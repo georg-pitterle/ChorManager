@@ -300,6 +300,8 @@
                 </p>
             </div>
 
+            {# Filter stehen an den Spaltenüberschriften (data-filter, table-column-filters.js);
+               Gruppe und Konto lesen ihre Werte aus data-filter-<key> der Zeilen. #}
             <div class="surface-card card border-0 table-shell"
                  data-table-engine="true"
                  data-table-id="finances.index"
@@ -332,22 +334,25 @@
                                         data-sort-label="Lfd. Nr.">Nr.</th>
                                     <th data-sort-key="invoice_date"
                                         data-sort-type="date"
+                                        data-filter="date"
                                         data-sort-label="Rechnungsdatum"
                                         title="Rechnungsdatum">Rechnung</th>
                                     <th data-sort-key="payment_date"
                                         data-sort-type="date"
+                                        data-filter="date"
                                         data-sort-label="Zahldatum"
                                         title="Zahldatum">Zahlung</th>
                                     <th class="finance-description-column"
                                         data-sort-key="description"
                                         data-sort-type="text">Beschreibung</th>
-                                    <th data-sort-key="group_name" data-sort-type="text">Gruppe</th>
+                                    <th data-sort-key="group_name" data-sort-type="text" data-filter="choice">Gruppe</th>
                                     {# Die Buchungsart steckt im Vorzeichen und in der Farbe des
                                        Betrags; eine eigene Icon-Spalte musste man sich merken. #}
                                     <th class="text-end finance-amount-column"
                                         data-sort-key="amount"
-                                        data-sort-type="number">Betrag</th>
-                                    <th data-sort-key="account" data-sort-type="text">Konto</th>
+                                        data-sort-type="number"
+                                        data-filter="amount">Betrag</th>
+                                    <th data-sort-key="account" data-sort-type="text" data-filter="choice">Konto</th>
                                     {% if can_write_finances %}<th class="text-end finance-actions-column">Aktionen</th>{% endif %}
                                 </tr>
                             </thead>
@@ -362,6 +367,8 @@
                                         data-sort-group_name="{{ item.groupNames()|join(", ")|lower }}"
                                         data-sort-amount="{{ _income ? item.amount : -item.amount }}"
                                         data-sort-account="{{ _account_name|lower }}"
+                                        data-filter-account="{{ _account_name }}"
+                                        data-filter-group_name="{{ item.groupNames()|json_encode|e("html_attr") }}"
                                         data-finance-amount="{{ _income ? item.amount : -item.amount }}">
                                         {% if can_write_finances %}
                                             <td data-label="Auswahl" class="finance-select-cell">
@@ -528,15 +535,17 @@
                                             data-sort-label="Lfd. Nr.">Nr.</th>
                                         <th data-sort-key="invoice_date"
                                             data-sort-type="date"
+                                            data-filter="date"
                                             data-sort-label="Rechnungsdatum"
                                             title="Rechnungsdatum">Rechnung</th>
                                         <th class="finance-description-column"
                                             data-sort-key="description"
                                             data-sort-type="text">Beschreibung</th>
-                                        <th data-sort-key="group_name" data-sort-type="text">Gruppe</th>
+                                        <th data-sort-key="group_name" data-sort-type="text" data-filter="choice">Gruppe</th>
                                         <th class="text-end finance-amount-column"
                                             data-sort-key="amount"
-                                            data-sort-type="number">Betrag</th>
+                                            data-sort-type="number"
+                                            data-filter="amount">Betrag</th>
                                         {% if can_write_finances %}
                                             <th class="text-end finance-actions-column">Aktionen</th>
                                         {% endif %}
@@ -549,7 +558,8 @@
                                             data-sort-invoice_date="{{ item.invoice_date|date("Y-m-d") }}"
                                             data-sort-description="{{ item.description|lower }}"
                                             data-sort-group_name="{{ item.groupNames()|join(", ")|lower }}"
-                                            data-sort-amount="{{ _income ? item.amount : -item.amount }}">
+                                            data-sort-amount="{{ _income ? item.amount : -item.amount }}"
+                                            data-filter-group_name="{{ item.groupNames()|json_encode|e("html_attr") }}">
                                             {% if can_write_finances %}
                                                 <td data-label="Auswahl" class="finance-select-cell">
                                                     <input type="checkbox"

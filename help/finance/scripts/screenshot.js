@@ -153,6 +153,22 @@ async function main() {
         await page.locator('#financesTable').waitFor({ state: 'visible' });
         await shotCapped(page, '01-kassabuch');
 
+        // 18. Spaltenfilter: Betrag geöffnet, "Ausgaben ab 100 €". Danach wieder
+        // aufheben - der Filter bliebe sonst für alle weiteren Bilder gemerkt.
+        const ledger = page.locator('[data-table-id="finances.index"]');
+        await ledger.locator('button[aria-label="Betrag filtern"]').click();
+        const amountMenu = ledger
+            .locator('.table-multi-filter', { has: page.locator('button[aria-label="Betrag filtern"]') })
+            .locator('.dropdown-menu');
+        await amountMenu.waitFor({ state: 'visible' });
+        await amountMenu.locator('label', { hasText: 'Ausgaben' }).click();
+        await amountMenu.locator('input.form-control').first().fill('100');
+        // Der Umschalter blendet die Farben über; erst nach dem Übergang aufnehmen.
+        await page.waitForFunction(() => document.getAnimations().length === 0);
+        await shotSection(page, '18-filters', ledger, 760);
+        await amountMenu.getByRole('button', { name: 'Auswahl aufheben' }).click();
+        await page.keyboard.press('Escape');
+
         // 02. Modal: Neue Buchung
         await clickAndWaitForEvent(
             page,

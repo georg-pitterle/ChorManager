@@ -28,8 +28,11 @@
 //      Ohne Zuständigkeit: section[aria-labelledby="sponsoring-unassigned-title"] .work-item
 //      mit select[name="assigned_user_id"], Absenden button[type="submit"] "Zuweisen"
 //  - public/js/table-plugins/sponsors-assignee-plugin.js
-//      Filter select[aria-label="Zuständigkeit filtern"]; am Telefon hinter
-//      [data-table-filter-toggle] (partials/table_toolbar.twig)
+//  - public/js/table-plugins/multi-select-filter.js
+//      Filter .table-multi-filter mit button[aria-label="Zuständigkeit filtern"],
+//      Optionen label.table-multi-filter__option in .table-multi-filter__menu, Knopf
+//      "Auswahl aufheben"; am Telefon hinter [data-table-filter-toggle]
+//      (partials/table_toolbar.twig)
 
 /** Sponsoring ist über FEATURE_SPONSORING gegatet - ohne das Modul liefert /sponsoring 404. */
 export async function sponsoringModuleEnabled(page) {
@@ -187,16 +190,23 @@ export async function assignFromDashboard(page, sponsorName, personLastName) {
     await row.locator('button[type="submit"]').click();
 }
 
-/** Setzt in der Sponsorenliste den Filter "Zuständig"; `text` ist Teil der Beschriftung. */
+/**
+ * Setzt in der Sponsorenliste den Filter "Zuständig" auf genau eine Auswahl;
+ * `text` ist Teil der Beschriftung. Die Auswahl bleibt im Browser gemerkt, deshalb
+ * wird sie vorher aufgehoben.
+ */
 export async function filterSponsorsByAssignee(page, text) {
     await page.goto('/sponsoring/sponsors');
     const toggle = page.locator('[data-table-filter-toggle]');
     if (await toggle.isVisible()) {
         await toggle.click();
     }
-    const select = page.locator('select[aria-label="Zuständigkeit filtern"]');
-    const value = await select.locator('option', { hasText: text }).first().getAttribute('value');
-    await select.selectOption(value);
+    const button = page.locator('button[aria-label="Zuständigkeit filtern"]');
+    await button.click();
+    const menu = page.locator('.table-multi-filter', { has: button }).locator('.table-multi-filter__menu');
+    await menu.getByRole('button', { name: 'Auswahl aufheben' }).click({ force: true });
+    await menu.locator('.table-multi-filter__option', { hasText: text }).first().locator('input').check();
+    await page.keyboard.press('Escape');
 }
 
 /** Hakt auf der Sponsorseite eine Leistung ab (Gegenleistung oder Leistung des Sponsors). */

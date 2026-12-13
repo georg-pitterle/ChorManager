@@ -413,3 +413,91 @@ th[data-sort-key]:hover {
     --bs-table-accent-bg: transparent;
     box-shadow: none;
 }
+
+
+/* Mehrfachfilter (public/js/table-plugins/multi-select-filter.js): Jede Option ist eine
+   ganze Menüzeile mit Häkchen. Lange Listen - etwa die Gruppen im Kassabuch - scrollen
+   im Menü, statt über den Bildschirm hinauszuwachsen; "Auswahl aufheben" bleibt dabei
+   unten stehen. */
+.table-multi-filter__menu {
+    padding-bottom: 0;
+    width: max-content;
+    min-width: 13rem;
+    max-width: min(22rem, calc(100vw - 2rem));
+    max-height: min(24rem, 60vh);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+}
+
+.table-multi-filter__option {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.6rem;
+    padding-block: 0.45rem;
+    white-space: normal;
+    cursor: pointer;
+}
+
+.table-multi-filter__option .form-check-input {
+    flex-shrink: 0;
+    margin: 0.2em 0 0;
+    cursor: pointer;
+}
+
+.table-multi-filter__label {
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.table-multi-filter__clear {
+    position: sticky;
+    bottom: 0;
+    margin-top: var(--bs-dropdown-padding-y);
+    padding-block: 0.55rem;
+    border-top: 1px solid var(--bs-dropdown-divider-bg);
+    background-color: var(--bs-dropdown-bg);
+}
+
+.table-multi-filter__clear:hover,
+.table-multi-filter__clear:focus {
+    background-color: var(--bs-dropdown-link-hover-bg);
+}
+
+.table-multi-filter__clear:disabled {
+    background-color: var(--bs-dropdown-bg);
+    color: var(--bs-secondary-color);
+}
+
+/* Bereichsfilter (public/js/table-column-filters.js): Zeitraum und Betrag. Die Felder
+   stehen untereinander, "von" und "bis" als schmale Spalte davor. */
+.table-range-filter__menu {
+    width: 17rem;
+}
+
+.table-range-filter__kind {
+    display: flex;
+    margin: 0.25rem 1rem 0.5rem;
+}
+
+.table-range-filter__kind .btn {
+    flex: 1 1 0;
+}
+
+.table-range-filter__fields {
+    display: grid;
+    gap: 0.5rem;
+    padding: 0.25rem 1rem 0.75rem;
+}
+
+.table-range-filter__field {
+    display: grid;
+    grid-template-columns: 2rem 1fr;
+    align-items: center;
+    gap: 0.5rem;
+    margin: 0;
+}
+
+.table-range-filter__caption {
+    color: var(--bs-secondary-color);
+    font-size: 0.875rem;
+}

@@ -19,10 +19,13 @@ import {
     bulkChangeGroup,
     canReverse,
     cancelImport,
+    clearBookingFilter,
     confirmImport,
     createAccount,
     createBooking,
     createRole,
+    filterBookingsByChoice,
+    filterBookingsByRange,
     financeModuleEnabled,
     fiscalDay,
     openItemDescriptions,
@@ -35,6 +38,7 @@ import {
     setClosedUntil,
     submitAndWait,
     uploadStatement,
+    visibleBookingDescriptions,
 } from '../steps/finances.mjs';
 import { createMember } from '../steps/members.mjs';
 import { login } from '../steps/auth.mjs';
@@ -177,6 +181,62 @@ test('Gruppen: Buchung mit Kostenart und Anlass, Stapel fügt Anlass hinzu und e
     await expect(page.locator('#financeSelectionBar')).toBeVisible();
     await page.locator('[data-table-id="finances.index"] input[type="search"]').fill('kein Treffer für diese Suche');
     await expect(page.locator('#financeSelectionBar')).toBeHidden();
+});
+
+test('Filter: Konto, Gruppe, Betrag und Zahldatum grenzen die Buchungen ein', async ({ page }) => {
+    const account = accountFor(fiscal, 'filters');
+    await createAccount(page, account);
+
+    await createBooking(page, {
+        invoiceDate: fiscalDay(fiscal, 10),
+        paymentDate: fiscalDay(fiscal, 10),
+        description: 'Filter Notenkauf',
+        type: 'expense',
+        accountName: account.name,
+        amount: '64,00',
+        groups: [GROUPS.costType],
+    });
+    await createBooking(page, {
+        invoiceDate: fiscalDay(fiscal, 11),
+        paymentDate: fiscalDay(fiscal, 11),
+        description: 'Filter Saalmiete',
+        type: 'expense',
+        accountName: account.name,
+        amount: '150,00',
+    });
+    await createBooking(page, {
+        invoiceDate: fiscalDay(fiscal, 40),
+        paymentDate: fiscalDay(fiscal, 40),
+        description: 'Filter Konzerteinnahme',
+        type: 'income',
+        accountName: account.name,
+        amount: '300,00',
+        groups: [GROUPS.costType],
+    });
+
+    // Das eigene Konto blendet die Buchungen der anderen Fälle aus.
+    await page.goto('/finances');
+    await filterBookingsByChoice(page, 'Konto', account.name);
+    expect((await visibleBookingDescriptions(page)).sort()).toEqual(
+        ['Filter Konzerteinnahme', 'Filter Notenkauf', 'Filter Saalmiete']
+    );
+
+    await filterBookingsByChoice(page, 'Gruppe', 'Ohne Gruppe');
+    expect(await visibleBookingDescriptions(page)).toEqual(['Filter Saalmiete']);
+    await clearBookingFilter(page, 'Gruppe');
+
+    // Der Betragsbereich gilt ohne Vorzeichen, Ausgaben trennt der Umschalter.
+    await filterBookingsByRange(page, 'Betrag', { kind: 'Ausgaben', from: '100' });
+    expect(await visibleBookingDescriptions(page)).toEqual(['Filter Saalmiete']);
+    await clearBookingFilter(page, 'Betrag');
+
+    await filterBookingsByRange(page, 'Zahldatum', { from: fiscalDay(fiscal, 20) });
+    expect(await visibleBookingDescriptions(page)).toEqual(['Filter Konzerteinnahme']);
+    await expect(page.locator('button[aria-label="Zahldatum filtern"]').first()).toContainText('ab ');
+
+    // Die Filter bleiben nach dem Neuladen gemerkt.
+    await page.reload();
+    expect(await visibleBookingDescriptions(page)).toEqual(['Filter Konzerteinnahme']);
 });
 
 // 3. Zufluss-Abfluss-Prinzip: Rechnung ohne Zahldatum ist ein offener Posten.

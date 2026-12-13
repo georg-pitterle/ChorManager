@@ -78,8 +78,11 @@ test('Kategorie direkt anlegen, ähnlich benannten Sponsor erkennen', async ({ p
     await expect(row).toContainText(CATEGORY_SPONSOR.newCategory);
     // Geprüft am Filterfeld, das das Tabellen-Plugin baut - das Attribut selbst ist
     // JSON und schreibt Umlaute als \u-Folge.
+    const categoryFilter = page.locator('.table-multi-filter', {
+        has: page.locator('button[aria-label="Kategorie filtern"]'),
+    });
     await expect(
-        page.locator('select[aria-label="Kategorie filtern"] option', { hasText: CATEGORY_SPONSOR.newCategory })
+        categoryFilter.locator('.table-multi-filter__option', { hasText: CATEGORY_SPONSOR.newCategory })
     ).toHaveCount(1);
 
     // Andere Schreibweise und Rechtsform: Hinweis statt neuem Sponsor.

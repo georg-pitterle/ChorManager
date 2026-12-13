@@ -23,6 +23,11 @@ import { expect } from '@playwright/test';
 //      #financeBulkGroup (Tom Select, Eingabe #financeBulkGroup-ts-control),
 //      Knöpfe button[name="mode"][value="add"|"remove"]
 //      Storno: form[action$="/reverse"] im Aktionen-Dropdown der Zeile
+//  - public/js/table-column-filters.js (Spaltenfilter an th[data-filter])
+//      je Filter .table-multi-filter mit button[aria-label="<Spalte> filtern"];
+//      Auswahl: label.table-multi-filter__option; Bereich: zwei Eingabefelder im
+//      Menü, bei Betrag zusätzlich label "Alle" / "Einnahmen" / "Ausgaben";
+//      "Auswahl aufheben" je Filter; am Telefon hinter [data-table-filter-toggle]
 //  - templates/finances/accounts.twig
 //      Konto-Modal #financeAccountModal, Formular POST /finances/accounts/save
 //      Felder: name, type, iban, opening_balance, opening_date, sort_order, is_active
@@ -380,4 +385,58 @@ export async function createRole(page, { name, level = 10, permissions = [] }) {
     }
 
     await submitAndWait(page, modal.locator('button[type="submit"]'));
+}
+
+/** Öffnet einen Spaltenfilter der Buchungsliste und gibt sein Menü zurück. */
+async function openColumnFilter(page, column) {
+    const shell = page.locator('[data-table-id="finances.index"]');
+    const toggle = shell.locator('[data-table-filter-toggle]');
+    if (await toggle.isVisible() && !(await shell.locator('[data-table-plugin-slot]').evaluate(
+        (slot) => slot.classList.contains('is-open')
+    ))) {
+        await toggle.click();
+    }
+    const button = shell.locator(`button[aria-label="${column} filtern"]`);
+    await button.click();
+
+    return shell.locator('.table-multi-filter', { has: page.locator(`button[aria-label="${column} filtern"]`) })
+        .locator('.dropdown-menu');
+}
+
+/** Hakt in einem Auswahlfilter (Gruppe, Konto) genau eine Option an. */
+export async function filterBookingsByChoice(page, column, optionText) {
+    const menu = await openColumnFilter(page, column);
+    await menu.getByRole('button', { name: 'Auswahl aufheben' }).click({ force: true });
+    await menu.locator('.table-multi-filter__option', { hasText: optionText }).first().locator('input').check();
+    await page.keyboard.press('Escape');
+}
+
+/**
+ * Setzt einen Bereichsfilter (Rechnungsdatum, Zahldatum, Betrag). Datum als
+ * JJJJ-MM-TT, Betrag wie getippt ("100,5"); kind nur beim Betrag.
+ */
+export async function filterBookingsByRange(page, column, { from = '', to = '', kind = null }) {
+    const menu = await openColumnFilter(page, column);
+    if (kind) {
+        await menu.locator('label', { hasText: kind }).click();
+    }
+    const inputs = menu.locator('input.form-control');
+    await inputs.nth(0).fill(from);
+    await inputs.nth(1).fill(to);
+    await page.keyboard.press('Escape');
+}
+
+/** Nimmt einen Spaltenfilter zurück. */
+export async function clearBookingFilter(page, column) {
+    const menu = await openColumnFilter(page, column);
+    await menu.getByRole('button', { name: 'Auswahl aufheben' }).click({ force: true });
+    await page.keyboard.press('Escape');
+}
+
+/** Beschreibungen der sichtbaren Buchungen in der Liste. */
+export async function visibleBookingDescriptions(page) {
+    return (await page.locator('#financesTable tbody tr[data-sort-running_number]:visible')
+        .locator('td[data-label="Beschreibung"] .finance-description > span:first-child')
+        .allInnerTexts())
+        .map((text) => text.trim());
 }
