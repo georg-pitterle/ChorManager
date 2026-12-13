@@ -92,7 +92,9 @@ class EventWriteService
      * (1 = Mo bis 7 = So) und Serienende sind vom Aufrufer bereits geprüft.
      *
      * @param array{title: string, event_type_id: ?int, location: string,
-     *     registration_enabled: bool, attendance_required: bool} $shared
+     *     registration_enabled: bool, attendance_required: bool, is_all_day?: bool} $shared
+     * @param string $startTime H:i:s - bei ganztägigen Serien 00:00:00
+     * @param string $endTime H:i:s - bei ganztägigen Serien 23:59:59
      * @param array{frequency: string, interval: int, weekdays: list<int>,
      *     end: CarbonImmutable} $rule
      * @param ?string $registrationDeadline Y-m-d H:i:s zum ersten Termin oder null
@@ -132,7 +134,7 @@ class EventWriteService
                 $deadlineLeadSeconds = null;
                 if ($shared['registration_enabled'] && $registrationDeadline !== null) {
                     $deadlineLeadSeconds = WallClockOffset::seconds(
-                        $firstDay . ' ' . $startTime . ':00',
+                        $firstDay . ' ' . $startTime,
                         $registrationDeadline
                     );
                 }
@@ -140,12 +142,13 @@ class EventWriteService
                 $createdEvents = [];
                 foreach ($occurrences as $occurrence) {
                     $day = $occurrence->format('Y-m-d');
-                    $occurrenceStart = Carbon::parse($day . ' ' . $startTime . ':00');
+                    $occurrenceStart = Carbon::parse($day . ' ' . $startTime);
 
                     $seriesEvent = Event::create([
                         'title' => $shared['title'],
                         'starts_at' => $occurrenceStart->format('Y-m-d H:i:s'),
-                        'ends_at' => $day . ' ' . $endTime . ':00',
+                        'ends_at' => $day . ' ' . $endTime,
+                        'is_all_day' => (bool) ($shared['is_all_day'] ?? false),
                         'event_type_id' => $shared['event_type_id'],
                         'series_id' => $series->id,
                         'location' => $shared['location'],
@@ -211,8 +214,9 @@ class EventWriteService
                 $registrationDeadline,
                 $audienceSets
             ): void {
-                $newStartTime = Carbon::parse($startsAt)->format('H:i');
-                $newEndTime = Carbon::parse($endsAt)->format('H:i');
+                // Mit Sekunden: Ein ganztägiger Termin endet um 23:59:59.
+                $newStartTime = Carbon::parse($startsAt)->format('H:i:s');
+                $newEndTime = Carbon::parse($endsAt)->format('H:i:s');
 
                 // Ein absoluter Anmeldeschluss ergibt für eine ganze Serie keinen
                 // Sinn - er würde alle Termine zum selben Zeitpunkt schließen.
@@ -244,6 +248,7 @@ class EventWriteService
                         $seriesUpdate['starts_at'] = $seriesStart;
                         $seriesUpdate['ends_at'] = Carbon::parse($eventInSeries->ends_at)
                             ->setTimeFromTimeString($newEndTime);
+                        $seriesUpdate['is_all_day'] = (bool) ($updateData['is_all_day'] ?? false);
                     }
 
                     if (in_array('registration', $seriesFields, true)) {

@@ -138,7 +138,7 @@
                                                 <span class="event-relative">{{ event.relative_label }}</span>
                                             {% endif %}
                                             <br>
-                                            <span class="text-muted small">{{ event.starts_at|date("H:i") }}–{{ event.ends_at|date("H:i") }}</span>
+                                            <span class="text-muted small">{{ event.time_label }}</span>
                                             {% if event.series_id %}
                                                 <i class="bi bi-repeat text-muted ms-1" title="Serientermin" aria-label="Serientermin"></i>
                                             {% endif %}
@@ -260,9 +260,10 @@
                                    required>
                         </div>
 
+                        {% set _all_day = create_form.form.is_all_day|default(false) %}
                         <div class="row">
-                            <div class="col-md-6 mb-3">
-                                <label for="starts_at" class="form-label">Datum *</label>
+                            <div class="col-md-4 mb-3">
+                                <label for="starts_at" class="form-label">Datum von *</label>
                                 <input type="date"
                                        class="form-control"
                                        id="starts_at"
@@ -270,23 +271,44 @@
                                        value="{{ create_form.form.starts_at|default("") }}"
                                        required>
                             </div>
-                            <div class="col-md-3 mb-3">
-                                <label for="start_time" class="form-label">Von *</label>
+                            <div class="col-md-4 mb-3" data-event-ends-on>
+                                <label for="ends_on" class="form-label">bis</label>
+                                <input type="date"
+                                       class="form-control"
+                                       id="ends_on"
+                                       name="ends_on"
+                                       value="{{ create_form.form.ends_on|default(create_form.form.starts_at|default("")) }}">
+                            </div>
+                            <div class="col-md-4 mb-3 d-flex align-items-md-end">
+                                <div class="form-check mb-md-2">
+                                    <input class="form-check-input"
+                                           type="checkbox"
+                                           id="is_all_day"
+                                           name="is_all_day"
+                                           value="1"
+                                           {% if _all_day %}checked{% endif %}>
+                                    <label class="form-check-label" for="is_all_day">ganztägig</label>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="row" data-event-time-fields {% if _all_day %}hidden{% endif %}>
+                            <div class="col-md-4 mb-3">
+                                <label for="start_time" class="form-label">Beginn *</label>
                                 <input type="time"
                                        class="form-control"
                                        id="start_time"
                                        name="start_time"
                                        value="{{ create_form.form.start_time|default("") }}"
-                                       required>
+                                       {% if not _all_day %}required{% endif %}>
                             </div>
-                            <div class="col-md-3 mb-3">
-                                <label for="end_time" class="form-label">Bis *</label>
+                            <div class="col-md-4 mb-3">
+                                <label for="end_time" class="form-label">Ende *</label>
                                 <input type="time"
                                        class="form-control"
                                        id="end_time"
                                        name="end_time"
                                        value="{{ create_form.form.end_time|default("") }}"
-                                       required>
+                                       {% if not _all_day %}required{% endif %}>
                             </div>
                         </div>
 
@@ -476,6 +498,7 @@
 
 {% block scripts %}
     <script src="/js/events.js"></script>
+    <script src="/js/event-time-fields.js"></script>
     <script src="/vendor/tom-select/js/tom-select.complete.min.js"></script>
     <script src="/js/tom-select-init.js"></script>
     <script src="/js/audience-filter.js"></script>

@@ -333,6 +333,7 @@ class DevSeedService
 
             $projectEvents = $this->seedProjectEvents($projects, $eventTypes);
             $this->seedGlobalEvents($projects, $eventTypes, 12);
+            $this->seedAllDayAndMultiDayEvents($eventTypes, new DateTimeImmutable('today'));
             $this->seedEventAudience($projectEvents, $roles, $voiceData);
             $this->configureEventRegistrations($projectEvents);
             $this->seedEventNotes($users['active']);
@@ -1781,6 +1782,58 @@ class DevSeedService
                 'starts_at' => $eventDate->format('Y-m-d') . ' 19:00:00',
                 'ends_at' => $eventDate->format('Y-m-d') . ' 21:00:00',
                 'event_type_id' => $eventTypes['Sitzung']->id,
+                'series_id' => null,
+                'location' => $this->pickLocation(),
+            ]);
+            $this->report['counts']['events']++;
+        }
+    }
+
+    /**
+     * Ganz- und mehrtägige Termine in den kommenden Wochen: ein Blocker, dessen
+     * Uhrzeit noch nicht feststeht, ein Probenwochenende Fr–So mit Uhrzeiten und
+     * eine ganztägige Konzertreise Do–So. Ohne Zielgruppe angelegt - der
+     * Zielgruppen-Seed gibt solchen Terminen "alle Mitglieder".
+     *
+     * @param array<string, EventType> $eventTypes
+     */
+    private function seedAllDayAndMultiDayEvents(array $eventTypes, DateTimeImmutable $today): void
+    {
+        $blockerDay = $today->modify('+3 weeks')->modify('next saturday');
+        $weekendStart = $today->modify('+5 weeks')->modify('next friday');
+        $tripStart = $today->modify('+9 weeks')->modify('next thursday');
+
+        $definitions = [
+            [
+                'title' => 'Konzert in der Pfarrkirche (Uhrzeit folgt)',
+                'type' => 'Auftritt',
+                'starts_at' => $blockerDay->format('Y-m-d') . ' 00:00:00',
+                'ends_at' => $blockerDay->format('Y-m-d') . ' 23:59:59',
+                'is_all_day' => true,
+            ],
+            [
+                'title' => 'Probenwochenende',
+                'type' => 'Probe',
+                'starts_at' => $weekendStart->format('Y-m-d') . ' 18:00:00',
+                'ends_at' => $weekendStart->modify('+2 days')->format('Y-m-d') . ' 14:00:00',
+                'is_all_day' => false,
+            ],
+            [
+                'title' => 'Konzertreise',
+                'type' => 'Auftritt',
+                'starts_at' => $tripStart->format('Y-m-d') . ' 00:00:00',
+                'ends_at' => $tripStart->modify('+3 days')->format('Y-m-d') . ' 23:59:59',
+                'is_all_day' => true,
+            ],
+        ];
+
+        foreach ($definitions as $definition) {
+            Event::create([
+                'title' => $definition['title'],
+                'starts_at' => $definition['starts_at'],
+                'ends_at' => $definition['ends_at'],
+                'is_all_day' => $definition['is_all_day'],
+                'event_type_id' => $eventTypes[$definition['type']]->id,
                 'series_id' => null,
                 'location' => $this->pickLocation(),
             ]);

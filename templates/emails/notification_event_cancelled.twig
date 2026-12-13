@@ -45,7 +45,7 @@
                 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
                     {{ ui.detail_row("Termin", events|first.title, true) }}
                     {% for event in events|slice(0, 12) %}
-                        {{ ui.detail_row(event.starts_at|date("d.m.Y"), event.starts_at|date("H:i") ~ " Uhr", false) }}
+                        {{ ui.detail_row(event.starts_at|date("d.m.Y"), event.time_label, false) }}
                     {% endfor %}
                     {% if events|length > 12 %}
                         {{ ui.detail_row("Weitere", (events|length - 12) ~ " Termine", false) }}

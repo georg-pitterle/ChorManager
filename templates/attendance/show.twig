@@ -84,7 +84,7 @@
                 <div class="card-body">
                     <h5 class="card-title">{{ current_event.title }}</h5>
                     <p class="card-subtitle mb-2 text-muted">
-                        {{ current_event.starts_at|date("d.m.Y H:i") }} – {{ current_event.ends_at|date("H:i") }}
+                        {{ current_event.when_label }}
                         {% if current_event.location %}| <i class="bi bi-geo-alt"></i> {{ current_event.location }}{% endif %}
                         | Typ: {{ current_event.typeName()|default("–") }}
                     </p>

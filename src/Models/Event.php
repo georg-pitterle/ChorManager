@@ -6,6 +6,7 @@ namespace App\Models;
 
 use App\Models\Concerns\HasAudienceConditionSets;
 use App\Models\Concerns\HasEntityComments;
+use App\Util\EventTimeLabel;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
@@ -26,6 +27,7 @@ class Event extends Model
         'title',
         'starts_at',
         'ends_at',
+        'is_all_day',
         'event_type_id',
         'series_id',
         'location',
@@ -38,6 +40,7 @@ class Event extends Model
     protected $casts = [
         'starts_at' => 'datetime',
         'ends_at' => 'datetime',
+        'is_all_day' => 'boolean',
         'event_type_id' => 'integer',
         'series_id' => 'integer',
         'registration_enabled' => 'boolean',
@@ -112,6 +115,33 @@ class Event extends Model
      * `setRelation()`), sonst holt Eloquent sie je Termin nach. Falsch wird die
      * Antwort dadurch nicht, nur teuer.
      */
+    /**
+     * Zeitangabe nach dem Datum ("18:00–21:00 Uhr", "ganztägig", ...) für
+     * Templates als `event.time_label`. Eine eigene Uhrzeitausgabe im Template
+     * zeigte bei ganztägigen Terminen 00:00–23:59.
+     */
+    public function getTimeLabelAttribute(): ?string
+    {
+        if ($this->starts_at === null || $this->ends_at === null) {
+            return null;
+        }
+
+        return EventTimeLabel::time($this->starts_at, $this->ends_at, (bool) $this->is_all_day);
+    }
+
+    /**
+     * Wochentag, Datum und Zeitangabe ("Sa 13.03.2027, 18:00–21:00 Uhr") als
+     * `event.when_label`.
+     */
+    public function getWhenLabelAttribute(): ?string
+    {
+        if ($this->starts_at === null || $this->ends_at === null) {
+            return null;
+        }
+
+        return EventTimeLabel::when($this->starts_at, $this->ends_at, (bool) $this->is_all_day);
+    }
+
     public function typeName(): string
     {
         return (string) ($this->eventType->name ?? '');

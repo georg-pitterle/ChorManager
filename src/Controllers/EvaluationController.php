@@ -231,7 +231,10 @@ class EvaluationController
         $projectId = (int) $project->id;
         $projectEvents = $project->eventsQuery()
             ->where('attendance_required', true)
-            ->where('starts_at', '<=', Carbon::now())
+            // Ein Termin zählt, wenn er vorbei ist: Während er läuft, ist die
+            // Anwesenheit offen und nicht fehlend - ein ganztägiger Termin
+            // drückte die Quote sonst schon ab 0:00 Uhr.
+            ->where('ends_at', '<=', Carbon::now())
             ->with('audienceFilters.conditions')
             ->get()
             // Jüngster zuerst: Die Serie zählt vom letzten Termin rückwärts.
@@ -727,7 +730,7 @@ class EvaluationController
 
     /**
      * Die Termine, für die die Anwesenheitsspalte überhaupt angezeigt wird:
-     * vergangen und mit geführter Anwesenheitsliste.
+     * vorbei (Ende erreicht, wie bei der Quote) und mit geführter Anwesenheitsliste.
      *
      * @param iterable<Event> $events
      * @return list<int>
@@ -736,7 +739,7 @@ class EvaluationController
     {
         $eventIds = [];
         foreach ($events as $event) {
-            if (Carbon::parse($event->starts_at)->isPast() && (bool) $event->attendance_required) {
+            if (Carbon::parse($event->ends_at)->isPast() && (bool) $event->attendance_required) {
                 $eventIds[] = (int) $event->id;
             }
         }

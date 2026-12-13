@@ -352,6 +352,25 @@ final class NotificationEventTriggersFeatureTest extends TestCase
         $this->assertSame((int) $event->id, $entry->entity_id);
     }
 
+    public function testANewAllDayEventRingsTheBellWithoutTime(): void
+    {
+        $day = Carbon::now()->addDays(10);
+        $this->controller->create(
+            $this->makeRequest('POST', '/events', $this->body([
+                'starts_at' => $day->format('Y-m-d'),
+                'ends_on' => $day->copy()->addDays(2)->format('Y-m-d'),
+                'is_all_day' => '1',
+            ])),
+            $this->makeResponse()
+        );
+
+        $entry = $this->bell(NotificationType::EVENT_CREATED);
+        $this->assertSame(
+            $day->format('d.m.Y') . ' bis ' . $day->copy()->addDays(2)->format('d.m.Y') . ' (ganztägig)',
+            $entry->body
+        );
+    }
+
     public function testASeriesRingsTheBellOnceWithCountAndStart(): void
     {
         $firstDay = Carbon::now()->addWeek()->next(Carbon::MONDAY);
@@ -388,6 +407,23 @@ final class NotificationEventTriggersFeatureTest extends TestCase
             (string) $entry->body
         );
         $this->assertSame('/events/' . $event->id, $entry->link);
+    }
+
+    /**
+     * Wird aus einem Termin mit Uhrzeit ein ganztägiger, muss das in der
+     * Meldung stehen - "00:00 Uhr" wäre eine Behauptung, die niemand meinte.
+     */
+    public function testATermTurnedAllDayRingsTheBellWithAllDay(): void
+    {
+        $event = $this->createEventViaController();
+
+        $this->updateEvent($event, ['is_all_day' => '1', 'start_time' => '', 'end_time' => '']);
+
+        $entry = $this->bell(NotificationType::EVENT_CHANGED);
+        $this->assertStringContainsString(
+            'Beginn: ' . $event->starts_at->format('d.m.Y') . ' (ganztägig)',
+            (string) $entry->body
+        );
     }
 
     public function testACancelledEventLinksToTheOverview(): void

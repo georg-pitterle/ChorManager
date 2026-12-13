@@ -72,7 +72,7 @@
                                 </a>
                             </h3>
                             <div class="event-plan__meta">
-                                {{ event.starts_at|date("H:i") }}–{{ event.ends_at|date("H:i") }} Uhr
+                                {{ event.time_label }}
                                 {% if event.location %} · {{ event.location }}{% endif %}
                             </div>
                             <div class="event-plan__meta">

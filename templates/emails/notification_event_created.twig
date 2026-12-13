@@ -49,7 +49,7 @@
                     {% if _is_series %}
                         {{ ui.detail_row("Serie", series_title, true) }}
                         {% for event in events|slice(0, 12) %}
-                            {{ ui.detail_row(event.starts_at|date("d.m.Y"), event.starts_at|date("H:i") ~ " Uhr", false) }}
+                            {{ ui.detail_row(event.starts_at|date("d.m.Y"), event.time_label, false) }}
                         {% endfor %}
                         {% if events|length > 12 %}
                             {{ ui.detail_row("Weitere", (events|length - 12) ~ " Termine im Kalender", false) }}
@@ -59,8 +59,7 @@
                         {% endif %}
                     {% else %}
                         {{ ui.detail_row("Termin", events|first.title, true) }}
-                        {{ ui.detail_row("Beginn", events|first.starts_at|date("d.m.Y H:i") ~ " Uhr", false) }}
-                        {{ ui.detail_row("Ende", events|first.ends_at|date("d.m.Y H:i") ~ " Uhr", false) }}
+                        {{ ui.detail_row("Wann", events|first.when_label, false) }}
                         {% if events|first.location is not empty %}
                             {{ ui.detail_row("Ort", events|first.location, false) }}
                         {% endif %}

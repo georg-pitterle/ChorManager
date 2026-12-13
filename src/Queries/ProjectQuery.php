@@ -245,8 +245,9 @@ class ProjectQuery
             })
             ->with(['voiceGroups', 'attendances' => function ($relation) use ($projectId): void {
                 $relation->whereHas('event', function ($eventQuery) use ($projectId): void {
+                    // Wie die Quote: Erst ein Termin, der vorbei ist, zählt mit.
                     $eventQuery->where('attendance_required', true)
-                        ->where('starts_at', '<=', Carbon::now())
+                        ->where('ends_at', '<=', Carbon::now())
                         ->forProject($projectId);
                 });
             }]);

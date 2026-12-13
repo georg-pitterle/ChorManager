@@ -42,13 +42,16 @@ Hat ein Termin Bemerkungen, steht neben dem Titel ein Hinweis wie **2 Bemerkunge
 
 ![Kalenderansicht der Termine](images/events/02-calendar.png)
 
-Ein Klick auf einen Termin im Kalender öffnet dessen Detailseite. Mit dem Recht "Termine verwalten" öffnet ein Klick auf einen freien Tag direkt das Formular für einen neuen Termin an diesem Datum.
+Ein Klick auf einen Termin im Kalender öffnet dessen Detailseite. Mit dem Recht "Termine verwalten" öffnet ein Klick auf einen freien Tag direkt das Formular für einen neuen Termin an diesem Datum. Ganztägige Termine stehen oben im Tag ohne Uhrzeit, mehrtägige als Balken über alle ihre Tage.
 
 ## 5. Termin anlegen
 
-Über **Termin erstellen** öffnest du das Formular für einen neuen Termin: Titel, Datum, Start-/Endzeit, Typ und optional ein Ort sind Pflicht bzw. gängige Angaben.
+Über **Termin erstellen** öffnest du das Formular für einen neuen Termin: Titel, Datum, Beginn und Ende, Typ und optional ein Ort sind Pflicht bzw. gängige Angaben.
 
-![Formular zum Anlegen eines Termins inkl. Zielgruppe und Wiederholung](images/events/03-new-event-modal.png)
+- **Datum von / bis**: Für einen Termin an einem Tag lässt du **bis** einfach stehen – es folgt dem Startdatum. Für ein Probenwochenende oder eine Konzertreise trägst du den letzten Tag ein, z. B. Fr bis So mit Beginn 18:00 und Ende 14:00. Ein Termin darf höchstens 31 Tage dauern.
+- **ganztägig**: Für einen Termin, dessen Uhrzeit noch nicht feststeht („Blocker“). Die Felder für Beginn und Ende verschwinden; in Liste, Plan und Mails steht „ganztägig“. Sobald die Uhrzeit feststeht, bearbeitest du denselben Termin, nimmst den Haken weg und trägst die Zeiten ein – Zu- und Absagen bleiben dabei erhalten.
+
+![Formular zum Anlegen eines Termins mit Datum von/bis, ganztägig und Zielgruppe](images/events/03-new-event-modal.png)
 
 Zusätzlich kannst du festlegen:
 
@@ -58,7 +61,7 @@ Zusätzlich kannst du festlegen:
 - **Anwesenheitsliste führen**: Aktiviert die Anwesenheitserfassung für diesen Termin (siehe [Anwesenheit erfassen](events-attendance)).
 - **Mitglieder benachrichtigen**: Schickt der Zielgruppe eine Mail über den neuen Termin. Solange der Haken gesetzt ist, heißt der Knopf **Speichern und benachrichtigen**; bei einer reinen Korrektur nimmst du den Haken besser weg.
 - **Anmeldung freischalten** (wenn das Anmeldungsmodul aktiv ist): Mitglieder können zu-/absagen (siehe [Anmeldungen](events-registrations)). Erst mit diesem Haken erscheint das Feld für den Anmeldeschluss; bleibt es leer, gilt der Terminbeginn.
-- **Termin wiederholen**: Legt eine Serie an – Intervall (täglich/wöchentlich/monatlich/jährlich), bei wöchentlicher Wiederholung zusätzlich die Wochentage, sowie ein Enddatum der Serie.
+- **Termin wiederholen**: Legt eine Serie an – Intervall (täglich/wöchentlich/monatlich/jährlich), bei wöchentlicher Wiederholung zusätzlich die Wochentage, sowie ein Enddatum der Serie. Jeder Serientermin liegt an einem einzigen Tag; das Feld **bis** verschwindet deshalb, sobald du eine Wiederholung wählst. Ganztägige Serien sind möglich.
 
 ## 6. Termin bearbeiten und löschen
 
@@ -66,9 +69,11 @@ Mit dem Recht "Termine verwalten" öffnest du in der Liste über das Menü **…
 
 ![Formular zum Bearbeiten eines Termins](images/events/04-edit-event.png)
 
+**Mitglieder benachrichtigen** ist beim Bearbeiten nicht vorausgewählt: Meist korrigierst du nur etwas. Willst du die Zielgruppe über eine Verschiebung oder einen neuen Ort informieren, setzt du den Haken bewusst.
+
 Bei Serienterminen erscheint zusätzlich die Option **"Änderungen auf zukünftige Termine der Serie anwenden?"** – ist sie aktiviert, werden deine Änderungen auf alle noch bevorstehenden Termine der Serie übertragen, nicht nur auf den aktuellen.
 
-Darunter wählst du unter **"Was wird übertragen?"** die Bereiche aus, die tatsächlich auf die Folgetermine wirken: Titel und Terminart, Ort, Uhrzeit, Anmeldung und Anmeldeschluss, Anwesenheitspflicht sowie Zielgruppe. Standardmäßig sind alle angehakt. Nimm den Haken weg, wenn einzelne Termine der Serie bewusst abweichen – etwa eine Generalprobe an einem anderen Ort oder mit engerer Zielgruppe. Nicht angehakte Bereiche bleiben bei den Folgeterminen unverändert.
+Darunter wählst du unter **"Was wird übertragen?"** die Bereiche aus, die tatsächlich auf die Folgetermine wirken: Titel und Terminart, Ort, Uhrzeit (samt „ganztägig“), Anmeldung und Anmeldeschluss, Anwesenheitspflicht sowie Zielgruppe. Standardmäßig sind alle angehakt. Nimm den Haken weg, wenn einzelne Termine der Serie bewusst abweichen – etwa eine Generalprobe an einem anderen Ort oder mit engerer Zielgruppe. Nicht angehakte Bereiche bleiben bei den Folgeterminen unverändert.
 
 Der Anmeldeschluss wird bei Serien nie als fester Zeitpunkt übernommen, sondern als **Vorlauf** zum jeweiligen Terminbeginn: Trägst du beim bearbeiteten Termin zwei Tage vorher ein, gilt bei jedem Folgetermin ebenfalls "zwei Tage vorher". Das gilt genauso beim Anlegen einer Serie.
 

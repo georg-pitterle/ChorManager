@@ -97,8 +97,7 @@
                                     </a>
                                 </h3>
                                 <div class="event-plan__meta">
-                                    {% set _from = event.starts_at|date("H:i") %}
-                                    {{ event.starts_at|date("d.m.") }} · {{ _from }}–{{ event.ends_at|date("H:i") }} Uhr
+                                    {{ event.starts_at|date("d.m.") }} · {{ event.time_label }}
                                     {% if event.location %} · {{ event.location }}{% endif %}
                                 </div>
                             </div>
@@ -215,7 +214,7 @@
                                 <span class="dashboard-area__title">Anwesenheit erfassen</span>
                                 <span class="dashboard-area__status">
                                     {% if todays_event %}
-                                        Heute: {{ todays_event.title }}, {{ todays_event.starts_at|date("H:i") }} Uhr
+                                        Heute: {{ todays_event.title }}, {{ todays_event.time_label }}
                                     {% elseif _first_event %}
                                         {% set _next = _first_event.event %}
                                         Nächster Termin: {{ _next.title }}, {{ _next.starts_at|date("d.m.") }}

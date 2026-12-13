@@ -10,7 +10,7 @@
             <div>
                 <h1 class="h2 mb-1">{{ event.title }}</h1>
                 <p class="text-muted mb-0">
-                    {{ event.starts_at|date("d.m.Y H:i") }} - {{ event.ends_at|date("H:i") }}
+                    {{ event.when_label }}
                     {% if event.location %}| {{ event.location }}{% endif %}
                 </p>
             </div>

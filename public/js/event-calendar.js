@@ -56,7 +56,14 @@
                 return;
             }
             var dateInput = modal.querySelector('#starts_at');
-            if (dateInput) {
+            var endInput = modal.querySelector('#ends_on');
+            if (dateInput && window.ChorEventTimeFields) {
+                // Ein Tag im Kalender ist ein Termin an diesem Tag - auch "bis"
+                // wird gesetzt, sonst bliebe ein Wert aus einem abgebrochenen
+                // Formular stehen und der Termin würde still mehrtägig.
+                window.ChorEventTimeFields.prefillDay(dateInput, endInput, info.dateStr);
+                dateInput.dispatchEvent(new Event('change'));
+            } else if (dateInput) {
                 dateInput.value = info.dateStr;
             }
             var bsModal = bootstrap.Modal.getOrCreateInstance(modal);

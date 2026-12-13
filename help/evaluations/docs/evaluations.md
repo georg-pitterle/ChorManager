@@ -106,7 +106,9 @@ für eine Person überhaupt kein Termin, steht statt einer Quote ein Strich; sie
 auch nicht in den Durchschnitt ihrer Stimmgruppe.
 
 Der wichtige Punkt steckt in den letzten beiden Spalten: Die Quote rechnet gegen jeden
-geltenden, stattgefundenen Pflichttermin, nicht nur gegen die erfassten. Eine nicht geführte
+geltenden, stattgefundenen Pflichttermin, nicht nur gegen die erfassten. Stattgefunden heißt:
+Der Termin ist vorbei. Eine laufende Probe zählt erst nach ihrem Ende, ein ganztägiger Termin
+ab dem nächsten Tag und ein Probenwochenende, sobald es am letzten Tag zu Ende ist. Eine nicht geführte
 Anwesenheitsliste ist eine fehlende Angabe — sie darf niemanden als abwesend zählen, aber
 auch niemandes Quote schönrechnen. Wie viel tatsächlich erfasst wurde, steht deshalb
 daneben in **Erfasst** (z. B. "3 / 4"). Stehen dort durchgehend niedrige Werte, sagt die

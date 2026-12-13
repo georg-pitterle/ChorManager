@@ -8,7 +8,7 @@
             <span class="event-next__title">{{ next_event.title }}</span>
             <span class="event-next__meta">
                 {{ next_event.weekday }} {{ next_event.starts_at|date("d.m.") }},
-                {{ next_event.starts_at|date("H:i") }}–{{ next_event.ends_at|date("H:i") }} Uhr
+                {{ next_event.time_label }}
                 {% if next_event.location %} · {{ next_event.location }}{% endif %}
             </span>
         </a>
@@ -36,7 +36,7 @@
                             </a>
                             {{ include("events/partials/note_count.twig") }}
                             <div class="event-plan__meta">
-                                {{ event.starts_at|date("H:i") }}–{{ event.ends_at|date("H:i") }}
+                                {{ event.time_label }}
                                 {% if event.location %} · {{ event.location }}{% endif %}
                                 {% if event.series_id %}
                                     <i class="bi bi-repeat ms-1" title="Serientermin" aria-label="Serientermin"></i>

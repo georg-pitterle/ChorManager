@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services;
 
+use App\Util\EventTimeLabel;
 use DateTimeInterface;
 
 /**
@@ -18,8 +19,6 @@ final class EventScheduleFormatter
     /** Bis zu diesem Abstand in Tagen nennt die Seite eine relative Angabe. */
     private const RELATIVE_DAYS = 6;
 
-    private const WEEKDAYS = [1 => 'Mo', 2 => 'Di', 3 => 'Mi', 4 => 'Do', 5 => 'Fr', 6 => 'Sa', 7 => 'So'];
-
     private const MONTHS = [
         1 => 'Januar', 2 => 'Februar', 3 => 'März', 4 => 'April', 5 => 'Mai', 6 => 'Juni',
         7 => 'Juli', 8 => 'August', 9 => 'September', 10 => 'Oktober', 11 => 'November', 12 => 'Dezember',
@@ -27,12 +26,28 @@ final class EventScheduleFormatter
 
     public function weekday(DateTimeInterface $date): string
     {
-        return self::WEEKDAYS[(int) $date->format('N')];
+        return EventTimeLabel::weekday($date);
     }
 
     public function monthLabel(DateTimeInterface $date): string
     {
         return self::MONTHS[(int) $date->format('n')] . ' ' . $date->format('Y');
+    }
+
+    /**
+     * Die Zeitangabe nach dem Datum, siehe EventTimeLabel::time().
+     */
+    public function timeLabel(DateTimeInterface $start, DateTimeInterface $end, bool $allDay): string
+    {
+        return EventTimeLabel::time($start, $end, $allDay);
+    }
+
+    /**
+     * Wochentag, Datum und Zeitangabe, siehe EventTimeLabel::when().
+     */
+    public function whenLabel(DateTimeInterface $start, DateTimeInterface $end, bool $allDay): string
+    {
+        return EventTimeLabel::when($start, $end, $allDay);
     }
 
     /**

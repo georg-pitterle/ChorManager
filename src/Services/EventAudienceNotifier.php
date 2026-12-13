@@ -83,6 +83,18 @@ class EventAudienceNotifier
             return count($events) . ' Termine ab ' . $startsAt->format('d.m.Y');
         }
 
+        $endsAt = Carbon::parse($first->ends_at);
+        $multiDay = $startsAt->format('Y-m-d') !== $endsAt->format('Y-m-d');
+
+        if ($first->is_all_day) {
+            return $startsAt->format('d.m.Y')
+                . ($multiDay ? ' bis ' . $endsAt->format('d.m.Y') : '')
+                . ' (ganztägig)';
+        }
+        if ($multiDay) {
+            return $startsAt->format('d.m.Y, H:i') . ' Uhr bis ' . $endsAt->format('d.m.Y, H:i') . ' Uhr';
+        }
+
         return $startsAt->format('d.m.Y, H:i') . ' Uhr';
     }
 

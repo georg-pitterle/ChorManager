@@ -503,6 +503,76 @@ class DashboardFeatureTest extends TestCase
     }
 
     /**
+     * Am Samstag eines Probenwochenendes (Fr–So) ist das Wochenende der heutige
+     * Termin - die Anwesenheit wird an diesem Tag erfasst.
+     */
+    public function testRunningMultiDayEventCountsAsToday(): void
+    {
+        [$user, $group] = $this->createMemberInVoiceGroup();
+        $weekend = Event::create([
+            'title' => 'Probenwochenende ' . bin2hex(random_bytes(3)),
+            'starts_at' => Carbon::now()->subDay()->setTime(18, 0),
+            'ends_at' => Carbon::now()->addDay()->setTime(14, 0),
+        ]);
+        $this->giveAudience('event_id', (int) $weekend->id, ['voice_group' => [(int) $group->id]]);
+
+        $_SESSION = ['user_id' => (int) $user->id, 'can_manage_attendance_all' => true];
+        $body = $this->renderDashboardFor(['modules' => []]);
+
+        $this->assertStringContainsString('Heute: ' . $weekend->title, $body);
+        $this->assertStringContainsString('href="/attendance/' . $weekend->id . '"', $body);
+    }
+
+    /**
+     * Eine Probe, die erst morgen beginnt, ist nicht der heutige Termin.
+     */
+    public function testEventStartingTomorrowIsNotToday(): void
+    {
+        [$user, $group] = $this->createMemberInVoiceGroup();
+        $tomorrow = Event::create([
+            'title' => 'Morgige Probe ' . bin2hex(random_bytes(3)),
+            'starts_at' => Carbon::now()->addDay()->setTime(19, 0),
+            'ends_at' => Carbon::now()->addDay()->setTime(21, 0),
+        ]);
+        $this->giveAudience('event_id', (int) $tomorrow->id, ['voice_group' => [(int) $group->id]]);
+
+        $_SESSION = ['user_id' => (int) $user->id, 'can_manage_attendance_all' => true];
+        $body = $this->renderDashboardFor(['modules' => []]);
+
+        $this->assertStringNotContainsString('Heute: ' . $tomorrow->title, $body);
+        $this->assertStringNotContainsString('href="/attendance/' . $tomorrow->id . '"', $body);
+    }
+
+    /**
+     * Läuft eine Konzertreise ohne Anwesenheitsliste die ganze Woche, bleibt die heutige
+     * Probe mit Anwesenheitsliste der Termin, zu dem das Dashboard führt.
+     */
+    public function testTodaysEventPrefersOneWithAttendanceList(): void
+    {
+        [$user, $group] = $this->createMemberInVoiceGroup();
+        $tour = Event::create([
+            'title' => 'Konzertreise ' . bin2hex(random_bytes(3)),
+            'starts_at' => Carbon::now()->subDays(2)->startOfDay(),
+            'ends_at' => Carbon::now()->addDays(2)->endOfDay(),
+            'is_all_day' => true,
+            'attendance_required' => false,
+        ]);
+        $rehearsal = Event::create([
+            'title' => 'Probe auf Reise ' . bin2hex(random_bytes(3)),
+            'starts_at' => Carbon::now()->endOfDay()->subHour(),
+            'ends_at' => Carbon::now()->endOfDay(),
+        ]);
+        $this->giveAudience('event_id', (int) $tour->id, ['voice_group' => [(int) $group->id]]);
+        $this->giveAudience('event_id', (int) $rehearsal->id, ['voice_group' => [(int) $group->id]]);
+
+        $_SESSION = ['user_id' => (int) $user->id, 'can_manage_attendance_all' => true];
+        $body = $this->renderDashboardFor(['modules' => []]);
+
+        $this->assertStringContainsString('Heute: ' . $rehearsal->title, $body);
+        $this->assertStringContainsString('href="/attendance/' . $rehearsal->id . '"', $body);
+    }
+
+    /**
      * Die Aufgaben-Zeile hängt am Modul, am Recht und an einem Projekt - fehlt eines, erscheint
      * sie nicht, und die Seite hat keinen toten Verweis auf Aufgaben.
      */

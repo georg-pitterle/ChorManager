@@ -167,6 +167,57 @@ final class EvaluationAttendanceQuotaFeatureTest extends TestCase
         $this->assertSame(100.0, $stat['percentage'], 'Drei von drei stattgefundenen Proben sind 100 %.');
     }
 
+    /**
+     * Ein Termin zählt erst, wenn er vorbei ist. Während einer laufenden Probe
+     * wird die Liste gerade geführt - bis dahin ist die Anwesenheit offen,
+     * nicht fehlend, und schon erfasste Einträge zählen auch noch nicht.
+     */
+    public function testRunningEventDoesNotCountYet(): void
+    {
+        ['project' => $project, 'member' => $member] = $this->projectWithOneMember(uniqid());
+
+        $past = $this->projectEvent($project, Carbon::now()->subDays(3));
+        Attendance::create(['event_id' => $past->id, 'user_id' => $member->id, 'status' => 'present']);
+        $running = $this->projectEvent($project, Carbon::now()->subHour());
+        Attendance::create(['event_id' => $running->id, 'user_id' => $member->id, 'status' => 'present']);
+
+        $data = $this->renderIndex((int) $project->id);
+
+        $this->assertSame(1, $data['total_events'], 'Die laufende Probe ist noch nicht vorbei.');
+        $stat = $this->statFor($data, (int) $member->id);
+        $this->assertSame(1, $stat['present_count']);
+        $this->assertSame(100.0, $stat['percentage']);
+    }
+
+    /**
+     * Ein ganztägiger Pflichttermin zählt ab dem Tag danach - nicht schon ab
+     * 0:00 Uhr, bevor jemand eine Anwesenheit eintragen konnte.
+     */
+    public function testAllDayEventCountsOnlyAfterItsDay(): void
+    {
+        ['project' => $project, 'member' => $member] = $this->projectWithOneMember(uniqid());
+
+        foreach ([Carbon::yesterday(), Carbon::today()] as $day) {
+            $event = Event::create([
+                'title' => 'Ganztägig ' . $day->format('d.m.Y'),
+                'starts_at' => $day->copy()->startOfDay(),
+                'ends_at' => $day->copy()->setTime(23, 59, 59),
+                'is_all_day' => true,
+                'registration_enabled' => false,
+                'attendance_required' => true,
+            ]);
+            $this->giveAudience('event_id', (int) $event->id, ['project' => [(int) $project->id]]);
+            if ($day->isYesterday()) {
+                Attendance::create(['event_id' => $event->id, 'user_id' => $member->id, 'status' => 'present']);
+            }
+        }
+
+        $data = $this->renderIndex((int) $project->id);
+
+        $this->assertSame(1, $data['total_events'], 'Nur der gestrige ganztägige Termin ist vorbei.');
+        $this->assertSame(100.0, $this->statFor($data, (int) $member->id)['percentage']);
+    }
+
     public function testAttendanceRecordedForAFutureEventDoesNotInflateTheCounters(): void
     {
         $suffix = uniqid();

@@ -397,6 +397,36 @@ class RegistrationEvaluationFeatureTest extends TestCase
     }
 
     /**
+     * Wie die Quote: Ein Termin vergleicht Zusagen und Anwesenheit erst, wenn
+     * er vorbei ist - ein heute laufender ganztägiger Termin zeigt noch nichts.
+     */
+    public function testAttendanceComparisonWaitsUntilTheEventHasEnded(): void
+    {
+        $_SESSION['user_id'] = (int) $this->createUser('running-session-' . uniqid(), 'Sitzung')->id;
+        $attendee = $this->createUser('running-att-' . uniqid(), 'Auswertung-Laufend');
+
+        $running = Event::create([
+            'title' => 'Laufender ganztägiger Termin ' . uniqid(),
+            'starts_at' => Carbon::today(),
+            'ends_at' => Carbon::today()->setTime(23, 59, 59),
+            'is_all_day' => true,
+            'registration_enabled' => true,
+            'attendance_required' => true,
+        ]);
+        $this->openToEveryone($running);
+        Attendance::create(['event_id' => $running->id, 'user_id' => $attendee->id, 'status' => 'present']);
+
+        $body = (string) $this->evaluationController(['view' => $this->createTwig()])->registrations(
+            $this->makeRequest('GET', '/evaluations/registrations', [], ['include_past' => '1']),
+            $this->makeResponse()
+        )->getBody();
+
+        $voiceGroupCount = VoiceGroup::count() + 1;
+        $cells = $this->extractRowCells($body, $running->title, $voiceGroupCount);
+        $this->assertStringContainsString('&mdash;', $cells[$voiceGroupCount + 2]);
+    }
+
+    /**
      * @return array{
      *     project: Project,
      *     event: Event,

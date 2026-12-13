@@ -66,7 +66,7 @@
                         {% for event_in_series in events|slice(0, 12) %}
                             {{ ui.detail_row(
                                 event_in_series.starts_at|date("d.m.Y"),
-                                event_in_series.starts_at|date("H:i") ~ " Uhr",
+                                event_in_series.time_label,
                                 false,
                             ) }}
                         {% endfor %}

@@ -38,6 +38,9 @@ use App\Services\EntityCleanupService;
 use App\Util\AppUrlResolver;
 use App\Util\NotificationType;
 use App\Util\EventSeriesInput;
+use App\Util\EventTimeInput;
+use App\Util\EventTimeWindow;
+use App\Util\InvalidEventTimeException;
 use App\Util\InputValidator;
 use App\Util\SafeRedirect;
 use App\Util\SessionConfig;
@@ -75,6 +78,8 @@ class EventController
      * dieselbe Regel, und zwei Fassungen desselben Satzes laufen auseinander.
      */
     private const DEADLINE_AFTER_START_ERROR = 'Der Anmeldeschluss darf nicht nach dem Terminbeginn liegen.';
+    private const SERIES_MULTI_DAY_ERROR = 'Serientermine liegen immer an einem einzigen Tag. '
+        . 'Für mehrere Tage bitte einen Einzeltermin anlegen.';
 
     private Twig $view;
     private NameFormatterService $nameFormatter;
@@ -157,30 +162,36 @@ class EventController
         Event $event,
         string $newStartsAt,
         string $newEndsAt,
+        bool $newAllDay,
         ?string $newLocation
     ): array {
         $changes = [];
 
-        $formatMoment = static fn (?string $value): string => $value === null || $value === ''
-            ? '-'
-            : Carbon::parse($value)->format('d.m.Y H:i') . ' Uhr';
+        // Bei ganztägigen Terminen zählt nur der Tag; "00:00 Uhr" meinte niemand.
+        $formatMoment = static fn (?string $value, bool $allDay): string => match (true) {
+            $value === null || $value === '' => '-',
+            $allDay => Carbon::parse($value)->format('d.m.Y') . ' (ganztägig)',
+            default => Carbon::parse($value)->format('d.m.Y H:i') . ' Uhr',
+        };
 
+        $oldAllDay = (bool) $event->is_all_day;
         $oldStartsAt = $event->starts_at ? $event->starts_at->format('Y-m-d H:i:s') : null;
         $oldEndsAt = $event->ends_at ? $event->ends_at->format('Y-m-d H:i:s') : null;
+        $allDayChanged = $oldAllDay !== $newAllDay;
 
-        if ($oldStartsAt !== $newStartsAt) {
+        if ($oldStartsAt !== $newStartsAt || $allDayChanged) {
             $changes[] = [
                 'label' => 'Beginn',
-                'before' => $formatMoment($oldStartsAt),
-                'after' => $formatMoment($newStartsAt),
+                'before' => $formatMoment($oldStartsAt, $oldAllDay),
+                'after' => $formatMoment($newStartsAt, $newAllDay),
             ];
         }
 
-        if ($oldEndsAt !== $newEndsAt) {
+        if ($oldEndsAt !== $newEndsAt || $allDayChanged) {
             $changes[] = [
                 'label' => 'Ende',
-                'before' => $formatMoment($oldEndsAt),
-                'after' => $formatMoment($newEndsAt),
+                'before' => $formatMoment($oldEndsAt, $oldAllDay),
+                'after' => $formatMoment($newEndsAt, $newAllDay),
             ];
         }
 
@@ -215,25 +226,29 @@ class EventController
         array $seriesFields,
         string $newStartsAt,
         string $newEndsAt,
+        bool $newAllDay,
         ?string $newLocation
     ): array {
         $changes = [];
 
-        $timeOfDay = static fn (?string $value): string => $value === null || $value === ''
-            ? '-'
-            : Carbon::parse($value)->format('H:i') . ' Uhr';
+        $timeOfDay = static fn (?string $value, bool $allDay): string => match (true) {
+            $value === null || $value === '' => '-',
+            $allDay => 'ganztägig',
+            default => $value . ' Uhr',
+        };
 
         if (in_array('time', $seriesFields, true)) {
+            $oldAllDay = (bool) $event->is_all_day;
             $moments = [
                 ['Beginn', $event->starts_at?->format('H:i'), Carbon::parse($newStartsAt)->format('H:i')],
                 ['Ende', $event->ends_at?->format('H:i'), Carbon::parse($newEndsAt)->format('H:i')],
             ];
             foreach ($moments as [$label, $before, $after]) {
-                if ($before !== $after) {
+                if ($before !== $after || $oldAllDay !== $newAllDay) {
                     $changes[] = [
                         'label' => $label,
-                        'before' => $timeOfDay($before),
-                        'after' => $timeOfDay($after),
+                        'before' => $timeOfDay($before, $oldAllDay),
+                        'after' => $timeOfDay($after, $newAllDay),
                     ];
                 }
             }
@@ -247,6 +262,23 @@ class EventController
         }
 
         return $changes;
+    }
+
+    /**
+     * Beginn und Ende aus dem Formular - eintägig, mehrtägig oder ganztägig.
+     *
+     * @param array<string, mixed> $data
+     * @throws InvalidEventTimeException
+     */
+    private static function readTimeWindow(array $data): EventTimeWindow
+    {
+        return EventTimeInput::parse(
+            InputValidator::asString($data['starts_at'] ?? null),
+            InputValidator::asString($data['ends_on'] ?? null),
+            InputValidator::asString($data['start_time'] ?? null),
+            InputValidator::asString($data['end_time'] ?? null),
+            !empty($data['is_all_day'])
+        );
     }
 
     /**
@@ -575,6 +607,20 @@ class EventController
         ];
         $calendarEvents = $events->map(static function ($event) use ($bootstrapColorMap): array {
             $colorName = (string) ($event->type_color ?? 'secondary');
+            // Ganztägige Termine als reine Tage; FullCalendar liest das Ende
+            // exklusiv, also als den Tag nach dem letzten Termintag.
+            if ($event->is_all_day) {
+                return [
+                    'id'     => $event->id,
+                    'title'  => htmlspecialchars((string) $event->title, ENT_QUOTES, 'UTF-8'),
+                    'start'  => Carbon::parse($event->starts_at)->format('Y-m-d'),
+                    'end'    => Carbon::parse($event->ends_at)->addDay()->format('Y-m-d'),
+                    'allDay' => true,
+                    'color'  => $bootstrapColorMap[$colorName] ?? '#6c757d',
+                    'url'    => '/events/' . $event->id,
+                ];
+            }
+
             return [
                 'id'    => $event->id,
                 'title' => htmlspecialchars((string) $event->title, ENT_QUOTES, 'UTF-8'),
@@ -1070,8 +1116,10 @@ class EventController
         $formData = [
             'title' => $title,
             'starts_at' => $startsAtDate,
+            'ends_on' => trim(InputValidator::asString($data['ends_on'] ?? null)),
             'start_time' => $startTime,
             'end_time' => $endTime,
+            'is_all_day' => !empty($data['is_all_day']),
             'event_type_id' => $eventTypeId ?? '',
             'location' => trim(InputValidator::asString($data['location'] ?? null)),
             'repeat' => $repeat,
@@ -1093,36 +1141,25 @@ class EventController
             return $response->withHeader('Location', '/events')->withStatus(302);
         }
 
-        if (!$startsAtDate || !$startTime || !$endTime) {
-            $createService = new ModalFormService('event_create');
-            $createService->setError('Datum, Startzeit und Endzeit sind Pflichtfelder.', $formData);
-            return $response->withHeader('Location', '/events')->withStatus(302);
-        }
-
         try {
-            $parsedStart = Carbon::createFromFormat('Y-m-d H:i', $startsAtDate . ' ' . $startTime);
-            $parsedEnd   = Carbon::createFromFormat('Y-m-d H:i', $startsAtDate . ' ' . $endTime);
-        } catch (Exception $e) {
-            $parsedStart = false;
-            $parsedEnd   = false;
-        }
-        if (!$parsedStart || !$parsedEnd) {
+            $window = self::readTimeWindow($data);
+        } catch (InvalidEventTimeException $exception) {
             $createService = new ModalFormService('event_create');
-            $createService->setError('Ungültiges Datum oder Zeitformat.', $formData);
+            $createService->setError($exception->getMessage(), $formData);
             return $response->withHeader('Location', '/events')->withStatus(302);
         }
-        if (!$parsedEnd->greaterThan($parsedStart)) {
+        if ($repeat && $window->isMultiDay()) {
             $createService = new ModalFormService('event_create');
-            $createService->setError('Endzeit muss nach der Startzeit liegen.', $formData);
+            $createService->setError(self::SERIES_MULTI_DAY_ERROR, $formData);
             return $response->withHeader('Location', '/events')->withStatus(302);
         }
-        if (self::deadlineIsAfterStart($registrationDeadline, $parsedStart)) {
+        if (self::deadlineIsAfterStart($registrationDeadline, Carbon::instance($window->start))) {
             $createService = new ModalFormService('event_create');
             $createService->setError(self::DEADLINE_AFTER_START_ERROR, $formData);
             return $response->withHeader('Location', '/events')->withStatus(302);
         }
-        $startsAt = $parsedStart->format('Y-m-d H:i:s');
-        $endsAt   = $parsedEnd->format('Y-m-d H:i:s');
+        $startsAt = $window->startsAt();
+        $endsAt   = $window->endsAt();
 
         // Takt und Intervall auch serverseitig prüfen: Das Formular bietet nur die
         // vier Takte und `min="1"` an, ein manipulierter Beitrag käme sonst aber bis
@@ -1191,6 +1228,7 @@ class EventController
                     'title' => $title,
                     'starts_at' => $startsAt,
                     'ends_at' => $endsAt,
+                    'is_all_day' => $window->allDay,
                     'event_type_id' => $eventTypeId,
                     'location' => trim(InputValidator::asString($data['location'] ?? null)),
                     'registration_enabled' => $registrationEnabled,
@@ -1221,10 +1259,11 @@ class EventController
                         'location' => trim(InputValidator::asString($data['location'] ?? null)),
                         'registration_enabled' => $registrationEnabled,
                         'attendance_required' => $attendanceRequired,
+                        'is_all_day' => $window->allDay,
                     ],
-                    $startsAtDate,
-                    $startTime,
-                    $endTime,
+                    $window->start->format('Y-m-d'),
+                    $window->start->format('H:i:s'),
+                    $window->end->format('H:i:s'),
                     $registrationDeadline,
                     [
                         'frequency' => $frequency,
@@ -1301,8 +1340,12 @@ class EventController
             $editForm = [
                 'title' => (string) $event->title,
                 'starts_at' => Carbon::parse($event->starts_at)->format('Y-m-d'),
-                'start_time' => Carbon::parse($event->starts_at)->format('H:i'),
-                'end_time' => Carbon::parse($event->ends_at)->format('H:i'),
+                'ends_on' => Carbon::parse($event->ends_at)->format('Y-m-d'),
+                // Ein Blocker hat keine Uhrzeit; 00:00 und 23:59 stünden sonst
+                // vorbelegt im Feld, sobald jemand "ganztägig" abwählt.
+                'start_time' => $event->is_all_day ? '' : Carbon::parse($event->starts_at)->format('H:i'),
+                'end_time' => $event->is_all_day ? '' : Carbon::parse($event->ends_at)->format('H:i'),
+                'is_all_day' => (bool) $event->is_all_day,
                 'event_type_id' => $event->event_type_id !== null ? (string) $event->event_type_id : '',
                 'location' => (string) ($event->location ?? ''),
                 'update_series' => false,
@@ -1367,12 +1410,17 @@ class EventController
         $formData = [
             'title' => $title,
             'starts_at' => $startsAtDate,
+            'ends_on' => trim(InputValidator::asString($data['ends_on'] ?? null)),
             'start_time' => $startTime,
             'end_time' => $endTime,
+            'is_all_day' => !empty($data['is_all_day']),
             'event_type_id' => $eventTypeId ?? '',
             'location' => trim(InputValidator::asString($data['location'] ?? null)),
             'update_series' => $updateSeries,
             'series_fields' => $seriesFields,
+            // Der Haken ist beim Bearbeiten nicht vorbelegt; nach einem
+            // Eingabefehler soll er so stehen, wie ihn die Person gesetzt hatte.
+            'notify_members' => !empty($data['notify_members']),
             'registration_enabled' => $registrationEnabled,
             'registration_deadline' => $registrationDeadlineRaw,
             'attendance_required' => $attendanceRequired,
@@ -1387,36 +1435,25 @@ class EventController
             return $response->withHeader('Location', '/events/' . $id . '/edit')->withStatus(302);
         }
 
-        if (!$startsAtDate || !$startTime || !$endTime) {
-            $editService = new ModalFormService('event_edit');
-            $editService->setError('Datum, Startzeit und Endzeit sind Pflichtfelder.', $formData);
-            return $response->withHeader('Location', '/events/' . $id . '/edit')->withStatus(302);
-        }
-
         try {
-            $parsedStart = Carbon::createFromFormat('Y-m-d H:i', $startsAtDate . ' ' . $startTime);
-            $parsedEnd   = Carbon::createFromFormat('Y-m-d H:i', $startsAtDate . ' ' . $endTime);
-        } catch (Exception $e) {
-            $parsedStart = false;
-            $parsedEnd   = false;
-        }
-        if (!$parsedStart || !$parsedEnd) {
+            $window = self::readTimeWindow($data);
+        } catch (InvalidEventTimeException $exception) {
             $editService = new ModalFormService('event_edit');
-            $editService->setError('Ungültiges Datum oder Zeitformat.', $formData);
+            $editService->setError($exception->getMessage(), $formData);
             return $response->withHeader('Location', '/events/' . $id . '/edit')->withStatus(302);
         }
-        if (!$parsedEnd->greaterThan($parsedStart)) {
+        if ($updateSeries && $event->series_id && $window->isMultiDay()) {
             $editService = new ModalFormService('event_edit');
-            $editService->setError('Endzeit muss nach der Startzeit liegen.', $formData);
+            $editService->setError(self::SERIES_MULTI_DAY_ERROR, $formData);
             return $response->withHeader('Location', '/events/' . $id . '/edit')->withStatus(302);
         }
-        if (self::deadlineIsAfterStart($registrationDeadline, $parsedStart)) {
+        if (self::deadlineIsAfterStart($registrationDeadline, Carbon::instance($window->start))) {
             $editService = new ModalFormService('event_edit');
             $editService->setError(self::DEADLINE_AFTER_START_ERROR, $formData);
             return $response->withHeader('Location', '/events/' . $id . '/edit')->withStatus(302);
         }
-        $startsAt = $parsedStart->format('Y-m-d H:i:s');
-        $endsAt   = $parsedEnd->format('Y-m-d H:i:s');
+        $startsAt = $window->startsAt();
+        $endsAt   = $window->endsAt();
 
         try {
             $eventType = null;
@@ -1436,6 +1473,7 @@ class EventController
                 'location' => trim(InputValidator::asString($data['location'] ?? null)),
                 'registration_enabled' => $registrationEnabled,
                 'attendance_required' => $attendanceRequired,
+                'is_all_day' => $window->allDay,
             ];
 
             if ($updateSeries && $event->series_id) {
@@ -1473,6 +1511,7 @@ class EventController
                     $seriesFields,
                     $startsAt,
                     $endsAt,
+                    $window->allDay,
                     $updateData['location'] ?? null
                 );
 
@@ -1526,7 +1565,13 @@ class EventController
                 $updateData['registration_deadline'] = $registrationDeadline;
 
                 // Der Vergleich braucht die alten Werte, also vor dem Speichern.
-                $changes = $this->describeScheduleChanges($event, $startsAt, $endsAt, $updateData['location'] ?? null);
+                $changes = $this->describeScheduleChanges(
+                    $event,
+                    $startsAt,
+                    $endsAt,
+                    $window->allDay,
+                    $updateData['location'] ?? null
+                );
 
                 $this->eventWriter->updateSingle($event, $updateData, $audienceSets);
 

@@ -2,7 +2,7 @@ import { expect } from '@playwright/test';
 
 // Verifizierte Selektoren aus templates/events/index.twig und templates/attendance/show.twig:
 //  - Termin anlegen: Modal #addEventModal, Formular POST /events mit den Feldern title,
-//    starts_at (Datum), start_time / end_time (Uhrzeit), event_type_id (Select mit den
+//    starts_at (Datum von), ends_on (bis), is_all_day (ganztägig), start_time / end_time (Uhrzeit), event_type_id (Select mit den
 //    geseedeten Typen Probe/Auftritt/Sondertermin) und der Checkbox attendance_required
 //    (standardmäßig aktiv). Absenden über den Button "Speichern" bzw. "Speichern und
 //    benachrichtigen", solange die Benachrichtigung angehakt ist.
@@ -21,8 +21,18 @@ export async function createEvent(page, event) {
 
     await modal.locator('input[name="title"]').fill(event.title);
     await modal.locator('input[name="starts_at"]').fill(event.date);
-    await modal.locator('input[name="start_time"]').fill(event.startTime);
-    await modal.locator('input[name="end_time"]').fill(event.endTime);
+    // "bis" (ends_on) folgt dem Startdatum per JS; nur ein mehrtägiger Termin setzt es selbst.
+    if (event.endDate) {
+        await modal.locator('input[name="ends_on"]').fill(event.endDate);
+    }
+    // "ganztägig" blendet die Uhrzeitzeile aus (public/js/event-time-fields.js).
+    if (event.allDay) {
+        await modal.locator('input[name="is_all_day"]').check();
+        await expect(modal.locator('[data-event-time-fields]')).toBeHidden();
+    } else {
+        await modal.locator('input[name="start_time"]').fill(event.startTime);
+        await modal.locator('input[name="end_time"]').fill(event.endTime);
+    }
     await modal.locator('select[name="event_type_id"]').selectOption({ label: event.type });
 
     if (event.audienceUsers?.length) {
@@ -109,4 +119,16 @@ async function expect_checked(radio) {
     if (!checked) {
         throw new Error('Anwesenheitsstatus wurde durch den Klick auf das Label nicht gesetzt.');
     }
+}
+
+/**
+ * Liefert die ID eines Termins über den Titel-Link in der Listenansicht.
+ * Selektor aus templates/events/index.twig: a.event-title-link mit href /events/{id}.
+ */
+export async function findEventId(page, title) {
+    await page.goto('/events?view=list');
+    const link = page.locator('a.event-title-link', { hasText: title }).first();
+    await link.waitFor({ state: 'visible' });
+    const href = await link.getAttribute('href');
+    return Number(href.split('/').pop());
 }

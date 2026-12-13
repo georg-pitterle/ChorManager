@@ -145,12 +145,21 @@ class DashboardController
         }
 
         $upcomingEvents = $userId > 0 ? $this->upcomingEvents($userId, $registrationModuleEnabled) : [];
+        // Heute ist auch der zweite Tag eines laufenden Probenwochenendes. Laufen mehrere
+        // Termine, führt das Dashboard zu dem mit Anwesenheitsliste - eine wochenlange
+        // Konzertreise ohne Liste darf die heutige Probe nicht verdrängen.
         $todaysEvent = null;
         foreach ($upcomingEvents as $row) {
-            if (Carbon::parse($row->event->starts_at)->isToday()) {
+            $runsToday = Carbon::parse($row->event->starts_at)->lte(Carbon::now()->endOfDay())
+                && Carbon::parse($row->event->ends_at)->gte(Carbon::now()->startOfDay());
+            if (!$runsToday) {
+                continue;
+            }
+            if ((bool) $row->event->attendance_required) {
                 $todaysEvent = $row->event;
                 break;
             }
+            $todaysEvent ??= $row->event;
         }
 
         // Nur Umfragen, bei denen die Person noch abstimmen kann. Ohne solche

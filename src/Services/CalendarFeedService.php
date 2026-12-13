@@ -297,6 +297,27 @@ class CalendarFeedService
     }
 
     /**
+     * Beginn und Ende eines Termins. Ganztägige Termine als reine Tage wie die
+     * Aufgaben-Fristen: `DTEND` ist dabei der erste Tag *nach* dem Termin.
+     *
+     * @return list<string>
+     */
+    private function eventTimeLines(Event $event, string $timezone): array
+    {
+        if ($event->is_all_day) {
+            return [
+                'DTSTART;VALUE=DATE:' . $event->starts_at->format('Ymd'),
+                'DTEND;VALUE=DATE:' . $event->ends_at->copy()->addDay()->format('Ymd'),
+            ];
+        }
+
+        return [
+            'DTSTART;TZID=' . $timezone . ':' . $event->starts_at->format('Ymd\THis'),
+            'DTEND;TZID=' . $timezone . ':' . $event->ends_at->format('Ymd\THis'),
+        ];
+    }
+
+    /**
      * @return list<string>
      */
     private function buildIcsEventLines(Event $event, string $baseUrl, string $timezone): array
@@ -305,8 +326,7 @@ class CalendarFeedService
             'BEGIN:VEVENT',
             'UID:event-' . $event->id . '@' . $this->uidDomain($baseUrl),
             'DTSTAMP:' . Carbon::now('UTC')->format('Ymd\THis\Z'),
-            'DTSTART;TZID=' . $timezone . ':' . $event->starts_at->format('Ymd\THis'),
-            'DTEND;TZID=' . $timezone . ':' . $event->ends_at->format('Ymd\THis'),
+            ...$this->eventTimeLines($event, $timezone),
             'SUMMARY:' . $this->escapeIcsText((string) $event->title),
             'DESCRIPTION:' . $this->escapeIcsText($this->buildEventDescription($event, $baseUrl)),
             'URL:' . self::icsUri($baseUrl . '/events/' . $event->id),

@@ -27,7 +27,7 @@
             <td style="padding:18px 20px 6px 20px">
                 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
                     {{ ui.detail_row("Termin", event.title, true) }}
-                    {{ ui.detail_row("Beginn", event.starts_at|date("d.m.Y H:i") ~ " Uhr", false) }}
+                    {{ ui.detail_row("Wann", event.when_label, false) }}
                     {% if event.location is not empty %}
                         {{ ui.detail_row("Ort", event.location, false) }}
                     {% endif %}

@@ -54,7 +54,7 @@
                                     <a href="/registrations/{{ row.event.id }}" class="text-decoration-none">
                                         {{ row.event.title }}
                                     </a>
-                                    <div class="text-muted small">{{ row.event.starts_at|date("d.m.Y H:i") }}</div>
+                                    <div class="text-muted small">{{ row.event.when_label }}</div>
                                 </td>
                                 {% for name in voice_group_names %}
                                     <td class="text-center" data-label="{{ name }}">

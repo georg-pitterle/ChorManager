@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature;
 
+use App\Models\Event;
 use PHPUnit\Framework\TestCase;
 use Slim\Views\Twig;
 
@@ -67,11 +68,14 @@ class EmailTemplateFeatureTest extends TestCase
     {
         return [
             'user' => ['first_name' => 'Katharina'],
-            'event' => [
+            // Wie im Versand ein Termin-Modell: Die Mail liest die Zeitangabe
+            // über `event.when_label`.
+            'event' => new Event([
                 'title' => 'Probenwochenende Herbstkonzert',
-                'starts_at' => new \DateTimeImmutable('2026-10-24 09:30:00'),
+                'starts_at' => '2026-10-24 09:30:00',
+                'ends_at' => '2026-10-25 16:00:00',
                 'location' => 'Pfarrsaal St. Michael',
-            ],
+            ]),
             'deadline' => '10.10.2026 23:59',
             'link' => 'https://chor.example.org/registrations/1284',
             'app_name' => 'Chor-Manager',
@@ -206,7 +210,7 @@ class EmailTemplateFeatureTest extends TestCase
         $html = $this->render('registration_reminder.twig', $this->reminderContext());
 
         $this->assertStringContainsString('Probenwochenende Herbstkonzert', $html);
-        $this->assertStringContainsString('24.10.2026 09:30', $html);
+        $this->assertStringContainsString('Sa 24.10.2026, 09:30 Uhr – So 25.10. 16:00 Uhr', $html);
         $this->assertStringContainsString('Pfarrsaal St. Michael', $html);
         $this->assertStringContainsString('10.10.2026 23:59', $html);
     }

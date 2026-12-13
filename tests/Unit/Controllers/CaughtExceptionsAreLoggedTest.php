@@ -43,10 +43,10 @@ final class CaughtExceptionsAreLoggedTest extends TestCase
         // Vorgabe zurück; die Seite soll deswegen nicht ohne Stil ausgeliefert
         // werden.
         'AppSettingController' => 1,
-        // create() und update(): Datum und Uhrzeit des Termins (zweimal eine
-        // unlesbare Eingabe, die als Formularfehler zurückkommt, zweimal ein
-        // Anmeldeschluss, der dadurch auf den Terminbeginn fällt).
-        'EventController' => 4,
+        // create() und update(): ein unlesbarer Anmeldeschluss, der dadurch auf
+        // den Terminbeginn fällt. Datum und Uhrzeit prüft EventTimeInput; deren
+        // InvalidEventTimeException kommt als Formularfehler zurück.
+        'EventController' => 2,
         // localTime(): Ein Zeitstempel des Providers, den PHP nicht lesen kann;
         // der Eingang selbst wird protokolliert.
         'ScalewayWebhookController' => 1,

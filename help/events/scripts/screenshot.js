@@ -105,7 +105,7 @@ async function main() {
         await page.locator('[data-event-plan]').waitFor({ state: 'visible' });
         await shotCapped(page, '14-plan');
 
-        // 3. Modal: Neuen Termin anlegen (inkl. Wiederholung aufgeklappt)
+        // 3. Modal: Neuen Termin anlegen
         await page.goto(`${BASE_URL}/events?view=list`, { waitUntil: 'networkidle' });
         await clickAndWaitForEvent(
             page,
@@ -113,8 +113,8 @@ async function main() {
             '#addEventModal',
             'shown.bs.modal'
         );
-        await page.locator('#repeat_event').check();
-        await page.locator('#recurrence_options').waitFor({ state: 'visible' });
+        // Ohne Wiederholung: Dann stehen "Datum von/bis" und "ganztägig" oben im Bild;
+        // eine angehakte Wiederholung blendet "bis" aus und scrollt das Formular.
         await shot(page, '03-new-event-modal', { fullPage: false });
         await clickAndWaitForEvent(
             page,
