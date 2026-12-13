@@ -11,6 +11,9 @@ use Psr\Http\Message\ResponseInterface as Response;
 use Psr\Http\Message\ServerRequestInterface as Request;
 use Psr\Http\Server\MiddlewareInterface;
 use Psr\Http\Server\RequestHandlerInterface as RequestHandler;
+use Psr\Log\LoggerInterface;
+use Psr\Log\NullLogger;
+use Throwable;
 
 class SecurityHeadersMiddleware implements MiddlewareInterface
 {
@@ -20,10 +23,16 @@ class SecurityHeadersMiddleware implements MiddlewareInterface
     /**
      * @param (\Closure(): list<string>)|null $loginFormTargets Ursprünge der angeschlossenen
      *        OIDC-Anwendungen, siehe OidcRedirectOrigins; null bei ausgeschaltetem Modul.
+     *
+     * Der Logger ist optional und fällt auf den NullLogger zurück - dieselbe
+     * Lösung wie in der CsrfMiddleware. Verdrahtet wird er in Dependencies.php;
+     * gebraucht wird er für die eine Zeile, die diese Middleware überhaupt
+     * schreibt (siehe `loginFormTargets()`).
      */
     public function __construct(
         private readonly string $officeOrigin = '',
-        private readonly ?\Closure $loginFormTargets = null
+        private readonly ?\Closure $loginFormTargets = null,
+        private readonly LoggerInterface $logger = new NullLogger()
     ) {
     }
 
@@ -171,7 +180,29 @@ class SecurityHeadersMiddleware implements MiddlewareInterface
             return [];
         }
 
-        return ($this->loginFormTargets)();
+        // Die Abfrage liegt im Antwortweg - der Handler ist hier längst fertig -,
+        // und diese Middleware hängt bewusst außerhalb des Fehler-Handlers
+        // (src/Middleware.php). Eine Ausnahme von hier verlässt `$app->handle()`
+        // ungefangen: keine Fehlerseite, keine einzige Kopfzeile, eine leere
+        // Antwort. Und zwar ausgerechnet auf `/login`, der Seite, die jemand als
+        // erste aufruft, wenn nichts mehr geht.
+        //
+        // Ohne die Ursprünge bleibt `form-action 'self'` stehen. Das kostet
+        // höchstens die Weiterleitung zu einer angeschlossenen Anwendung - und
+        // die ist bei einer Datenbank, die nicht antwortet, ohnehin nicht zu
+        // haben. Lautlos geschieht es nicht: Ohne die Zeile sähe man von außen
+        // nur eine Anmeldung, die seit irgendwann nicht mehr zu Nextcloud
+        // durchreicht.
+        try {
+            return ($this->loginFormTargets)();
+        } catch (Throwable $exception) {
+            $this->logger->warning('OIDC origins for the login form are unavailable.', [
+                'event' => 'security_headers.oidc_origins.unavailable',
+                'exception' => $exception,
+            ]);
+
+            return [];
+        }
     }
 
     /**

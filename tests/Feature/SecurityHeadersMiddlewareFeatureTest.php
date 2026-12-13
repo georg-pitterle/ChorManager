@@ -5,7 +5,10 @@ declare(strict_types=1);
 namespace Tests\Feature;
 
 use App\Middleware\SecurityHeadersMiddleware;
+use Monolog\Handler\TestHandler;
+use Monolog\Logger;
 use PHPUnit\Framework\TestCase;
+use RuntimeException;
 use Slim\Psr7\Factory\ServerRequestFactory;
 use Slim\Psr7\Response;
 use Psr\Http\Message\ServerRequestInterface as Request;
@@ -202,6 +205,48 @@ class SecurityHeadersMiddlewareFeatureTest extends TestCase
 
         $this->cspFor($middleware, '/login');
         $this->assertSame(1, $calls);
+    }
+
+    /**
+     * Eine nicht erreichbare Datenbank darf die Kopfzeilen nicht mitnehmen.
+     *
+     * Die Ursprünge der angeschlossenen Anwendungen stehen in der Datenbank und
+     * werden im Antwortweg gelesen - also nachdem der Handler fertig ist. Diese
+     * Middleware hängt aber bewusst **außerhalb** des Fehler-Handlers
+     * (src/Middleware.php): Eine Ausnahme von hier verlässt `$app->handle()`
+     * ungefangen, und übrig bleibt eine leere Antwort ohne Fehlerseite und ohne
+     * eine einzige Kopfzeile. Ausgerechnet auf `/login`, der Seite, die jemand
+     * als erste aufruft, wenn nichts mehr geht.
+     *
+     * Ohne die Ursprünge bleibt `form-action 'self'` stehen. Das kostet
+     * höchstens die Weiterleitung zu einer angeschlossenen Anwendung - und die
+     * ist bei einer Datenbank, die nicht antwortet, ohnehin nicht zu haben.
+     */
+    public function testADatabaseOutageWhileReadingOidcOriginsStillSendsTheHeaders(): void
+    {
+        $logHandler = new TestHandler();
+        $middleware = new SecurityHeadersMiddleware(
+            '',
+            static function (): array {
+                throw new RuntimeException('SQLSTATE[HY000] [2002] Connection refused');
+            },
+            new Logger('test', [$logHandler])
+        );
+
+        $csp = $this->cspFor($middleware, '/login');
+
+        $this->assertStringContainsString("form-action 'self';", $csp);
+        $this->assertStringContainsString("default-src 'self'", $csp);
+        $this->assertSame(
+            'DENY',
+            $this->headerFor($middleware, '/login', 'X-Frame-Options')
+        );
+
+        $records = $logHandler->getRecords();
+        $this->assertCount(2, $records);
+        $this->assertSame('warning', strtolower($records[0]->level->getName()));
+        $this->assertSame('security_headers.oidc_origins.unavailable', $records[0]->context['event']);
+        $this->assertArrayHasKey('exception', $records[0]->context);
     }
 
     public function testAddsSecurityHeadersToResponse(): void

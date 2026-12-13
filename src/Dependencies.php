@@ -139,6 +139,7 @@ use App\Middleware\AuthMiddleware;
 use App\Middleware\CsrfMiddleware;
 use App\Middleware\HtmlFormCsrfInjectorMiddleware;
 use App\Middleware\MailBadgeRefreshMiddleware;
+use App\Middleware\MailQueueProcessingMiddleware;
 use App\Middleware\NotificationReminderMiddleware;
 use App\Middleware\PageViewMiddleware;
 use App\Middleware\RegistrationReminderMiddleware;
@@ -308,6 +309,18 @@ return function (ContainerBuilder $containerBuilder) {
                 $c->get(Mailer::class),
                 $c->get(NewsletterAttachmentService::class),
                 $c->get(LoggerInterface::class)
+            );
+        },
+        // Resolve the delivery service lazily: building it pulls in Mailer, whose
+        // constructor creates a PHPMailer and calls setFrom() with exceptions
+        // enabled. An unusable SMTP_FROM_EMAIL therefore threw while this global
+        // middleware was being built - 500-ing every page instead of only the
+        // mail queue (MailQueueProcessingMiddlewareLazyFeatureTest).
+        MailQueueProcessingMiddleware::class => function (ContainerInterface $c) {
+            return new MailQueueProcessingMiddleware(
+                static fn (): MailDeliveryService => $c->get(MailDeliveryService::class),
+                $c->get(LoggerInterface::class),
+                $c->get(AfterResponse::class)
             );
         },
         MailQueueAdminService::class => \DI\autowire(),
@@ -997,7 +1010,8 @@ return function (ContainerBuilder $containerBuilder) {
 
             return new SecurityHeadersMiddleware(
                 $officeEnabled ? $c->get(OfficeSettings::class)->serverOrigin() : '',
-                $oidcEnabled ? static fn (): array => (new OidcRedirectOrigins())->forLoginForm() : null
+                $oidcEnabled ? static fn (): array => (new OidcRedirectOrigins())->forLoginForm() : null,
+                $c->get(LoggerInterface::class)
             );
         },
         CreateBackupCommand::class => \DI\autowire(),

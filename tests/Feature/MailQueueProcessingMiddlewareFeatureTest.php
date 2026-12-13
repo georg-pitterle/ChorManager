@@ -155,8 +155,9 @@ final class MailQueueProcessingMiddlewareFeatureTest extends TestCase
         $afterResponse = new AfterResponse(static function (): void {
         }, false);
 
+        $delivery = $this->failingDeliveryService($this->queryException());
         $middleware = new MailQueueProcessingMiddleware(
-            $this->failingDeliveryService($this->queryException()),
+            static fn (): MailDeliveryService => $delivery,
             new Logger('test', [$logHandler]),
             $afterResponse
         );
@@ -182,8 +183,9 @@ final class MailQueueProcessingMiddlewareFeatureTest extends TestCase
         $afterResponse = new AfterResponse(static function (): void {
         }, false);
 
+        $delivery = $this->failingDeliveryService(new \RuntimeException('Mailserver antwortet nicht'));
         $middleware = new MailQueueProcessingMiddleware(
-            $this->failingDeliveryService(new \RuntimeException('Mailserver antwortet nicht')),
+            static fn (): MailDeliveryService => $delivery,
             new Logger('test', [$logHandler]),
             $afterResponse
         );
@@ -241,7 +243,11 @@ final class MailQueueProcessingMiddlewareFeatureTest extends TestCase
         MailDeliveryService $delivery,
         AfterResponse $afterResponse
     ): MailQueueProcessingMiddleware {
-        return new MailQueueProcessingMiddleware($delivery, new NullLogger(), $afterResponse);
+        return new MailQueueProcessingMiddleware(
+            static fn (): MailDeliveryService => $delivery,
+            new NullLogger(),
+            $afterResponse
+        );
     }
 
     /**
