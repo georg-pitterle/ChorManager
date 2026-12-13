@@ -7,6 +7,7 @@ namespace App\Middleware;
 use App\Models\AppSetting;
 use App\Services\MailDeliveryService;
 use App\Util\AfterResponse;
+use App\Util\MachineRequestPaths;
 use App\Util\OpportunisticRunGate;
 use App\Util\OpportunisticWork;
 use Closure;
@@ -56,6 +57,16 @@ class MailQueueProcessingMiddleware implements MiddlewareInterface
      */
     public function process(Request $request, RequestHandler $handler): Response
     {
+        // Hinter einem Maschinen-Pfad sitzt keine Person, die auf die nächste
+        // Seite wartet - siehe MachineRequestPaths. Ein einziges Auflisten des
+        // Noten-Ordners fragt viele Pfade nacheinander ab, und jeder davon
+        // bezahlte bisher die Wartezeit-Prüfung mit einer Abfrage. Liegen
+        // bleibt nichts: Die nächste echte Seite holt die Arbeit nach, im
+        // reinen Cron-Betrieb ohnehin das Kommando in `bin/`.
+        if (MachineRequestPaths::matches($request->getUri()->getPath())) {
+            return $handler->handle($request);
+        }
+
         $response = $handler->handle($request);
 
         $this->afterResponse->defer(fn () => $this->processQueueIfDue());
@@ -77,15 +88,31 @@ class MailQueueProcessingMiddleware implements MiddlewareInterface
             'mail_queue.opportunistic',
             function (): void {
                 // Anders als bei den beiden Erinnerungen ist die Wartezeit hier nicht fest,
-                // sondern folgt der eingestellten Obergrenze an Läufen pro Minute.
-                $rateLimit = max(1, (int) AppSetting::text(AppSetting::KEY_MAILQUEUE_OPPORTUNISTIC_RATE_LIMIT, '10'));
-                $minimumIntervalSeconds = max(1, (int) ceil(60 / $rateLimit));
+                // sondern folgt der eingestellten Obergrenze an Läufen pro Minute. Die
+                // Obergrenze und die Stapelgröße kommen deshalb aus derselben Abfrage wie
+                // Betriebsart und Merker - vorher waren es drei einzelne.
+                //
+                // Die Obergrenze wird vor der Prüfung gebraucht, die Stapelgröße erst
+                // danach; gelesen werden beide auf einmal. Die Stapelgröße umsonst zu
+                // lesen, wenn die Wartezeit bremst, kostet nichts - sie liegt in
+                // derselben Zeilenmenge.
+                $settings = [];
+                $claimed = OpportunisticRunGate::tryClaim(
+                    self::MARKER_KEY,
+                    static function (array $values): int {
+                        $rateLimit = max(1, (int) ($values[AppSetting::KEY_MAILQUEUE_OPPORTUNISTIC_RATE_LIMIT] ?? '10'));
 
-                if (!OpportunisticRunGate::tryClaim(self::MARKER_KEY, $minimumIntervalSeconds)) {
+                        return max(1, (int) ceil(60 / $rateLimit));
+                    },
+                    [AppSetting::KEY_MAILQUEUE_OPPORTUNISTIC_RATE_LIMIT, AppSetting::KEY_MAILQUEUE_BATCH_SIZE],
+                    $settings
+                );
+
+                if (!$claimed) {
                     return;
                 }
 
-                $batchSize = max(1, (int) AppSetting::text(AppSetting::KEY_MAILQUEUE_BATCH_SIZE, '50'));
+                $batchSize = max(1, (int) ($settings[AppSetting::KEY_MAILQUEUE_BATCH_SIZE] ?? '50'));
 
                 ($this->deliveryServiceFactory)()->processDueEntries($batchSize);
             }

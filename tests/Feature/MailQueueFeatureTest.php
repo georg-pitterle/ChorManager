@@ -254,8 +254,19 @@ class MailQueueFeatureTest extends TestCase
         // schlüssel der Betriebsart kennt MailQueueTriggerMode. Die drei Middlewares,
         // die daran hängen, fragen nur noch diese eine Stelle - hier die Kette vom
         // Aufruf bis zum Schlüssel, damit sie beim nächsten Umbau nicht auseinanderfällt.
+        //
+        // Das Gate fragte die Betriebsart bis Lauf 103 über
+        // `MailQueueTriggerMode::allowsOpportunisticWork()`, also mit eigener Abfrage.
+        // Seit Betriebsart und Merker gebündelt gelesen werden, hat es den Rohwert
+        // schon in der Hand und entscheidet über `fromRaw()` und `allows()` - dieselbe
+        // Regel, nur ohne zweite Rundreise. Die Kette ist damit eine Stelle länger,
+        // und beide Glieder gehören geprüft: Fiele `fromRaw()` weg, zählte ein leerer
+        // Eintrag als unbekannte Betriebsart und die Arbeit stellte sich lautlos ein -
+        // genau der Fehler, den der Kommentar an MailQueueTriggerMode festhält.
         $this->assertStringContainsString('OpportunisticRunGate::tryClaim(', $middleware);
-        $this->assertStringContainsString('MailQueueTriggerMode::allowsOpportunisticWork()', $runGate);
+        $this->assertStringContainsString('MailQueueTriggerMode::fromRaw(', $runGate);
+        $this->assertStringContainsString('MailQueueTriggerMode::allows(', $runGate);
+        $this->assertStringContainsString('AppSetting::KEY_MAILQUEUE_TRIGGER_MODE', $runGate);
         $this->assertStringContainsString('AppSetting::KEY_MAILQUEUE_TRIGGER_MODE', $triggerMode);
         $this->assertStringContainsString('AppSetting::KEY_MAILQUEUE_OPPORTUNISTIC_RATE_LIMIT', $middleware);
         $this->assertStringContainsString('AppSetting::KEY_MAILQUEUE_BATCH_SIZE', $middleware);

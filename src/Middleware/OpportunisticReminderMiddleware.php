@@ -6,6 +6,7 @@ namespace App\Middleware;
 
 use App\Util\AfterResponse;
 use App\Util\AppUrlResolver;
+use App\Util\MachineRequestPaths;
 use App\Util\OpportunisticRunGate;
 use App\Util\OpportunisticWork;
 use Closure;
@@ -89,6 +90,16 @@ abstract class OpportunisticReminderMiddleware implements MiddlewareInterface
      */
     public function process(Request $request, RequestHandler $handler): Response
     {
+        // Hinter einem Maschinen-Pfad sitzt keine Person, die auf die nächste
+        // Seite wartet - siehe MachineRequestPaths. Ein einziges Auflisten des
+        // Noten-Ordners fragt viele Pfade nacheinander ab, und jeder davon
+        // bezahlte bisher die Wartezeit-Prüfung mit einer Abfrage. Liegen bleibt
+        // nichts: Die nächste echte Seite holt die Erinnerung nach, im reinen
+        // Cron-Betrieb ohnehin das Kommando in `bin/`.
+        if (MachineRequestPaths::matches($request->getUri()->getPath())) {
+            return $handler->handle($request);
+        }
+
         $response = $handler->handle($request);
 
         $this->afterResponse->defer(fn () => $this->processIfDue($request));

@@ -110,4 +110,61 @@ final class AppSettingTextReaderFeatureTest extends TestCase
 
         $this->assertSame('50', AppSetting::text(self::KEY));
     }
+
+    /**
+     * Mehrere Schlüssel in einer Abfrage - mit derselben Regel für den leeren
+     * Eintrag.
+     *
+     * Die Wartezeit-Prüfung der nebenbei erledigten Arbeiten braucht Betriebsart
+     * und Merker zusammen und holte sie einzeln; nach jeder Antwort standen
+     * dadurch sieben SELECTs statt drei. Gebündelt gelesen muss der leere
+     * Eintrag aber weiter wie ein fehlender zählen, sonst läuft genau die
+     * Unterscheidung auseinander, für die es `text()` überhaupt gibt: Ein leerer
+     * Wert käme als leere Zeichenkette zurück, und der Aufrufer nähme sie für
+     * eine gesetzte Betriebsart.
+     */
+    public function testSeveralKeysComeBackTogether(): void
+    {
+        AppSetting::putText(self::KEY, 'hybrid');
+        AppSetting::putText('app_setting_text_reader_other', '42');
+
+        $values = AppSetting::texts([self::KEY, 'app_setting_text_reader_other']);
+
+        $this->assertSame('hybrid', $values[self::KEY] ?? null);
+        $this->assertSame('42', $values['app_setting_text_reader_other'] ?? null);
+    }
+
+    public function testAMissingOrEmptyKeyIsAbsentFromTheBundledResult(): void
+    {
+        AppSetting::putText(self::KEY, '');
+
+        $values = AppSetting::texts([self::KEY, 'app_setting_text_reader_absent']);
+
+        $this->assertArrayNotHasKey(self::KEY, $values);
+        $this->assertArrayNotHasKey('app_setting_text_reader_absent', $values);
+        $this->assertSame('ersatz', $values[self::KEY] ?? 'ersatz');
+    }
+
+    /**
+     * Ohne Schlüssel keine Abfrage. Ein `whereIn` mit leerer Liste liefert zwar
+     * nichts, kostet aber eine Rundreise - und die Aufrufer bauen ihre Liste
+     * zusammen, können also leer ankommen.
+     */
+    public function testAnEmptyKeyListAsksTheDatabaseNothing(): void
+    {
+        $connection = Capsule::connection();
+        $connection->flushQueryLog();
+        $connection->enableQueryLog();
+
+        try {
+            $values = AppSetting::texts([]);
+            $queries = $connection->getQueryLog();
+        } finally {
+            $connection->disableQueryLog();
+            $connection->flushQueryLog();
+        }
+
+        $this->assertSame([], $values);
+        $this->assertSame([], $queries);
+    }
 }

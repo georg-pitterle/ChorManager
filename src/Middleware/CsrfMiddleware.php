@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace App\Middleware;
 
-use App\Services\Oidc\OidcEndpoints;
 use App\Services\RememberLoginRestoreService;
 use App\Util\Csrf;
+use App\Util\MachineRequestPaths;
 use App\Util\RefererTarget;
 use App\Util\RequestFormat;
 use App\Util\ResponseStorage;
@@ -22,54 +22,6 @@ use Slim\Psr7\Response as SlimResponse;
 
 class CsrfMiddleware implements MiddlewareInterface
 {
-    /**
-     * Öffentliche Ingest-Endpunkte, deren Absender ein Mailprovider ist und kein
-     * angemeldeter Browser. Sie haben keine Sitzung und damit keinen Token, den sie
-     * mitschicken könnten; ausgewiesen wird sich stattdessen über den
-     * ProviderWebhookVerifier (HMAC-Signatur bzw. Ingest-Token), noch bevor der
-     * Controller die Nutzlast anfasst. Beide werten ausschließlich diesen Nachweis
-     * aus und nie die Sitzung, weshalb hier nichts zu schützen ist - ohne diese
-     * Ausnahme hat die Middleware jede Rückmeldung des Providers mit 403 abgewiesen
-     * und Zustell- sowie Unzustellbarkeitsereignisse kamen nie an.
-     *
-     * @var list<string>
-     */
-    private const EXEMPT_PATHS = [
-        '/mail/delivery/webhook',
-        '/mail/delivery/dsn',
-        // Scaleway Topics and Events, ausgewiesen über die SNS-Signatur und das
-        // konfigurierte Topic (SnsMessageVerifier).
-        '/mail/delivery/scaleway',
-        // Der Token-Endpunkt des OIDC-Providers. Absender ist die
-        // angeschlossene Anwendung von Server zu Server, kein Browser: Es gibt
-        // keine Sitzung und damit keinen Token, den sie mitschicken könnte.
-        // Ausgewiesen wird sich mit Client-Secret und code_verifier, und
-        // TokenController prüft beides, bevor er die Nutzlast anfasst - ohne
-        // diese Ausnahme hätte die Middleware jede Anmeldung mit 403 abgewiesen.
-        OidcEndpoints::TOKEN,
-    ];
-
-    /**
-     * Der Noten-Ordner. Er spricht WebDAV, und dessen lesende Methode PROPFIND
-     * fällt nicht unter die oben freigegebenen GET/HEAD/OPTIONS - ohne diese
-     * Ausnahme hätte die Middleware jedes Auflisten eines Ordners mit 403
-     * abgewiesen, noch bevor der Controller die Zugangsdaten gesehen hat.
-     *
-     * Hier wird auf das Präfix geprüft und nicht auf den ganzen Pfad: Unter
-     * `/webdav` liegt ein ganzer Baum, dessen Pfade aus Projekt-, Lied- und
-     * Dateinamen bestehen. Schützenswert ist dort nichts - WebdavController
-     * wertet ausschließlich den Basic-Auth-Nachweis aus und nie die Sitzung.
-     *
-     * `/wopi`: Collabora speichert von Server zu Server und hat weder Sitzung
-     * noch CSRF-Token. WopiController weist es über das Zugangstoken aus.
-     *
-     * @var list<string>
-     */
-    private const EXEMPT_PREFIXES = [
-        '/webdav',
-        '/wopi',
-    ];
-
     private LoggerInterface $logger;
 
     /**
@@ -326,23 +278,19 @@ class CsrfMiddleware implements MiddlewareInterface
     }
 
     /**
-     * Vergleicht auf ganze Pfade, nicht auf Präfixe: `/mail/delivery/webhook/x` bleibt
-     * damit geschützt, ein angehängter Schrägstrich hebt die Ausnahme aber nicht auf.
+     * Die Ausnahmen von der Token-Prüfung stehen in `MachineRequestPaths`.
+     *
+     * Hier standen sie als zwei eigene Konstanten - ganze Pfade und Präfixe -
+     * samt der Begründung, warum ein Mailprovider, Collabora, der Noten-Ordner
+     * und der Token-Endpunkt des OIDC-Providers keinen Token mitschicken können
+     * und auch nicht sollen: Sie alle weisen sich anders aus und lesen die
+     * Sitzung nie. Genau dieselbe Eigenschaft entscheidet inzwischen auch
+     * darüber, ob eine Anfrage nebenbei erledigte Arbeit auslöst - und zwei
+     * Abschriften derselben Liste hießen zwei Stellen, an denen ein neuer
+     * Endpunkt in der einen landet und in der anderen vergessen wird.
      */
     private function isExemptPath(string $path): bool
     {
-        $normalizedPath = rtrim($path, '/');
-
-        if ($normalizedPath !== '' && in_array($normalizedPath, self::EXEMPT_PATHS, true)) {
-            return true;
-        }
-
-        foreach (self::EXEMPT_PREFIXES as $prefix) {
-            if ($normalizedPath === $prefix || str_starts_with($normalizedPath, $prefix . '/')) {
-                return true;
-            }
-        }
-
-        return false;
+        return MachineRequestPaths::matches($path);
     }
 }

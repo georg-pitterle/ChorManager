@@ -233,4 +233,49 @@ class AppSetting extends Model
 
         return (string) $value;
     }
+
+    /**
+     * Mehrere Texteinstellungen in einer Abfrage - das Gegenstück zu `text()`
+     * für Aufrufer, die mehrere Schlüssel auf einmal brauchen.
+     *
+     * Die Wartezeit-Prüfung der nebenbei erledigten Arbeiten
+     * (`OpportunisticRunGate`) braucht Betriebsart und Merker zusammen, die
+     * Mailwarteschlange zusätzlich ihre Obergrenze und Stapelgröße. Gelesen
+     * wurde das je Schlüssel einzeln, und weil drei Middlewares global hängen,
+     * standen nach jeder Antwort sieben SELECTs auf dieser Tabelle - drei davon
+     * auf dieselbe Zeile `mailqueue_trigger_mode`. Für mehrere Schlüssel gilt
+     * hier dieselbe Regel wie überall sonst (siehe `MailBranding`): ein
+     * `whereIn`, eine Rundreise.
+     *
+     * Der leere Eintrag zählt wie ein fehlender - genau wie bei `text()`. Er
+     * taucht im Ergebnis deshalb gar nicht erst auf, und der Aufrufer setzt
+     * seinen eigenen Ersatzwert mit `?? $default` je Schlüssel. Einen
+     * gemeinsamen Vorgabewert gibt es bewusst nicht: Die Schlüssel, die
+     * zusammen gelesen werden, haben verschiedene.
+     *
+     * @param list<string> $keys
+     * @return array<string, string> Nur die Schlüssel mit einem nicht leeren Wert.
+     */
+    public static function texts(array $keys): array
+    {
+        if ($keys === []) {
+            return [];
+        }
+
+        $rows = self::query()
+            ->whereIn('setting_key', $keys)
+            ->pluck('setting_value', 'setting_key')
+            ->all();
+
+        $values = [];
+        foreach ($rows as $key => $value) {
+            if (!is_scalar($value) || (string) $value === '') {
+                continue;
+            }
+
+            $values[(string) $key] = (string) $value;
+        }
+
+        return $values;
+    }
 }
