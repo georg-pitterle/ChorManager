@@ -1,3 +1,4 @@
+import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 
@@ -23,4 +24,9 @@ export function resolveBash() {
         }
     }
     return 'bash';
+}
+
+/** Führt ein PHP-Schnipsel im Web-Container aus (für die DB-Helfer der Bausteine). */
+export function ddevPhp(php) {
+    return execFileSync(resolveBash(), ['-lc', `ddev php -r '${php}'`], { encoding: 'utf8' });
 }

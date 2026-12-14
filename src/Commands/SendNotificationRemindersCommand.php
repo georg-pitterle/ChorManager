@@ -25,7 +25,7 @@ class SendNotificationRemindersCommand extends Command
     protected function configure(): void
     {
         $this->setName('notification:send-reminders');
-        $this->setDescription('Send reminder mails for tasks and sponsoring follow-ups that are becoming due.');
+        $this->setDescription('Send reminder mails for due tasks, sponsoring follow-ups and polls closing soon.');
         $this->setHelp('Enqueues reminders for due dates within the configured windows. Runs hourly via the worker.');
     }
 

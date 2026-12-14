@@ -1,6 +1,6 @@
 import { execFileSync } from 'node:child_process';
 import { E2E_CLI_ENV, E2E_DATABASE } from './environment.mjs';
-import { resolveBash } from './shell.mjs';
+import { ddevPhp, resolveBash } from './shell.mjs';
 
 // Der Newsletter-Versand stellt Mails nur in die Warteschlange (mail_queue). Zugestellt werden
 // sie vom Worker bin/process_mail_queue.php. In der Dev-Umgebung läuft PHP im sendmail-Modus
@@ -9,10 +9,6 @@ import { resolveBash } from './shell.mjs';
 
 // Mailpit gehört zum DDEV-Projekt, nicht zu einem Host - beide Hosts teilen dasselbe Postfach.
 const MAILPIT_BASE = 'https://chormanager.ddev.site:8026';
-
-function ddevPhp(php) {
-    return execFileSync(resolveBash(), ['-lc', `ddev php -r '${php}'`], { encoding: 'utf8' });
-}
 
 /**
  * Anzahl der noch nicht zugestellten Warteschlangen-Einträge zu diesem Betreff.
