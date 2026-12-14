@@ -26,6 +26,7 @@ use App\Controllers\FinanceController;
 use App\Controllers\MailBadgeController;
 use App\Controllers\UserNotificationController;
 use App\Controllers\ProfileController;
+use App\Controllers\PushSubscriptionController;
 use App\Controllers\WebmailController;
 use App\Controllers\AppSettingController;
 use App\Controllers\EventTypeController;
@@ -219,6 +220,8 @@ return function (App $app) {
             $group->post('/profile/password', [ProfileController::class, 'updatePassword']);
             $group->post('/profile/calendar', [ProfileController::class, 'updateCalendarSettings']);
             $group->post('/profile/notifications', [ProfileController::class, 'updateNotificationSettings']);
+            $group->post('/profile/push-subscriptions', [PushSubscriptionController::class, 'store']);
+            $group->post('/profile/push-subscriptions/delete', [PushSubscriptionController::class, 'delete']);
             $group->post('/profile/mailbox', [ProfileController::class, 'updateMailbox']);
             $group->post('/profile/mailbox/test', [ProfileController::class, 'testMailboxConnection']);
             $group->post('/profile/mailbox/delete', [ProfileController::class, 'deleteMailbox']);

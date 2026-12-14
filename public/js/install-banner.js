@@ -10,7 +10,8 @@
     const DISMISS_KEY = 'chormanager.installBanner.dismissed';
 
     function bannerMode(state) {
-        if (state.standalone || state.dismissed) {
+        // Die Push-Leiste hat Vorrang: Es steht nie mehr als eine Leiste da.
+        if (state.standalone || state.dismissed || state.pushBannerVisible) {
             return null;
         }
         if (state.hasPrompt) {
@@ -85,11 +86,22 @@
 
     let deferredPrompt = null;
 
+    // Sichtbar oder noch in Klärung (push-subscription.js liest das Abo asynchron).
+    function isPushBannerVisible() {
+        const push = document.querySelector('[data-push-banner]');
+        return !!push && (!push.hidden || push.hasAttribute('data-push-banner-pending'));
+    }
+
+    document.addEventListener('chormanager:push-banner-change', function () {
+        render();
+    });
+
     function render() {
         const mode = bannerMode({
             standalone: isStandalone(),
             dismissed: isDismissed(storage()),
             hasPrompt: deferredPrompt !== null,
+            pushBannerVisible: isPushBannerVisible(),
             ios: isIos(root.navigator.userAgent || '', root.navigator.maxTouchPoints || 0),
         });
 

@@ -107,7 +107,15 @@ async function clickAndWaitForTabPane(page, triggerLocator, paneSelector) {
 async function main() {
     fs.mkdirSync(IMAGES_DIR, { recursive: true });
 
-    const browser = await chromium.launch({ env: { ...process.env, LANG: 'de_AT.UTF-8' } });
+    // Volles Chromium statt der Headless-Shell: Nur dort gilt eine erteilte
+    // Benachrichtigungs-Erlaubnis. --ignore-certificate-errors: Ohne vertrautes
+    // Zertifikat registriert Chromium keinen Service Worker, und ohne ihn
+    // erscheint die Push-Leiste nie.
+    const browser = await chromium.launch({
+        channel: 'chromium',
+        args: ['--ignore-certificate-errors'],
+        env: { ...process.env, LANG: 'de_AT.UTF-8' },
+    });
     const context = await browser.newContext({
         locale: 'de-AT',
         viewport: VIEWPORT,
@@ -117,10 +125,22 @@ async function main() {
         ignoreHTTPSErrors: true,
     });
     await prepareSidebarForScreenshots(context);
+    // Headless meldet Benachrichtigungen sonst als blockiert - die Leiste bliebe aus.
+    await context.grantPermissions(['notifications'], { origin: BASE_URL });
     const page = await context.newPage();
 
     try {
         await login(page);
+
+        // 6. Die Push-Leiste über dem Inhalt. Sie erscheint nur, wenn die
+        // Instanz VAPID-Schlüssel hat und der Browser Push kann.
+        await page.goto(`${BASE_URL}/dashboard`, { waitUntil: 'networkidle' });
+        const pushBanner = page.locator('[data-push-banner]');
+        await pushBanner.waitFor({ state: 'visible' });
+        await shotClipped(page, '06-push-banner', '[data-push-banner]');
+
+        // Für die übrigen Bilder die Leiste ausblenden, wie nach "Nicht mehr anzeigen".
+        await page.evaluate(() => localStorage.setItem('chormanager.pushBanner.dismissed', '1'));
 
         // 1. Profil-Reiter mit den einzelnen Anlässen
         await page.goto(`${BASE_URL}/profile`, { waitUntil: 'networkidle' });

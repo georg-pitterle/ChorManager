@@ -65,6 +65,8 @@
         <li>
             <form action="/logout" method="post" class="m-0">
                 <input type="hidden" name="_csrf" value="{{ csrf_token }}">
+                {# Füllt push-subscription.js, damit der Logout das Push-Abo dieses Geräts löst. #}
+                <input type="hidden" name="push_endpoint" value="" data-push-logout-endpoint>
                 <button type="submit" class="dropdown-item text-danger">
                     <i class="bi bi-box-arrow-right me-2"></i> Abmelden
                 </button>

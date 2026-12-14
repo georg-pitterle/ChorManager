@@ -1,0 +1,30 @@
+{#
+    Einladung zu Push-Benachrichtigungen, über dem Seitenkopf. Nur mit VAPID-Schlüssel;
+    bleibt versteckt, bis push-subscription.js sie zeigt. Trägt den öffentlichen
+    Schlüssel auch für den Profilabschnitt und den Abgleich beim Seitenaufruf.
+#}
+{% if push_public_key|default("") != "" %}
+    <div class="container-xl install-banner-wrap"
+         data-push-banner
+         data-push-public-key="{{ push_public_key }}"
+         data-push-user="{{ session.user_id|default("") }}"
+         hidden>
+        <div class="install-banner">
+            <i class="bi bi-bell install-banner__icon" aria-hidden="true"></i>
+            <div class="install-banner__text">
+                <span>Benachrichtigungen auf dieses Gerät holen.</span>
+                <span class="install-banner__hint">
+                    Termine, Umfragen und Erinnerungen kommen dann direkt aufs Gerät.
+                </span>
+            </div>
+            <div class="install-banner__actions">
+                <button type="button" class="btn btn-sm btn-primary" data-push-banner-enable>
+                    <i class="bi bi-bell" aria-hidden="true"></i> Einschalten
+                </button>
+                <button type="button" class="btn btn-sm btn-link install-banner__dismiss" data-push-banner-dismiss>
+                    Nicht mehr anzeigen
+                </button>
+            </div>
+        </div>
+    </div>
+{% endif %}

@@ -79,3 +79,8 @@ test('Gesperrter Speicher (privates Fenster) ist kein Fehler', () => {
     assert.doesNotThrow(() => rememberDismissal(blocked));
     assert.equal(isDismissed(null), false);
 });
+
+test('Push-Leiste sichtbar: Installationsleiste wartet, damit nie zwei Leisten dastehen', () => {
+    assert.equal(bannerMode({ ...base, hasPrompt: true, pushBannerVisible: true }), null);
+    assert.equal(bannerMode({ ...base, ios: true, pushBannerVisible: true }), null);
+});

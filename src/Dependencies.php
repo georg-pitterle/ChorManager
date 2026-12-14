@@ -157,6 +157,14 @@ use App\Services\Storage\VarDirectoryUsageProvider;
 use App\Util\AttachmentPreview;
 use App\Util\ByteFormatter;
 use App\Util\EnvHelper;
+use App\Util\PushConfig;
+use App\Services\PushSubscriptionService;
+use App\Services\PushQueueService;
+use App\Services\PushDeliveryService;
+use App\Services\Push\PushSender;
+use App\Services\Push\WebPushSender;
+use App\Commands\ProcessPushQueueCommand;
+use App\Controllers\PushSubscriptionController;
 use App\Policies\EventPolicy;
 use App\Policies\NewsletterPolicy;
 use App\Policies\ProjectMemberPolicy;
@@ -343,6 +351,10 @@ return function (ContainerBuilder $containerBuilder) {
         // nach der Antwort laufen soll, landet in derselben Warteschlange.
         AfterResponse::class => fn (): AfterResponse => AfterResponse::forCurrentRequest(),
         ProcessMailQueueCommand::class => \DI\autowire(),
+        ProcessPushQueueCommand::class => \DI\autowire(),
+        PushDeliveryService::class => \DI\autowire(),
+        PushSender::class => static fn (ContainerInterface $c): PushSender
+            => new WebPushSender($c->get(PushConfig::class)),
         // Nicht `autowire()`: Der Logger-Parameter hat einen Vorgabewert, und PHP-DI
         // füllt optionale Parameter nicht aus dem Container. Die Sperre liefe dann
         // still mit einem NullLogger.
@@ -485,7 +497,9 @@ return function (ContainerBuilder $containerBuilder) {
                 $c->get(MailCredentialCryptoService::class),
                 $c->get(AccountLoginRevocationService::class),
                 $c->get(ImapConnectionProbe::class),
-                $c->get(NotificationService::class)
+                $c->get(NotificationService::class),
+                null,
+                $c->get(PushSubscriptionService::class)
             );
         },
         EventController::class => function (ContainerInterface $c): EventController {
@@ -533,10 +547,16 @@ return function (ContainerBuilder $containerBuilder) {
                 $c->get(Twig::class),
                 $c->get(LoggerInterface::class),
                 $modules,
-                $c->get(InAppNotificationStore::class)
+                $c->get(InAppNotificationStore::class),
+                $c->get(PushConfig::class),
+                $c->get(PushQueueService::class)
             );
         },
         InAppNotificationStore::class => \DI\autowire(),
+        PushConfig::class => static fn (): PushConfig => PushConfig::fromEnvironment(),
+        PushSubscriptionService::class => \DI\autowire(),
+        PushQueueService::class => \DI\autowire(),
+        PushSubscriptionController::class => \DI\autowire(),
         NotificationBadgeViewService::class => \DI\autowire(),
         UserNotificationController::class => \DI\autowire(),
         // Die Hilfe filtert ihre Themen nach den Modulen; ein Array-Parameter löst
@@ -1170,6 +1190,9 @@ return function (ContainerBuilder $containerBuilder) {
             $environment->addGlobal('session', new SessionView());
             $environment->addGlobal('csrf_token', Csrf::ensureToken());
             $environment->addGlobal('upload_limits', UploadValidator::clientLimits());
+            // Öffentlicher VAPID-Schlüssel für push-subscription.js; leer heißt: kein Push.
+            $pushConfig = $c->get(PushConfig::class);
+            $environment->addGlobal('push_public_key', $pushConfig->isConfigured() ? $pushConfig->publicKey : '');
 
             $requestUri = $_SERVER['REQUEST_URI'] ?? '/';
             $currentPath = (string) parse_url($requestUri, PHP_URL_PATH);

@@ -10,9 +10,19 @@ use App\Models\EventRegistration;
 use App\Models\MailQueue;
 use App\Models\Project;
 use App\Models\User;
+use App\Models\PushQueueEntry;
+use App\Models\PushSubscription;
+use App\Models\UserNotification;
+use App\Models\UserNotificationSetting;
 use App\Services\MailQueueService;
+use App\Services\NotificationService;
+use App\Services\Notifications\InAppMessage;
+use App\Services\Notifications\InAppNotificationStore;
 use App\Services\RegistrationReminderService;
+use App\Util\NotificationChannel;
+use App\Util\NotificationType;
 use App\Util\PasswordHasher;
+use App\Util\PushConfig;
 use Carbon\Carbon;
 use Illuminate\Support\Collection;
 use PHPUnit\Framework\TestCase;
@@ -23,6 +33,7 @@ use Tests\Unit\Bootstrap;
 class RegistrationReminderServiceFeatureTest extends TestCase
 {
     use AudienceFixtures;
+
     private Event $event;
     private User $attendee;
 
@@ -74,13 +85,35 @@ class RegistrationReminderServiceFeatureTest extends TestCase
         ]);
     }
 
-    private function service(): RegistrationReminderService
+    private function service(?PushConfig $pushConfig = null): RegistrationReminderService
     {
-        return new RegistrationReminderService(
-            new MailQueueService(),
+        return $this->serviceWith(new MailQueueService(), $pushConfig);
+    }
+
+    private function notifications(
+        MailQueueService $mailQueueService,
+        ?PushConfig $pushConfig = null,
+        ?InAppNotificationStore $bell = null
+    ): NotificationService {
+        return new NotificationService(
+            $mailQueueService,
             Twig::create(dirname(__DIR__) . '/../templates'),
-            new NullLogger()
+            new NullLogger(),
+            ['registration' => true],
+            $bell,
+            $pushConfig
         );
+    }
+
+    /** Eine Glocke, die nie etwas schreibt - für "kein Kanal hat jemanden erreicht". */
+    private function brokenBell(): InAppNotificationStore
+    {
+        return new class extends InAppNotificationStore {
+            public function createMany(string $type, InAppMessage $message, array $userIds, ?int $actorUserId): int
+            {
+                throw new \RuntimeException('Glocke nicht erreichbar');
+            }
+        };
     }
 
     /**
@@ -92,9 +125,11 @@ class RegistrationReminderServiceFeatureTest extends TestCase
      */
     private function reminderMailsForThisEvent(): Collection
     {
-        return MailQueue::where('mail_type', 'registration_reminder')
+        return MailQueue::where('mail_type', MailQueue::MAIL_TYPE_NOTIFICATION)
             ->get()
-            ->filter(fn (MailQueue $mail) => ($mail->payload_json['event_id'] ?? null) === $this->event->id);
+            ->filter(fn (MailQueue $mail) => ($mail->payload_json['notification_type'] ?? null)
+                === NotificationType::EVENT_REGISTRATION_DUE
+                && ($mail->payload_json['entity_id'] ?? null) === $this->event->id);
     }
 
     /**
@@ -111,22 +146,19 @@ class RegistrationReminderServiceFeatureTest extends TestCase
     public function testAnErrorDuringEnqueueReleasesTheClaim(): void
     {
         $failingQueue = new class extends MailQueueService {
-            public function enqueueRegistrationReminderMail(
+            public function enqueueNotificationMail(
                 string $recipientEmail,
                 string $subject,
                 string $bodyHtml,
+                string $notificationType,
                 int $userId,
-                int $eventId
+                ?array $entity = null
             ): MailQueue {
                 throw new \Error('Fehler ausserhalb der Exception-Hierarchie.');
             }
         };
 
-        $service = new RegistrationReminderService(
-            $failingQueue,
-            Twig::create(dirname(__DIR__) . '/../templates'),
-            new NullLogger()
-        );
+        $service = $this->serviceWith($failingQueue, null, $this->brokenBell());
 
         $enqueued = $service->processDue('https://chor.example');
 
@@ -208,12 +240,12 @@ class RegistrationReminderServiceFeatureTest extends TestCase
     public function testSecondRunSendsNothing(): void
     {
         $this->service()->processDue('https://chor.example');
-        $firstCount = MailQueue::where('mail_type', 'registration_reminder')->count();
+        $firstCount = $this->reminderMailsForThisEvent()->count();
 
         $second = $this->service()->processDue('https://chor.example');
 
         $this->assertSame(0, $second);
-        $this->assertSame($firstCount, MailQueue::where('mail_type', 'registration_reminder')->count());
+        $this->assertSame($firstCount, $this->reminderMailsForThisEvent()->count());
     }
 
     public function testEventOutsideWindowIsSkipped(): void
@@ -242,13 +274,12 @@ class RegistrationReminderServiceFeatureTest extends TestCase
         $this->assertSame(0, $this->service()->processDue('https://chor.example'));
     }
 
-    private function serviceWith(MailQueueService $mailQueueService): RegistrationReminderService
-    {
-        return new RegistrationReminderService(
-            $mailQueueService,
-            Twig::create(dirname(__DIR__) . '/../templates'),
-            new NullLogger()
-        );
+    private function serviceWith(
+        MailQueueService $mailQueueService,
+        ?PushConfig $pushConfig = null,
+        ?InAppNotificationStore $bell = null
+    ): RegistrationReminderService {
+        return new RegistrationReminderService($this->notifications($mailQueueService, $pushConfig, $bell), new NullLogger());
     }
 
     /**
@@ -259,14 +290,32 @@ class RegistrationReminderServiceFeatureTest extends TestCase
     public function testEventStaysUnmarkedWhenEveryEnqueueFails(): void
     {
         $mailQueueService = $this->createStub(MailQueueService::class);
-        $mailQueueService->method('enqueueRegistrationReminderMail')
+        $mailQueueService->method('enqueueNotificationMail')
             ->willThrowException(new \RuntimeException('SMTP-Warteschlange nicht erreichbar'));
 
-        $count = $this->serviceWith($mailQueueService)->processDue('https://chor.example');
+        $count = $this->serviceWith($mailQueueService, null, $this->brokenBell())->processDue('https://chor.example');
 
         $this->assertSame(0, $count);
         $this->event->refresh();
         $this->assertNull($this->event->registration_reminder_sent_at);
+    }
+
+    /**
+     * Scheitern nur die Mails, hat die Glocke die Mitglieder aber erreicht,
+     * bleibt der Termin markiert. Sonst schriebe der stündliche Lauf bis zum
+     * Anmeldeschluss jedes Mal einen neuen Glocken-Eintrag und eine neue
+     * Push-Nachricht.
+     */
+    public function testClaimStaysWhenOnlyMailFailsButBellReached(): void
+    {
+        $mailQueueService = $this->createStub(MailQueueService::class);
+        $mailQueueService->method('enqueueNotificationMail')
+            ->willThrowException(new \RuntimeException('SMTP-Warteschlange nicht erreichbar'));
+
+        $this->serviceWith($mailQueueService)->processDue('https://chor.example');
+
+        $this->event->refresh();
+        $this->assertNotNull($this->event->registration_reminder_sent_at);
     }
 
     /**
@@ -279,7 +328,7 @@ class RegistrationReminderServiceFeatureTest extends TestCase
         $eventId = (int) $this->event->id;
 
         $mailQueueService = $this->createStub(MailQueueService::class);
-        $mailQueueService->method('enqueueRegistrationReminderMail')
+        $mailQueueService->method('enqueueNotificationMail')
             ->willReturnCallback(function () use (&$markedDuringSend, $eventId) {
                 $markedDuringSend ??= Event::query()
                     ->whereKey($eventId)
@@ -310,6 +359,72 @@ class RegistrationReminderServiceFeatureTest extends TestCase
         $this->assertSame(
             $claimedAt->format('Y-m-d H:i:s'),
             $this->event->registration_reminder_sent_at->format('Y-m-d H:i:s')
+        );
+    }
+
+    /**
+     * Seit die Erinnerung ein Anlass ist, lässt sie sich im Profil abbestellen -
+     * wer sie abwählt, bekommt keine Mail, die anderen schon.
+     */
+    public function testOptedOutMemberGetsNoMail(): void
+    {
+        $other = $this->createUser('Erinnerung', 'Andere');
+        UserNotificationSetting::create([
+            'user_id' => $this->attendee->id,
+            'notification_type' => NotificationType::EVENT_REGISTRATION_DUE,
+            'channel' => NotificationChannel::MAIL,
+            'enabled' => false,
+        ]);
+
+        $this->service()->processDue('https://chor.example');
+
+        $recipients = $this->reminderMailsForThisEvent()->pluck('recipient_email')->all();
+        $this->assertNotContains($this->attendee->email, $recipients);
+        $this->assertContains($other->email, $recipients);
+    }
+
+    public function testBellEntryIsCreated(): void
+    {
+        $this->service()->processDue('https://chor.example');
+
+        $entry = UserNotification::query()
+            ->where('user_id', $this->attendee->id)
+            ->where('notification_type', NotificationType::EVENT_REGISTRATION_DUE)
+            ->first();
+        $this->assertNotNull($entry, 'Die Erinnerung gehört auch in die Glocke.');
+        $this->assertSame('/registrations/' . $this->event->id, (string) $entry->link);
+    }
+
+    public function testPushIsEnqueued(): void
+    {
+        $endpoint = 'https://fcm.googleapis.com/fcm/send/reminder-' . bin2hex(random_bytes(4));
+        $device = PushSubscription::create([
+            'user_id' => $this->attendee->id,
+            'endpoint' => $endpoint,
+            'endpoint_hash' => PushSubscription::hashEndpoint($endpoint),
+            'public_key' => 'k',
+            'auth_token' => 'a',
+        ]);
+
+        $this->service(new PushConfig('pub', 'priv', 'mailto:chor@example.test'))->processDue('https://chor.example');
+
+        $this->assertSame(1, PushQueueEntry::where('push_subscription_id', $device->id)->count());
+    }
+
+    public function testAdminSwitchOffSendsNothing(): void
+    {
+        AppSetting::updateOrCreate(
+            ['setting_key' => NotificationType::settingKey(NotificationType::EVENT_REGISTRATION_DUE)],
+            ['setting_value' => '0', 'binary_content' => '', 'mime_type' => 'text/plain']
+        );
+
+        $this->service()->processDue('https://chor.example');
+
+        $this->assertCount(0, $this->reminderMailsForThisEvent());
+        $this->event->refresh();
+        $this->assertNull(
+            $this->event->registration_reminder_sent_at,
+            'Ein abgeschalteter Anlass darf den Termin nicht als erinnert markieren.'
         );
     }
 

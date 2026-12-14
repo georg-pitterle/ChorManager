@@ -92,7 +92,7 @@ class EmailTemplateFeatureTest extends TestCase
         return [
             'Einladung' => ['invitation.twig', 'invitationContext'],
             'Passwort zurücksetzen' => ['password_reset.twig', 'passwordResetContext'],
-            'Anmelde-Erinnerung' => ['registration_reminder.twig', 'reminderContext'],
+            'Anmelde-Erinnerung' => ['notification_event_registration_due.twig', 'reminderContext'],
         ];
     }
 
@@ -207,7 +207,7 @@ class EmailTemplateFeatureTest extends TestCase
 
     public function testReminderShowsEventDetailsAndDeadline(): void
     {
-        $html = $this->render('registration_reminder.twig', $this->reminderContext());
+        $html = $this->render('notification_event_registration_due.twig', $this->reminderContext());
 
         $this->assertStringContainsString('Probenwochenende Herbstkonzert', $html);
         $this->assertStringContainsString('Sa 24.10.2026, 09:30 Uhr – So 25.10. 16:00 Uhr', $html);
@@ -220,7 +220,7 @@ class EmailTemplateFeatureTest extends TestCase
         $context = $this->reminderContext();
         $context['event']['location'] = '';
 
-        $html = $this->render('registration_reminder.twig', $context);
+        $html = $this->render('notification_event_registration_due.twig', $context);
 
         $this->assertStringNotContainsString('Ort', $html);
         $this->assertStringContainsString('Probenwochenende Herbstkonzert', $html);

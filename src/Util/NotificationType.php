@@ -22,6 +22,7 @@ final class NotificationType
     public const EVENT_CHANGED = 'event_changed';
     public const EVENT_CANCELLED = 'event_cancelled';
     public const EVENT_NOTE = 'event_note';
+    public const EVENT_REGISTRATION_DUE = 'event_registration_due';
     public const PROJECT_MEMBER_ADDED = 'project_member_added';
     public const SPONSORING_FOLLOW_UP_DUE = 'sponsoring_follow_up_due';
     public const POLL_CREATED = 'poll_created';
@@ -44,6 +45,16 @@ final class NotificationType
         'sponsoring' => 'Sponsoring',
         'polls' => 'Umfragen',
     ];
+
+    /**
+     * Die Gruppen, deren Anlässe standardmäßig auch per Push kommen.
+     *
+     * Push erreicht das Handy direkt; kommt dort zu viel an, schaltet man die
+     * Erlaubnis im Browser ab und ist kaum zurückzuholen. Deshalb nur, was
+     * zeitkritisch ist oder zum Handeln auffordert. Aufgaben und Projekte
+     * schaltet jede Person bei Bedarf selbst ein.
+     */
+    public const PUSH_DEFAULT_GROUPS = ['polls', 'events', 'sponsoring'];
 
     /**
      * Alle Anlässe in Anzeigereihenfolge.
@@ -108,6 +119,13 @@ final class NotificationType
             'module' => null,
             'default' => true,
         ],
+        self::EVENT_REGISTRATION_DUE => [
+            'group' => 'events',
+            'label' => 'Anmeldefrist läuft ab',
+            'description' => 'Kurz vor Ende der Anmeldefrist eines Termins, zu dem du dich noch nicht angemeldet hast.',
+            'module' => 'registration',
+            'default' => true,
+        ],
         self::PROJECT_MEMBER_ADDED => [
             'group' => 'projects',
             'label' => 'Zu einem Projekt hinzugefügt',
@@ -163,9 +181,22 @@ final class NotificationType
         return self::DEFINITIONS[$type];
     }
 
-    public static function defaultEnabled(string $type): bool
+    /**
+     * Die Vorgabe für Mitglieder, die nichts eingestellt haben - je Kanal.
+     *
+     * Mail und Glocke folgen `default` des Anlasses. Push folgt der Gruppe
+     * (`PUSH_DEFAULT_GROUPS`): Ein neuer Anlass in einer dieser Gruppen ist
+     * damit ohne weiteres Zutun auch per Push an.
+     */
+    public static function defaultEnabled(string $type, string $channel = NotificationChannel::MAIL): bool
     {
-        return self::definition($type)['default'];
+        $definition = self::definition($type);
+
+        if ($channel === NotificationChannel::PUSH) {
+            return in_array($definition['group'], self::PUSH_DEFAULT_GROUPS, true);
+        }
+
+        return $definition['default'];
     }
 
     public static function module(string $type): ?string

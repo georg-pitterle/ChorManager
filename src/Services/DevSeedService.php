@@ -45,6 +45,8 @@ use App\Models\NewsletterRecipientSource;
 use App\Models\Category;
 use App\Models\PasswordReset;
 use App\Models\Project;
+use App\Models\PushSubscription;
+use App\Models\PushQueueEntry;
 use App\Models\ProjectSongAssignment;
 use App\Models\RememberLogin;
 use App\Models\Role;
@@ -243,6 +245,8 @@ class DevSeedService
                 'app_settings' => 0,
                 'user_notification_settings' => 0,
                 'user_notifications' => 0,
+                'push_subscriptions' => 0,
+                'push_queue' => 0,
                 'sponsor_packages' => 0,
                 'sponsor_package_benefits' => 0,
                 'sponsors' => 0,
@@ -354,6 +358,7 @@ class DevSeedService
             // Nach Aufgaben, Terminen, Projekten und Sponsoren: Die Einträge
             // verlinken auf sie.
             $this->seedUserNotifications($users['active']);
+            $this->seedPushDevices($users['active']);
             $this->seedNewsletters($projects, $users['active']);
             // Nach Rollen, Stimmgruppen und Projekten: Die Freigaben zeigen auf sie.
             $this->seedFileManagement($roles, $voiceData, $projects, $users['active']);
@@ -2872,6 +2877,9 @@ class DevSeedService
         if ($event !== null) {
             $entries[] = [NotificationType::EVENT_CHANGED, 'Termin geändert: ' . $event->title,
                 'Ort: Pfarrsaal St. Nikolaus', '/events/' . $event->id, 'event', $event->id];
+            $entries[] = [NotificationType::EVENT_REGISTRATION_DUE, 'Anmeldung: ' . $event->title,
+                'Anmeldeschluss ' . Carbon::tomorrow()->format('d.m.Y') . ' 23:59 Uhr',
+                '/registrations/' . $event->id, 'event', $event->id];
         }
         if ($project !== null) {
             $entries[] = [NotificationType::PROJECT_MEMBER_ADDED, 'Neues Projekt: ' . $project->name,
@@ -2917,6 +2925,134 @@ class DevSeedService
                 $this->report['counts']['user_notifications']++;
             }
         }
+    }
+
+    /**
+     * Push-Geräte für einige Testkonten, dazu die Warteschlange in allen
+     * Endzuständen und abweichende Push-Einstellungen.
+     *
+     * Die Endpoints liegen unter einem erlaubten Push-Host, gehören aber zu
+     * keinem echten Gerät - in ddev ohne VAPID-Schlüssel wird ohnehin nichts
+     * versendet. Die Schlüssel sind gültig geformt (65 bzw. 16 Byte), damit
+     * sie die Prüfung der Anmeldung bestehen würden.
+     *
+     * @param array<int, User> $activeUsers
+     */
+    private function seedPushDevices(array $activeUsers): void
+    {
+        $activeUsers = array_slice(array_values($activeUsers), 0, 4);
+        $base64Url = static fn (string $bytes): string => rtrim(strtr(base64_encode($bytes), '+/', '-_'), '=');
+        $agents = [
+            'Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) Version/18.1 Mobile Safari/604.1',
+            'Mozilla/5.0 (Linux; Android 15; Pixel 8) Chrome/131.0 Mobile Safari/537.36',
+            'Mozilla/5.0 (Windows NT 10.0; Win64; x64) Firefox/133.0',
+        ];
+        $hosts = [
+            'https://web.push.apple.com/seed-',
+            'https://fcm.googleapis.com/fcm/send/seed-',
+            'https://updates.push.services.mozilla.com/wpush/v2/seed-',
+        ];
+
+        $devices = [];
+        foreach ($activeUsers as $index => $user) {
+            // Die erste Person hat zwei Geräte, damit das Profil "auf 2 Geräten" zeigt.
+            $deviceCount = $index === 0 ? 2 : 1;
+            for ($n = 0; $n < $deviceCount; $n++) {
+                $variant = ($index + $n) % count($hosts);
+                $endpoint = $hosts[$variant] . $user->id . '-' . $n;
+                $devices[] = PushSubscription::updateOrCreate(
+                    ['endpoint_hash' => PushSubscription::hashEndpoint($endpoint)],
+                    [
+                        'user_id' => $user->id,
+                        'endpoint' => $endpoint,
+                        'public_key' => $base64Url($this->seedDevicePoint()),
+                        'auth_token' => $base64Url(substr(hash('sha256', 'auth' . $endpoint, true), 0, 16)),
+                        'user_agent' => $agents[$variant],
+                        'created_at' => Carbon::now()->subDays(10 + $index),
+                        'last_success_at' => $n === 0 ? Carbon::now()->subDay() : null,
+                    ]
+                );
+                $this->report['counts']['push_subscriptions']++;
+            }
+
+            // Wer Push hat, hat bei Aufgaben oft auch Push gewollt - eine
+            // Abweichung von der Vorgabe (aus) für das Profil.
+            if ($index === 1) {
+                $setting = UserNotificationSetting::updateOrCreate(
+                    [
+                        'user_id' => $user->id,
+                        'notification_type' => NotificationType::TASK_ASSIGNED,
+                        'channel' => NotificationChannel::PUSH,
+                    ],
+                    ['enabled' => true]
+                );
+                if ($setting->wasRecentlyCreated) {
+                    $this->report['counts']['user_notification_settings']++;
+                }
+            }
+            // ... und eine Person will Termin-Bemerkungen nicht aufs Handy.
+            if ($index === 2) {
+                $setting = UserNotificationSetting::updateOrCreate(
+                    [
+                        'user_id' => $user->id,
+                        'notification_type' => NotificationType::EVENT_NOTE,
+                        'channel' => NotificationChannel::PUSH,
+                    ],
+                    ['enabled' => false]
+                );
+                if ($setting->wasRecentlyCreated) {
+                    $this->report['counts']['user_notification_settings']++;
+                }
+            }
+        }
+
+        if ($devices === []) {
+            return;
+        }
+
+        $event = Event::query()->orderBy('starts_at')->first();
+        $title = $event !== null ? 'Termin geändert: ' . $event->title : 'Termin geändert';
+        $url = $event !== null ? '/events/' . $event->id : '/events';
+        $payload = [
+            'title' => $title,
+            'body' => 'Ort: Pfarrsaal St. Nikolaus',
+            'url' => $url,
+            'tag' => NotificationType::EVENT_CHANGED . ':event:' . ($event?->id ?? ''),
+        ];
+
+        $states = [
+            [PushQueueEntry::STATUS_SENT, 1, null, Carbon::now()->subHours(3)],
+            [PushQueueEntry::STATUS_FAILED, 1, '503 Service Unavailable', null],
+            [PushQueueEntry::STATUS_DEAD, 3, '500 Internal Server Error', null],
+        ];
+        foreach ($states as $offset => [$status, $attempts, $error, $sentAt]) {
+            $device = $devices[$offset % count($devices)];
+            PushQueueEntry::create([
+                'push_subscription_id' => $device->id,
+                'notification_type' => NotificationType::EVENT_CHANGED,
+                'payload' => $payload,
+                'status' => $status,
+                'attempts' => $attempts,
+                'max_attempts' => 3,
+                'next_attempt_at' => $status === PushQueueEntry::STATUS_FAILED ? Carbon::now()->addMinutes(2) : null,
+                'last_error' => $error,
+                'sent_at' => $sentAt,
+            ]);
+            $this->report['counts']['push_queue']++;
+        }
+    }
+
+    /**
+     * Ein echter Punkt auf P-256, wie ihn ein Browser liefert - beliebige
+     * 65 Byte würden die Prüfung der Anmeldung nicht bestehen.
+     */
+    private function seedDevicePoint(): string
+    {
+        $key = openssl_pkey_new(['curve_name' => 'prime256v1', 'private_key_type' => OPENSSL_KEYTYPE_EC]);
+        $ec = $key !== false ? (openssl_pkey_get_details($key)['ec'] ?? []) : [];
+
+        return "\x04" . str_pad((string) ($ec['x'] ?? ''), 32, "\0", STR_PAD_LEFT)
+            . str_pad((string) ($ec['y'] ?? ''), 32, "\0", STR_PAD_LEFT);
     }
 
     private function seedAppSettings(): void
@@ -3397,13 +3533,16 @@ class DevSeedService
         $reminderEvent = Event::query()->orderByDesc('id')->first();
         if ($reminderEvent !== null) {
             $entries[] = [
-                'mail_type' => MailQueue::MAIL_TYPE_REGISTRATION_REMINDER,
+                // Seit der Erinnerung ein Anlass ist, läuft sie als Benachrichtigung.
+                'mail_type' => MailQueue::MAIL_TYPE_NOTIFICATION,
                 'recipient_email' => $sampleUser->email,
-                'subject' => 'Erinnerung: Anmeldung zu ' . $reminderEvent->title,
+                'subject' => 'Erinnerung: Anmeldung zu "' . $reminderEvent->title . '"',
                 'body_html' => '<p>Seeded queued registration reminder.</p>',
                 'payload_json' => [
+                    'notification_type' => NotificationType::EVENT_REGISTRATION_DUE,
                     'user_id' => $sampleUser->id,
-                    'event_id' => $reminderEvent->id,
+                    'entity_type' => 'event',
+                    'entity_id' => $reminderEvent->id,
                 ],
                 'status' => MailQueue::STATUS_QUEUED,
                 'attempts' => 0,

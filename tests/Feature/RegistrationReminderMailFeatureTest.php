@@ -16,27 +16,9 @@ class RegistrationReminderMailFeatureTest extends TestCase
         Bootstrap::setupTestDatabase();
     }
 
-    public function testEnqueueRegistrationReminderMail(): void
-    {
-        $service = new MailQueueService();
-        $entry = $service->enqueueRegistrationReminderMail(
-            'mitglied@example.org',
-            'Erinnerung: Anmeldung zur Probe',
-            '<p>Bitte eintragen</p>',
-            42,
-            7
-        );
-
-        $this->assertSame('registration_reminder', $entry->mail_type);
-        $this->assertSame('queued', $entry->status);
-        $this->assertSame(['user_id' => 42, 'event_id' => 7], $entry->payload_json);
-
-        MailQueue::where('id', $entry->id)->delete();
-    }
-
     public function testReminderTemplateExistsWithDirectLink(): void
     {
-        $path = dirname(__DIR__) . '/../templates/emails/registration_reminder.twig';
+        $path = dirname(__DIR__) . '/../templates/emails/notification_event_registration_due.twig';
         $this->assertFileExists($path);
 
         $template = file_get_contents($path);

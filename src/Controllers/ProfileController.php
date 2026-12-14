@@ -20,8 +20,8 @@ use App\Services\ImapConnectionProbe;
 use App\Services\MailCredentialCryptoService;
 use App\Services\NotificationService;
 use App\Services\PasswordPolicyService;
+use App\Services\PushSubscriptionService;
 use App\Util\Csrf;
-use App\Util\NotificationChannel;
 use App\Util\NotificationType;
 use App\Util\RequestFormat;
 use App\Util\InputValidator;
@@ -71,6 +71,9 @@ class ProfileController
      */
     private MailboxAllowlist $mailboxAllowlist;
 
+    /** Zählt die eigenen Push-Geräte für den Profilabschnitt. */
+    private PushSubscriptionService $pushSubscriptions;
+
     public function __construct(
         Twig $view,
         UserQuery $userQuery,
@@ -80,7 +83,8 @@ class ProfileController
         AccountLoginRevocationService $loginRevocation,
         ImapConnectionProbe $imapProbe,
         ?NotificationService $notificationService = null,
-        ?MailboxAllowlist $mailboxAllowlist = null
+        ?MailboxAllowlist $mailboxAllowlist = null,
+        ?PushSubscriptionService $pushSubscriptions = null
     ) {
         $this->view = $view;
         $this->userQuery = $userQuery;
@@ -91,6 +95,7 @@ class ProfileController
         $this->imapProbe = $imapProbe;
         $this->notificationService = $notificationService;
         $this->mailboxAllowlist = $mailboxAllowlist ?? MailboxAllowlist::fromEnv();
+        $this->pushSubscriptions = $pushSubscriptions ?? new PushSubscriptionService();
     }
 
     public function index(Request $request, Response $response): Response
@@ -128,9 +133,17 @@ class ProfileController
         // nie kommt, wäre ein Versprechen, das die Anwendung nicht hält.
         $notificationGroups = [];
         $notificationSettings = [];
+        $pushAvailable = false;
         if ($this->notificationService !== null) {
             $notificationGroups = $this->notificationService->availableGrouped();
             $notificationSettings = $this->notificationService->settingsFor($userId);
+            $pushAvailable = $this->notificationService->isPushAvailable();
+        }
+
+        // Die Spalten des Formulars: Push nur, wenn die Installation es kann.
+        $notificationChannels = ['mail' => 'E-Mail', 'in_app' => 'Glocke'];
+        if ($pushAvailable) {
+            $notificationChannels['push'] = 'Push';
         }
 
         return $this->view->render($response, 'profile/index.twig', [
@@ -138,6 +151,9 @@ class ProfileController
             'notification_groups' => $notificationGroups,
             'notification_group_labels' => NotificationType::GROUPS,
             'notification_settings' => $notificationSettings,
+            'notification_channels' => $notificationChannels,
+            'push_available' => $pushAvailable,
+            'push_device_count' => $pushAvailable ? $this->pushSubscriptions->countFor($userId) : 0,
             'success' => $success,
             'error' => $error,
             'voice_groups' => $voiceGroups,
@@ -322,10 +338,13 @@ class ProfileController
         // Ein leeres Kästchen sendet der Browser gar nicht mit - ein fehlender
         // Kanal heißt also "abgewählt". Kommt statt der Kanäle ein einzelner
         // Wert, gilt der Anlass ebenso als abgewählt.
+        // Nur die Kanäle, die das Formular gezeigt hat: Ohne eingerichtetes Push
+        // fehlt dessen Spalte, und "fehlt" hieße sonst "abgewählt".
         $decisions = [];
+        $channelsOffered = $this->notificationService->availableChannels();
         foreach ($this->notificationService->availableTypes() as $type) {
             $channels = is_array($submitted[$type] ?? null) ? $submitted[$type] : [];
-            foreach (NotificationChannel::all() as $channel) {
+            foreach ($channelsOffered as $channel) {
                 $decisions[$type][$channel] = !empty($channels[$channel]);
             }
         }

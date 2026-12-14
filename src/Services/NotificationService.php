@@ -12,6 +12,7 @@ use App\Services\Notifications\InAppNotificationStore;
 use App\Util\MailBranding;
 use App\Util\NotificationChannel;
 use App\Util\NotificationType;
+use App\Util\PushConfig;
 use Illuminate\Support\Collection;
 use Psr\Log\LoggerInterface;
 use Slim\Views\Twig;
@@ -35,6 +36,15 @@ class NotificationService
 {
     private readonly InAppNotificationStore $inAppStore;
 
+    private readonly PushConfig $pushConfig;
+
+    private readonly PushQueueService $pushQueue;
+
+    /** Mail-Empfänger, bei denen das Einreihen im letzten `notify()` scheiterte. */
+    private int $lastFailureCount = 0;
+
+    private int $lastReachCount = 0;
+
     /**
      * @param array<string, bool> $modules Flags aus `settings.modules`
      */
@@ -43,9 +53,62 @@ class NotificationService
         private readonly Twig $view,
         private readonly LoggerInterface $logger,
         private readonly array $modules = [],
-        ?InAppNotificationStore $inAppStore = null
+        ?InAppNotificationStore $inAppStore = null,
+        ?PushConfig $pushConfig = null,
+        ?PushQueueService $pushQueue = null
     ) {
         $this->inAppStore = $inAppStore ?? new InAppNotificationStore();
+        // Ohne übergebene Konfiguration kein Push: Tests und Aufrufer, die den
+        // Kanal nicht kennen, sollen nicht von der Umgebung abhängen.
+        $this->pushConfig = $pushConfig ?? new PushConfig('', '', '');
+        $this->pushQueue = $pushQueue ?? new PushQueueService();
+    }
+
+    /**
+     * Wie viele Mail-Empfänger im letzten `notify()` an einem Fehler scheiterten.
+     *
+     * `notify()` gibt nur die eingereihten Mails zurück; 0 kann "niemand wollte"
+     * oder "alles scheiterte" heißen. Wer einen Lauf bei Totalausfall
+     * wiederholen will (Anmelde-Erinnerung), braucht den Unterschied.
+     */
+    public function lastFailureCount(): int
+    {
+        return $this->lastFailureCount;
+    }
+
+    /**
+     * Wie viele Zustellungen das letzte `notify()` über alle Kanäle angelegt
+     * hat: Mails, Glocken-Einträge und Push-Zeilen zusammen.
+     *
+     * Wer einen Lauf bei Totalausfall wiederholt, darf das nur, wenn auch
+     * Glocke und Push niemanden erreicht haben - sonst bekämen diese
+     * Empfänger die Nachricht bei jedem Versuch neu.
+     */
+    public function lastReachCount(): int
+    {
+        return $this->lastReachCount;
+    }
+
+    /**
+     * Ob die Installation Push versenden kann (VAPID-Schlüssel vorhanden).
+     */
+    public function isPushAvailable(): bool
+    {
+        return $this->pushConfig->isConfigured();
+    }
+
+    /**
+     * Die Kanäle, die diese Installation anbietet - für das Profilformular,
+     * das nur auswerten darf, was es auch gezeigt hat.
+     *
+     * @return list<string>
+     */
+    public function availableChannels(): array
+    {
+        return array_values(array_filter(
+            NotificationChannel::all(),
+            fn (string $channel): bool => $channel !== NotificationChannel::PUSH || $this->isPushAvailable()
+        ));
     }
 
     /**
@@ -72,6 +135,9 @@ class NotificationService
         array $context = [],
         ?int $actorUserId = null
     ): int {
+        $this->lastFailureCount = 0;
+        $this->lastReachCount = 0;
+
         if (!$this->isAvailable($type)) {
             return 0;
         }
@@ -83,12 +149,15 @@ class NotificationService
 
         $inAppCount = $this->ringBell($type, $inApp, $candidates, $actorUserId);
         $enqueued = $this->enqueueMails($type, $candidates, $subject, $template, $context);
+        $pushCount = $this->enqueuePush($type, $inApp, $candidates);
+        $this->lastReachCount = $enqueued + $inAppCount + $pushCount;
 
         $this->logger->info('Notifications enqueued.', [
             'event' => 'notification.enqueued',
             'notification_type' => $type,
             'recipient_count' => $enqueued,
             'in_app_count' => $inAppCount,
+            'push_count' => $pushCount,
         ]);
 
         return $enqueued;
@@ -136,6 +205,7 @@ class NotificationService
 
                 $enqueued++;
             } catch (\Throwable $e) {
+                $this->lastFailureCount++;
                 // Ein Empfänger, an dem es scheitert, darf die übrigen nicht
                 // mitreißen - sonst entscheidet die Reihenfolge der Liste
                 // darüber, wer benachrichtigt wird.
@@ -173,6 +243,42 @@ class NotificationService
             // trotzdem hinausgehen.
             $this->logger->error('Writing in-app notifications failed.', [
                 'event' => 'notification.in_app_failed',
+                'notification_type' => $type,
+                'exception' => $e,
+            ]);
+
+            return 0;
+        }
+    }
+
+    /**
+     * Reiht Push je Gerät ein, für alle, die den Anlass per Push wollen.
+     *
+     * Wie die Glocke darf Push die Mails nicht mitreißen: Ein Fehler wird
+     * geloggt, der Rest läuft weiter.
+     *
+     * @param array<int, User> $candidates
+     */
+    private function enqueuePush(string $type, InAppMessage $inApp, array $candidates): int
+    {
+        if (!$this->isPushAvailable()) {
+            return 0;
+        }
+
+        $eligible = $this->withoutOptedOut($type, NotificationChannel::PUSH, $candidates);
+        if ($eligible === []) {
+            return 0;
+        }
+
+        try {
+            return $this->pushQueue->enqueueForUsers(
+                $type,
+                $inApp,
+                array_map(static fn (User $user): int => (int) $user->id, $eligible)
+            );
+        } catch (\Throwable $e) {
+            $this->logger->error('Enqueueing push notifications failed.', [
+                'event' => 'notification.push_failed',
                 'notification_type' => $type,
                 'exception' => $e,
             ]);
@@ -276,7 +382,7 @@ class NotificationService
         }
 
         $stored = $this->storedDecisions($type, $channel, array_keys($users));
-        $default = NotificationType::defaultEnabled($type);
+        $default = NotificationType::defaultEnabled($type, $channel);
 
         return array_values(array_filter(
             $users,
@@ -408,17 +514,17 @@ class NotificationService
             ->value('enabled');
 
         if ($setting === null) {
-            return NotificationType::defaultEnabled($type);
+            return NotificationType::defaultEnabled($type, $channel);
         }
 
         return (bool) $setting;
     }
 
     /**
-     * Die Entscheidungen einer Person über alle Anlässe und beide Kanäle, für
-     * das Profilformular.
+     * Die Entscheidungen einer Person über alle Anlässe und Kanäle, für das
+     * Profilformular.
      *
-     * @return array<string, array{mail: bool, in_app: bool}>
+     * @return array<string, array{mail: bool, in_app: bool, push: bool}>
      */
     public function settingsFor(int $userId): array
     {
@@ -429,11 +535,10 @@ class NotificationService
 
         $settings = [];
         foreach (NotificationType::all() as $type) {
-            $default = NotificationType::defaultEnabled($type);
-            $settings[$type] = [
-                NotificationChannel::MAIL => $stored[$type][NotificationChannel::MAIL] ?? $default,
-                NotificationChannel::IN_APP => $stored[$type][NotificationChannel::IN_APP] ?? $default,
-            ];
+            foreach (NotificationChannel::all() as $channel) {
+                $settings[$type][$channel] = $stored[$type][$channel]
+                    ?? NotificationType::defaultEnabled($type, $channel);
+            }
         }
 
         return $settings;
@@ -465,7 +570,7 @@ class NotificationService
                 $enabled = (bool) $channels[$channel];
                 $key = ['user_id' => $userId, 'notification_type' => $type, 'channel' => $channel];
 
-                if ($enabled === NotificationType::defaultEnabled($type)) {
+                if ($enabled === NotificationType::defaultEnabled($type, $channel)) {
                     UserNotificationSetting::query()->where($key)->delete();
                     continue;
                 }

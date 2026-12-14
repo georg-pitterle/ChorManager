@@ -36,6 +36,11 @@ x-app-environment: &app-environment
   FEATURE_TASKS: ${FEATURE_TASKS:-false}
   FEATURE_REGISTRATION: ${FEATURE_REGISTRATION:-false}
   FEATURE_POLLS: ${FEATURE_POLLS:-false}
+  # Web Push: leer heißt aus. Erzeugen mit php bin/generate_vapid_keys.php,
+  # danach nie mehr wechseln - ein neues Paar macht alle Geräte ungültig.
+  VAPID_PUBLIC_KEY: ${VAPID_PUBLIC_KEY:-}
+  VAPID_PRIVATE_KEY: ${VAPID_PRIVATE_KEY:-}
+  VAPID_SUBJECT: ${VAPID_SUBJECT:-}
   FEATURE_FILES: ${FEATURE_FILES:-false}
   # Must point into the file_data volume mounted on the app service. Files of
   # the file management module live only there, not in the database.

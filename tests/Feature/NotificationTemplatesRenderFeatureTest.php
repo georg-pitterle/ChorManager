@@ -124,6 +124,15 @@ final class NotificationTemplatesRenderFeatureTest extends TestCase
                 'poll' => (object) ['id' => 5, 'title' => 'Ausflug im Mai: wohin?', 'is_anonymous' => true],
                 'deadline_label' => 'Läuft bis Fr, 13.11.',
             ]],
+            'event_registration_due' => ['emails/notification_event_registration_due.twig', [
+                'event' => (object) [
+                    'id' => 11,
+                    'title' => 'Hauptprobe',
+                    'when_label' => 'Sa, 20.09.2026, 19:00 – 21:30',
+                    'location' => 'Pfarrsaal Zentrum',
+                ],
+                'deadline' => '18.09.2026 23:59',
+            ]],
             'poll_closing_soon' => ['emails/notification_poll_closing_soon.twig', [
                 'poll' => (object) ['id' => 5, 'title' => 'Ausflug im Mai: wohin?', 'is_anonymous' => false],
                 'deadline_label' => 'Läuft bis Fr, 13.11.',

@@ -96,36 +96,6 @@ class MailQueueService
     }
 
     /**
-     * Enqueue a registration reminder mail.
-     *
-     * @param string $recipientEmail
-     * @param string $subject
-     * @param string $bodyHtml
-     * @param int $userId
-     * @param int $eventId
-     * @return MailQueue
-     * @throws Exception
-     */
-    public function enqueueRegistrationReminderMail(
-        string $recipientEmail,
-        string $subject,
-        string $bodyHtml,
-        int $userId,
-        int $eventId
-    ): MailQueue {
-        return $this->enqueueGenericMail(
-            mailType: MailQueue::MAIL_TYPE_REGISTRATION_REMINDER,
-            recipientEmail: $recipientEmail,
-            subject: $subject,
-            bodyHtml: $bodyHtml,
-            payload: [
-                'user_id' => $userId,
-                'event_id' => $eventId,
-            ]
-        );
-    }
-
-    /**
      * Testmail eines Newsletters an die auslösende Person. Ohne Empfängerzeile, weil
      * die Testmail nicht Teil des Versands ist und keine Zustellstatistik erzeugen darf.
      *

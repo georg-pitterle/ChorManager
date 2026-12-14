@@ -1,0 +1,42 @@
+{#
+    Push auf diesem Gerät ein- oder ausschalten. Welcher Zustand gilt, weiß erst der
+    Browser (Erlaubnis, Abo) - push-subscription.js blendet den passenden Teil ein.
+#}
+<div class="push-device border rounded p-3 mb-3" data-push-device>
+    <div class="d-flex flex-wrap align-items-center gap-2">
+        <i class="bi bi-phone-vibrate fs-4" aria-hidden="true"></i>
+        <div class="flex-grow-1">
+            <div class="fw-medium">Push auf diesem Gerät</div>
+            <div class="form-text mt-0" data-push-device-count>
+                {% if push_device_count|default(0) == 0 %}
+                    Noch auf keinem Gerät eingeschaltet.
+                {% elseif push_device_count == 1 %}
+                    Auf einem Gerät eingeschaltet.
+                {% else %}
+                    Auf {{ push_device_count }} Geräten eingeschaltet.
+                {% endif %}
+            </div>
+        </div>
+        <button type="button" class="btn btn-sm btn-primary" data-push-device-enable hidden>
+            Einschalten
+        </button>
+        <button type="button" class="btn btn-sm btn-outline-secondary" data-push-device-disable hidden>
+            Auf diesem Gerät ausschalten
+        </button>
+    </div>
+    <p class="form-text mb-0 mt-2" data-push-device-hint="denied" hidden>
+        Dein Browser hat Benachrichtigungen für diese Seite blockiert. Erlaube sie in den
+        Einstellungen des Browsers wieder, dann kannst du Push hier einschalten.
+    </p>
+    <p class="form-text mb-0 mt-2" data-push-device-hint="ios" hidden>
+        Auf iPhone und iPad gibt es Push nur, wenn der Chor-Manager auf dem Home-Bildschirm
+        liegt: Tippe auf Teilen und dann auf „Zum Home-Bildschirm“, öffne ihn von dort und
+        schalte Push hier ein.
+    </p>
+    <p class="form-text mb-0 mt-2" data-push-device-hint="unsupported" hidden>
+        Dieser Browser unterstützt keine Push-Benachrichtigungen.
+    </p>
+    <p class="form-text text-danger mb-0 mt-2" data-push-device-hint="error" hidden>
+        Das hat nicht geklappt. Versuch es bitte noch einmal.
+    </p>
+</div>

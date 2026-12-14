@@ -1,4 +1,5 @@
-{% extends "emails/_layout.twig" %}
+{# Erinnerung vor dem Anmeldeschluss an alle, die sich noch nicht eingetragen haben. #}
+{% extends "emails/_notification_layout.twig" %}
 {% import "emails/_components.twig" as ui %}
 
 {% block mail_title %}Erinnerung: Anmeldung zu {{ event.title }}{% endblock %}

@@ -17,7 +17,7 @@ final class NameDisplayCoverageFeatureTest extends TestCase
     private const ALLOWED = [
         'templates/emails/invitation.twig',
         'templates/emails/password_reset.twig',
-        'templates/emails/registration_reminder.twig',
+        'templates/emails/notification_event_registration_due.twig',
         'templates/auth/setup.twig',
         'templates/profile/index.twig',
         'templates/users/manage.twig',

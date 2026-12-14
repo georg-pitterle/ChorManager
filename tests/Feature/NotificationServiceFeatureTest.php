@@ -16,6 +16,7 @@ use App\Services\Notifications\InAppNotificationStore;
 use App\Util\NotificationChannel;
 use App\Util\NotificationType;
 use App\Util\PasswordHasher;
+use App\Util\PushConfig;
 use Illuminate\Database\Capsule\Manager as Capsule;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\NullLogger;
@@ -263,7 +264,11 @@ final class NotificationServiceFeatureTest extends TestCase
         foreach (NotificationType::all() as $type) {
             $default = NotificationType::defaultEnabled($type);
             $this->assertSame(
-                [NotificationChannel::MAIL => $default, NotificationChannel::IN_APP => $default],
+                [
+                    NotificationChannel::MAIL => $default,
+                    NotificationChannel::IN_APP => $default,
+                    NotificationChannel::PUSH => NotificationType::defaultEnabled($type, NotificationChannel::PUSH),
+                ],
                 $settings[$type],
                 'Ohne Eintrag muss die Vorgabe des Anlasses gelten: ' . $type
             );
@@ -283,7 +288,10 @@ final class NotificationServiceFeatureTest extends TestCase
         $service->storeSettings((int) $this->anna->id, [$type => [NotificationChannel::MAIL => false]]);
         $this->assertSame(1, $this->settingRowCount());
 
-        $service->storeSettings((int) $this->anna->id, [$type => [NotificationChannel::MAIL => NotificationType::defaultEnabled($type)]]);
+        $service->storeSettings(
+            (int) $this->anna->id,
+            [$type => [NotificationChannel::MAIL => NotificationType::defaultEnabled($type)]]
+        );
         $this->assertSame(0, $this->settingRowCount());
     }
 
@@ -423,7 +431,11 @@ final class NotificationServiceFeatureTest extends TestCase
             NotificationChannel::IN_APP
         ));
         $this->assertSame(
-            [NotificationChannel::MAIL => false, NotificationChannel::IN_APP => true],
+            [
+                NotificationChannel::MAIL => false,
+                NotificationChannel::IN_APP => true,
+                NotificationChannel::PUSH => false,
+            ],
             $service->settingsFor((int) $this->anna->id)[NotificationType::TASK_COMMENT]
         );
         $this->assertSame(1, $this->settingRowCount(), 'Nur die Abweichung wird gespeichert.');
@@ -448,7 +460,7 @@ final class NotificationServiceFeatureTest extends TestCase
      */
     public function testTheDispatchAgreesWithTheStoredSettingsForEveryType(): void
     {
-        $service = $this->service(['tasks' => true, 'sponsoring' => true, 'polls' => true]);
+        $service = $this->service(['tasks' => true, 'sponsoring' => true, 'polls' => true, 'registration' => true]);
         $userId = (int) $this->anna->id;
 
         foreach (NotificationType::all() as $type) {
@@ -500,14 +512,63 @@ final class NotificationServiceFeatureTest extends TestCase
     /**
      * @param array<string, bool> $modules
      */
-    private function service(array $modules = ['tasks' => true, 'sponsoring' => true]): NotificationService
-    {
+    private function service(
+        array $modules = ['tasks' => true, 'sponsoring' => true],
+        ?PushConfig $pushConfig = null
+    ): NotificationService {
         return new NotificationService(
             new MailQueueService(),
             Twig::create(dirname(__DIR__, 2) . '/templates'),
             new NullLogger(),
-            $modules
+            $modules,
+            null,
+            $pushConfig
         );
+    }
+
+    /**
+     * Ohne eigene Entscheidung gilt für Push die Vorgabe der Gruppe - nicht die
+     * des Anlasses, die für Mail und Glocke bei Aufgaben "an" ist.
+     */
+    public function testSettingsForReturnsPushDefaultPerGroup(): void
+    {
+        $settings = $this->service()->settingsFor((int) $this->anna->id);
+
+        $this->assertFalse($settings[NotificationType::TASK_ASSIGNED][NotificationChannel::PUSH]);
+        $this->assertTrue($settings[NotificationType::EVENT_CREATED][NotificationChannel::PUSH]);
+        $this->assertTrue($settings[NotificationType::TASK_ASSIGNED][NotificationChannel::MAIL]);
+    }
+
+    public function testStoreSettingsDropsPushRowMatchingDefault(): void
+    {
+        $service = $this->service();
+        $userId = (int) $this->anna->id;
+
+        $service->storeSettings($userId, [NotificationType::TASK_ASSIGNED => [NotificationChannel::PUSH => false]]);
+        $this->assertSame(0, UserNotificationSetting::where('user_id', $userId)->count());
+
+        $service->storeSettings($userId, [NotificationType::TASK_ASSIGNED => [NotificationChannel::PUSH => true]]);
+        $row = UserNotificationSetting::where('user_id', $userId)->firstOrFail();
+        $this->assertSame(NotificationChannel::PUSH, (string) $row->channel);
+        $this->assertTrue((bool) $row->enabled);
+        $this->assertTrue($service->wantsNotification($userId, NotificationType::TASK_ASSIGNED, NotificationChannel::PUSH));
+    }
+
+    public function testAvailableChannelsWithoutPushConfig(): void
+    {
+        $this->assertSame(
+            [NotificationChannel::MAIL, NotificationChannel::IN_APP],
+            $this->service(pushConfig: new PushConfig('', '', ''))->availableChannels()
+        );
+        $this->assertSame(
+            [NotificationChannel::MAIL, NotificationChannel::IN_APP],
+            $this->service()->availableChannels(),
+            'Ohne übergebene Konfiguration ist Push nicht verfügbar.'
+        );
+
+        $configured = $this->service(pushConfig: new PushConfig('pub', 'priv', 'mailto:chor@example.test'));
+        $this->assertContains(NotificationChannel::PUSH, $configured->availableChannels());
+        $this->assertTrue($configured->isPushAvailable());
     }
 
     /**

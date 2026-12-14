@@ -16,6 +16,7 @@ use App\Services\RememberLoginService;
 use App\Services\SessionAuthService;
 use App\Services\RateLimiterService;
 use App\Services\PasswordPolicyService;
+use App\Services\PushSubscriptionService;
 use App\Util\ClientIpResolver;
 use App\Util\Csrf;
 use App\Util\InputValidator;
@@ -49,6 +50,7 @@ class AuthController
     private RateLimiterService $rateLimiterService;
     private PasswordPolicyService $passwordPolicyService;
     private LoggerInterface $logger;
+    private PushSubscriptionService $pushSubscriptions;
 
     public function __construct(
         Twig $view,
@@ -57,7 +59,8 @@ class AuthController
         SessionAuthService $sessionAuthService,
         RateLimiterService $rateLimiterService,
         PasswordPolicyService $passwordPolicyService,
-        LoggerInterface $logger
+        LoggerInterface $logger,
+        ?PushSubscriptionService $pushSubscriptions = null
     ) {
         $this->view = $view;
         $this->userQuery = $userQuery;
@@ -74,6 +77,7 @@ class AuthController
         $this->rateLimiterService = $rateLimiterService;
         $this->passwordPolicyService = $passwordPolicyService;
         $this->logger = $logger;
+        $this->pushSubscriptions = $pushSubscriptions ?? new PushSubscriptionService();
     }
 
     public function showLogin(Request $request, Response $response): Response
@@ -300,6 +304,16 @@ class AuthController
 
     public function logout(Request $request, Response $response): Response
     {
+        // Das Push-Abo dieses Geräts gehört ab jetzt niemandem mehr. Gelöscht
+        // wird hier, solange die Sitzung noch weiß, wer abmeldet - ein eigener
+        // Aufruf aus dem Browser käme womöglich erst danach an. Das Browser-Abo
+        // bleibt; nach dem nächsten Login meldet push-subscription.js es neu an.
+        $pushEndpoint = ((array) $request->getParsedBody())['push_endpoint'] ?? '';
+        $userId = (int) ($_SESSION['user_id'] ?? 0);
+        if (is_string($pushEndpoint) && $pushEndpoint !== '' && $userId > 0) {
+            $this->pushSubscriptions->remove($userId, $pushEndpoint);
+        }
+
         $rememberCookie = $_COOKIE[RememberLoginService::COOKIE_NAME] ?? '';
         if (is_string($rememberCookie) && $rememberCookie !== '') {
             $this->rememberLoginService->invalidateByCookieValue($rememberCookie);

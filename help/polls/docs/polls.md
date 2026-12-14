@@ -90,9 +90,9 @@ Die Frist ist ein Datum. Die Umfrage läuft bis einschließlich 23:59:59 Uhr die
 
 ## 7. Benachrichtigung über neue Umfragen
 
-Wer eine Umfrage anlegt, kann die Zielgruppe benachrichtigen. Dann bekommst du eine E-Mail und eine Meldung in der Glocke oben rechts ("Neue Umfrage: …") mit dem Link zur Umfrage. Ob du diese Benachrichtigung bekommst, stellst du unter **Neue Umfrage** in deinen Benachrichtigungseinstellungen ein, siehe [Benachrichtigungen](notifications).
+Wer eine Umfrage anlegt, kann die Zielgruppe benachrichtigen. Dann bekommst du eine E-Mail und eine Meldung in der Glocke oben rechts ("Neue Umfrage: …") mit dem Link zur Umfrage – und eine Push-Nachricht, wenn du Push auf deinem Gerät eingeschaltet hast. Ob du diese Benachrichtigung bekommst, stellst du unter **Neue Umfrage** in deinen Benachrichtigungseinstellungen ein, siehe [Benachrichtigungen](notifications).
 
-Hast du kurz vor Ende noch nicht teilgenommen, erinnert dich der Chor-Manager einmal per E-Mail und in der Glocke ("Umfrage endet bald: …"). Wie viele Tage vorher, legt fest, wer die Umfrage angelegt hat. Abschalten kannst du die Erinnerung unter **Umfrage endet bald** in deinen Benachrichtigungseinstellungen.
+Hast du kurz vor Ende noch nicht teilgenommen, erinnert dich der Chor-Manager einmal per E-Mail, in der Glocke und – falls eingeschaltet – per Push ("Umfrage endet bald: …"). Wie viele Tage vorher, legt fest, wer die Umfrage angelegt hat. Abschalten kannst du die Erinnerung unter **Umfrage endet bald** in deinen Benachrichtigungseinstellungen.
 
 ## Anleitungen
 

@@ -181,6 +181,34 @@ final class ProfileNotificationSettingsFeatureTest extends TestCase
     }
 
     /**
+     * Ist Push auf der Installation nicht eingerichtet, fehlt die Spalte im
+     * Formular. Ein fehlender Kanal hieße sonst "abgewählt" - und eine früher
+     * getroffene Push-Entscheidung ginge beim Speichern still verloren.
+     */
+    public function testSavingWithoutPushKeepsStoredPushDecision(): void
+    {
+        UserNotificationSetting::create([
+            'user_id' => $this->user->id,
+            'notification_type' => NotificationType::TASK_ASSIGNED,
+            'channel' => NotificationChannel::PUSH,
+            'enabled' => true,
+        ]);
+
+        $withoutPush = [];
+        foreach ($this->service()->availableTypes() as $type) {
+            $withoutPush[$type] = [NotificationChannel::MAIL => '1', NotificationChannel::IN_APP => '1'];
+        }
+        $this->submit($withoutPush);
+
+        $row = UserNotificationSetting::where('user_id', $this->user->id)
+            ->where('notification_type', NotificationType::TASK_ASSIGNED)
+            ->where('channel', NotificationChannel::PUSH)
+            ->first();
+        $this->assertNotNull($row, 'Die Push-Entscheidung darf beim Speichern ohne Push-Spalte nicht verschwinden.');
+        $this->assertTrue((bool) $row->enabled);
+    }
+
+    /**
      * Alle Anlässe und Kanäle angehakt außer dem genannten. Ohne Kanal fällt
      * der Anlass ganz weg.
      *

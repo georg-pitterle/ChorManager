@@ -18,6 +18,8 @@ Solange die Anmeldung offen ist, antwortest du direkt in der Übersicht mit **Zu
 
 Nach dem Anmeldeschluss bleibt deine Antwort in der Übersicht sichtbar, lässt sich aber nicht mehr ändern.
 
+Hast du kurz vor dem Anmeldeschluss noch nicht geantwortet, erinnert dich der Chor-Manager einmal per E-Mail, in der Glocke und – falls eingeschaltet – per Push ("Anmeldung: …"). Abschalten kannst du das unter **Anmeldefrist läuft ab** in deinen Benachrichtigungseinstellungen, siehe [Benachrichtigungen](notifications).
+
 ## 2. Eigene Anmeldung und Vertretungseinträge
 
 Ein Klick auf den Termintitel oder auf **Mit Begründung antworten** öffnet die Detailansicht eines Termins mit deiner eigenen Anmeldung und – je nach Berechtigung – den Einträgen der übrigen Mitglieder.
