@@ -105,6 +105,35 @@ final class RoleImpliedPermissionsFeatureTest extends TestCase
         $this->assertSame(0, $flags[$full]);
     }
 
+    /**
+     * Die Paare, die der Nachtrag 20261027120000 abdeckt - aus seiner eigenen
+     * Konstante gelesen, nicht aus `Role::IMPLIED_PERMISSIONS`.
+     *
+     * Bis Lauf 104 stand hier derselbe Anbieter wie oben, und die Migration las
+     * die Modellkonstante ebenfalls. Beides zusammen hieß: Ein drittes Paar
+     * hätte sich rückwirkend in einen Nachtrag vom Oktober geschrieben, der auf
+     * einer frischen Installation vor der Spalte dazu läuft. Der Nachtrag hält
+     * seine Paare seither selbst; geprüft wird er deshalb auch gegen die.
+     *
+     * Ein neues Paar bekommt seinen eigenen Nachtrag und dort seinen eigenen
+     * Test. Dass die Regel für das neue Paar überhaupt gilt, halten die Tests
+     * oben fest - die lesen weiter `Role::IMPLIED_PERMISSIONS`, weil sie das
+     * heutige Verhalten prüfen und nicht einen abgeschlossenen Schritt.
+     *
+     * @return array<string, array{0: string, 1: string}>
+     */
+    public static function backfilledPairs(): array
+    {
+        require_once dirname(__DIR__, 2) . '/db/migrations/20261027120000_store_implied_role_permissions.php';
+
+        $cases = [];
+        foreach (\StoreImpliedRolePermissions::BACKFILLED_PAIRS as [$full, $implied]) {
+            $cases[$full . ' zieht ' . $implied] = [$full, $implied];
+        }
+
+        return $cases;
+    }
+
     #[DataProvider('impliedPairs')]
     public function testSavingARoleWritesTheSmallerRightIntoItsColumn(string $full, string $implied): void
     {
@@ -131,7 +160,7 @@ final class RoleImpliedPermissionsFeatureTest extends TestCase
      * die Spalte. Die Migration 20261027120000 holt sie nach; geprüft wird hier
      * ihre Anweisung gegen genau so eine Zeile.
      */
-    #[DataProvider('impliedPairs')]
+    #[DataProvider('backfilledPairs')]
     public function testTheBackfillCompletesARoleSavedBeforeTheRule(string $full, string $implied): void
     {
         $role = Role::create([
@@ -152,7 +181,7 @@ final class RoleImpliedPermissionsFeatureTest extends TestCase
      * Die Gegenrichtung des Nachtrags: Eine Rolle ohne das Vollrecht bekommt
      * nichts dazu.
      */
-    #[DataProvider('impliedPairs')]
+    #[DataProvider('backfilledPairs')]
     public function testTheBackfillLeavesARoleWithoutTheFullRightAlone(string $full, string $implied): void
     {
         $role = Role::create([

@@ -61,7 +61,13 @@ class FileServiceFeatureTest extends TestCase
     private function folderWithLevel(int $level, ?int $quota = null): array
     {
         $member = $this->createMember();
-        $root = $this->createFolder('Teamordner', null, $quota);
+        // Eigener Name je Aufruf, wie bei createVoiceGroupFor() und
+        // createProjectFor(): testUploadStoresFileAndFirstVersion() holt sich
+        // zwei Teamordner nacheinander, und seit 20261214040000 darf derselbe
+        // Name in der Wurzel nur einmal leben. Die Fixtures schreiben am Modell
+        // vorbei an FileFolderService::assertNameFree(), legten hier also einen
+        // Stand an, den die Anwendung selbst nie erzeugt hätte.
+        $root = $this->createFolder('Teamordner ' . bin2hex(random_bytes(4)), null, $quota);
         $this->share($root, 'user', (int) $member->id, $level);
 
         return [$root, $this->actor($member)];

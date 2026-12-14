@@ -2,17 +2,16 @@
 
 declare(strict_types=1);
 
-use App\Models\Role;
 use Phinx\Migration\AbstractMigration;
 
 /**
  * Trägt die eingeschlossenen Rechte in die Spalte nach, in der sie fehlen.
  *
- * `Role::IMPLIED_PERMISSIONS` nennt zwei Paare: Finanzen verwalten zieht Finanzen
- * lesen mit, Sponsoring verwalten zieht eigene Patenschaften anlegen mit.
- * `SessionAuthService` setzt beide zur Anmeldung, gespeichert wurde bisher nur das
- * erste - `RoleController::buildPermissionFlags()` hatte die Finanz-Regel
- * handgeschrieben, die Sponsoring-Regel nirgends.
+ * Zwei Paare waren zum Zeitpunkt dieser Migration eingeschlossen: Finanzen
+ * verwalten zieht Finanzen lesen mit, Sponsoring verwalten zieht eigene
+ * Patenschaften anlegen mit. `SessionAuthService` setzt beide zur Anmeldung,
+ * gespeichert wurde bisher nur das erste - `RoleController::buildPermissionFlags()`
+ * hatte die Finanz-Regel handgeschrieben, die Sponsoring-Regel nirgends.
  *
  * Seit Lauf 56 wendet der Controller beide Regeln an. Das greift aber erst, wenn
  * jemand die Rolle das nächste Mal speichert; bis dahin zeigt die Rechte-Matrix
@@ -22,6 +21,28 @@ use Phinx\Migration\AbstractMigration;
  * Kein neues Recht entsteht dabei: Jede betroffene Rolle hält das kleinere Recht
  * im Betrieb schon, weil die Sitzung es aus dem Vollrecht ableitet. Verändert wird
  * allein die Spalte, aus der die Anzeige liest.
+ *
+ * ## Warum die Paare hier wörtlich stehen
+ *
+ * Bis zum Review-Lauf 104 las diese Migration `Role::IMPLIED_PERMISSIONS` und
+ * baute ihre Anweisungen daraus. Sie war damit die einzige Migration im
+ * Abschnitt, die eine Klasse aus `src/` einband - und das verschob nachträglich,
+ * was sie tut. Käme dort ein drittes Paar dazu, dessen Spalte erst eine spätere
+ * Migration anlegt, liefe dieser Nachtrag auf einer frischen Installation gegen
+ * eine Spalte, die es an seiner Stelle der Kette noch nicht gibt, und
+ * `phinx migrate` bräche ab. Bestehende Installationen merkten nichts davon,
+ * weil er dort längst verbucht ist; getroffen hätte es genau neue Installationen
+ * und die Testdatenbank.
+ *
+ * Die Paare stehen deshalb jetzt als eigene Konstante da - abgeschrieben von
+ * `Role::IMPLIED_PERMISSIONS`, nicht von dort gelesen. Das ist die Linie aller
+ * übrigen Migrationen: 20261210030000 schreibt die vier Takte wörtlich hin und
+ * nennt `EventSeries::FREQUENCIES` nur im Kommentar.
+ * `MigrationHasNoApplicationClassTest` hält sie seither fest.
+ *
+ * **Kommt ein drittes Paar dazu, gehört sein Nachtrag in eine eigene Migration**,
+ * zusammen mit der Spalte, die es braucht. Dieser Nachtrag hier bleibt, was er
+ * ist: die Aussage über den Stand vom Oktober 2026.
  */
 final class StoreImpliedRolePermissions extends AbstractMigration
 {
@@ -34,8 +55,18 @@ final class StoreImpliedRolePermissions extends AbstractMigration
     public const BACKFILL_SQL = 'UPDATE roles SET %2$s = 1 WHERE %1$s = 1 AND %2$s = 0';
 
     /**
-     * Die Anweisungen dieses Nachtrags, ein Paar aus `Role::IMPLIED_PERMISSIONS`
-     * je Zeile.
+     * Die eingeschlossenen Rechte, wie `Role::IMPLIED_PERMISSIONS` sie im Oktober
+     * 2026 nannte: je Zeile das Vollrecht und das kleinere Recht, das es mitzieht.
+     *
+     * @var list<array{0: string, 1: string}>
+     */
+    public const BACKFILLED_PAIRS = [
+        ['can_manage_finances', 'can_read_finances'],
+        ['can_manage_sponsoring', 'can_create_own_sponsorships'],
+    ];
+
+    /**
+     * Die Anweisungen dieses Nachtrags, ein Paar je Zeile.
      *
      * @return list<string>
      */
@@ -43,10 +74,8 @@ final class StoreImpliedRolePermissions extends AbstractMigration
     {
         $statements = [];
 
-        foreach (Role::IMPLIED_PERMISSIONS as $full => $impliedPermissions) {
-            foreach ($impliedPermissions as $implied) {
-                $statements[] = sprintf(self::BACKFILL_SQL, $full, $implied);
-            }
+        foreach (self::BACKFILLED_PAIRS as [$full, $implied]) {
+            $statements[] = sprintf(self::BACKFILL_SQL, $full, $implied);
         }
 
         return $statements;
