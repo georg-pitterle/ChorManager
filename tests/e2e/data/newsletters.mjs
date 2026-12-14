@@ -51,11 +51,16 @@ export const OUTSIDER = {
 
 export const NEWSLETTER_PASSWORD = 'NewsletterPass1234!';
 
+// Projektzeitraum relativ zum Lauftag: Die Zielgruppen-Auswahl bietet beendete Projekte nicht
+// mehr an (AudienceDescriber). Feste Enddaten liefen deshalb ab - am 01.12.2026 fanden drei
+// Tests ihr Projekt "Herbstkonzert", "Platzhalterversand" und "Vorschau" nicht mehr in der Liste.
+const runDay = (offsetDays) => new Date(Date.now() + offsetDays * 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
+const PROJECT_PERIOD = { startDate: runDay(-30), endDate: runDay(90) };
+
 export const NEWSLETTER_PROJECT = {
     name: 'Newsletter-Testprojekt Herbstkonzert',
     description: 'Projekt für das Newsletter-E2E-Szenario.',
-    startDate: '2026-09-01',
-    endDate: '2026-11-30',
+    ...PROJECT_PERIOD,
 };
 
 // Vorlage, die im zweiten Newsletter geladen wird. Der Text muss eindeutig sein, damit das
@@ -180,8 +185,7 @@ export const NEWSLETTER_REUSING_TEMPLATE = {
 export const LATE_PROJECT = {
     name: 'Newsletter-Testprojekt Nachzügler',
     description: 'Projekt für die späte Zuordnung im Newsletter-E2E-Szenario.',
-    startDate: '2026-09-01',
-    endDate: '2026-12-20',
+    ...PROJECT_PERIOD,
 };
 
 export const LATE_EDITOR = {
@@ -236,8 +240,7 @@ export const PLACEHOLDER_DISPATCH_EDITOR = {
 export const PLACEHOLDER_DISPATCH_PROJECT = {
     name: 'Newsletter-Testprojekt Platzhalterversand',
     description: 'Projekt für den Platzhalter-Versand im Newsletter-E2E-Szenario.',
-    startDate: '2026-09-01',
-    endDate: '2026-11-30',
+    ...PROJECT_PERIOD,
 };
 
 export const PLACEHOLDER_DISPATCH_MEMBERS = [
@@ -265,8 +268,7 @@ export const PLACEHOLDER_PREVIEW_EDITOR = {
 export const PLACEHOLDER_PREVIEW_PROJECT = {
     name: 'Newsletter-Testprojekt Vorschau',
     description: 'Projekt für die Platzhalter-Vorschau im Newsletter-E2E-Szenario.',
-    startDate: '2026-09-01',
-    endDate: '2026-11-30',
+    ...PROJECT_PERIOD,
 };
 
 export const PLACEHOLDER_PREVIEW_MEMBER = {
