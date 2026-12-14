@@ -22,6 +22,10 @@ final class PollSeedFeatureTest extends TestCase
 
         $this->assertStringContainsString('$this->seedPolls(', $seed);
         $this->assertStringContainsString('NotificationType::POLL_CREATED', $seed);
+        $this->assertStringContainsString('NotificationType::POLL_CLOSING_SOON', $seed);
+        // Erinnerung: eine Umfrage mit eigener Frist, eine mit ausgeschalteter.
+        $this->assertStringContainsString("'reminder_days' => 7", $seed);
+        $this->assertStringContainsString("'reminder_days' => 0", $seed);
         foreach (['polls', 'poll_options', 'poll_participants', 'poll_votes', 'poll_text_answers'] as $counter) {
             $this->assertStringContainsString("'" . $counter . "' => 0", $seed, $counter);
         }

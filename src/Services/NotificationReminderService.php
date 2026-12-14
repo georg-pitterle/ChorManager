@@ -6,8 +6,10 @@ namespace App\Services;
 
 use App\Models\AppSetting;
 use App\Models\NotificationDispatchLog;
+use App\Models\Poll;
 use App\Models\SponsoringContact;
 use App\Models\Task;
+use App\Models\User;
 use App\Services\Notifications\InAppMessage;
 use App\Services\Notifications\InAppNotificationStore;
 use App\Util\DuplicateKeyError;
@@ -17,8 +19,9 @@ use Illuminate\Database\QueryException;
 use Psr\Log\LoggerInterface;
 
 /**
- * Die zwei Benachrichtigungen, die nicht von einer Handlung ausgelöst werden,
- * sondern vom Kalender: eine Aufgabe wird fällig, eine Wiedervorlage steht an.
+ * Die Benachrichtigungen, die nicht von einer Handlung ausgelöst werden,
+ * sondern vom Kalender: eine Aufgabe wird fällig, eine Wiedervorlage steht an,
+ * eine Umfrage endet bald.
  *
  * Gegen doppelte Mails steht der eindeutige Index auf `notification_dispatch_log`
  * (Migration 20260830141000). Die Anmelde-Erinnerung löst dasselbe Problem mit
@@ -45,13 +48,16 @@ class NotificationReminderService
     private const DISPATCH_LOG_RETENTION_MONTHS = 12;
 
     private readonly InAppNotificationStore $inAppStore;
+    private readonly PollAudienceService $pollAudience;
 
     public function __construct(
         private readonly NotificationService $notificationService,
         private readonly LoggerInterface $logger,
-        ?InAppNotificationStore $inAppStore = null
+        ?InAppNotificationStore $inAppStore = null,
+        ?PollAudienceService $pollAudience = null
     ) {
         $this->inAppStore = $inAppStore ?? new InAppNotificationStore();
+        $this->pollAudience = $pollAudience ?? new PollAudienceService();
     }
 
     /**
@@ -59,7 +65,9 @@ class NotificationReminderService
      */
     public function processDue(string $baseUrl): int
     {
-        $enqueued = $this->processDueTasks($baseUrl) + $this->processDueFollowUps($baseUrl);
+        $enqueued = $this->processDueTasks($baseUrl)
+            + $this->processDueFollowUps($baseUrl)
+            + $this->processClosingPolls($baseUrl);
 
         // Nach dem Verschicken, nicht davor: Ein Aufräumlauf, der scheitert,
         // darf die Erinnerungen dieses Laufs nicht aufhalten.
@@ -245,6 +253,77 @@ class NotificationReminderService
                     'profile_url' => rtrim($baseUrl, '/') . '/profile',
                 ]
             );
+        }
+
+        return $enqueued;
+    }
+
+    /**
+     * Erinnert bei offenen Umfragen alle aus der Zielgruppe, die noch nicht
+     * teilgenommen haben. Wie viele Tage vor der Frist, steht an der Umfrage
+     * selbst; 0 heißt aus.
+     *
+     * Eine Umfrage, die erst heute gestartet ist, bleibt heute außen vor: Ihre
+     * Zielgruppe hat gerade die Startmail bekommen.
+     *
+     * Der Merkzettel trägt den Tag der Frist - wer verlängert, gibt der Umfrage
+     * eine neue Erinnerung, wie bei einer verschobenen Aufgabe.
+     */
+    private function processClosingPolls(string $baseUrl): int
+    {
+        if (!$this->notificationService->isAvailable(NotificationType::POLL_CLOSING_SOON)) {
+            return 0;
+        }
+
+        $now = Carbon::now();
+        $today = Carbon::today();
+
+        $polls = Poll::query()
+            ->where('reminder_days_before', '>', 0)
+            ->where('closes_at', '>', $now)
+            ->where('created_at', '<', $today)
+            // Das Fenster beginnt am Tag "Frist minus Tage"; verglichen wird
+            // nach Tagen, nicht nach Stunden, wie bei den Aufgaben.
+            ->whereRaw('DATE(closes_at) <= DATE_ADD(?, INTERVAL reminder_days_before DAY)', [$today->format('Y-m-d')])
+            ->get();
+
+        $labels = new PollLabels();
+        $enqueued = 0;
+
+        foreach ($polls as $poll) {
+            $closesOn = $poll->closes_at->format('Y-m-d');
+            $pending = User::query()
+                ->whereIn('id', $this->pollAudience->membersQuery($poll)->select('users.id')->toBase())
+                ->whereNotExists(static function ($sub) use ($poll): void {
+                    $sub->selectRaw('1')
+                        ->from('poll_participants')
+                        ->whereColumn('poll_participants.user_id', 'users.id')
+                        ->where('poll_participants.poll_id', $poll->id);
+                })
+                ->get();
+
+            $subject = 'Umfrage endet bald: ' . $poll->title;
+            $deadline = $labels->deadline($poll);
+
+            foreach ($pending as $member) {
+                if (!$this->claim(NotificationType::POLL_CLOSING_SOON, 'poll', (int) $poll->id, (int) $member->id, $closesOn)) {
+                    continue;
+                }
+
+                $enqueued += $this->notificationService->notify(
+                    NotificationType::POLL_CLOSING_SOON,
+                    [$member],
+                    $subject,
+                    'emails/notification_poll_closing_soon.twig',
+                    new InAppMessage($subject, $deadline, '/polls/' . $poll->id, 'poll', (int) $poll->id),
+                    [
+                        'poll' => $poll,
+                        'deadline_label' => $deadline,
+                        'link' => rtrim($baseUrl, '/') . '/polls/' . $poll->id,
+                        'profile_url' => rtrim($baseUrl, '/') . '/profile',
+                    ]
+                );
+            }
         }
 
         return $enqueued;

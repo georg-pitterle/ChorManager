@@ -25,6 +25,10 @@ class Poll extends Model
     public const MIN_OPTIONS = 2;
     public const MAX_OPTIONS = 20;
 
+    /** Vorgabe und Obergrenze für die Erinnerung vor der Frist; 0 heißt aus. */
+    public const DEFAULT_REMINDER_DAYS_BEFORE = 3;
+    public const MAX_REMINDER_DAYS_BEFORE = 30;
+
     public const KIND_CHOICE = 'choice';
     public const KIND_TEXT = 'text';
 
@@ -45,6 +49,7 @@ class Poll extends Model
     /** Wie die Spaltenvorgabe; sonst trüge ein frisch angelegtes Modell null. */
     protected $attributes = [
         'answer_kind' => self::KIND_CHOICE,
+        'reminder_days_before' => self::DEFAULT_REMINDER_DAYS_BEFORE,
     ];
 
     protected $fillable = [
@@ -54,6 +59,7 @@ class Poll extends Model
         'allows_multiple',
         'is_anonymous',
         'closes_at',
+        'reminder_days_before',
         'created_by_user_id',
     ];
 
@@ -61,6 +67,7 @@ class Poll extends Model
         'allows_multiple' => 'boolean',
         'is_anonymous' => 'boolean',
         'closes_at' => 'datetime',
+        'reminder_days_before' => 'integer',
         'created_by_user_id' => 'integer',
     ];
 

@@ -193,6 +193,23 @@
                            value="{{ form.closes_on }}">
                 </div>
 
+                <div class="mb-3">
+                    <label for="poll_reminder_days_before" class="form-label">Erinnerung: Tage vor Ende (0 = aus)</label>
+                    <input type="number"
+                           class="form-control poll-form__days"
+                           id="poll_reminder_days_before"
+                           name="reminder_days_before"
+                           min="0"
+                           max="30"
+                           step="1"
+                           required
+                           aria-describedby="poll_reminder_days_before_help"
+                           value="{{ form.reminder_days_before }}">
+                    <div id="poll_reminder_days_before_help" class="form-text">
+                        Wer bis dahin nicht teilgenommen hat, bekommt eine Erinnerung.
+                    </div>
+                </div>
+
                 {% if _is_new %}
                     <div class="form-check form-switch mb-3">
                         <input class="form-check-input"

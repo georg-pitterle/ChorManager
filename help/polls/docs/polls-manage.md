@@ -20,6 +20,7 @@ Das Formular fragt:
 - **Anonym abstimmen**: Die Einstellung lässt sich nach dem Start nicht mehr ändern. Bei sehr kleinen Zielgruppen verrät ein einstimmiges Ergebnis trotzdem, wie jemand abgestimmt hat.
 - **Zielgruppe**: wer die Umfrage sieht und abstimmen darf. Vorgegeben ist **Alle Mitglieder**. Du kannst stattdessen Zeilen nach Rolle, Stimmgruppe, Untergruppe, Projekt oder einzelnen Mitgliedern zusammenstellen; die Anzeige "trifft derzeit … Mitglieder" zählt mit. Mindestens eine Zeile ist nötig. Die Zielgruppe wird laufend ausgewertet: Wer später in die Gruppe kommt, sieht die Umfrage ebenfalls.
 - **Abstimmen bis einschließlich** (Pflicht): das Fristdatum. Die Umfrage läuft bis 23:59:59 Uhr dieses Tages. Das Datum darf beim Anlegen nicht in der Vergangenheit liegen. Vorgegeben ist ein Datum in sieben Tagen.
+- **Erinnerung: Tage vor Ende**: Wie viele Tage vor der Frist alle aus der Zielgruppe, die noch nicht teilgenommen haben, eine Erinnerung per Mail und in der Glocke bekommen ("Umfrage endet bald: …"). Vorgegeben sind 3 Tage, möglich sind 0 bis 30; **0** schaltet die Erinnerung ab. Jede Person wird nur einmal erinnert, am Starttag der Umfrage nie.
 - **Mitglieder benachrichtigen**: Vorgegeben angeschaltet. Schickt allen aus der Zielgruppe eine Mail und eine Meldung in der Glocke. Schalte es aus, wenn die Umfrage leise starten soll.
 
 Mit **Umfrage starten** legst du die Umfrage an.
@@ -32,11 +33,11 @@ Mit **Umfrage starten** legst du die Umfrage an.
 
 ### Bearbeiten
 
-**Bearbeiten** öffnet dasselbe Formular. Änderbar sind Frage, Erklärung, Zielgruppe und Frist. Art der Antwort und Anonymität stehen fest und erscheinen nur als Text.
+**Bearbeiten** öffnet dasselbe Formular. Änderbar sind Frage, Erklärung, Zielgruppe, Frist und Erinnerung. Art der Antwort und Anonymität stehen fest und erscheinen nur als Text.
 
 Hat schon jemand abgestimmt, sind zusätzlich **die Antworten und die Auswahlart gesperrt** (eine oder mehrere Antworten). Sie lassen sich dann nicht mehr ändern, damit abgegebene Stimmen nicht plötzlich etwas anderes bedeuten.
 
-Bei einer beendeten Umfrage weist das Formular darauf hin, wann sie beendet wurde: **Ein späteres Datum öffnet die Abstimmung wieder.** Lässt du das Datum unverändert, bleibt die Frist exakt wie sie war. Eine erneute Benachrichtigung gibt es beim Bearbeiten nicht.
+Bei einer beendeten Umfrage weist das Formular darauf hin, wann sie beendet wurde: **Ein späteres Datum öffnet die Abstimmung wieder.** Lässt du das Datum unverändert, bleibt die Frist exakt wie sie war. Eine erneute Benachrichtigung gibt es beim Bearbeiten nicht. Verlängerst du die Frist, bekommen alle, die noch nicht teilgenommen haben, vor der neuen Frist noch einmal eine Erinnerung.
 
 ### Jetzt beenden
 
@@ -57,4 +58,5 @@ Bei einer beendeten Umfrage weist das Formular darauf hin, wann sie beendet wurd
 - **Anonym lässt sich nicht nachträglich ändern**: Entscheide beim Anlegen, ob die Umfrage anonym sein soll. Wer später Namen braucht, legt eine neue Umfrage an.
 - **Antworten sind gesperrt**: Sobald jemand abgestimmt hat, bleiben Antworten und Auswahlart fest. Ändere nur die Frage oder Erklärung, oder lege die Umfrage neu an.
 - **Tippfehler im Fristdatum**: Ein späteres Datum öffnet eine beendete Umfrage wieder. Prüfe das Datum, bevor du speicherst.
-- **Benachrichtigung vergessen**: Sie lässt sich nur beim Anlegen auslösen. Danach hilft ein Hinweis auf anderem Weg, etwa ein Newsletter, siehe [Newsletter](newsletter).
+- **Benachrichtigung vergessen**: Sie lässt sich nur beim Anlegen auslösen. Die Erinnerung vor der Frist kommt trotzdem, sofern sie nicht auf 0 steht. Für mehr hilft ein Hinweis auf anderem Weg, etwa ein Newsletter, siehe [Newsletter](newsletter).
+- **Keine Erinnerung bei kurzer Laufzeit**: Am Tag, an dem die Umfrage startet, wird nicht erinnert. Eine Umfrage, die noch am selben Tag endet, bekommt deshalb keine Erinnerung.

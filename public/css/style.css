@@ -6492,6 +6492,10 @@ html[data-vgl-ready] .voice-group-list-note-form:not(.is-dirty) .voice-group-lis
     max-width: 12rem;
 }
 
+.poll-form__days {
+    max-width: 8rem;
+}
+
 /* Offene Fragen: das Textfeld steht dort, wo sonst die Zeilen stehen; das Ergebnis ist
    dieselbe weiße Fläche mit Haarlinien, eine Antwort je Zeile. */
 .poll-ballot__text {

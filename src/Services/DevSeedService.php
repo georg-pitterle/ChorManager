@@ -1077,6 +1077,8 @@ class DevSeedService
                 'anonymous' => true,
                 'multiple' => true,
                 'closes_at' => Carbon::today()->addDays(9)->setTime(23, 59, 59),
+                // Eine Woche vorher erinnern; die übrigen behalten die Vorgabe von drei Tagen.
+                'reminder_days' => 7,
                 'audience' => $sopran !== null ? ['voice_group' => [(int) $sopran->id]] : [],
                 'choices' => [[0, 2], [1], [0], [2, 3], [0, 1], [2]],
             ],
@@ -1109,6 +1111,7 @@ class DevSeedService
                 'anonymous' => false,
                 'multiple' => false,
                 'closes_at' => Carbon::today()->addDays(12)->setTime(23, 59, 59),
+                'reminder_days' => 0,
                 'audience' => [],
                 'choices' => [
                     'Stimmen am Fluss',
@@ -1151,6 +1154,7 @@ class DevSeedService
                 'allows_multiple' => $definition['multiple'],
                 'is_anonymous' => $definition['anonymous'],
                 'closes_at' => $definition['closes_at'],
+                'reminder_days_before' => $definition['reminder_days'] ?? Poll::DEFAULT_REMINDER_DAYS_BEFORE,
                 'created_by_user_id' => $creatorId,
             ]);
             $this->report['counts']['polls']++;
@@ -2876,6 +2880,8 @@ class DevSeedService
         $poll = Poll::query()->where('closes_at', '>', Carbon::now())->orderBy('closes_at')->first();
         if ($poll !== null) {
             $entries[] = [NotificationType::POLL_CREATED, 'Neue Umfrage: ' . $poll->title,
+                'Läuft bis ' . $poll->closes_at->format('d.m.'), '/polls/' . $poll->id, 'poll', $poll->id];
+            $entries[] = [NotificationType::POLL_CLOSING_SOON, 'Umfrage endet bald: ' . $poll->title,
                 'Läuft bis ' . $poll->closes_at->format('d.m.'), '/polls/' . $poll->id, 'poll', $poll->id];
         }
         if ($sponsor !== null) {

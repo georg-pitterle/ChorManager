@@ -224,6 +224,7 @@ class PollController
             'allows_multiple' => false,
             'is_anonymous' => false,
             'closes_on' => Carbon::now()->addDays(7)->format('Y-m-d'),
+            'reminder_days_before' => (string) Poll::DEFAULT_REMINDER_DAYS_BEFORE,
             'notify_members' => true,
         ], null, [[]]);
     }
@@ -245,6 +246,7 @@ class PollController
                 'allows_multiple' => $values['allows_multiple'],
                 'is_anonymous' => $values['is_anonymous'],
                 'closes_at' => $form['closes_at'],
+                'reminder_days_before' => (int) $values['reminder_days_before'],
                 'created_by_user_id' => $this->policy->currentUserId() ?: null,
             ]);
             $this->replaceOptions($poll, $values['options']);
@@ -277,6 +279,7 @@ class PollController
             'allows_multiple' => (bool) $poll->allows_multiple,
             'is_anonymous' => (bool) $poll->is_anonymous,
             'closes_on' => $poll->closes_at->format('Y-m-d'),
+            'reminder_days_before' => (string) $poll->reminder_days_before,
             'notify_members' => false,
         ], null, $this->audience->conditionSets($poll));
     }
@@ -305,6 +308,7 @@ class PollController
                 'title' => $values['title'],
                 'description' => $values['description'] === '' ? null : $values['description'],
                 'closes_at' => $form['closes_at'],
+                'reminder_days_before' => (int) $values['reminder_days_before'],
             ];
             if (!$locked) {
                 $changes['allows_multiple'] = $values['allows_multiple'];
@@ -390,6 +394,11 @@ class PollController
             'allows_multiple' => !$isText && !empty($data['allows_multiple']),
             'is_anonymous' => $poll !== null ? (bool) $poll->is_anonymous : !empty($data['is_anonymous']),
             'closes_on' => trim(InputValidator::asString($data['closes_on'] ?? null)),
+            // Fehlt das Feld ganz (ältere Formulare), gilt die Vorgabe; ein
+            // leeres Feld dagegen ist eine Eingabe und wird geprüft.
+            'reminder_days_before' => array_key_exists('reminder_days_before', $data)
+                ? trim(InputValidator::asString($data['reminder_days_before']))
+                : (string) Poll::DEFAULT_REMINDER_DAYS_BEFORE,
             'notify_members' => $poll === null && !empty($data['notify_members']),
         ];
 
@@ -477,6 +486,10 @@ class PollController
         }
         if ($isNew && $values['closes_on'] < Carbon::now()->format('Y-m-d')) {
             return 'Die Frist darf nicht in der Vergangenheit liegen.';
+        }
+        $days = $values['reminder_days_before'];
+        if (preg_match('/^\d{1,2}$/', $days) !== 1 || (int) $days > Poll::MAX_REMINDER_DAYS_BEFORE) {
+            return 'Die Erinnerung braucht eine ganze Zahl von 0 bis 30 Tagen.';
         }
 
         return null;

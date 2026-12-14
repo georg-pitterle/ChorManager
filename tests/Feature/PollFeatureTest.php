@@ -312,6 +312,45 @@ final class PollFeatureTest extends TestCase
         $this->assertSame(0, Poll::where('title', 'T-Shirt-Farbe?')->count());
     }
 
+    public function testReminderDaysOutsideZeroToThirtyAreRejected(): void
+    {
+        $_SESSION = $this->pollSession($this->member, true);
+        $message = 'Die Erinnerung braucht eine ganze Zahl von 0 bis 30 Tagen.';
+
+        foreach (['-1', '31', 'drei', '2.5', ''] as $days) {
+            $response = $this->controller()->create(
+                $this->makeRequest('POST', '/polls', $this->formData(['reminder_days_before' => $days])),
+                $this->makeResponse()
+            );
+
+            $this->assertSame(422, $response->getStatusCode(), $days);
+            $this->assertStringContainsString($message, (string) $response->getBody(), $days);
+        }
+        $this->assertSame(0, Poll::where('title', 'T-Shirt-Farbe?')->count());
+    }
+
+    /** Vorgabe im Formular sind drei Tage; gespeichert wird, was dort steht - auch 0 für "aus". */
+    public function testTheReminderDaysAreOfferedAsThreeAndStoredAsEntered(): void
+    {
+        $_SESSION = $this->pollSession($this->member, true);
+        $form = (string) $this->controller()->createForm($this->makeRequest('GET', '/polls/new'), $this->makeResponse())
+            ->getBody();
+        $this->assertMatchesRegularExpression('/name="reminder_days_before"[^>]*value="3"/', $form);
+
+        $this->controller()->create(
+            $this->makeRequest('POST', '/polls', $this->formData(['reminder_days_before' => '5'])),
+            $this->makeResponse()
+        );
+        $poll = Poll::where('title', 'T-Shirt-Farbe?')->firstOrFail();
+        $this->assertSame(5, $poll->reminder_days_before);
+
+        $this->call('update', (int) $poll->id, $this->formData([
+            'closes_on' => $poll->closes_at->format('Y-m-d'),
+            'reminder_days_before' => '0',
+        ]));
+        $this->assertSame(0, $poll->fresh()->reminder_days_before);
+    }
+
     public function testTheFirstVoteLocksOptionsAndChoiceTypeButNotTheRest(): void
     {
         $_SESSION = $this->pollSession($this->member, true);
@@ -506,6 +545,7 @@ final class PollFeatureTest extends TestCase
             'options' => ['Rot', '', 'Blau'],
             'is_anonymous' => '1',
             'closes_on' => Carbon::now()->addDays(7)->format('Y-m-d'),
+            'reminder_days_before' => '3',
             'audience' => [['all' => '1']],
         ], $override);
 

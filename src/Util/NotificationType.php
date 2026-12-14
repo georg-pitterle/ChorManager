@@ -25,6 +25,7 @@ final class NotificationType
     public const PROJECT_MEMBER_ADDED = 'project_member_added';
     public const SPONSORING_FOLLOW_UP_DUE = 'sponsoring_follow_up_due';
     public const POLL_CREATED = 'poll_created';
+    public const POLL_CLOSING_SOON = 'poll_closing_soon';
 
     /**
      * Gruppen für die Anzeige - dieselbe Ordnung im Profil und in der
@@ -125,6 +126,13 @@ final class NotificationType
             'group' => 'polls',
             'label' => 'Neue Umfrage',
             'description' => 'Wenn eine Umfrage startet, an der du teilnehmen kannst.',
+            'module' => 'polls',
+            'default' => true,
+        ],
+        self::POLL_CLOSING_SOON => [
+            'group' => 'polls',
+            'label' => 'Umfrage endet bald',
+            'description' => 'Kurz vor Ende einer Umfrage, bei der du noch nicht teilgenommen hast.',
             'module' => 'polls',
             'default' => true,
         ],

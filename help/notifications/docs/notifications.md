@@ -47,8 +47,9 @@ Jede Zeile steht für einen Anlass, mit je einem Schalter für **E-Mail** und **
 | Zu einem Projekt hinzugefügt | Jemand ordnet dich einem Projekt zu |
 | Sponsoring-Erinnerung wird fällig | Kurz vor dem Erinnerungsdatum eines Kontakts, den du protokolliert hast |
 | Neue Umfrage | Eine Umfrage startet, an der du teilnehmen kannst, siehe [Umfragen](polls) |
+| Umfrage endet bald | Kurz vor Ende einer Umfrage, bei der du noch nicht teilgenommen hast |
 
-Die Aufgaben-Anlässe erscheinen nur, wenn das Aufgaben-Modul aktiv ist; die Sponsoring-Erinnerung nur bei aktivem Sponsoring-Modul, die neue Umfrage nur bei aktivem Umfragen-Modul. Fehlt ein Anlass in deiner Liste, ist entweder das Modul aus oder die Verwaltung hat ihn abgeschaltet.
+Die Aufgaben-Anlässe erscheinen nur, wenn das Aufgaben-Modul aktiv ist; die Sponsoring-Erinnerung nur bei aktivem Sponsoring-Modul, die beiden Umfrage-Anlässe nur bei aktivem Umfragen-Modul. Fehlt ein Anlass in deiner Liste, ist entweder das Modul aus oder die Verwaltung hat ihn abgeschaltet.
 
 Am Ende jeder Mail steht, welcher Anlass sie ausgelöst hat, mit einem Link zurück auf diese Seite.
 
@@ -77,7 +78,7 @@ Darunter stehen zwei Vorlaufzeiten:
 - **Aufgaben-Erinnerung: Tage vor Fälligkeit** – wie früh vor dem Fälligkeitsdatum erinnert wird.
 - **Sponsoring-Erinnerung: Tage vorher** – dasselbe für Sponsoring-Erinnerungen.
 
-Eine **0** schaltet die jeweilige Erinnerung ganz ab.
+Eine **0** schaltet die jeweilige Erinnerung ganz ab. Für die Erinnerung an Umfragen gibt es hier keine Vorlaufzeit: Sie steht bei jeder Umfrage im Formular, siehe [Umfragen verwalten](polls-manage).
 
 ## Häufige Stolperfallen
 

@@ -124,6 +124,10 @@ final class NotificationTemplatesRenderFeatureTest extends TestCase
                 'poll' => (object) ['id' => 5, 'title' => 'Ausflug im Mai: wohin?', 'is_anonymous' => true],
                 'deadline_label' => 'Läuft bis Fr, 13.11.',
             ]],
+            'poll_closing_soon' => ['emails/notification_poll_closing_soon.twig', [
+                'poll' => (object) ['id' => 5, 'title' => 'Ausflug im Mai: wohin?', 'is_anonymous' => false],
+                'deadline_label' => 'Läuft bis Fr, 13.11.',
+            ]],
         ];
     }
 
