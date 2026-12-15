@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 
 const require = createRequire(import.meta.url);
-const { pushBannerMode, needsSync, DISMISS_KEY, SYNC_KEY } = require('../../public/js/push-subscription.js');
+const { pushBannerMode, needsSync, workerProblem, DISMISS_KEY, SYNC_KEY } = require('../../public/js/push-subscription.js');
 
 // Die Leiste "Benachrichtigungen auf dieses Gerät holen" lädt zu Push ein - aber nur,
 // wo das auch klappen kann: Installation hat Push, Browser kann Push, Erlaubnis nicht
@@ -65,4 +65,12 @@ test('Abgleich: Meldet sich im selben Tab eine andere Person an, wandert das Ger
     // Sitzung abgelaufen oder OIDC-Logout: Das Logout-Formular lief nie, der
     // Merker der vorigen Person steht noch.
     assert.equal(needsSync({ subscribed: true, syncedUser: '7', currentUser: '9' }), true);
+});
+
+test('Hintergrunddienst nicht bereit: der Hinweis nennt, woran es hängt', () => {
+    assert.equal(workerProblem(undefined), 'nicht registriert');
+    assert.equal(workerProblem({ active: null, installing: {}, waiting: null }), 'wird noch installiert');
+    assert.equal(workerProblem({ active: null, installing: null, waiting: {} }), 'wartet auf Aktivierung');
+    assert.equal(workerProblem({ active: null, installing: null, waiting: null }), 'ohne aktiven Dienst');
+    assert.equal(workerProblem({ active: {}, installing: null, waiting: null }), 'aktiv, antwortet aber nicht');
 });

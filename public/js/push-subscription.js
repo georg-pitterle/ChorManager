@@ -19,6 +19,8 @@
     // Wird ausgelöst, wenn sich die Sichtbarkeit der Push-Leiste geklärt hat;
     // install-banner.js richtet sich danach.
     const CHANGE_EVENT = 'chormanager:push-banner-change';
+    // So lange darf der Hintergrunddienst brauchen, bis der Kasten einen Hinweis zeigt.
+    const READY_TIMEOUT_MS = 8000;
 
     function pushBannerMode(state) {
         if (!state.available || !state.supported) {
@@ -51,6 +53,24 @@
         return state.subscribed && state.syncedUser !== state.currentUser;
     }
 
+    // Woran es hängt, wenn der Hintergrunddienst nicht bereit meldet - für den
+    // Hinweis im Profil, damit so ein Fall nicht als leerer Kasten endet.
+    function workerProblem(registration) {
+        if (!registration) {
+            return 'nicht registriert';
+        }
+        if (registration.active) {
+            return 'aktiv, antwortet aber nicht';
+        }
+        if (registration.installing) {
+            return 'wird noch installiert';
+        }
+        if (registration.waiting) {
+            return 'wartet auf Aktivierung';
+        }
+        return 'ohne aktiven Dienst';
+    }
+
     if (typeof module !== 'undefined' && module.exports) {
         module.exports = {
             DISMISS_KEY: DISMISS_KEY,
@@ -58,6 +78,7 @@
             CHANGE_EVENT: CHANGE_EVENT,
             pushBannerMode: pushBannerMode,
             needsSync: needsSync,
+            workerProblem: workerProblem,
             base64UrlToBytes: base64UrlToBytes,
         };
     }
@@ -332,9 +353,26 @@
     // zeigt sich in dieser Zeit nicht, damit nie zwei Leisten aufblitzen.
     banner.setAttribute('data-push-banner-pending', '');
 
+    // Meldet der Hintergrunddienst nicht bereit, käme sonst nie eine Antwort: Leiste
+    // und Installationsleiste blieben aus, der Profilkasten leer. Nach der Frist gibt
+    // die Leiste ihren Platz frei und der Kasten sagt, woran es hängt.
+    const readyTimer = root.setTimeout(function () {
+        setBannerVisible(false);
+        root.navigator.serviceWorker.getRegistration().then(workerProblem, function () {
+            return 'nicht abrufbar';
+        }).then(function (problem) {
+            const detail = device && device.querySelector('[data-push-device-worker-state]');
+            if (detail) {
+                detail.textContent = problem;
+            }
+            showHint('worker');
+        });
+    }, READY_TIMEOUT_MS);
+
     root.navigator.serviceWorker.ready.then(function (registration) {
         return registration.pushManager.getSubscription();
     }).then(function (subscription) {
+        root.clearTimeout(readyTimer);
         currentSubscription = subscription;
         if (needsSync({ subscribed: !!subscription, syncedUser: readSyncedUser(), currentUser: currentUser })) {
             post(STORE_URL, subscription).then(function (payload) {
@@ -344,6 +382,7 @@
         }
         render();
     }).catch(function () {
+        root.clearTimeout(readyTimer);
         render();
     });
 })(typeof window !== 'undefined' ? window : globalThis);
