@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services;
 
+use App\Models\PushQueueEntry;
 use App\Models\PushSubscription;
 use Carbon\Carbon;
 
@@ -73,8 +74,25 @@ class PushSubscriptionService
 
         $agent = $userAgent !== null ? mb_substr(trim($userAgent), 0, self::USER_AGENT_MAX_LENGTH) : null;
 
+        $hash = PushSubscription::hashEndpoint($endpoint);
+
+        // Wechselt das Gerät die Person (geteiltes Gerät, neue Anmeldung), gehen die
+        // noch offenen Nachrichten der vorigen nicht mit - sonst erschienen deren
+        // Titel und Text auf dem Gerät der nächsten. Zugestelltes bleibt stehen.
+        $previous = PushSubscription::query()->where('endpoint_hash', $hash)->first();
+        if ($previous !== null && (int) $previous->user_id !== $userId) {
+            PushQueueEntry::query()
+                ->where('push_subscription_id', $previous->id)
+                ->whereIn('status', [
+                    PushQueueEntry::STATUS_PENDING,
+                    PushQueueEntry::STATUS_FAILED,
+                    PushQueueEntry::STATUS_SENDING,
+                ])
+                ->delete();
+        }
+
         return PushSubscription::updateOrCreate(
-            ['endpoint_hash' => PushSubscription::hashEndpoint($endpoint)],
+            ['endpoint_hash' => $hash],
             [
                 'user_id' => $userId,
                 'endpoint' => $endpoint,

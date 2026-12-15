@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature;
 
 use App\Controllers\PushSubscriptionController;
+use App\Models\PushQueueEntry;
 use App\Models\PushSubscription;
 use App\Models\User;
 use App\Services\MailQueueService;
@@ -12,6 +13,7 @@ use App\Services\NotificationService;
 use App\Services\PushSubscriptionService;
 use App\Util\PasswordHasher;
 use App\Util\PushConfig;
+use Carbon\Carbon;
 use Illuminate\Database\Capsule\Manager as Capsule;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\NullLogger;
@@ -85,6 +87,36 @@ final class PushSubscriptionFeatureTest extends TestCase
 
         $this->assertSame(1, PushSubscription::count());
         $this->assertSame((int) $this->bernd->id, (int) PushSubscription::firstOrFail()->user_id);
+    }
+
+    /**
+     * Wandert ein Gerät zu einer anderen Person, gehen deren noch offene
+     * Nachrichten nicht mit: Titel und Text der vorigen Person dürfen nicht
+     * auf dem Gerät der nächsten erscheinen. Zugestelltes bleibt als Protokoll.
+     */
+    public function testMovingDeviceDropsPreviousOwnersOpenMessages(): void
+    {
+        $this->store($this->validBody());
+        $device = PushSubscription::firstOrFail();
+        $sent = $this->queued($device, PushQueueEntry::STATUS_SENT);
+        foreach ([PushQueueEntry::STATUS_PENDING, PushQueueEntry::STATUS_FAILED, PushQueueEntry::STATUS_SENDING] as $status) {
+            $this->queued($device, $status);
+        }
+
+        $_SESSION = ['user_id' => (int) $this->bernd->id];
+        $this->store($this->validBody());
+
+        $this->assertSame([$sent->id], PushQueueEntry::query()->pluck('id')->map(fn ($id) => (int) $id)->all());
+    }
+
+    public function testSameOwnerReRegisteringKeepsOpenMessages(): void
+    {
+        $this->store($this->validBody());
+        $this->queued(PushSubscription::firstOrFail(), PushQueueEntry::STATUS_PENDING);
+
+        $this->store($this->validBody());
+
+        $this->assertSame(1, PushQueueEntry::query()->count());
     }
 
     public function testHttpEndpointRejected(): void
@@ -179,6 +211,19 @@ final class PushSubscriptionFeatureTest extends TestCase
 
         $this->assertSame(404, $status);
         $this->assertSame(0, PushSubscription::count());
+    }
+
+    private function queued(PushSubscription $device, string $status): PushQueueEntry
+    {
+        return PushQueueEntry::create([
+            'push_subscription_id' => $device->id,
+            'notification_type' => 'event_created',
+            'payload' => ['title' => 'Neuer Termin', 'body' => null, 'url' => '/events/1', 'tag' => 'event_created:event:1'],
+            'status' => $status,
+            'attempts' => 0,
+            'max_attempts' => 3,
+            'next_attempt_at' => Carbon::now(),
+        ]);
     }
 
     /**
