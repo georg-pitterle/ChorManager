@@ -71,6 +71,18 @@
         return 'ohne aktiven Dienst';
     }
 
+    // Der Schritt, an dem es hängt, für den Hinweis im Profil. registration null heißt:
+    // noch nicht abgefragt; undefined: abgefragt, keine da.
+    function stallReason(stage, registration) {
+        if (stage === 'subscription') {
+            return 'Abfrage des Push-Abos';
+        }
+        if (registration === null) {
+            return 'Start des Hintergrunddienstes';
+        }
+        return 'Start des Hintergrunddienstes, ' + workerProblem(registration);
+    }
+
     if (typeof module !== 'undefined' && module.exports) {
         module.exports = {
             DISMISS_KEY: DISMISS_KEY,
@@ -79,6 +91,7 @@
             pushBannerMode: pushBannerMode,
             needsSync: needsSync,
             workerProblem: workerProblem,
+            stallReason: stallReason,
             base64UrlToBytes: base64UrlToBytes,
         };
     }
@@ -356,25 +369,27 @@
     // Meldet der Hintergrunddienst nicht bereit, käme sonst nie eine Antwort: Leiste
     // und Installationsleiste blieben aus, der Profilkasten leer. Nach der Frist gibt
     // die Leiste ihren Platz frei und der Kasten sagt, woran es hängt.
+    let stage = 'worker';
     const readyTimer = root.setTimeout(function () {
         setBannerVisible(false);
         const detail = device && device.querySelector('[data-push-device-worker-state]');
         // Erst der Hinweis, dann die Abfrage: Hängt auch sie, bleibt der Kasten
         // sonst wieder leer.
         if (detail) {
-            detail.textContent = 'Zustand unbekannt';
+            detail.textContent = stallReason(stage, null);
         }
         showHint('worker');
-        root.navigator.serviceWorker.getRegistration().then(workerProblem, function () {
-            return 'nicht abrufbar';
-        }).then(function (problem) {
-            if (detail) {
-                detail.textContent = problem;
-            }
-        });
+        if (stage === 'worker') {
+            root.navigator.serviceWorker.getRegistration().then(function (registration) {
+                if (detail && stage === 'worker') {
+                    detail.textContent = stallReason('worker', registration);
+                }
+            }, function () {});
+        }
     }, READY_TIMEOUT_MS);
 
     root.navigator.serviceWorker.ready.then(function (registration) {
+        stage = 'subscription';
         return registration.pushManager.getSubscription();
     }).then(function (subscription) {
         root.clearTimeout(readyTimer);

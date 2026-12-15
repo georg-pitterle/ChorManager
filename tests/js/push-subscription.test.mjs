@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 
 const require = createRequire(import.meta.url);
-const { pushBannerMode, needsSync, workerProblem, DISMISS_KEY, SYNC_KEY } = require('../../public/js/push-subscription.js');
+const { pushBannerMode, needsSync, workerProblem, stallReason, DISMISS_KEY, SYNC_KEY } = require('../../public/js/push-subscription.js');
 
 // Die Leiste "Benachrichtigungen auf dieses Gerät holen" lädt zu Push ein - aber nur,
 // wo das auch klappen kann: Installation hat Push, Browser kann Push, Erlaubnis nicht
@@ -73,4 +73,11 @@ test('Hintergrunddienst nicht bereit: der Hinweis nennt, woran es hängt', () =>
     assert.equal(workerProblem({ active: null, installing: null, waiting: {} }), 'wartet auf Aktivierung');
     assert.equal(workerProblem({ active: null, installing: null, waiting: null }), 'ohne aktiven Dienst');
     assert.equal(workerProblem({ active: {}, installing: null, waiting: null }), 'aktiv, antwortet aber nicht');
+});
+
+test('Hängt es, nennt der Hinweis den Schritt', () => {
+    assert.equal(stallReason('worker', undefined), 'Start des Hintergrunddienstes, nicht registriert');
+    assert.equal(stallReason('worker', null), 'Start des Hintergrunddienstes');
+    // Dienst läuft, aber Chrome liefert das Abo nicht - auf Android meist die Google-Play-Dienste.
+    assert.equal(stallReason('subscription', null), 'Abfrage des Push-Abos');
 });
