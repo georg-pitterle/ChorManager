@@ -1,9 +1,9 @@
 {
-    "runNumber": 105,
+    "runNumber": 106,
     "lastRun": {
-        "runNumber": 104,
-        "sectionIndex": 6,
-        "section": "db/migrations"
+        "runNumber": 105,
+        "sectionIndex": 0,
+        "section": "src/Controllers"
     },
     "sections": [
         "src/Controllers",

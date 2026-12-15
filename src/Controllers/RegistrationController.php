@@ -40,6 +40,15 @@ class RegistrationController
      */
     private const NOTE_MAX_LENGTH = 255;
 
+    /**
+     * Der eine Text für "du gehörst nicht dazu", den Liste und Speichern gleich
+     * beantworten. Der fetch-Weg des Speicherns sagte hier zuvor "Du bist für
+     * diesen Termin nicht angemeldet." - eine Aussage über den Anmeldestand, wo
+     * es um die Zielgruppe geht, und damit genau die Verwechslung, die jemand
+     * beim Versuch sich anzumelden am wenigsten gebrauchen kann.
+     */
+    private const AUDIENCE_DENIED_MESSAGE = 'Du gehörst nicht zur Zielgruppe dieses Termins.';
+
     public function __construct(
         private readonly Twig $view,
         private readonly AttendanceScopeService $scopeService,
@@ -162,7 +171,7 @@ class RegistrationController
         if (!$this->scopeService->canAccessEvent($event)) {
             return $this->denyRegistrationAccess(
                 $response,
-                'Du gehörst nicht zur Zielgruppe dieses Termins.',
+                self::AUDIENCE_DENIED_MESSAGE,
                 'registration.detail.event_forbidden',
                 (int) $event->id
             );
@@ -260,16 +269,23 @@ class RegistrationController
         // Self-registration is only allowed for members within the event's
         // audience scope — not for every otherwise authorised member.
         if (!$this->audienceService->isUserEligible($event, $userId)) {
+            // Erst protokollieren, dann die zum Weg passende Antwort: Die
+            // Abweisung fällt hinter der Middleware, also sieht sie nur dieser
+            // Controller - und sie gilt für beide Wege gleich (so beschreibt es
+            // AccessDenial::logAccessDenied()). Zuvor schrieb allein der
+            // Formularweg eine Zeile, während die Oberfläche per fetch speichert
+            // (public/js/registrations.js): Genau der Regelfall wies damit still
+            // ab, und in der Log-Analyse kam er nie vor.
+            $this->logAccessDenied([
+                'reason' => 'registration.save.event_forbidden',
+                'event_id' => (int) $event->id,
+            ]);
+
             if ($expectsJson) {
-                return $this->jsonResponse($response, ['error' => 'Du bist für diesen Termin nicht angemeldet.'], 403);
+                return $this->jsonResponse($response, ['error' => self::AUDIENCE_DENIED_MESSAGE], 403);
             }
 
-            return $this->denyRegistrationAccess(
-                $response,
-                'Du gehörst nicht zur Zielgruppe dieses Termins.',
-                'registration.save.event_forbidden',
-                (int) $event->id
-            );
+            return $this->forbidden($response, self::AUDIENCE_DENIED_MESSAGE);
         }
 
         $data = (array) $request->getParsedBody();

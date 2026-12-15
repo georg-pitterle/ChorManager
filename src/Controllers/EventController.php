@@ -265,6 +265,39 @@ class EventController
     }
 
     /**
+     * Weist das Anlegen-Formular zurück: Meldung und eingegebene Werte gehen in
+     * den Formularspeicher, die Terminliste öffnet das Fenster damit erneut.
+     *
+     * Dieselben drei Zeilen - Dienst bauen, `setError`, zurück auf `/events` -
+     * standen siebenmal in create() und, mit dem Bearbeiten-Ziel, sechsmal in
+     * update(). Jede Eingabeprüfung, die dazukam, schrieb sie ein weiteres Mal
+     * ab; eine davon ließ den `return` weg und verließ sich darauf, dass der
+     * Rumpf unten ohnehin dorthin leitet. Als Methode ist das Ziel einer
+     * Abweisung eine Entscheidung an einer Stelle.
+     *
+     * @param array<string, mixed> $formData
+     */
+    private function rejectCreate(Response $response, string $message, array $formData): Response
+    {
+        (new ModalFormService('event_create'))->setError($message, $formData);
+
+        return $response->withHeader('Location', '/events')->withStatus(302);
+    }
+
+    /**
+     * Dasselbe für das Bearbeiten-Formular. Das Ziel ist die Bearbeiten-Seite
+     * des Termins, nicht die Liste - nur dort geht das Fenster wieder auf.
+     *
+     * @param array<string, mixed> $formData
+     */
+    private function rejectUpdate(Response $response, int $eventId, string $message, array $formData): Response
+    {
+        (new ModalFormService('event_edit'))->setError($message, $formData);
+
+        return $response->withHeader('Location', '/events/' . $eventId . '/edit')->withStatus(302);
+    }
+
+    /**
      * Beginn und Ende aus dem Formular - eintägig, mehrtägig oder ganztägig.
      *
      * @param array<string, mixed> $data
@@ -507,16 +540,17 @@ class EventController
             $sort = 'starts_at';
         }
 
-        $query = Event::query();
-
-        if (!$seesAllEvents) {
-            $visibleIds = $this->audienceService
-                ->visibleEventsQuery($userId)
-                ->pluck('id')
-                ->map(static fn($id): int => (int) $id)
-                ->all();
-            $query->whereIn('id', $visibleIds === [] ? [0] : $visibleIds);
-        }
+        // Die Abfrage des Dienstes ist schon die eingeschränkte - sie grenzt
+        // intern auf die sichtbaren Kennungen ein. Hier stand stattdessen ein
+        // `pluck('id')` darauf, dessen Ergebnis anschließend als `whereIn` an
+        // eine frische `Event::query()` ging: eine zweite Rundreise, die
+        // genau die Kennungen zurückholte, mit denen die erste gebaut war.
+        // Die übrigen fünf Aufrufer (Anmeldungen, Auswertungen, Startseite,
+        // Kalender-Feed, Anmelde-Erinnerung) hängen ihre Filter direkt an die
+        // Abfrage; diese Stelle war die einzige Ausnahme.
+        $query = $seesAllEvents
+            ? Event::query()
+            : $this->audienceService->visibleEventsQuery($userId);
 
         if ($projectId) {
             $query->forProject((int) $projectId);
@@ -1136,27 +1170,19 @@ class EventController
         try {
             $audienceSets = $this->audienceService->readRows($data);
         } catch (InvalidAudienceFilterException $exception) {
-            $createService = new ModalFormService('event_create');
-            $createService->setError($exception->getMessage(), $formData);
-            return $response->withHeader('Location', '/events')->withStatus(302);
+            return $this->rejectCreate($response, $exception->getMessage(), $formData);
         }
 
         try {
             $window = self::readTimeWindow($data);
         } catch (InvalidEventTimeException $exception) {
-            $createService = new ModalFormService('event_create');
-            $createService->setError($exception->getMessage(), $formData);
-            return $response->withHeader('Location', '/events')->withStatus(302);
+            return $this->rejectCreate($response, $exception->getMessage(), $formData);
         }
         if ($repeat && $window->isMultiDay()) {
-            $createService = new ModalFormService('event_create');
-            $createService->setError(self::SERIES_MULTI_DAY_ERROR, $formData);
-            return $response->withHeader('Location', '/events')->withStatus(302);
+            return $this->rejectCreate($response, self::SERIES_MULTI_DAY_ERROR, $formData);
         }
         if (self::deadlineIsAfterStart($registrationDeadline, Carbon::instance($window->start))) {
-            $createService = new ModalFormService('event_create');
-            $createService->setError(self::DEADLINE_AFTER_START_ERROR, $formData);
-            return $response->withHeader('Location', '/events')->withStatus(302);
+            return $this->rejectCreate($response, self::DEADLINE_AFTER_START_ERROR, $formData);
         }
         $startsAt = $window->startsAt();
         $endsAt   = $window->endsAt();
@@ -1180,9 +1206,11 @@ class EventController
             $weekdaysDropped = $rawWeekdays !== [] && $weekdays === [];
 
             if ($frequency === null || $interval === null || $weekdaysDropped) {
-                $createService = new ModalFormService('event_create');
-                $createService->setError('Ungültige Wiederholung. Bitte Takt und Intervall prüfen.', $formData);
-                return $response->withHeader('Location', '/events')->withStatus(302);
+                return $this->rejectCreate(
+                    $response,
+                    'Ungültige Wiederholung. Bitte Takt und Intervall prüfen.',
+                    $formData
+                );
             }
 
             // Wochentage gehören zum Wochentakt. Bei täglich, monatlich und jährlich
@@ -1200,12 +1228,11 @@ class EventController
             // schweigen.
             $seriesEnd = EventSeriesInput::endDate($data['series_end_date'] ?? null);
             if ($seriesEnd === null) {
-                $createService = new ModalFormService('event_create');
-                $createService->setError(
+                return $this->rejectCreate(
+                    $response,
                     'Enddatum der Serie fehlt oder ist kein lesbares Datum.',
                     $formData
                 );
-                return $response->withHeader('Location', '/events')->withStatus(302);
             }
         }
 
@@ -1294,8 +1321,8 @@ class EventController
                 'event' => 'event.create.failed',
                 'exception' => $e,
             ]);
-            $createService = new ModalFormService('event_create');
-            $createService->setError(
+            return $this->rejectCreate(
+                $response,
                 'Der Termin konnte nicht angelegt werden. Bitte erneut versuchen.',
                 $formData
             );
@@ -1430,27 +1457,19 @@ class EventController
         try {
             $audienceSets = $this->audienceService->readRows($data);
         } catch (InvalidAudienceFilterException $exception) {
-            $editService = new ModalFormService('event_edit');
-            $editService->setError($exception->getMessage(), $formData);
-            return $response->withHeader('Location', '/events/' . $id . '/edit')->withStatus(302);
+            return $this->rejectUpdate($response, $id, $exception->getMessage(), $formData);
         }
 
         try {
             $window = self::readTimeWindow($data);
         } catch (InvalidEventTimeException $exception) {
-            $editService = new ModalFormService('event_edit');
-            $editService->setError($exception->getMessage(), $formData);
-            return $response->withHeader('Location', '/events/' . $id . '/edit')->withStatus(302);
+            return $this->rejectUpdate($response, $id, $exception->getMessage(), $formData);
         }
         if ($updateSeries && $event->series_id && $window->isMultiDay()) {
-            $editService = new ModalFormService('event_edit');
-            $editService->setError(self::SERIES_MULTI_DAY_ERROR, $formData);
-            return $response->withHeader('Location', '/events/' . $id . '/edit')->withStatus(302);
+            return $this->rejectUpdate($response, $id, self::SERIES_MULTI_DAY_ERROR, $formData);
         }
         if (self::deadlineIsAfterStart($registrationDeadline, Carbon::instance($window->start))) {
-            $editService = new ModalFormService('event_edit');
-            $editService->setError(self::DEADLINE_AFTER_START_ERROR, $formData);
-            return $response->withHeader('Location', '/events/' . $id . '/edit')->withStatus(302);
+            return $this->rejectUpdate($response, $id, self::DEADLINE_AFTER_START_ERROR, $formData);
         }
         $startsAt = $window->startsAt();
         $endsAt   = $window->endsAt();
@@ -1478,12 +1497,12 @@ class EventController
 
             if ($updateSeries && $event->series_id) {
                 if (Carbon::parse($event->starts_at)->format('Y-m-d') !== Carbon::parse($startsAt)->format('Y-m-d')) {
-                    $editService = new ModalFormService('event_edit');
-                    $editService->setError(
+                    return $this->rejectUpdate(
+                        $response,
+                        $id,
                         'Bei einer Serienänderung kann nur die Uhrzeit geändert werden, nicht das Datum.',
                         $formData
                     );
-                    return $response->withHeader('Location', '/events/' . $id . '/edit')->withStatus(302);
                 }
 
                 $eventsToUpdate = Event::where('series_id', $event->series_id)
@@ -1598,12 +1617,12 @@ class EventController
                 'event_id' => (int) $id,
                 'exception' => $e,
             ]);
-            $editService = new ModalFormService('event_edit');
-            $editService->setError(
+            return $this->rejectUpdate(
+                $response,
+                $id,
                 'Der Termin konnte nicht gespeichert werden. Bitte erneut versuchen.',
                 $formData
             );
-            return $response->withHeader('Location', '/events/' . $id . '/edit')->withStatus(302);
         }
 
         return $response->withHeader('Location', '/events')->withStatus(302);

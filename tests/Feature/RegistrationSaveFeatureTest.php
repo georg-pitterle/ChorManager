@@ -364,4 +364,61 @@ class RegistrationSaveFeatureTest extends TestCase
         $this->assertSame(302, $response->getStatusCode());
         $this->assertSame(0, EventRegistration::where('event_id', $this->event->id)->count());
     }
+
+    /**
+     * Die Oberfläche schickt die eigene Anmeldung per fetch (public/js/registrations.js)
+     * und zeigt `error` an. Dieser Weg ist damit der Regelfall, nicht die Ausnahme - und
+     * genau er wies bisher ohne Protokollzeile ab, während der Formularweg daneben eine
+     * schrieb. Die Abweisung fällt erst im Controller, die RoleMiddleware sieht sie also
+     * nicht: ohne diese Zeile taucht sie in der Log-Analyse überhaupt nicht auf.
+     *
+     * Der Text ist derselbe wie auf dem Formularweg. "Du bist für diesen Termin nicht
+     * angemeldet." stand hier zuvor und sagte etwas anderes als gemeint - wer sich gerade
+     * anzumelden versucht, liest daraus seinen Anmeldestand statt des Grundes.
+     */
+    public function testAjaxSaveOutsideTheAudienceIsLoggedAndNamesTheAudience(): void
+    {
+        $foreign = Event::create([
+            'title' => 'Auftritt einer anderen Stimmgruppe',
+            'starts_at' => Carbon::now()->addDays(12)->setTime(19, 0),
+            'ends_at' => Carbon::now()->addDays(12)->setTime(22, 0),
+            'registration_enabled' => true,
+        ]);
+        $other = User::create([
+            'email' => 'registration_audience_' . bin2hex(random_bytes(6)) . '@example.test',
+            'password' => PasswordHasher::hash('secret'),
+            'first_name' => 'Resi',
+            'last_name' => 'Zielgruppe',
+            'is_active' => 1,
+        ]);
+        $this->giveAudience('event_id', (int) $foreign->id, ['user' => [(int) $other->id]]);
+
+        [$logger, $handler] = $this->logger();
+        $controller = $this->registrationController([
+            'view' => $this->createAppTwig('/registrations'),
+            'logger' => $logger,
+        ]);
+
+        $request = $this->makeRequest(
+            'POST',
+            '/registrations/' . $foreign->id,
+            ['status' => 'yes'],
+            [],
+            ['X-Requested-With' => 'XMLHttpRequest', 'Accept' => 'application/json']
+        );
+        $response = $controller->save($request, $this->makeResponse(), [
+            'event_id' => (string) $foreign->id,
+        ]);
+
+        $this->assertSame(403, $response->getStatusCode());
+        $payload = json_decode((string) $response->getBody(), true);
+        $this->assertSame('Du gehörst nicht zur Zielgruppe dieses Termins.', $payload['error']);
+
+        $record = $this->recordFor($handler, 'authz.denied');
+        $this->assertNotNull($record, 'Die Abweisung per fetch muss als authz.denied im Protokoll stehen.');
+        $this->assertSame('registration.save.event_forbidden', $record->context['reason']);
+        $this->assertSame((int) $foreign->id, $record->context['event_id']);
+
+        $this->assertSame(0, EventRegistration::where('event_id', $foreign->id)->count());
+    }
 }
