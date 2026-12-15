@@ -358,14 +358,19 @@
     // die Leiste ihren Platz frei und der Kasten sagt, woran es hängt.
     const readyTimer = root.setTimeout(function () {
         setBannerVisible(false);
+        const detail = device && device.querySelector('[data-push-device-worker-state]');
+        // Erst der Hinweis, dann die Abfrage: Hängt auch sie, bleibt der Kasten
+        // sonst wieder leer.
+        if (detail) {
+            detail.textContent = 'Zustand unbekannt';
+        }
+        showHint('worker');
         root.navigator.serviceWorker.getRegistration().then(workerProblem, function () {
             return 'nicht abrufbar';
         }).then(function (problem) {
-            const detail = device && device.querySelector('[data-push-device-worker-state]');
             if (detail) {
                 detail.textContent = problem;
             }
-            showHint('worker');
         });
     }, READY_TIMEOUT_MS);
 
