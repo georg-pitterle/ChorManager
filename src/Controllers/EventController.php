@@ -78,6 +78,7 @@ class EventController
      * dieselbe Regel, und zwei Fassungen desselben Satzes laufen auseinander.
      */
     private const DEADLINE_AFTER_START_ERROR = 'Der Anmeldeschluss darf nicht nach dem Terminbeginn liegen.';
+    private const DEADLINE_UNREADABLE_ERROR = 'Der Anmeldeschluss ist kein lesbares Datum.';
     private const SERIES_MULTI_DAY_ERROR = 'Serientermine liegen immer an einem einzigen Tag. '
         . 'Für mehrere Tage bitte einen Einzeltermin anlegen.';
 
@@ -295,6 +296,42 @@ class EventController
         (new ModalFormService('event_edit'))->setError($message, $formData);
 
         return $response->withHeader('Location', '/events/' . $eventId . '/edit')->withStatus(302);
+    }
+
+    /**
+     * Der Anmeldeschluss aus dem Formular, oder null, wenn keiner gilt.
+     *
+     * Ohne freigeschaltete Anmeldung und bei leerem Feld gilt keiner - der Wert
+     * wird dann verworfen, ohne etwas zu beanstanden. Ein Feld, das gar keine
+     * Wirkung hat, soll die Maske nicht festhalten.
+     *
+     * Steht dagegen etwas da, das kein Zeitpunkt ist, wird es beanstandet statt
+     * verworfen. Vorher fing der Rumpf den Lesefehler ab und setzte null: Der
+     * Termin wurde gespeichert, nur eben ohne Frist, und wer den Schluss
+     * eingetragen hatte, erfuhr nirgends warum er fehlt. Über die Maske ist das
+     * kaum zu erreichen - das Feld ist ein `datetime-local` -, aber es ist
+     * dieselbe lautlose Korrektur, die in Lauf 86 beim Kürzen des Schlusses
+     * schon abgelehnt wurde (siehe deadlineIsAfterStart()). Entscheidung aus
+     * Review-Lauf 105, Antwort 2A.
+     *
+     * Dass `Carbon::parse()` großzügig liest und den 30.02. still zum 2. März
+     * macht, bleibt wie es ist: Das Feld der Maske liefert diese Form nicht,
+     * und eine strenge Prüfung wie in EventTimeInput würde auch Schreibweisen
+     * abweisen, die heute gespeicherte Fristen tragen.
+     *
+     * @throws InvalidEventTimeException wenn ein Wert dasteht, der kein Zeitpunkt ist
+     */
+    private static function readRegistrationDeadline(bool $registrationEnabled, string $raw): ?string
+    {
+        if (!$registrationEnabled || $raw === '') {
+            return null;
+        }
+
+        try {
+            return Carbon::parse($raw)->format('Y-m-d H:i:s');
+        } catch (Exception) {
+            throw new InvalidEventTimeException(self::DEADLINE_UNREADABLE_ERROR);
+        }
     }
 
     /**
@@ -1138,14 +1175,6 @@ class EventController
         $registrationEnabled = !empty($data['registration_enabled']);
         $attendanceRequired = !empty($data['attendance_required']);
         $registrationDeadlineRaw = trim(InputValidator::asString($data['registration_deadline'] ?? null));
-        $registrationDeadline = null;
-        if ($registrationEnabled && $registrationDeadlineRaw !== '') {
-            try {
-                $registrationDeadline = Carbon::parse($registrationDeadlineRaw)->format('Y-m-d H:i:s');
-            } catch (Exception $e) {
-                $registrationDeadline = null;
-            }
-        }
 
         $formData = [
             'title' => $title,
@@ -1170,6 +1199,12 @@ class EventController
         try {
             $audienceSets = $this->audienceService->readRows($data);
         } catch (InvalidAudienceFilterException $exception) {
+            return $this->rejectCreate($response, $exception->getMessage(), $formData);
+        }
+
+        try {
+            $registrationDeadline = self::readRegistrationDeadline($registrationEnabled, $registrationDeadlineRaw);
+        } catch (InvalidEventTimeException $exception) {
             return $this->rejectCreate($response, $exception->getMessage(), $formData);
         }
 
@@ -1425,14 +1460,6 @@ class EventController
         $registrationEnabled = !empty($data['registration_enabled']);
         $attendanceRequired = !empty($data['attendance_required']);
         $registrationDeadlineRaw = trim(InputValidator::asString($data['registration_deadline'] ?? null));
-        $registrationDeadline = null;
-        if ($registrationEnabled && $registrationDeadlineRaw !== '') {
-            try {
-                $registrationDeadline = Carbon::parse($registrationDeadlineRaw)->format('Y-m-d H:i:s');
-            } catch (Exception $e) {
-                $registrationDeadline = null;
-            }
-        }
 
         $formData = [
             'title' => $title,
@@ -1457,6 +1484,12 @@ class EventController
         try {
             $audienceSets = $this->audienceService->readRows($data);
         } catch (InvalidAudienceFilterException $exception) {
+            return $this->rejectUpdate($response, $id, $exception->getMessage(), $formData);
+        }
+
+        try {
+            $registrationDeadline = self::readRegistrationDeadline($registrationEnabled, $registrationDeadlineRaw);
+        } catch (InvalidEventTimeException $exception) {
             return $this->rejectUpdate($response, $id, $exception->getMessage(), $formData);
         }
 

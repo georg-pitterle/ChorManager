@@ -159,6 +159,24 @@ class Event extends Model
         return Carbon::parse($deadline);
     }
 
+    /**
+     * Der Terminbeginn beendet die Anmeldung in jedem Fall, auch wenn eine
+     * spätere Frist eingetragen wäre - dieselbe Regel, gegen die das Formular
+     * seit Lauf 86 prüft.
+     *
+     * Bei einem ganztägigen Termin ist dieser Beginn 00:00:00 des ersten Tages.
+     * Die Anmeldung schließt damit, sobald der Termintag anbricht: Zu einem
+     * Probenwochenende sagt man am Vortag zu, nicht am Samstagmorgen. Aus
+     * demselben Grund weist das Formular einen Anmeldeschluss am Termintag ab -
+     * auch 10:00 Uhr liegt nach 00:00 Uhr.
+     *
+     * Das ist die Entscheidung aus Review-Lauf 105 (Antwort 1C) und kein
+     * Nebenergebnis der ganztägigen Termine: Der naheliegende Weg, dafür das
+     * Ende des ersten Tages zu nehmen, wurde abgelehnt. Er machte aus "bis zum
+     * Beginn" zwei Regeln - eine für Termine mit Uhrzeit, eine für ganztägige -,
+     * und die Zusage am Morgen des Termins kommt für die Planung ohnehin zu
+     * spät. EventAllDayRegistrationWindowFeatureTest hält es fest.
+     */
     public function isRegistrationOpen(): bool
     {
         if (!(bool) $this->registration_enabled) {

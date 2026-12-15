@@ -35,6 +35,7 @@ final class RegistrationDeadlineAfterStartFeatureTest extends TestCase
     use BuildsControllers;
 
     private const ERROR = 'Der Anmeldeschluss darf nicht nach dem Terminbeginn liegen.';
+    private const UNREADABLE_ERROR = 'Der Anmeldeschluss ist kein lesbares Datum.';
 
     protected function setUp(): void
     {
@@ -211,6 +212,105 @@ final class RegistrationDeadlineAfterStartFeatureTest extends TestCase
         $this->assertNull($_SESSION['error'] ?? null);
 
         $created = Event::where('title', 'Anmeldeschluss ohne Anmeldung')->first();
+        $this->assertNotNull($created);
+        $this->assertNull($created->registration_deadline);
+    }
+
+    /**
+     * Ein Anmeldeschluss, den Carbon nicht lesen kann, wird beanstandet statt
+     * verworfen.
+     *
+     * Bisher fing der Controller den Lesefehler ab und setzte den Wert auf
+     * null: Der Termin wurde gespeichert, nur eben ohne Frist, und wer den
+     * Schluss eingetragen hatte, erfuhr nirgends warum er weg war. Über die
+     * Maske ist das kaum zu erreichen - das Feld ist ein `datetime-local` und
+     * liefert immer lesbare Werte -, aber es ist dieselbe lautlose Korrektur,
+     * die in Lauf 86 beim Kürzen des Schlusses schon abgelehnt wurde.
+     *
+     * Entscheidung aus Review-Lauf 105 (Antwort 2A): behandeln wie jede andere
+     * Eingabeprüfung.
+     */
+    public function testAnlegenWeistEinenUnlesbarenSchlussAb(): void
+    {
+        $start = Carbon::now()->addDays(5)->setTime(19, 0);
+
+        $response = $this->controller()->create($this->makeRequest('POST', '/events', [
+            'title' => 'Anmeldeschluss unlesbar',
+            'starts_at' => $start->format('Y-m-d'),
+            'start_time' => $start->format('H:i'),
+            'end_time' => $start->copy()->addHours(2)->format('H:i'),
+            'audience' => [['all' => '1']],
+            'registration_enabled' => '1',
+            'registration_deadline' => 'morgen vielleicht',
+        ]), $this->makeResponse());
+
+        $this->assertSame(302, $response->getStatusCode());
+        $this->assertSame(self::UNREADABLE_ERROR, $_SESSION['error'] ?? null);
+        $this->assertNull(Event::where('title', 'Anmeldeschluss unlesbar')->first());
+    }
+
+    /**
+     * Beim Bearbeiten bleibt der bisherige Schluss stehen - wie bei einer Frist
+     * nach dem Beginn wird nichts geschrieben, nicht einmal teilweise.
+     */
+    public function testAendernWeistEinenUnlesbarenSchlussAbUndLaesstDenAltenStehen(): void
+    {
+        $start = Carbon::now()->addDays(5)->setTime(19, 0);
+        $keptDeadline = $start->copy()->subDays(2);
+
+        $event = Event::create([
+            'title' => 'Anmeldeschluss unlesbar Bestand',
+            'starts_at' => $start,
+            'ends_at' => $start->copy()->addHours(2),
+            'registration_enabled' => true,
+            'registration_deadline' => $keptDeadline,
+            'attendance_required' => false,
+        ]);
+        $this->openToEveryone($event);
+
+        $response = $this->controller()->update($this->makeRequest('POST', '/events/' . $event->id, [
+            'title' => 'Anmeldeschluss unlesbar Bestand',
+            'starts_at' => $start->format('Y-m-d'),
+            'start_time' => $start->format('H:i'),
+            'end_time' => $start->copy()->addHours(2)->format('H:i'),
+            'audience' => [['all' => '1']],
+            'registration_enabled' => '1',
+            'registration_deadline' => 'irgendwann',
+        ]), $this->makeResponse(), ['id' => (string) $event->id]);
+
+        $this->assertSame(302, $response->getStatusCode());
+        $this->assertSame(self::UNREADABLE_ERROR, $_SESSION['error'] ?? null);
+
+        $fresh = Event::find($event->id);
+        $this->assertSame(
+            $keptDeadline->format('Y-m-d H:i'),
+            Carbon::parse($fresh->registration_deadline)->format('Y-m-d H:i')
+        );
+    }
+
+    /**
+     * Ohne freigeschaltete Anmeldung gilt das Feld nicht, also wird ein
+     * unlesbarer Wert dort auch nicht beanstandet - sonst hinge die Maske an
+     * einem Feld fest, das gar keine Wirkung hat. Dieselbe Linie wie bei
+     * testOhneFreigeschalteteAnmeldungBleibtDasFeldWirkungslos().
+     */
+    public function testOhneFreigeschalteteAnmeldungStoertEinUnlesbarerSchlussNicht(): void
+    {
+        $start = Carbon::now()->addDays(5)->setTime(19, 0);
+
+        $response = $this->controller()->create($this->makeRequest('POST', '/events', [
+            'title' => 'Anmeldeschluss unlesbar ohne Anmeldung',
+            'starts_at' => $start->format('Y-m-d'),
+            'start_time' => $start->format('H:i'),
+            'end_time' => $start->copy()->addHours(2)->format('H:i'),
+            'audience' => [['all' => '1']],
+            'registration_deadline' => 'morgen vielleicht',
+        ]), $this->makeResponse());
+
+        $this->assertSame(302, $response->getStatusCode());
+        $this->assertNull($_SESSION['error'] ?? null);
+
+        $created = Event::where('title', 'Anmeldeschluss unlesbar ohne Anmeldung')->first();
         $this->assertNotNull($created);
         $this->assertNull($created->registration_deadline);
     }
