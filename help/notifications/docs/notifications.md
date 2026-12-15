@@ -109,6 +109,7 @@ Eine **0** schaltet die jeweilige Erinnerung ganz ab. Für die Erinnerung an Umf
 - **Ein abgeschalteter Anlass verschwindet aus dem Profil** – wer ihn dort sucht, findet ihn nicht mehr. Das ist Absicht: Ein Schalter für etwas, das ohnehin nie kommt, wäre irreführend.
 - **Keine E-Mail-Adresse hinterlegt** – dann kommen nur der Eintrag in der Glocke und, falls eingeschaltet, die Push-Nachricht.
 - **Push kommt nicht an, obwohl der Schalter an ist** – Push muss zusätzlich auf dem Gerät eingeschaltet sein (Abschnitt 3). Hat dein Browser Benachrichtigungen für den Chor-Manager blockiert, erlaube sie in den Einstellungen des Browsers wieder.
+- **„Push reagiert auf diesem Gerät nicht“** – dieser Hinweis erscheint im Kasten **Push auf diesem Gerät**, wenn der Browser Push nicht in Gang bekommt. Schließe die App ganz und öffne sie neu. Hilft das nicht, deinstalliere die App vom Startbildschirm und installiere sie erneut – das setzt den gespeicherten Zustand zurück, an dem es meist hängt.
 - **Nur neu Hinzugekommene werden benachrichtigt** – änderst du die Zuweisung einer Aufgabe, bekommen nur die neuen Personen Bescheid. Wer schon eingetragen war, weiß es bereits.
 - **Private Bemerkungen bleiben privat** – eine Bemerkung mit dem Häkchen "Privat" löst keine Benachrichtigung aus.
 - **Abgesagte Termine kommen ohne Link zum Termin** – er ist gelöscht. Mail und Glocke nennen Titel und Datum, damit du ihn im eigenen Kalender findest; der Eintrag in der Glocke führt zur Terminliste.
