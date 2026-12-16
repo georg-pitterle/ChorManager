@@ -6576,10 +6576,48 @@ html[data-vgl-ready] .voice-group-list-note-form:not(.is-dirty) .voice-group-lis
     color: var(--theme-text-muted);
 }
 
+.program-items--no-times .program-item-main {
+    grid-template-columns: auto auto 1fr auto auto;
+}
+
 .program-item-start,
 .program-item-duration {
     font-variant-numeric: tabular-nums;
     white-space: nowrap;
+}
+
+/* Geschätzt, weil davor ein Punkt ohne Dauer steht */
+.program-item-start.is-estimated {
+    color: var(--theme-text-muted);
+}
+
+.program-item-duration {
+    color: var(--theme-text-muted);
+}
+
+.program-item-duration--missing {
+    font-size: var(--font-size-meta);
+    padding: 0.125rem 0.5rem;
+    border-radius: var(--app-radius);
+    background: var(--bs-warning-bg-subtle);
+    color: var(--bs-warning-text-emphasis);
+}
+
+.program-total-value {
+    font-weight: 600;
+}
+
+.program-total-gap {
+    color: var(--bs-warning-text-emphasis);
+}
+
+.program-save-status:not(:empty) {
+    margin-right: 0.5rem;
+    color: var(--theme-text-muted);
+}
+
+.program-save-status:not(:empty)::before {
+    content: "\2713\00a0";
 }
 
 .program-item-body {
@@ -6620,6 +6658,34 @@ html[data-vgl-ready] .voice-group-list-note-form:not(.is-dirty) .voice-group-lis
     margin-top: 0.25rem;
 }
 
+/* Mit Skript öffnet der Stift-Knopf den Editor; ohne bleibt der Textlink. */
+.program-items--enhanced .program-item-editor > summary {
+    display: none;
+}
+
+.program-item-edit[aria-expanded="true"] {
+    background: var(--bs-secondary-bg);
+}
+
+.program-item-form-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 0.5rem;
+    margin-top: 1rem;
+}
+
+.program-add > summary {
+    list-style: none;
+}
+
+.program-add > summary::-webkit-details-marker {
+    display: none;
+}
+
+.program-add[open] > summary {
+    display: none;
+}
+
 .program-item-editor[open] {
     border-top: 1px solid var(--theme-border);
     margin-top: 0.5rem;
@@ -6641,9 +6707,33 @@ html[data-vgl-ready] .voice-group-list-note-form:not(.is-dirty) .voice-group-lis
         order: 5;
     }
 
+    .program-items--no-times .program-item-main {
+        grid-template-columns: auto auto 1fr;
+    }
+
+    .program-item-duration {
+        justify-self: end;
+    }
+
     .program-item-actions {
         grid-column: 1 / -1;
         order: 6;
         justify-content: flex-end;
+        gap: 0.5rem;
+    }
+
+    /* Tippziele am Telefon: mindestens 44 px */
+    .program-item-actions .btn,
+    .program-item-handle {
+        min-width: 44px;
+        min-height: 44px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+    }
+
+    .program-item-form-actions .btn {
+        flex: 1 1 0;
+        min-height: 44px;
     }
 }

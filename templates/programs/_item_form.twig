@@ -1,7 +1,9 @@
 {#
     Formular für einen Programmpunkt, zum Hinzufügen (item = null) und zum Bearbeiten.
     Erwartet: action, prefix (eindeutig je Formular), item, project_songs, type_labels,
-    booklet_defaults, submit_label, has_project.
+    booklet_defaults, submit_label, has_project, can_edit_song_duration.
+    Bei Liedern zeigt das Dauerfeld die Länge aus dem Repertoire und schreibt sie
+    dorthin zurück - nur mit dem Recht, das Repertoire zu pflegen.
 #}
 {% set _type = item ? item.type : "song" %}
 {% set _type = has_project or item ? _type : "external_song" %}
@@ -11,7 +13,8 @@
       class="program-item-form"
       data-program-item-form
       data-booklet-defaults="{{ booklet_defaults|json_encode }}"
-      data-follow-booklet-default="{{ item ? "0" : "1" }}">
+      data-follow-booklet-default="{{ item ? "0" : "1" }}"
+      data-song-duration="{{ can_edit_song_duration ? "1" : "0" }}">
     <div class="row g-3">
         <div class="col-sm-6 col-lg-4">
             <label for="{{ prefix }}-type" class="form-label">Art</label>
@@ -29,16 +32,27 @@
             <label for="{{ prefix }}-song" class="form-label">Lied aus dem Projekt</label>
             {% set _song_ids = project_songs|map(song => song.id) %}
             {% set _keeps_song = item and item.type == "song" and item.song_id not in _song_ids %}
-            <select id="{{ prefix }}-song" name="song_id" class="form-select">
+            <select id="{{ prefix }}-song"
+                    name="song_id"
+                    class="form-select"
+                    data-song-select
+                    {{ can_edit_song_duration ? "" : "aria-describedby=\"" ~ prefix ~ "-song-help\"" }}>
                 {% if _keeps_song %}
                     <option value="{{ item.song_id }}" selected>{{ item.title }} ({{ item.flag ?? "nicht mehr im Projekt" }})</option>
                 {% endif %}
                 {% for song in project_songs %}
-                    <option value="{{ song.id }}" {{ item and item.song_id == song.id ? "selected" : "" }}>{{ song.title }}</option>
+                    <option value="{{ song.id }}"
+                            data-duration="{{ song.duration_seconds }}"
+                            {{ item and item.song_id == song.id ? "selected" : "" }}>{{ song.title }}</option>
                 {% else %}
                     <option value="">Dem Projekt ist noch kein Lied zugeordnet</option>
                 {% endfor %}
             </select>
+            {% if not can_edit_song_duration %}
+                <div id="{{ prefix }}-song-help" class="form-text">
+                    Die Länge kommt aus dem Repertoire und wird dort gepflegt.
+                </div>
+            {% endif %}
         </div>
 
         <div class="col-sm-6 col-lg-8" data-item-field="title">
@@ -78,9 +92,12 @@
                    class="form-control"
                    inputmode="numeric"
                    placeholder="m:ss"
+                   data-duration-input
                    aria-describedby="{{ prefix }}-duration-help"
-                   value="{{ item ? item.form.duration : "" }}">
-            <div id="{{ prefix }}-duration-help" class="form-text">z. B. 3:30 oder 20</div>
+                   value="{{ not item ? "" : (item.type == "song" ? (can_edit_song_duration ? item.form.song_duration : "") : item.form.duration) }}">
+            <div id="{{ prefix }}-duration-help" class="form-text">
+                z. B. 3:30 oder 20<span data-item-field="song-duration-note"> · gilt fürs Lied im Repertoire</span>
+            </div>
         </div>
 
         <div class="col-sm-8 col-lg-9">
@@ -120,7 +137,8 @@
         </div>
     </div>
 
-    <div class="form-action-bar mt-3">
+    <div class="program-item-form-actions">
+        <button type="button" class="btn btn-outline-secondary" data-form-cancel>Abbrechen</button>
         <button type="submit" class="btn btn-primary">{{ submit_label }}</button>
     </div>
 </form>

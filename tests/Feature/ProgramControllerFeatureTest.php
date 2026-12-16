@@ -128,7 +128,7 @@ final class ProgramControllerFeatureTest extends TestCase
         $html = $this->body($this->show($program));
 
         $this->assertStringContainsString('Rede/Moderation', $html);
-        $this->assertStringContainsString('nicht angegeben', $html);
+        $this->assertStringContainsString('Dauer fehlt', $html);
         $this->assertStringContainsString('19:30', $html);
         $this->assertStringContainsString('19:34', $html);
         $this->assertStringContainsString('19:36', $html);
@@ -136,7 +136,74 @@ final class ProgramControllerFeatureTest extends TestCase
         $this->assertStringContainsString('Lied gelöscht', $html);
         $this->assertStringContainsString('Weg alt', $html);
         $this->assertStringContainsString('2 Projektlieder fehlen im Programm', $html);
-        $this->assertMatchesRegularExpression('/Gesamt:\s*6 min\s*·\s*2 Punkte ohne Dauer/', $html);
+        $text = preg_replace('/\s+/', ' ', strip_tags($html));
+        $this->assertMatchesRegularExpression('/Gesamt: 6 min · 2 Punkte ohne Dauer/u', (string) $text);
+    }
+
+    public function testTimesAfterAGapAreEstimatedAndTheGapIsNamed(): void
+    {
+        $project = $this->makeProgramProject();
+        $open = $this->makeProgramSong('Offen', null, $project);
+        $program = $this->makeProgram($this->makeProgramEvent([$project]), $project);
+        $this->makeProgramItem($program, ['type' => ProgramItem::TYPE_SPEECH, 'title' => 'Begrüßung', 'duration_seconds' => 210]);
+        $gap = $this->makeProgramItem($program, ['type' => ProgramItem::TYPE_SONG, 'song_id' => $open->id, 'title' => 'x']);
+        $this->makeProgramItem($program, ['type' => ProgramItem::TYPE_BREAK, 'title' => 'Pause', 'duration_seconds' => 900]);
+
+        $html = $this->body($this->show($program));
+
+        // Die Pause beginnt geschätzt um 19:34, weil vor ihr ein Lied ohne Länge steht.
+        $this->assertMatchesRegularExpression('/program-item-start[^"]*is-estimated[^>]*>\s*≈\s*19:34/u', $html);
+        $this->assertStringContainsString('3:30 min', $html);
+        $this->assertStringContainsString('15 min', $html);
+        $this->assertStringNotContainsString('>15:00<', $html);
+        $this->assertStringContainsString('Dauer fehlt', $html);
+        $this->assertStringContainsString('href="#program-item-' . $gap->id . '"', $html);
+        $this->assertStringContainsString('id="program-item-' . $gap->id . '"', $html);
+        $this->assertStringContainsString('data-start="19:30"', $html);
+        $this->assertStringContainsString('data-duration="900"', $html);
+    }
+
+    public function testTheSongEditorOffersTheRepertoireDurationOnlyWithTheRight(): void
+    {
+        $project = $this->makeProgramProject();
+        $song = $this->makeProgramSong('Abendlied', 210, $project);
+        $program = $this->makeProgram($this->makeProgramEvent([$project]), $project);
+        $item = $this->makeProgramItem($program, ['type' => ProgramItem::TYPE_SONG, 'song_id' => $song->id, 'title' => 'x']);
+
+        $without = $this->body($this->show($program));
+        $this->assertMatchesRegularExpression('/id="item-' . $item->id . '-duration"[^>]*value=""/', $without);
+        $this->assertStringContainsString('data-song-duration="0"', $without);
+        $this->assertStringContainsString('Die Länge kommt aus dem Repertoire', $without);
+
+        $_SESSION['can_manage_song_library'] = true;
+        $with = $this->body($this->show($program));
+        $this->assertMatchesRegularExpression('/id="item-' . $item->id . '-duration"[^>]*value="3:30"/', $with);
+        $this->assertStringContainsString('data-song-duration="1"', $with);
+        $this->assertMatchesRegularExpression('/<option value="' . $song->id . '"[^>]*data-duration="210"/', $with);
+    }
+
+    public function testSavingASongItemWritesTheDurationOnlyWithTheRepertoireRight(): void
+    {
+        $project = $this->makeProgramProject();
+        $song = $this->makeProgramSong('Abendlied', 210, $project);
+        $program = $this->makeProgram($this->makeProgramEvent([$project]), $project);
+        $item = $this->makeProgramItem($program, ['type' => ProgramItem::TYPE_SONG, 'song_id' => $song->id, 'title' => 'x']);
+        $save = fn(): mixed => $this->controller()->updateItem(
+            $this->makeRequest('POST', '/programs/' . $program->id . '/items/' . $item->id, [
+                'type' => ProgramItem::TYPE_SONG,
+                'song_id' => (string) $song->id,
+                'duration' => '4:10',
+            ]),
+            $this->makeResponse(),
+            ['id' => (string) $program->id, 'itemId' => (string) $item->id]
+        );
+
+        $save();
+        $this->assertSame(210, (int) $song->fresh()->duration_seconds);
+
+        $_SESSION['can_manage_song_library'] = true;
+        $save();
+        $this->assertSame(250, (int) $song->fresh()->duration_seconds);
     }
 
     public function testAProgramWithoutProjectAsksForANewOne(): void

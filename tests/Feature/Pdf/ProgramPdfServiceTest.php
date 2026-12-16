@@ -51,6 +51,17 @@ final class ProgramPdfServiceTest extends TestCase
         $this->assertStringContainsString('Gesamt: 7 min · 2 Punkte ohne Dauer', $text);
     }
 
+    /** Hinter dem Umbau ohne Dauer ist die Zeit nur geschätzt - auch auf Papier sichtbar. */
+    public function testTimesAfterAGapAreMarkedAsEstimated(): void
+    {
+        $canvas = $this->fakeCanvas();
+        (new ProgramPdfService($canvas))->planning($this->sampleProgram());
+
+        $this->assertContains('19:37', $canvas->texts, 'Der Umbau selbst beginnt sicher.');
+        $this->assertContains('~19:37', $canvas->texts);
+        $this->assertStringContainsString('~ = geschätzt', implode("\n", $canvas->texts));
+    }
+
     public function testTheBookletLeavesOutEverythingInternal(): void
     {
         $canvas = $this->fakeCanvas();

@@ -13,16 +13,19 @@ use DateTimeInterface;
  * Beginnzeiten und Gesamtdauer eines Programms, ohne Datenbank.
  *
  * Die Beginnzeit eines Punkts ist der Terminbeginn plus die Dauern davor, auf
- * die Minute gerundet. Ab dem ersten Punkt ohne Dauer ist jede weitere Uhrzeit
- * geraten und wird deshalb nicht angezeigt (null).
+ * die Minute gerundet. Ein Punkt ohne Dauer zählt mit null Minuten; jede
+ * Uhrzeit danach ist deshalb nur geschätzt und wird so gekennzeichnet.
  */
 final class ProgramTimeline
 {
     /**
      * @param list<?string> $startTimes
+     * @param list<bool> $estimatedStarts
      */
     private function __construct(
         private readonly array $startTimes,
+        private readonly array $estimatedStarts,
+        private readonly ?int $firstItemWithoutDuration,
         private readonly int $totalSeconds,
         private readonly int $itemsWithoutDuration,
         private readonly bool $showsStartTimes
@@ -50,32 +53,48 @@ final class ProgramTimeline
         $base = $start === null ? null : DateTimeImmutable::createFromInterface($start);
 
         $startTimes = [];
-        $elapsed = 0;
-        $known = $showsStartTimes;
+        $estimated = [];
+        $firstWithout = null;
         $total = 0;
         $withoutDuration = 0;
 
-        foreach ($items as $item) {
-            $startTimes[] = $known && $base !== null ? self::clock($base, $elapsed) : null;
+        foreach ($items as $index => $item) {
+            $startTimes[] = $showsStartTimes && $base !== null ? self::clock($base, $total) : null;
+            $estimated[] = $showsStartTimes && $firstWithout !== null;
 
             $duration = $item['duration'];
             if ($duration === null) {
                 $withoutDuration++;
-                $known = false;
+                $firstWithout ??= $index;
                 continue;
             }
 
-            $elapsed += $duration;
             $total += $duration;
         }
 
-        return new self($startTimes, $total, $withoutDuration, $showsStartTimes);
+        return new self($startTimes, $estimated, $firstWithout, $total, $withoutDuration, $showsStartTimes);
     }
 
     /** @return list<?string> */
     public function startTimes(): array
     {
         return $this->startTimes;
+    }
+
+    /**
+     * Je Punkt: Steht vor ihm ein Punkt ohne Dauer, ist seine Uhrzeit nur geschätzt.
+     *
+     * @return list<bool>
+     */
+    public function estimatedStarts(): array
+    {
+        return $this->estimatedStarts;
+    }
+
+    /** Index des ersten Punkts ohne Dauer, null wenn alle eine haben. */
+    public function firstItemWithoutDuration(): ?int
+    {
+        return $this->firstItemWithoutDuration;
     }
 
     public function totalSeconds(): int

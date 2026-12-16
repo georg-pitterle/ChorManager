@@ -11,8 +11,9 @@ use PHPUnit\Framework\TestCase;
 /**
  * Beginnzeiten und Gesamtdauer eines Programms.
  *
- * Nach dem ersten Punkt ohne Dauer wird keine Uhrzeit mehr geraten; die Summe
- * nennt, wie viele Punkte ohne Dauer sind.
+ * Nach dem ersten Punkt ohne Dauer wird weitergerechnet, als dauerte er null
+ * Minuten; diese Uhrzeiten gelten als geschätzt. Die Summe nennt, wie viele
+ * Punkte ohne Dauer sind.
  */
 final class ProgramTimelineTest extends TestCase
 {
@@ -25,9 +26,11 @@ final class ProgramTimelineTest extends TestCase
         );
 
         $this->assertTrue($timeline->showsStartTimes());
-        $this->assertSame(['19:30', '19:34', '19:36', null], $timeline->startTimes());
+        $this->assertSame(['19:30', '19:34', '19:36', '19:36'], $timeline->startTimes());
+        $this->assertSame([false, false, false, true], $timeline->estimatedStarts());
         $this->assertSame(1530, $timeline->totalSeconds());
         $this->assertSame(1, $timeline->itemsWithoutDuration());
+        $this->assertSame(2, $timeline->firstItemWithoutDuration());
     }
 
     public function testAnAllDayEventShowsNoStartTimes(): void
@@ -40,6 +43,7 @@ final class ProgramTimelineTest extends TestCase
 
         $this->assertFalse($timeline->showsStartTimes());
         $this->assertSame([null, null], $timeline->startTimes());
+        $this->assertSame([false, false], $timeline->estimatedStarts());
         $this->assertSame(330, $timeline->totalSeconds());
     }
 
@@ -58,6 +62,7 @@ final class ProgramTimelineTest extends TestCase
         $this->assertSame([], $timeline->startTimes());
         $this->assertSame(0, $timeline->totalSeconds());
         $this->assertSame(0, $timeline->itemsWithoutDuration());
+        $this->assertNull($timeline->firstItemWithoutDuration());
     }
 
     public function testTheFirstItemWithoutDurationStillGetsItsStart(): void
@@ -68,7 +73,9 @@ final class ProgramTimelineTest extends TestCase
             false
         );
 
-        $this->assertSame(['19:30', null], $timeline->startTimes());
+        $this->assertSame(['19:30', '19:30'], $timeline->startTimes());
+        $this->assertSame([false, true], $timeline->estimatedStarts());
+        $this->assertSame(0, $timeline->firstItemWithoutDuration());
         $this->assertSame(60, $timeline->totalSeconds());
         $this->assertSame(1, $timeline->itemsWithoutDuration());
     }

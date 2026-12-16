@@ -258,6 +258,87 @@ final class ProgramServiceFeatureTest extends TestCase
         $this->assertSame(1, $item->position);
     }
 
+    public function testTheSongDurationGoesBackToTheRepertoireWhenAllowed(): void
+    {
+        $project = $this->makeProgramProject();
+        $program = $this->makeProgram($this->makeProgramEvent([$project]), $project);
+        $song = $this->makeProgramSong('Abendlied', null, $project);
+
+        $item = $this->service->addItem($program, [
+            'type' => ProgramItem::TYPE_SONG,
+            'song_id' => (string) $song->id,
+            'duration' => '3:30',
+        ], true);
+
+        $this->assertSame(210, (int) $song->fresh()->duration_seconds);
+        $this->assertNull($item->fresh()->duration_seconds, 'Die Länge gehört dem Lied, nicht dem Punkt.');
+
+        $this->service->updateItem($item->fresh(), [
+            'type' => ProgramItem::TYPE_SONG,
+            'song_id' => (string) $song->id,
+            'duration' => '4',
+        ], true);
+        $this->assertSame(240, (int) $song->fresh()->duration_seconds);
+
+        $this->service->updateItem($item->fresh(), [
+            'type' => ProgramItem::TYPE_SONG,
+            'song_id' => (string) $song->id,
+            'duration' => '',
+        ], true);
+        $this->assertNull($song->fresh()->duration_seconds, 'Geleert im Planer heißt geleert im Repertoire.');
+        $this->assertTrue($this->logs->hasInfoThatContains('Liedlänge aus dem Programmplaner'));
+    }
+
+    public function testAddingASongWithAnEmptyDurationLeavesTheRepertoireAlone(): void
+    {
+        $project = $this->makeProgramProject();
+        $program = $this->makeProgram($this->makeProgramEvent([$project]), $project);
+        $song = $this->makeProgramSong('Abendlied', 210, $project);
+
+        $this->service->addItem($program, [
+            'type' => ProgramItem::TYPE_SONG,
+            'song_id' => (string) $song->id,
+            'duration' => '',
+        ], true);
+
+        $this->assertSame(210, (int) $song->fresh()->duration_seconds);
+    }
+
+    public function testWithoutTheRepertoireRightTheSongDurationStaysUntouched(): void
+    {
+        $project = $this->makeProgramProject();
+        $program = $this->makeProgram($this->makeProgramEvent([$project]), $project);
+        $song = $this->makeProgramSong('Abendlied', 210, $project);
+
+        $this->service->addItem($program, [
+            'type' => ProgramItem::TYPE_SONG,
+            'song_id' => (string) $song->id,
+            'duration' => '9:00',
+        ]);
+
+        $this->assertSame(210, (int) $song->fresh()->duration_seconds);
+    }
+
+    public function testAnInvalidSongDurationIsRejectedAndChangesNothing(): void
+    {
+        $project = $this->makeProgramProject();
+        $program = $this->makeProgram($this->makeProgramEvent([$project]), $project);
+        $song = $this->makeProgramSong('Abendlied', 210, $project);
+
+        try {
+            $this->service->addItem($program, [
+                'type' => ProgramItem::TYPE_SONG,
+                'song_id' => (string) $song->id,
+                'duration' => '9:99',
+            ], true);
+            $this->fail('Eine ungültige Dauer muss abgewiesen werden.');
+        } catch (ProgramValidationException) {
+        }
+
+        $this->assertSame(210, (int) $song->fresh()->duration_seconds);
+        $this->assertSame(0, $program->items()->count());
+    }
+
     public function testFreeItemsNeedATitle(): void
     {
         $program = $this->makeProgram($this->makeProgramEvent(), $this->makeProgramProject());

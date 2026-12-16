@@ -7,6 +7,7 @@ import {
     createProgramWithAllSongs,
     createSongInProject,
     moveItemUp,
+    openAddItemForm,
     programItemTitles,
     programsModuleEnabled,
 } from '../steps/programs.mjs';
@@ -35,13 +36,14 @@ test('Programmplaner: Konzert mit Gastchor planen und Programmheft ausgeben', as
         expect(await programItemTitles(page)).toEqual(PROGRAM_SONGS.map((song) => song.title));
         await expect(page.locator('.program-item-start').first()).toHaveText('19:30');
         await expect(page.locator('.program-item', { hasText: PROGRAM_SONGS[1].title }))
-            .toContainText('nicht angegeben');
+            .toContainText('Dauer fehlt');
         return id;
     });
 
     await test.step('Lied des Gastchors und Umbau ergänzen', async () => {
         await addProgramItem(page, { typeLabel: 'Lied (extern)', ...GUEST_SONG });
         // Ein Umbau geht per Vorgabe nicht ins Programmheft.
+        await openAddItemForm(page);
         await page.locator('#new-item-type').selectOption({ label: 'Umbau' });
         await expect(page.locator('#new-item-booklet')).not.toBeChecked();
         await addProgramItem(page, { typeLabel: 'Umbau', ...CHANGEOVER });

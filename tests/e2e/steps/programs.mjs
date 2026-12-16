@@ -38,9 +38,18 @@ export async function createProgramWithAllSongs(page, eventId, projectName) {
     return Number(page.url().split('/').pop());
 }
 
+/** Klappt das Formular "Punkt hinzufügen" am Ende des Ablaufs auf (show.twig, details.program-add). */
+export async function openAddItemForm(page) {
+    const add = page.locator('details.program-add');
+    if ((await add.getAttribute('open')) === null) {
+        await add.locator('summary').click();
+    }
+    return add.locator('form');
+}
+
 /** Fügt über das Formular "Punkt hinzufügen" einen Punkt hinzu. */
 export async function addProgramItem(page, { typeLabel, title, composer, performers, duration, notes }) {
-    const form = page.locator('section.program-add form');
+    const form = await openAddItemForm(page);
     await form.locator('#new-item-type').selectOption({ label: typeLabel });
     if (title !== undefined) {
         await form.locator('#new-item-title').fill(title);
@@ -66,12 +75,15 @@ export async function programItemTitles(page) {
     return page.locator('.program-item .program-item-name').allTextContents();
 }
 
-/** Schiebt den Punkt mit diesem Titel per Knopf eine Stelle nach oben und wartet auf das Neuladen. */
+/**
+ * Schiebt den Punkt mit diesem Titel per Knopf eine Stelle nach oben. Die Seite lädt
+ * dabei nicht neu; gewartet wird auf die Meldung "Reihenfolge gespeichert", danach
+ * lädt der Baustein selbst neu, damit die folgende Prüfung den Stand des Servers sieht.
+ */
 export async function moveItemUp(page, title) {
     const item = page.locator('.program-item', { has: page.locator('.program-item-name', { hasText: title }) });
-    await Promise.all([
-        page.waitForEvent('load'),
-        item.locator('[data-move="up"]').click(),
-    ]);
+    await item.locator('[data-move="up"]').click();
+    await expect(page.locator('[data-reorder-status]')).toHaveText('Reihenfolge gespeichert');
+    await page.reload();
     await expect(page.locator('.program-item').first()).toBeVisible();
 }

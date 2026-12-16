@@ -81,30 +81,43 @@
     <section aria-labelledby="program-items-title" class="mb-4">
         <div class="d-flex flex-wrap justify-content-between align-items-baseline gap-2 mb-2">
             <h2 class="dashboard-section-title mb-0" id="program-items-title">Ablauf</h2>
-            <p class="mb-0 text-muted program-total" data-program-total>
-                Gesamt: {{ total }}{% if items_without_duration > 0 %} · {{ items_without_duration }} {{ items_without_duration == 1 ? "Punkt" : "Punkte" }} ohne Dauer{% endif %}
+            <p class="mb-0 program-total" data-program-total>
+                <span class="program-save-status" data-reorder-status role="status"></span>
+                Gesamt: <span class="program-total-value">{{ total }}</span>
+                {%- if items_without_duration > 0 %} · <a href="#program-item-{{ first_gap_item_id }}" class="program-total-gap">
+                    {{- items_without_duration }} {{ items_without_duration == 1 ? "Punkt" : "Punkte" }} ohne Dauer</a>
+                {%- endif %}
             </p>
         </div>
 
         {% if items is empty %}
-            <p class="text-muted">Noch keine Programmpunkte. Füge unten den ersten hinzu.</p>
+            <p class="text-muted">Noch keine Programmpunkte.</p>
         {% else %}
             <p class="visually-hidden" id="program-reorder-help">
                 Zum Umsortieren ziehen oder die Knöpfe „nach oben“ und „nach unten“ verwenden.
             </p>
-            <ol class="program-items list-unstyled"
+            <ol class="program-items list-unstyled{{ shows_start_times ? "" : " program-items--no-times" }}"
                 data-program-items
                 data-reorder-url="/programs/{{ program.id }}/reorder"
+                data-start="{{ start_clock }}"
                 aria-describedby="program-reorder-help">
                 {% for item in items %}
-                    <li class="program-item{{ item.flag ? " program-item--flagged" : "" }}" data-item-id="{{ item.id }}">
+                    <li class="program-item{{ item.flag ? " program-item--flagged" : "" }}"
+                        id="program-item-{{ item.id }}"
+                        data-item-id="{{ item.id }}"
+                        data-duration="{{ item.duration_seconds }}">
                         <div class="program-item-main">
                             <span class="program-item-handle" title="Ziehen zum Umsortieren" aria-hidden="true">
                                 <i class="bi bi-grip-vertical"></i>
                             </span>
                             <span class="program-item-position" data-item-position>{{ loop.index }}</span>
                             {% if shows_start_times %}
-                                <span class="program-item-start">{{ item.start_time ?? "—" }}</span>
+                                <span class="program-item-start{{ item.start_estimated ? " is-estimated" : "" }}"
+                                      data-item-start
+                                      data-estimated-title="Geschätzt: Davor fehlt bei einem Punkt die Dauer."
+                                      {% if item.start_estimated %}title="Geschätzt: Davor fehlt bei einem Punkt die Dauer."{% endif %}>
+                                    {{- item.start_estimated ? "≈ " : "" }}{{ item.start_time ?? "—" -}}
+                                </span>
                             {% endif %}
                             <div class="program-item-body">
                                 <div class="program-item-title">
@@ -127,8 +140,20 @@
                                     <div class="small program-item-notes">{{ item.notes|nl2br }}</div>
                                 {% endif %}
                             </div>
-                            <span class="program-item-duration{{ item.has_duration ? "" : " text-muted" }}">{{ item.duration_label }}</span>
+                            {% if item.has_duration %}
+                                <span class="program-item-duration">{{ item.duration_label }}</span>
+                            {% else %}
+                                <span class="program-item-duration program-item-duration--missing">Dauer fehlt</span>
+                            {% endif %}
                             <div class="program-item-actions">
+                                <button type="button"
+                                        class="btn btn-sm btn-outline-secondary program-item-edit"
+                                        data-edit-toggle
+                                        aria-controls="program-item-editor-{{ item.id }}"
+                                        aria-expanded="false"
+                                        aria-label="{{ item.title }} bearbeiten">
+                                    <i class="bi bi-pencil" aria-hidden="true"></i>
+                                </button>
                                 <button type="button" class="btn btn-sm btn-outline-secondary" data-move="up" aria-label="{{ item.title }} nach oben">
                                     <i class="bi bi-arrow-up" aria-hidden="true"></i>
                                 </button>
@@ -144,7 +169,7 @@
                                 </form>
                             </div>
                         </div>
-                        <details class="program-item-editor">
+                        <details class="program-item-editor" id="program-item-editor-{{ item.id }}">
                             <summary>Bearbeiten</summary>
                             {{ include("programs/_item_form.twig", {
                                 action: "/programs/" ~ program.id ~ "/items/" ~ item.id,
@@ -152,25 +177,29 @@
                                 item: item,
                                 submit_label: "Speichern",
                                 has_project: project is not null,
+                                can_edit_song_duration: can_edit_song_duration,
                             }) }}
                         </details>
                     </li>
                 {% endfor %}
             </ol>
         {% endif %}
-    </section>
 
-    <section aria-labelledby="program-add-title" class="program-add">
-        <h2 class="dashboard-section-title" id="program-add-title">Punkt hinzufügen</h2>
-        <div class="surface-card form-surface card border-0 p-3 p-md-4">
-            {{ include("programs/_item_form.twig", {
-                action: "/programs/" ~ program.id ~ "/items",
-                prefix: "new-item",
-                item: null,
-                submit_label: "Hinzufügen",
-                has_project: project is not null,
-            }) }}
-        </div>
+        <details class="program-add"{{ items is empty ? " open" : "" }}>
+            <summary class="btn btn-outline-primary">
+                <i class="bi bi-plus-lg me-1" aria-hidden="true"></i>Punkt hinzufügen
+            </summary>
+            <div class="surface-card form-surface card border-0 p-3 p-md-4 mt-2">
+                {{ include("programs/_item_form.twig", {
+                    action: "/programs/" ~ program.id ~ "/items",
+                    prefix: "new-item",
+                    item: null,
+                    submit_label: "Hinzufügen",
+                    has_project: project is not null,
+                    can_edit_song_duration: can_edit_song_duration,
+                }) }}
+            </div>
+        </details>
     </section>
 
     <section aria-labelledby="program-export-title" class="program-export mt-4">

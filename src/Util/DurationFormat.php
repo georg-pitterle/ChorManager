@@ -49,6 +49,19 @@ final class DurationFormat
         return sprintf('%d:%02d', intdiv($seconds, 60), $seconds % 60);
     }
 
+    /**
+     * Dauer zum Lesen, immer mit Einheit: "15 min", "3:30 min". Ohne Einheit läse
+     * sich "15:00" neben einer Beginnzeit wie eine Uhrzeit.
+     */
+    public static function label(?int $seconds): string
+    {
+        if ($seconds === null) {
+            return self::NOT_GIVEN;
+        }
+
+        return ($seconds % 60 === 0 ? (string) intdiv($seconds, 60) : self::format($seconds)) . ' min';
+    }
+
     /** Gesamtdauer: unter einer Stunde in Minuten, sonst als Stunden:Minuten. */
     public static function total(int $seconds): string
     {

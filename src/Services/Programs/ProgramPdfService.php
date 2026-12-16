@@ -49,6 +49,7 @@ final class ProgramPdfService
         $program->loadMissing(['event', 'project', 'items.song']);
         $timeline = ProgramTimeline::forProgram($program);
         $startTimes = $timeline->startTimes();
+        $estimated = $timeline->estimatedStarts();
         $textWidth = $this->planningTextWidth();
 
         $blocks = [];
@@ -78,7 +79,8 @@ final class ProgramPdfService
             $blocks[] = [
                 'height' => count($lines) * self::LINE_HEIGHT + self::ROW_PADDING,
                 'number' => (string) ($index + 1),
-                'start' => $startTimes[$index] ?? '',
+                // "~" statt "≈": Die Grundschrift des PDFs kennt nur Latin-1.
+                'start' => ($estimated[$index] ?? false ? '~' : '') . ($startTimes[$index] ?? ''),
                 'type' => $item->typeLabel(),
                 'lines' => $lines,
                 'duration' => DurationFormat::format($item->effectiveDurationSeconds()),
@@ -89,6 +91,9 @@ final class ProgramPdfService
         $without = $timeline->itemsWithoutDuration();
         if ($without > 0) {
             $summary .= ' · ' . $without . ($without === 1 ? ' Punkt' : ' Punkte') . ' ohne Dauer';
+        }
+        if (in_array(true, $estimated, true)) {
+            $summary .= ' · ~ = geschätzt, weil davor eine Dauer fehlt';
         }
         $blocks[] = ['height' => self::LINE_HEIGHT * 2, 'summary' => $summary];
 

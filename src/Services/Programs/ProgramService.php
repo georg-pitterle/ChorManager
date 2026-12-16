@@ -125,26 +125,84 @@ final class ProgramService
 
     /**
      * @param array<string, mixed> $input
+     * @param bool $mayEditSongDuration Darf die Person das Repertoire pflegen? Nur dann
+     *        geht die eingegebene Liedlänge ins Lied zurück.
      */
-    public function addItem(Program $program, array $input): ProgramItem
+    public function addItem(Program $program, array $input, bool $mayEditSongDuration = false): ProgramItem
     {
         $attributes = $this->itemAttributes($program, $input, null);
         $attributes['program_id'] = $program->id;
         $attributes['position'] = (int) $program->items()->max('position') + 1;
+        $songDuration = $this->songDurationInput($attributes, $input, $mayEditSongDuration, false);
 
-        return ProgramItem::create($attributes);
+        return DB::connection()->transaction(function () use ($attributes, $songDuration): ProgramItem {
+            $item = ProgramItem::create($attributes);
+            $this->writeSongDuration($item, $songDuration);
+
+            return $item;
+        });
     }
 
     /**
      * @param array<string, mixed> $input
+     * @param bool $mayEditSongDuration siehe addItem()
      */
-    public function updateItem(ProgramItem $item, array $input): ProgramItem
+    public function updateItem(ProgramItem $item, array $input, bool $mayEditSongDuration = false): ProgramItem
     {
         $program = $item->program()->firstOrFail();
-        $item->fill($this->itemAttributes($program, $input, $item));
-        $item->save();
+        $attributes = $this->itemAttributes($program, $input, $item);
+        $songDuration = $this->songDurationInput($attributes, $input, $mayEditSongDuration, true);
+
+        DB::connection()->transaction(function () use ($item, $attributes, $songDuration): void {
+            $item->fill($attributes);
+            $item->save();
+            $this->writeSongDuration($item, $songDuration);
+        });
 
         return $item;
+    }
+
+    /**
+     * Die Liedlänge, die ins Repertoire zurückgeht - oder false, wenn nichts zu tun ist.
+     *
+     * Beim Hinzufügen heißt ein leeres Feld "nichts angegeben"; beim Bearbeiten steht
+     * die Länge des Lieds vorausgefüllt im Feld, ein leeres Feld heißt dort "löschen".
+     *
+     * @param array<string, mixed> $attributes
+     * @param array<string, mixed> $input
+     */
+    private function songDurationInput(array $attributes, array $input, bool $allowed, bool $emptyClears): int|null|false
+    {
+        if (!$allowed || $attributes['type'] !== ProgramItem::TYPE_SONG || !array_key_exists('duration', $input)) {
+            return false;
+        }
+
+        $duration = $this->duration($input['duration']);
+
+        return $duration === null && !$emptyClears ? false : $duration;
+    }
+
+    private function writeSongDuration(ProgramItem $item, int|null|false $duration): void
+    {
+        if ($duration === false || $item->song_id === null) {
+            return;
+        }
+        $song = Song::find($item->song_id);
+        if ($song === null || $song->duration_seconds === $duration) {
+            return;
+        }
+
+        $previous = $song->duration_seconds;
+        $song->duration_seconds = $duration;
+        $song->save();
+
+        $this->logger->info('Liedlänge aus dem Programmplaner ins Repertoire übernommen', [
+            'event' => 'program.song_duration_updated',
+            'song_id' => (int) $song->id,
+            'program_id' => (int) $item->program_id,
+            'previous_seconds' => $previous,
+            'duration_seconds' => $duration,
+        ]);
     }
 
     public function deleteItem(ProgramItem $item): void

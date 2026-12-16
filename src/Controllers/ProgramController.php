@@ -125,12 +125,19 @@ class ProgramController
         $program->load(['event', 'project', 'items.song']);
         $timeline = $this->timeline($program);
         $startTimes = $timeline->startTimes();
+        $estimated = $timeline->estimatedStarts();
         $flags = $this->programs->flaggedItemIds($program);
 
         $items = [];
         foreach ($program->items as $index => $item) {
-            $items[] = $this->itemRow($item, $startTimes[$index] ?? null, $flags[(int) $item->id] ?? null);
+            $items[] = $this->itemRow(
+                $item,
+                $startTimes[$index] ?? null,
+                $estimated[$index] ?? false,
+                $flags[(int) $item->id] ?? null
+            );
         }
+        $firstGap = $timeline->firstItemWithoutDuration();
 
         $projectSongs = $this->query->projectSongsForSelect($program);
 
@@ -140,6 +147,9 @@ class ProgramController
             'project' => $program->project,
             'items' => $items,
             'shows_start_times' => $timeline->showsStartTimes(),
+            'start_clock' => $timeline->showsStartTimes() ? $program->event?->starts_at?->format('H:i') : null,
+            'first_gap_item_id' => $firstGap === null ? null : $items[$firstGap]['id'],
+            'can_edit_song_duration' => $this->mayEditSongDuration(),
             'total' => DurationFormat::total($timeline->totalSeconds()),
             'items_without_duration' => $timeline->itemsWithoutDuration(),
             'missing_songs' => $this->programs->missingProjectSongs($program)->all(),
@@ -188,7 +198,7 @@ class ProgramController
         }
 
         return $this->write($response, $program, function () use ($program, $request): void {
-            $this->programs->addItem($program, (array) $request->getParsedBody());
+            $this->programs->addItem($program, (array) $request->getParsedBody(), $this->mayEditSongDuration());
             $_SESSION['success'] = 'Programmpunkt hinzugefügt.';
         });
     }
@@ -201,7 +211,7 @@ class ProgramController
         }
 
         return $this->write($response, $program, function () use ($item, $request): void {
-            $this->programs->updateItem($item, (array) $request->getParsedBody());
+            $this->programs->updateItem($item, (array) $request->getParsedBody(), $this->mayEditSongDuration());
             $_SESSION['success'] = 'Programmpunkt gespeichert.';
         });
     }
@@ -328,8 +338,17 @@ class ProgramController
         return ProgramTimeline::forProgram($program);
     }
 
+    /**
+     * Die Liedlänge gehört dem Repertoire. Aus dem Planer ändern darf sie nur, wer
+     * das Repertoire ohnehin pflegen darf - sonst wäre der Planer eine Hintertür.
+     */
+    private function mayEditSongDuration(): bool
+    {
+        return !empty($_SESSION['can_manage_song_library']);
+    }
+
     /** @return array<string, mixed> */
-    private function itemRow(ProgramItem $item, ?string $startTime, ?string $flag): array
+    private function itemRow(ProgramItem $item, ?string $startTime, bool $startEstimated, ?string $flag): array
     {
         $duration = $item->effectiveDurationSeconds();
 
@@ -342,7 +361,9 @@ class ProgramController
             'credits' => ProgramBookletFormatter::credits($item->displayComposer(), $item->displayArranger()),
             'performers' => $item->performers,
             'start_time' => $startTime,
-            'duration_label' => DurationFormat::format($duration),
+            'start_estimated' => $startEstimated,
+            'duration_seconds' => $duration,
+            'duration_label' => DurationFormat::label($duration),
             'has_duration' => $duration !== null,
             'notes' => $item->notes,
             'show_in_booklet' => (bool) $item->show_in_booklet,
@@ -353,6 +374,7 @@ class ProgramController
                 'composer' => $item->composer,
                 'arranger' => $item->arranger,
                 'duration' => $item->duration_seconds === null ? '' : DurationFormat::format($item->duration_seconds),
+                'song_duration' => $item->isLibrarySong() && $duration !== null ? DurationFormat::format($duration) : '',
             ],
         ];
     }

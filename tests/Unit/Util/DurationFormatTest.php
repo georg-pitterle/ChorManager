@@ -63,6 +63,15 @@ final class DurationFormatTest extends TestCase
         $this->assertSame('nicht angegeben', DurationFormat::format(null));
     }
 
+    /** In der Ablaufliste darf eine Dauer nie wie eine Uhrzeit aussehen ("15:00"). */
+    public function testLabelsCarryTheirUnit(): void
+    {
+        $this->assertSame('15 min', DurationFormat::label(900));
+        $this->assertSame('3:30 min', DurationFormat::label(210));
+        $this->assertSame('0:05 min', DurationFormat::label(5));
+        $this->assertSame('nicht angegeben', DurationFormat::label(null));
+    }
+
     public function testFormatsTotals(): void
     {
         $this->assertSame('1:32 h', DurationFormat::total(5520));

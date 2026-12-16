@@ -13,7 +13,9 @@ Klickpfad: **Noten & Dateien → Repertoire → Details** beim gewünschten Lied
 
 Oben stehen **Titel** (Pflicht), **Komponist**, **Arrangeur**, **Verlag** und die **Dauer**.
 Die Dauer trägst du als Minuten:Sekunden ein, etwa `3:30`, oder in ganzen Minuten. Sie ist
-freiwillig; wo sie fehlt, zeigt ein Konzertprogramm „nicht angegeben“.
+freiwillig; wo sie fehlt, zeigt ein Konzertprogramm „Dauer fehlt“. Wer das Recht
+**Repertoire verwalten** hat, kann die Dauer auch direkt im Programm beim Bearbeiten eines
+Lieds eintragen – sie landet dann hier beim Lied und gilt für alle Programme.
 **Speichern** übernimmt die Änderungen; **Zurück** führt in die Übersicht.
 
 ![Stammdaten eines Lieds](images/repertoire/04-detail.png)

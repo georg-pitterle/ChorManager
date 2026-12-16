@@ -76,7 +76,7 @@ final class ProgramQuery
         return Song::query()
             ->whereIn('id', ProjectSongAssignment::query()->select('song_id')->where('project_id', $program->project_id))
             ->orderBy('title')
-            ->get(['id', 'title'])
+            ->get(['id', 'title', 'duration_seconds'])
             ->all();
     }
 
