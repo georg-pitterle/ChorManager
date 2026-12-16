@@ -58,9 +58,27 @@ final class AlignPushQueuePayloadCollation extends AbstractMigration
         // Der Typwechsel nimmt die an `JSON` hängende Prüfung mit; ohne sie
         // stünde in der Spalte irgendwann etwas, das der Versand nicht lesen
         // kann. Der Name ist fest, damit der Rückbau sie wiederfindet.
-        $this->execute('ALTER TABLE `push_queue` DROP CONSTRAINT IF EXISTS `push_queue_payload_json`');
+        // `DROP CONSTRAINT IF EXISTS` kennt nur MariaDB; MySQL bricht daran mit
+        // einem Syntaxfehler ab. Ob die Prüfung schon da ist, sagt deshalb
+        // information_schema (NoMariaDbOnlyIfExistsTest).
+        if ($this->payloadCheckExists()) {
+            $this->execute('ALTER TABLE `push_queue` DROP CHECK `push_queue_payload_json`');
+        }
         $this->execute(
             'ALTER TABLE `push_queue` ADD CONSTRAINT `push_queue_payload_json` CHECK (json_valid(`payload`))'
         );
+    }
+
+    private function payloadCheckExists(): bool
+    {
+        $row = $this->fetchRow(
+            "SELECT COUNT(*) AS checks FROM information_schema.TABLE_CONSTRAINTS
+             WHERE CONSTRAINT_SCHEMA = DATABASE()
+               AND TABLE_NAME = 'push_queue'
+               AND CONSTRAINT_NAME = 'push_queue_payload_json'
+               AND CONSTRAINT_TYPE = 'CHECK'"
+        );
+
+        return (int) ($row['checks'] ?? 0) > 0;
     }
 }
