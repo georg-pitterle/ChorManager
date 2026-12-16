@@ -27,10 +27,12 @@ use Slim\Views\Twig;
  * sie über kurz oder lang an einer Stelle - und genau dort schriebe der
  * ChorManager jemandem, der das abbestellt hat.
  *
- * Jeder Anlass geht über zwei Kanäle: die Mail und die Glocke in der Kopfzeile.
- * Modul und Verwaltung gelten für beide gemeinsam, die Person entscheidet je
- * Kanal. Eine gültige E-Mail-Adresse braucht nur die Mail - wer keine hat,
- * bekommt trotzdem den Eintrag in der Glocke.
+ * Jeder Anlass geht über drei Kanäle: die Mail, die Glocke in der Kopfzeile und
+ * Push auf das angemeldete Gerät. Modul und Verwaltung gelten für alle drei
+ * gemeinsam, die Person entscheidet je Kanal. Eine gültige E-Mail-Adresse
+ * braucht nur die Mail - wer keine hat, bekommt trotzdem den Eintrag in der
+ * Glocke und die Nachricht aufs Gerät. Push gibt es nur, wenn die Installation
+ * VAPID-Schlüssel hat (`PushConfig`); sonst fällt der Kanal still aus.
  */
 class NotificationService
 {
@@ -112,12 +114,13 @@ class NotificationService
     }
 
     /**
-     * Benachrichtigt alle Empfänger, die es wollen - per Mail und in der Glocke,
-     * jeder Kanal für sich geprüft. Gibt zurück, wie viele **Mails** eingereiht
-     * wurden.
+     * Benachrichtigt alle Empfänger, die es wollen - per Mail, in der Glocke und
+     * per Push, jeder Kanal für sich geprüft. Gibt zurück, wie viele **Mails**
+     * eingereiht wurden; was die übrigen Kanäle erreicht haben, steht in
+     * `lastReachCount()`.
      *
-     * Der Glockentext ist Pflicht, damit kein Auslöser den zweiten Kanal
-     * vergessen kann.
+     * Der Glockentext ist Pflicht, damit kein Auslöser die übrigen Kanäle
+     * vergessen kann - Push versendet denselben Text.
      *
      * `$actorUserId` ist die Person, die den Anlass ausgelöst hat. Sie bekommt
      * nichts: Wer sich selbst eine Aufgabe zuweist oder den eigenen Kommentar
@@ -319,7 +322,7 @@ class NotificationService
     }
 
     /**
-     * Wer überhaupt in Frage kommt - für beide Kanäle gleich: nicht die
+     * Wer überhaupt in Frage kommt - für alle Kanäle gleich: nicht die
      * auslösende Person, nur aktive Konten, jede Person einmal.
      *
      * @param iterable<User> $recipients

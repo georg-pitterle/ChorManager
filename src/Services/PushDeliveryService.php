@@ -141,11 +141,58 @@ class PushDeliveryService
         return $isDead ? 'dead' : 'failed';
     }
 
+    /**
+     * Holt Zeilen zurück, die seit einer Viertelstunde auf "sending" stehen -
+     * der Versand ist dann mitten im Lauf abgebrochen (Worker gestorben, Netz
+     * weg), und ohne diesen Schritt bliebe die Nachricht für immer liegen.
+     *
+     * Der hängende Versuch zählt mit, wie beim Wächter der Mail-Warteschlange
+     * (`MailDeliveryService::repairStaleSendingEntries()`). Ohne das Zählen
+     * liefe eine Zeile, deren Versand jedes Mal abbricht, alle 15 Minuten
+     * endlos weiter: `max_attempts` wäre nie erreicht, der Endzustand nie
+     * erreichbar - und weil `pruneFinished()` nur zugestellte und aufgegebene
+     * Zeilen abräumt, bliebe sie auch dauerhaft in der Tabelle stehen.
+     */
     private function repairStaleSending(Carbon $now): void
     {
-        PushQueueEntry::query()
+        $threshold = $now->copy()->subMinutes(self::STALE_SENDING_MINUTES);
+
+        $stale = PushQueueEntry::query()
             ->where('status', PushQueueEntry::STATUS_SENDING)
-            ->where('updated_at', '<=', $now->copy()->subMinutes(self::STALE_SENDING_MINUTES))
-            ->update(['status' => PushQueueEntry::STATUS_FAILED, 'next_attempt_at' => $now, 'updated_at' => $now]);
+            ->where('updated_at', '<=', $threshold)
+            ->get();
+
+        $recovered = 0;
+
+        foreach ($stale as $entry) {
+            $attempts = (int) $entry->attempts + 1;
+            $isDead = $attempts >= (int) $entry->max_attempts;
+
+            // Dieselben Bedingungen noch einmal im UPDATE: Hat ein paralleler
+            // Durchlauf die Zeile inzwischen weitergebracht, bleibt sie seine.
+            $affected = PushQueueEntry::query()
+                ->whereKey($entry->id)
+                ->where('status', PushQueueEntry::STATUS_SENDING)
+                ->where('updated_at', '<=', $threshold)
+                ->update([
+                    'status' => $isDead ? PushQueueEntry::STATUS_DEAD : PushQueueEntry::STATUS_FAILED,
+                    'attempts' => $attempts,
+                    'next_attempt_at' => $isDead ? null : $now,
+                    'last_error' => sprintf(
+                        'Watchdog recovered stale sending entry after %d minutes.',
+                        self::STALE_SENDING_MINUTES
+                    ),
+                    'updated_at' => $now,
+                ]);
+
+            $recovered += $affected === 1 ? 1 : 0;
+        }
+
+        if ($recovered > 0) {
+            $this->logger->warning('Push queue recovered stale sending entries.', [
+                'event' => 'push.stale_recovered',
+                'recovered_count' => $recovered,
+            ]);
+        }
     }
 }

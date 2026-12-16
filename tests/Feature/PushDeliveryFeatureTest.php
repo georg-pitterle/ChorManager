@@ -137,6 +137,71 @@ final class PushDeliveryFeatureTest extends TestCase
         $this->assertNotNull(PushQueueEntry::find($pending->id));
     }
 
+    /**
+     * Ein Versand, der mitten im Lauf abbricht (Worker gestorben, Netz weg),
+     * lässt die Zeile auf "sending" stehen. Der Wächter holt sie zurück - und
+     * zählt den hängenden Versuch mit, sonst liefe dieselbe Zeile alle
+     * 15 Minuten endlos weiter, statt irgendwann aufgegeben zu werden.
+     */
+    public function testHangingSendingEntryCountsAsAttemptAndIsGivenUp(): void
+    {
+        Carbon::setTestNow('2026-12-16 03:00:00');
+        $entry = $this->entry($this->device('a'), [
+            'status' => PushQueueEntry::STATUS_SENDING,
+            'attempts' => 2,
+            'updated_at' => Carbon::now()->subMinutes(20),
+        ]);
+        $sender = new FakePushSender([]);
+
+        $this->service($sender)->processDueEntries();
+
+        $entry->refresh();
+        $this->assertSame(PushQueueEntry::STATUS_DEAD, (string) $entry->status);
+        $this->assertSame(3, (int) $entry->attempts);
+        $this->assertNull($entry->next_attempt_at);
+        // Der Wächter hat die Zeile zurückgeholt, nicht der Versand.
+        $this->assertSame([], $sender->sentIds);
+    }
+
+    /**
+     * Unterhalb der Grenze darf der Wächter die Zeile nicht aufgeben: Sie geht
+     * im selben Lauf noch einmal hinaus, dann aber mit gezähltem Versuch.
+     */
+    public function testHangingSendingEntryBelowTheLimitGoesOutAgain(): void
+    {
+        Carbon::setTestNow('2026-12-16 03:00:00');
+        $entry = $this->entry($this->device('a'), [
+            'status' => PushQueueEntry::STATUS_SENDING,
+            'attempts' => 0,
+            'updated_at' => Carbon::now()->subMinutes(20),
+        ]);
+
+        $this->service(new FakePushSender([]))->processDueEntries();
+
+        $entry->refresh();
+        $this->assertSame(PushQueueEntry::STATUS_SENT, (string) $entry->status);
+        $this->assertSame(1, (int) $entry->attempts);
+    }
+
+    /**
+     * Eine Zeile, die erst seit Kurzem sendet, bleibt in Ruhe - sonst risse der
+     * Wächter einem laufenden Versand die Zeile unter den Füßen weg.
+     */
+    public function testFreshSendingEntryIsLeftAlone(): void
+    {
+        Carbon::setTestNow('2026-12-16 03:00:00');
+        $entry = $this->entry($this->device('a'), [
+            'status' => PushQueueEntry::STATUS_SENDING,
+            'updated_at' => Carbon::now()->subMinutes(2),
+        ]);
+
+        $this->service(new FakePushSender([]))->processDueEntries();
+
+        $entry->refresh();
+        $this->assertSame(PushQueueEntry::STATUS_SENDING, (string) $entry->status);
+        $this->assertSame(0, (int) $entry->attempts);
+    }
+
     public function testCommandWithoutConfigDoesNothing(): void
     {
         $this->entry($this->device('a'));
