@@ -255,6 +255,16 @@ final class NavigationBuilder
                             'navKeys' => ['song_library'],
                             'visible' => static fn(NavigationContext $c): bool => $c->can('can_manage_song_library'),
                         ],
+                        [
+                            'label' => 'Programme',
+                            'url' => '/programs',
+                            'icon' => 'bi-list-ol',
+                            'keywords' => ['konzertprogramm', 'ablauf', 'reihenfolge', 'programmheft', 'setlist'],
+                            'prefixes' => ['/programs'],
+                            'navKeys' => ['programs'],
+                            'visible' => static fn(NavigationContext $c): bool => $c->module('programs')
+                                && $c->can('can_manage_programs'),
+                        ],
                     ],
                 ],
                 [

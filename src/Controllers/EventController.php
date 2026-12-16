@@ -19,6 +19,7 @@ use App\Models\EventSeries;
 use App\Models\EventType;
 use App\Models\Project;
 use App\Models\User;
+use App\Queries\ProgramQuery;
 use App\Queries\ProjectQuery;
 use App\Queries\UserQuery;
 use App\Services\Audience\AudienceDescriber;
@@ -87,6 +88,7 @@ class EventController
     private LoggerInterface $logger;
     private ProjectQuery $projectQuery;
     private UserQuery $userQuery;
+    private ProgramQuery $programQuery;
 
     private EventWriteService $eventWriter;
     private EventAudienceService $audienceService;
@@ -114,7 +116,8 @@ class EventController
         EventAudienceNotifier $notifier,
         EventPolicy $policy,
         ?EntityCleanupService $cleanup = null,
-        ?UserQuery $userQuery = null
+        ?UserQuery $userQuery = null,
+        ?ProgramQuery $programQuery = null
     ) {
         $this->view = $view;
         $this->nameFormatter = $nameFormatter;
@@ -128,6 +131,7 @@ class EventController
         $this->policy = $policy;
         $this->cleanup = $cleanup ?? new EntityCleanupService();
         $this->userQuery = $userQuery ?? new UserQuery($nameFormatter);
+        $this->programQuery = $programQuery ?? new ProgramQuery();
     }
 
     /**
@@ -789,6 +793,8 @@ class EventController
             // Bemerkungen - beides endet in canManageEventNote() bzw. in den
             // Terminwegen auf genau dieser Prüfung.
             'can_edit_event' => $this->canEditEvent($event),
+            // Der Knopf "Programm" führt zum Programm des Termins oder zum Anlegen.
+            'program_id' => $this->programQuery->programIdForEvent((int) $event->id),
             'success' => $success,
             'error' => $error,
             'calendar_subscription' => $this->calendarSubscriptionState($request, $userId),

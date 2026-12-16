@@ -6533,3 +6533,117 @@ html[data-vgl-ready] .voice-group-list-note-form:not(.is-dirty) .voice-group-lis
     font-size: var(--font-size-small);
     color: var(--theme-text-muted);
 }
+
+/* Programmplaner: Ablauf eines Konzerts */
+.program-items {
+    margin: 0;
+    padding: 0;
+}
+
+.program-item {
+    background: var(--theme-surface);
+    border: 1px solid var(--theme-border);
+    border-radius: var(--app-radius);
+    margin-bottom: 0.5rem;
+    padding: 0.5rem 0.75rem;
+}
+
+.program-item--flagged {
+    border-color: var(--bs-warning-border-subtle, #ffe69c);
+}
+
+.program-item-main {
+    display: grid;
+    grid-template-columns: auto auto auto 1fr auto auto;
+    align-items: center;
+    gap: 0.5rem 0.75rem;
+}
+
+.program-item-handle {
+    cursor: grab;
+    color: var(--theme-text-muted);
+    padding: 0.25rem;
+}
+
+.program-item-handle:active {
+    cursor: grabbing;
+}
+
+.program-item-position {
+    min-width: 1.5rem;
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+    color: var(--theme-text-muted);
+}
+
+.program-item-start,
+.program-item-duration {
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+
+.program-item-body {
+    min-width: 0;
+}
+
+.program-item-title {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0.25rem 0.5rem;
+}
+
+.program-item-name {
+    font-size: var(--font-size-lead);
+}
+
+.program-item-booklet-off {
+    font-size: var(--font-size-meta);
+    color: var(--theme-text-muted);
+    white-space: nowrap;
+}
+
+.program-item-notes {
+    margin-top: 0.25rem;
+    white-space: normal;
+}
+
+.program-item-actions {
+    display: flex;
+    gap: 0.25rem;
+}
+
+.program-item-editor summary {
+    font-size: var(--font-size-small);
+    color: var(--theme-text-muted);
+    cursor: pointer;
+    margin-top: 0.25rem;
+}
+
+.program-item-editor[open] {
+    border-top: 1px solid var(--theme-border);
+    margin-top: 0.5rem;
+    padding-top: 0.5rem;
+}
+
+.program-item-editor .program-item-form {
+    margin-top: 0.75rem;
+}
+
+/* Programmplaner am Telefon: Titel über die volle Breite, Rest darunter */
+@media (max-width: 575.98px) {
+    .program-item-main {
+        grid-template-columns: auto auto 1fr auto;
+    }
+
+    .program-item-body {
+        grid-column: 1 / -1;
+        order: 5;
+    }
+
+    .program-item-actions {
+        grid-column: 1 / -1;
+        order: 6;
+        justify-content: flex-end;
+    }
+}

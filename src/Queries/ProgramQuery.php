@@ -1,0 +1,88 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Queries;
+
+use App\Models\Program;
+use App\Models\ProgramItem;
+use App\Models\Project;
+use App\Models\ProjectSongAssignment;
+use App\Models\Song;
+use Carbon\Carbon;
+use Illuminate\Database\Eloquent\Collection;
+
+/**
+ * Lesewege der Konzertprogramme.
+ */
+final class ProgramQuery
+{
+    /**
+     * Programme kommender Termine (ab heute, früheste zuerst) oder vergangener
+     * (neueste zuerst), mit Termin, Projekt und Punkten samt Lied.
+     *
+     * @return Collection<int, Program>
+     */
+    public function forOverview(bool $past): Collection
+    {
+        return Program::query()
+            ->select('programs.*')
+            ->join('events', 'events.id', '=', 'programs.event_id')
+            ->where('events.starts_at', $past ? '<' : '>=', Carbon::today())
+            ->orderBy('events.starts_at', $past ? 'desc' : 'asc')
+            ->with(['event', 'project', 'items.song'])
+            ->get();
+    }
+
+    /**
+     * Alle Programme als Vorlage zum Kopieren, neueste Termine zuerst.
+     *
+     * @return Collection<int, Program>
+     */
+    public function copySources(): Collection
+    {
+        return Program::query()
+            ->select('programs.*')
+            ->join('events', 'events.id', '=', 'programs.event_id')
+            ->orderBy('events.starts_at', 'desc')
+            ->with(['event', 'project'])
+            ->get();
+    }
+
+    public function programIdForEvent(int $eventId): ?int
+    {
+        $id = Program::where('event_id', $eventId)->value('id');
+
+        return $id === null ? null : (int) $id;
+    }
+
+    /** @return Collection<int, Project> */
+    public function projectsForSelect(): Collection
+    {
+        return Project::query()->chronological()->get(['id', 'name']);
+    }
+
+    /**
+     * Die Lieder des Programmprojekts für die Auswahl, alphabetisch.
+     *
+     * @return list<\App\Models\Song>
+     */
+    public function projectSongsForSelect(Program $program): array
+    {
+        if ($program->project_id === null) {
+            return [];
+        }
+
+        return Song::query()
+            ->whereIn('id', ProjectSongAssignment::query()->select('song_id')->where('project_id', $program->project_id))
+            ->orderBy('title')
+            ->get(['id', 'title'])
+            ->all();
+    }
+
+    /** Der Punkt nur, wenn er zu diesem Programm gehört. */
+    public function itemOfProgram(Program $program, int $itemId): ?ProgramItem
+    {
+        return ProgramItem::where('program_id', $program->id)->where('id', $itemId)->first();
+    }
+}

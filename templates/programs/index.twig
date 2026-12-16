@@ -1,0 +1,88 @@
+{% extends "layout.twig" %}
+
+{% block title %}
+    Programme - {{ app_settings.app_name|default("Chor-Manager") }}
+{% endblock title %}
+
+{% block page_header %}
+    <section class="page-header">
+        <div>
+            <h1 class="h2 mb-1 mt-2">Programme</h1>
+            <p class="text-muted mb-0">Konzertabläufe pro Termin. Ein neues Programm legst du auf der Terminseite an.</p>
+        </div>
+        <div class="page-actions">
+            {% if show_past %}
+                <a href="/programs" class="btn btn-outline-secondary">Kommende Termine</a>
+            {% else %}
+                <a href="/programs?past=1" class="btn btn-outline-secondary">Vergangene Termine</a>
+            {% endif %}
+        </div>
+    </section>
+{% endblock page_header %}
+
+{% block content %}
+    <section aria-labelledby="programs-list-title">
+        <h2 class="visually-hidden" id="programs-list-title">
+            {{ show_past ? "Programme vergangener Termine" : "Programme kommender Termine" }}
+        </h2>
+        {% if rows is empty %}
+            <p class="text-muted">
+                {{ show_past ? "Für vergangene Termine gibt es kein Programm." : "Für kommende Termine gibt es noch kein Programm." }}
+            </p>
+        {% else %}
+            <div class="surface-card card border-0 table-shell"
+                 data-table-engine="true"
+                 data-table-id="programs.index"
+                 data-default-view="auto"
+                 data-default-page-size="50"
+                 data-page-size-options="25,50,100"
+                 data-default-sort-key="date"
+                 data-default-sort-dir="{{ show_past ? "desc" : "asc" }}">
+                {{ include("partials/table_toolbar.twig") }}
+                <div class="card-body p-0">
+                    <div class="table-responsive">
+                        <table class="table table-hover align-middle mb-0 table-responsive-cards">
+                            <thead class="table-dark">
+                                <tr>
+                                    <th scope="col" data-sort-key="event">Termin</th>
+                                    <th scope="col" data-sort-key="date" data-sort-type="date">Datum</th>
+                                    <th scope="col" data-sort-key="project">Projekt</th>
+                                    <th scope="col" data-sort-key="items" data-sort-type="number">Punkte</th>
+                                    <th scope="col">Gesamtdauer</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for row in rows %}
+                                    <tr data-sort-event="{{ row.event.title }}"
+                                        data-sort-date="{{ row.event.starts_at|date("Y-m-d H:i") }}"
+                                        data-sort-project="{{ row.project ? row.project.name : "" }}"
+                                        data-sort-items="{{ row.item_count }}">
+                                        <td data-label="Termin">
+                                            <a href="/programs/{{ row.program.id }}">{{ row.event.title }}</a>
+                                        </td>
+                                        <td data-label="Datum">{{ row.event.when_label }}</td>
+                                        <td data-label="Projekt">
+                                            {% if row.project %}
+                                                {{ row.project.name }}
+                                            {% else %}
+                                                <span class="text-warning-emphasis">Projekt gelöscht</span>
+                                            {% endif %}
+                                        </td>
+                                        <td data-label="Punkte">{{ row.item_count }}</td>
+                                        <td data-label="Gesamtdauer">
+                                            {{ row.total }}
+                                            {% if row.items_without_duration > 0 %}
+                                                {% set _points = row.items_without_duration == 1 ? "Punkt" : "Punkte" %}
+                                                <div class="small text-muted">{{ row.items_without_duration }} {{ _points }} ohne Dauer</div>
+                                            {% endif %}
+                                        </td>
+                                    </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        {% endif %}
+    </section>
+{% endblock content %}

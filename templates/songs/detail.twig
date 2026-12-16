@@ -109,6 +109,21 @@
                                class="form-control"
                                value="{{ song.publisher }}">
                     </div>
+                    {% set duration_value = song.duration_seconds is not null
+                        ? "%d:%02d"|format(song.duration_seconds // 60, song.duration_seconds % 60)
+                        : "" %}
+                    <div class="col-md-6">
+                        <label for="duration" class="form-label">Dauer</label>
+                        <input type="text"
+                               id="duration"
+                               name="duration"
+                               class="form-control"
+                               inputmode="numeric"
+                               placeholder="m:ss"
+                               aria-describedby="duration-help"
+                               value="{{ duration_value }}">
+                        <div id="duration-help" class="form-text">z. B. 3:30 oder 4 für vier Minuten</div>
+                    </div>
                 </div>
 
                 <div class="form-action-bar">

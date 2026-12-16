@@ -22,6 +22,7 @@ class Song extends Model
         'composer',
         'arranger',
         'publisher',
+        'duration_seconds',
         'created_by_user_id',
     ];
 
@@ -33,6 +34,7 @@ class Song extends Model
      */
     protected $casts = [
         'created_at' => 'datetime',
+        'duration_seconds' => 'integer',
     ];
 
     /**

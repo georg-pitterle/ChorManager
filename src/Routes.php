@@ -66,6 +66,7 @@ use App\Controllers\Oidc\DiscoveryController;
 use App\Controllers\Oidc\TokenController;
 use App\Controllers\Oidc\UserinfoController;
 use App\Controllers\PollController;
+use App\Controllers\ProgramController;
 use App\Services\Oidc\OidcEndpoints;
 use App\Middleware\AuthMiddleware;
 use App\Middleware\RoleMiddleware;
@@ -296,6 +297,32 @@ return function (App $app) {
                 $group->get('/polls', [PollController::class, 'index']);
                 $group->get('/polls/{id:[0-9]+}', [PollController::class, 'show']);
                 $group->post('/polls/{id:[0-9]+}/vote', [PollController::class, 'vote']);
+            }
+
+            // Konzertprogramme: alles hinter can_manage_programs. Die festen Pfade
+            // (/create) stehen vor den Platzhaltern.
+            if ($settings['modules']['programs'] ?? false) {
+                $group->group(
+                    '/programs',
+                    function (RouteCollectorProxy $programGroup) {
+                        $programGroup->get('', [ProgramController::class, 'index']);
+                        $programGroup->get('/create', [ProgramController::class, 'createForm']);
+                        $programGroup->post('', [ProgramController::class, 'create']);
+                        $programGroup->get('/{id:[0-9]+}', [ProgramController::class, 'show']);
+                        $programGroup->get('/{id:[0-9]+}/planning.pdf', [ProgramController::class, 'planningPdf']);
+                        $programGroup->get('/{id:[0-9]+}/booklet.pdf', [ProgramController::class, 'bookletPdf']);
+                        $programGroup->post('/{id:[0-9]+}/items', [ProgramController::class, 'addItem']);
+                        $programGroup->post('/{id:[0-9]+}/items/{itemId:[0-9]+}', [ProgramController::class, 'updateItem']);
+                        $programGroup->post(
+                            '/{id:[0-9]+}/items/{itemId:[0-9]+}/delete',
+                            [ProgramController::class, 'deleteItem']
+                        );
+                        $programGroup->post('/{id:[0-9]+}/reorder', [ProgramController::class, 'reorder']);
+                        $programGroup->post('/{id:[0-9]+}/songs', [ProgramController::class, 'appendSongs']);
+                        $programGroup->post('/{id:[0-9]+}/project', [ProgramController::class, 'changeProject']);
+                        $programGroup->post('/{id:[0-9]+}/delete', [ProgramController::class, 'delete']);
+                    }
+                )->add(new RoleMiddleware(gates: ['requiresProgramManagement']));
             }
 
             // Trefferzahl einer Zielgruppen-Zeile; wer sie abfragen darf, prüft der Controller.

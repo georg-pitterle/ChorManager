@@ -1,0 +1,502 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Feature;
+
+use App\Models\Program;
+use App\Models\ProgramItem;
+use App\Models\ProjectSongAssignment;
+use App\Services\Programs\ProgramService;
+use App\Services\Programs\ProgramValidationException;
+use Illuminate\Database\Capsule\Manager as Capsule;
+use Monolog\Handler\TestHandler;
+use PHPUnit\Framework\TestCase;
+use Tests\Unit\Bootstrap;
+
+/**
+ * Konzertprogramme anlegen, kopieren, Punkte pflegen, umsortieren und mit der
+ * Liedliste des Projekts abgleichen.
+ */
+final class ProgramServiceFeatureTest extends TestCase
+{
+    use ProgramFixtures;
+    use TestHttpHelpers;
+
+    private ProgramService $service;
+    private TestHandler $logs;
+    private int $userId;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        Bootstrap::setupTestDatabase();
+        Capsule::connection()->beginTransaction();
+
+        [$logger, $handler] = $this->logger();
+        $this->logs = $handler;
+        $this->service = new ProgramService($logger);
+        $this->userId = (int) $this->makeProgramManager()->id;
+    }
+
+    protected function tearDown(): void
+    {
+        $connection = Capsule::connection();
+        if ($connection->transactionLevel() > 0) {
+            $connection->rollBack();
+        }
+
+        parent::tearDown();
+    }
+
+    public function testTheProjectIsSuggestedOnlyWhenTheAudienceNamesExactlyOne(): void
+    {
+        $first = $this->makeProgramProject();
+        $second = $this->makeProgramProject();
+
+        $this->assertNull($this->service->suggestedProjectId($this->makeProgramEvent()));
+        $this->assertSame((int) $first->id, $this->service->suggestedProjectId($this->makeProgramEvent([$first])));
+        $this->assertNull($this->service->suggestedProjectId($this->makeProgramEvent([$first, $second])));
+    }
+
+    public function testAllSongsStartTakesTheProjectSongsAlphabetically(): void
+    {
+        $project = $this->makeProgramProject();
+        $zebra = $this->makeProgramSong('Zebra', 120, $project);
+        $abend = $this->makeProgramSong('Abendlied', 210, $project);
+        $this->makeProgramSong('Fremd', 60);
+
+        $program = $this->service->create(
+            $this->makeProgramEvent([$project]),
+            (int) $project->id,
+            ProgramService::START_ALL_SONGS,
+            null,
+            $this->userId
+        );
+
+        $items = $program->items()->get();
+        $this->assertSame([(int) $abend->id, (int) $zebra->id], $items->pluck('song_id')->map('intval')->all());
+        $this->assertSame([1, 2], $items->pluck('position')->map('intval')->all());
+        $this->assertSame((string) $abend->title, $items[0]->title);
+        $this->assertTrue($this->hasEvent($this->logs, 'program.created'));
+    }
+
+    public function testAnEmptyStartCreatesNoItems(): void
+    {
+        $project = $this->makeProgramProject();
+        $this->makeProgramSong('Abendlied', 210, $project);
+
+        $program = $this->service->create(
+            $this->makeProgramEvent([$project]),
+            (int) $project->id,
+            ProgramService::START_EMPTY,
+            null,
+            $this->userId
+        );
+
+        $this->assertSame(0, $program->items()->count());
+        $this->assertSame($this->userId, $program->created_by_user_id);
+    }
+
+    public function testASecondProgramForTheSameEventIsRejected(): void
+    {
+        $project = $this->makeProgramProject();
+        $event = $this->makeProgramEvent([$project]);
+        $this->service->create($event, (int) $project->id, ProgramService::START_EMPTY, null, $this->userId);
+
+        $this->expectException(ProgramValidationException::class);
+        $this->service->create($event, (int) $project->id, ProgramService::START_EMPTY, null, $this->userId);
+    }
+
+    public function testAnUnknownStartOrProjectIsRejected(): void
+    {
+        $project = $this->makeProgramProject();
+
+        foreach (
+            [
+                [(int) $project->id, 'magic', null],
+                [(int) $project->id + 100000, ProgramService::START_EMPTY, null],
+                [(int) $project->id, ProgramService::START_COPY, null],
+                [(int) $project->id, ProgramService::START_COPY, 999999],
+            ] as [$projectId, $start, $source]
+        ) {
+            try {
+                $this->service->create($this->makeProgramEvent(), $projectId, $start, $source, $this->userId);
+                $this->fail('Erwartet: Abweisung für ' . $start);
+            } catch (ProgramValidationException) {
+                $this->addToAssertionCount(1);
+            }
+        }
+        $this->assertSame(0, Program::query()->whereIn('project_id', [(int) $project->id])->count());
+    }
+
+    public function testCopyTakesEveryItemAndLeavesTheSourceAlone(): void
+    {
+        $sourceProject = $this->makeProgramProject('Herbst');
+        $targetProject = $this->makeProgramProject('Frühjahr');
+        $song = $this->makeProgramSong('Abendlied', 210, $sourceProject);
+        $source = $this->makeProgram($this->makeProgramEvent([$sourceProject]), $sourceProject);
+        $this->makeProgramItem($source, [
+            'type' => ProgramItem::TYPE_SONG,
+            'song_id' => $song->id,
+            'title' => $song->title,
+            'performers' => 'beide Chöre',
+            'notes' => 'Einsatz vom Klavier',
+        ]);
+        $this->makeProgramItem($source, [
+            'type' => ProgramItem::TYPE_EXTERNAL_SONG,
+            'title' => 'Signum',
+            'composer' => 'E. Esenvalds',
+            'performers' => 'Gastchor Vokalwerk',
+            'duration_seconds' => 240,
+        ]);
+        $this->makeProgramItem($source, [
+            'type' => ProgramItem::TYPE_CHANGEOVER,
+            'title' => 'Umbau',
+            'show_in_booklet' => false,
+            'notes' => 'Podest raus',
+        ]);
+
+        $copy = $this->service->create(
+            $this->makeProgramEvent([$targetProject]),
+            (int) $targetProject->id,
+            ProgramService::START_COPY,
+            (int) $source->id,
+            $this->userId
+        );
+
+        $fields = ['position', 'type', 'song_id', 'title', 'composer', 'arranger', 'performers',
+            'duration_seconds', 'notes', 'show_in_booklet'];
+        $this->assertSame(
+            $source->items()->get($fields)->toArray(),
+            $copy->items()->get($fields)->toArray()
+        );
+        $this->assertSame(3, $source->items()->count());
+        $songItemId = (int) $copy->items()->where('type', ProgramItem::TYPE_SONG)->value('id');
+        $this->assertSame([$songItemId => 'nicht mehr im Projekt'], $this->service->flaggedItemIds($copy));
+        $this->assertTrue($this->hasEvent($this->logs, 'program.copied'));
+    }
+
+    public function testEditingAFlaggedSongItemKeepsItsSong(): void
+    {
+        $project = $this->makeProgramProject();
+        $removed = $this->makeProgramSong('Entfernt', 60, $project);
+        $deleted = $this->makeProgramSong('Gelöscht', 60, $project);
+        $foreign = $this->makeProgramSong('Fremd', 60, $this->makeProgramProject());
+        $program = $this->makeProgram($this->makeProgramEvent([$project]), $project);
+        $removedItem = $this->makeProgramItem($program, [
+            'type' => ProgramItem::TYPE_SONG,
+            'song_id' => $removed->id,
+            'title' => (string) $removed->title,
+        ]);
+        $deletedItem = $this->makeProgramItem($program, [
+            'type' => ProgramItem::TYPE_SONG,
+            'song_id' => $deleted->id,
+            'title' => (string) $deleted->title,
+        ]);
+        ProjectSongAssignment::where('song_id', $removed->id)->delete();
+        $deleted->delete();
+        $deletedItem->refresh();
+
+        $this->service->updateItem($removedItem, [
+            'type' => ProgramItem::TYPE_SONG,
+            'song_id' => (string) $removed->id,
+            'notes' => 'Nur die Notiz geändert',
+        ]);
+        $this->service->updateItem($deletedItem, [
+            'type' => ProgramItem::TYPE_SONG,
+            'song_id' => '',
+            'performers' => 'beide Chöre',
+        ]);
+
+        $this->assertSame((int) $removed->id, (int) $removedItem->fresh()?->song_id);
+        $this->assertSame('Nur die Notiz geändert', $removedItem->fresh()?->notes);
+        $this->assertNull($deletedItem->fresh()?->song_id);
+        $this->assertSame((string) $deleted->title, $deletedItem->fresh()?->title);
+        $this->assertSame('beide Chöre', $deletedItem->fresh()?->performers);
+
+        $this->expectException(ProgramValidationException::class);
+        $this->service->updateItem($removedItem, ['type' => ProgramItem::TYPE_SONG, 'song_id' => (string) $foreign->id]);
+    }
+
+    public function testANoteKeepsItsFullLength(): void
+    {
+        $program = $this->makeProgram($this->makeProgramEvent(), $this->makeProgramProject());
+        $note = str_repeat('Podest raus, Mikros vor. ', 40);
+
+        $item = $this->service->addItem($program, ['type' => ProgramItem::TYPE_CHANGEOVER, 'title' => 'Umbau', 'notes' => $note]);
+
+        $this->assertSame(trim($note), $item->fresh()?->notes);
+    }
+
+    public function testASongItemNeedsASongOfTheProgramProject(): void
+    {
+        $project = $this->makeProgramProject();
+        $program = $this->makeProgram($this->makeProgramEvent([$project]), $project);
+        $foreign = $this->makeProgramSong('Fremd', 60, $this->makeProgramProject());
+
+        $this->expectException(ProgramValidationException::class);
+        $this->service->addItem($program, ['type' => ProgramItem::TYPE_SONG, 'song_id' => (string) $foreign->id]);
+    }
+
+    public function testASongItemStoresTheSongTitleAndNoOwnDuration(): void
+    {
+        $project = $this->makeProgramProject();
+        $program = $this->makeProgram($this->makeProgramEvent([$project]), $project);
+        $song = $this->makeProgramSong('Abendlied', 210, $project);
+
+        $item = $this->service->addItem($program, [
+            'type' => ProgramItem::TYPE_SONG,
+            'song_id' => (string) $song->id,
+            'duration' => '9:99',
+            'performers' => ' beide Chöre ',
+        ]);
+
+        $this->assertSame((string) $song->title, $item->title);
+        $this->assertNull($item->duration_seconds);
+        $this->assertSame('beide Chöre', $item->performers);
+        $this->assertSame(1, $item->position);
+    }
+
+    public function testFreeItemsNeedATitle(): void
+    {
+        $program = $this->makeProgram($this->makeProgramEvent(), $this->makeProgramProject());
+
+        foreach ([ProgramItem::TYPE_EXTERNAL_SONG, ProgramItem::TYPE_SPEECH] as $type) {
+            try {
+                $this->service->addItem($program, ['type' => $type, 'title' => '  ']);
+                $this->fail('Erwartet: Abweisung ohne Titel für ' . $type);
+            } catch (ProgramValidationException) {
+                $this->addToAssertionCount(1);
+            }
+        }
+        $this->assertSame(0, $program->items()->count());
+    }
+
+    public function testAnUnknownTypeIsRejected(): void
+    {
+        $program = $this->makeProgram($this->makeProgramEvent(), $this->makeProgramProject());
+
+        $this->expectException(ProgramValidationException::class);
+        $this->service->addItem($program, ['type' => 'encore', 'title' => 'Zugabe']);
+    }
+
+    public function testAnInvalidDurationIsRejected(): void
+    {
+        $program = $this->makeProgram($this->makeProgramEvent(), $this->makeProgramProject());
+
+        $this->expectException(ProgramValidationException::class);
+        $this->expectExceptionMessage('Dauer bitte als Minuten:Sekunden angeben, z. B. 3:30.');
+        $this->service->addItem($program, ['type' => ProgramItem::TYPE_BREAK, 'title' => 'Pause', 'duration' => '3:75']);
+    }
+
+    public function testComposerAndArrangerStayOnlyOnExternalSongs(): void
+    {
+        $program = $this->makeProgram($this->makeProgramEvent(), $this->makeProgramProject());
+
+        $external = $this->service->addItem($program, [
+            'type' => ProgramItem::TYPE_EXTERNAL_SONG,
+            'title' => 'Signum',
+            'composer' => 'E. Esenvalds',
+            'arranger' => 'X. Y',
+            'duration' => '4',
+        ]);
+        $speech = $this->service->addItem($program, [
+            'type' => ProgramItem::TYPE_SPEECH,
+            'title' => 'Begrüßung',
+            'composer' => 'Niemand',
+        ]);
+
+        $this->assertSame('E. Esenvalds', $external->composer);
+        $this->assertSame('X. Y', $external->arranger);
+        $this->assertSame(240, $external->duration_seconds);
+        $this->assertNull($speech->composer);
+        $this->assertSame([1, 2], [$external->position, $speech->position]);
+    }
+
+    public function testTheBookletCheckboxDefaultsByTypeWhenNotSent(): void
+    {
+        $program = $this->makeProgram($this->makeProgramEvent(), $this->makeProgramProject());
+
+        $speech = $this->service->addItem($program, ['type' => ProgramItem::TYPE_SPEECH, 'title' => 'Begrüßung']);
+        $changeover = $this->service->addItem($program, ['type' => ProgramItem::TYPE_CHANGEOVER, 'title' => 'Umbau']);
+        $hiddenSpeech = $this->service->addItem($program, [
+            'type' => ProgramItem::TYPE_SPEECH,
+            'title' => 'Interna',
+            'show_in_booklet' => '0',
+        ]);
+
+        $this->assertTrue($speech->show_in_booklet);
+        $this->assertFalse($changeover->show_in_booklet);
+        $this->assertFalse($hiddenSpeech->show_in_booklet);
+    }
+
+    public function testChangingTheTypeKeepsTheBookletCheckbox(): void
+    {
+        $program = $this->makeProgram($this->makeProgramEvent(), $this->makeProgramProject());
+        $item = $this->service->addItem($program, ['type' => ProgramItem::TYPE_SPEECH, 'title' => 'Ansage']);
+
+        $updated = $this->service->updateItem($item, [
+            'type' => ProgramItem::TYPE_CHANGEOVER,
+            'title' => 'Ansage',
+            'show_in_booklet' => '1',
+        ]);
+
+        $this->assertSame(ProgramItem::TYPE_CHANGEOVER, $updated->type);
+        $this->assertTrue($updated->show_in_booklet);
+    }
+
+    public function testReorderRejectsForeignMissingAndDuplicateIds(): void
+    {
+        $program = $this->makeProgram($this->makeProgramEvent(), $this->makeProgramProject());
+        $a = $this->makeProgramItem($program, ['type' => ProgramItem::TYPE_SPEECH, 'title' => 'A']);
+        $b = $this->makeProgramItem($program, ['type' => ProgramItem::TYPE_BREAK, 'title' => 'B']);
+        $other = $this->makeProgram($this->makeProgramEvent(), null);
+        $foreign = $this->makeProgramItem($other, ['type' => ProgramItem::TYPE_BREAK, 'title' => 'C']);
+
+        foreach (
+            [
+                [(int) $b->id, (int) $foreign->id],
+                [(int) $b->id],
+                [(int) $b->id, (int) $b->id],
+                [(int) $b->id, (int) $a->id, (int) $foreign->id],
+            ] as $ids
+        ) {
+            try {
+                $this->service->reorder($program, $ids);
+                $this->fail('Erwartet: Abweisung für ' . implode(',', $ids));
+            } catch (ProgramValidationException) {
+                $this->addToAssertionCount(1);
+            }
+        }
+
+        $this->assertSame([(int) $a->id, (int) $b->id], $program->items()->pluck('id')->map('intval')->all());
+    }
+
+    public function testReorderSetsGaplessPositions(): void
+    {
+        $program = $this->makeProgram($this->makeProgramEvent(), $this->makeProgramProject());
+        $a = $this->makeProgramItem($program, ['type' => ProgramItem::TYPE_SPEECH, 'title' => 'A']);
+        $b = $this->makeProgramItem($program, ['type' => ProgramItem::TYPE_BREAK, 'title' => 'B']);
+        $c = $this->makeProgramItem($program, ['type' => ProgramItem::TYPE_OTHER, 'title' => 'C']);
+
+        $this->service->reorder($program, [(int) $c->id, (int) $a->id, (int) $b->id]);
+
+        $items = $program->items()->get();
+        $this->assertSame([(int) $c->id, (int) $a->id, (int) $b->id], $items->pluck('id')->map('intval')->all());
+        $this->assertSame([1, 2, 3], $items->pluck('position')->map('intval')->all());
+    }
+
+    public function testDeletingAnItemRenumbersTheRest(): void
+    {
+        $program = $this->makeProgram($this->makeProgramEvent(), $this->makeProgramProject());
+        $a = $this->makeProgramItem($program, ['type' => ProgramItem::TYPE_SPEECH, 'title' => 'A']);
+        $b = $this->makeProgramItem($program, ['type' => ProgramItem::TYPE_BREAK, 'title' => 'B']);
+        $c = $this->makeProgramItem($program, ['type' => ProgramItem::TYPE_OTHER, 'title' => 'C']);
+
+        $this->service->deleteItem($b);
+
+        $items = $program->items()->get();
+        $this->assertSame([(int) $a->id, (int) $c->id], $items->pluck('id')->map('intval')->all());
+        $this->assertSame([1, 2], $items->pluck('position')->map('intval')->all());
+    }
+
+    public function testMissingSongsIgnoreExternalSongsAndCountRepeatsOnce(): void
+    {
+        $project = $this->makeProgramProject();
+        $planned = $this->makeProgramSong('Abendlied', 210, $project);
+        $missingB = $this->makeProgramSong('Bunt', 60, $project);
+        $missingA = $this->makeProgramSong('Alpha', 60, $project);
+        $program = $this->makeProgram($this->makeProgramEvent([$project]), $project);
+        foreach ([1, 2] as $_) {
+            $this->makeProgramItem($program, [
+                'type' => ProgramItem::TYPE_SONG,
+                'song_id' => $planned->id,
+                'title' => $planned->title,
+            ]);
+        }
+        $this->makeProgramItem($program, ['type' => ProgramItem::TYPE_EXTERNAL_SONG, 'title' => 'Bunt']);
+
+        $this->assertSame(
+            [(int) $missingA->id, (int) $missingB->id],
+            $this->service->missingProjectSongs($program)->pluck('id')->map('intval')->all()
+        );
+        $this->assertSame([], $this->service->flaggedItemIds($program));
+    }
+
+    public function testFlagsRemovedAndDeletedSongs(): void
+    {
+        $project = $this->makeProgramProject();
+        $removed = $this->makeProgramSong('Entfernt', 60, $project);
+        $deleted = $this->makeProgramSong('Gelöscht', 60, $project);
+        $program = $this->makeProgram($this->makeProgramEvent([$project]), $project);
+        $removedItem = $this->makeProgramItem($program, [
+            'type' => ProgramItem::TYPE_SONG,
+            'song_id' => $removed->id,
+            'title' => $removed->title,
+        ]);
+        $deletedItem = $this->makeProgramItem($program, [
+            'type' => ProgramItem::TYPE_SONG,
+            'song_id' => $deleted->id,
+            'title' => $deleted->title,
+        ]);
+
+        ProjectSongAssignment::where('song_id', $removed->id)->delete();
+        $deleted->delete();
+
+        $this->assertSame(
+            [(int) $removedItem->id => 'nicht mehr im Projekt', (int) $deletedItem->id => 'Lied gelöscht'],
+            $this->service->flaggedItemIds($program)
+        );
+    }
+
+    public function testAppendSongsAddsOnlyMissingProjectSongs(): void
+    {
+        $project = $this->makeProgramProject();
+        $planned = $this->makeProgramSong('Abendlied', 210, $project);
+        $missing = $this->makeProgramSong('Bunt', 60, $project);
+        $foreign = $this->makeProgramSong('Fremd', 60);
+        $program = $this->makeProgram($this->makeProgramEvent([$project]), $project);
+        $this->makeProgramItem($program, ['type' => ProgramItem::TYPE_SONG, 'song_id' => $planned->id, 'title' => 'x']);
+
+        $this->service->appendSongs($program, [(int) $missing->id, (int) $planned->id, (int) $foreign->id]);
+
+        $this->assertSame(
+            [(int) $planned->id, (int) $missing->id],
+            $program->items()->pluck('song_id')->map('intval')->all()
+        );
+    }
+
+    public function testAProgramWithoutProjectWaitsForANewOne(): void
+    {
+        $project = $this->makeProgramProject();
+        $song = $this->makeProgramSong('Abendlied', 210, $project);
+        $program = $this->makeProgram($this->makeProgramEvent(), null);
+
+        $this->assertCount(0, $this->service->missingProjectSongs($program));
+        try {
+            $this->service->addItem($program, ['type' => ProgramItem::TYPE_SONG, 'song_id' => (string) $song->id]);
+            $this->fail('Erwartet: Liedpunkt ohne Projekt abgewiesen');
+        } catch (ProgramValidationException) {
+            $this->addToAssertionCount(1);
+        }
+
+        $this->service->changeProject($program, (int) $project->id);
+
+        $this->assertSame((int) $project->id, $program->fresh()?->project_id);
+        $this->assertCount(1, $this->service->missingProjectSongs($program->fresh()));
+        $this->assertTrue($this->hasEvent($this->logs, 'program.project_changed'));
+    }
+
+    public function testDeletingTheProgramRemovesItsItemsAndLogs(): void
+    {
+        $program = $this->makeProgram($this->makeProgramEvent(), $this->makeProgramProject());
+        $item = $this->makeProgramItem($program, ['type' => ProgramItem::TYPE_BREAK, 'title' => 'Pause']);
+
+        $this->service->delete($program);
+
+        $this->assertNull(Program::find($program->id));
+        $this->assertNull(ProgramItem::find($item->id));
+        $this->assertTrue($this->hasEvent($this->logs, 'program.deleted'));
+    }
+}

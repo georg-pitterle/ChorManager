@@ -45,7 +45,7 @@ final class BooleanColumnCastsTest extends TestCase
 
     public function testAlleRechteSindErfasst(): void
     {
-        self::assertCount(24, self::rolePermissionProvider(), 'Ein neues Recht braucht auch einen Cast.');
+        self::assertCount(25, self::rolePermissionProvider(), 'Ein neues Recht braucht auch einen Cast.');
     }
 
     /**

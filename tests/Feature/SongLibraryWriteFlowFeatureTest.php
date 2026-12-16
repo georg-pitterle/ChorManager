@@ -151,4 +151,52 @@ final class SongLibraryWriteFlowFeatureTest extends TestCase
         $this->assertSame('Anhang nicht gefunden.', $_SESSION['error'] ?? null);
         $this->assertNotNull(Attachment::find($foreign->id));
     }
+
+    public function testCreatingASongStoresItsDuration(): void
+    {
+        $title = 'Dauer ' . bin2hex(random_bytes(3));
+
+        $this->controller()->createSong(
+            $this->makeRequest('POST', '/song-library/songs', ['title' => $title, 'duration' => '3:30']),
+            $this->makeResponse()
+        );
+
+        $this->assertSame(210, Song::where('title', $title)->firstOrFail()->duration_seconds);
+    }
+
+    public function testAnInvalidDurationKeepsTheSongUnchanged(): void
+    {
+        $song = Song::create(['title' => 'Dauer ' . bin2hex(random_bytes(3)), 'duration_seconds' => 120]);
+
+        $response = $this->controller()->updateSong(
+            $this->makeRequest('POST', '/song-library/songs/' . $song->id . '/update', [
+                'title' => 'Umbenannt',
+                'duration' => '3:75',
+            ]),
+            $this->makeResponse(),
+            ['id' => (string) $song->id]
+        );
+
+        $this->assertSame(302, $response->getStatusCode());
+        $this->assertSame('Dauer bitte als Minuten:Sekunden angeben, z. B. 3:30.', $_SESSION['error'] ?? null);
+        $fresh = $song->fresh();
+        $this->assertSame(120, $fresh?->duration_seconds);
+        $this->assertSame($song->title, $fresh?->title);
+    }
+
+    public function testAnEmptyDurationClearsIt(): void
+    {
+        $song = Song::create(['title' => 'Dauer ' . bin2hex(random_bytes(3)), 'duration_seconds' => 120]);
+
+        $this->controller()->updateSong(
+            $this->makeRequest('POST', '/song-library/songs/' . $song->id . '/update', [
+                'title' => $song->title,
+                'duration' => '',
+            ]),
+            $this->makeResponse(),
+            ['id' => (string) $song->id]
+        );
+
+        $this->assertNull($song->fresh()?->duration_seconds);
+    }
 }

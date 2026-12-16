@@ -24,6 +24,12 @@
                         <i class="bi bi-calendar2-week me-1"></i> Kalender abonnieren
                     </button>
                 {% endif %}
+                {% if settings.modules.programs|default(false) and session.can_manage_programs|default(false) %}
+                    <a href="{{ program_id ? "/programs/" ~ program_id : "/programs/create?event_id=" ~ event.id }}"
+                       class="btn btn-outline-primary">
+                        <i class="bi bi-list-ol me-1" aria-hidden="true"></i> Programm
+                    </a>
+                {% endif %}
                 {% if can_edit_event %}
                     <a href="/events/{{ event.id }}/edit" class="btn btn-primary">Termin bearbeiten</a>
                 {% endif %}

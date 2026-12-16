@@ -1,0 +1,73 @@
+{% extends "layout.twig" %}
+
+{% block title %}
+    Programm anlegen - {{ event.title }} - {{ app_settings.app_name|default("Chor-Manager") }}
+{% endblock title %}
+
+{% block page_header %}
+    <section class="page-header">
+        <div>
+            <h1 class="h2 mb-1 mt-2">Programm anlegen</h1>
+            <p class="text-muted mb-0">
+                {{ event.title }} · {{ event.when_label }}{% if event.location %} · {{ event.location }}{% endif %}
+            </p>
+        </div>
+        <div class="page-actions">
+            <a href="/events/{{ event.id }}" class="btn btn-outline-secondary">
+                <i class="bi bi-arrow-left me-1" aria-hidden="true"></i>Zurück
+            </a>
+        </div>
+    </section>
+{% endblock page_header %}
+
+{% block content %}
+    <form method="post" action="/programs" class="surface-card form-surface card border-0 p-3 p-md-4 program-create-form">
+        <input type="hidden" name="event_id" value="{{ event.id }}">
+
+        <div class="mb-4">
+            <label for="program-project" class="form-label">Projekt</label>
+            <select id="program-project" name="project_id" class="form-select" required aria-describedby="program-project-help">
+                <option value="">Projekt wählen …</option>
+                {% for project in projects %}
+                    <option value="{{ project.id }}"
+                            {{ project.id == suggested_project_id ? "selected" : "" }}>{{ project.name }}</option>
+                {% endfor %}
+            </select>
+            <div id="program-project-help" class="form-text">
+                Aus diesem Projekt kommen die Lieder des Programms. Es bleibt fest, auch wenn sich die Zielgruppe des Termins ändert.
+            </div>
+        </div>
+
+        <fieldset class="mb-4">
+            <legend class="form-label fs-6">Beginnen mit</legend>
+            <div class="form-check">
+                <input class="form-check-input" type="radio" name="start" id="program-start-all" value="all_songs" checked>
+                <label class="form-check-label" for="program-start-all">Allen Liedern des Projekts (alphabetisch, danach umsortieren)</label>
+            </div>
+            <div class="form-check">
+                <input class="form-check-input" type="radio" name="start" id="program-start-empty" value="empty">
+                <label class="form-check-label" for="program-start-empty">Leerem Programm</label>
+            </div>
+            {% if copy_sources is not empty %}
+                <div class="form-check">
+                    <input class="form-check-input" type="radio" name="start" id="program-start-copy" value="copy">
+                    <label class="form-check-label" for="program-start-copy">Kopie eines anderen Programms</label>
+                </div>
+                <div class="mt-2 ms-4">
+                    <label for="program-copy-source" class="form-label">Programm zum Kopieren</label>
+                    <select id="program-copy-source" name="copy_from_program_id" class="form-select">
+                        {% for source in copy_sources %}
+                            <option value="{{ source.id }}">
+                                {{ source.event.title }} · {{ source.event.when_label }}{% if source.project %} · {{ source.project.name }}{% endif %}
+                            </option>
+                        {% endfor %}
+                    </select>
+                </div>
+            {% endif %}
+        </fieldset>
+
+        <div class="form-action-bar">
+            <button type="submit" class="btn btn-primary">Programm anlegen</button>
+        </div>
+    </form>
+{% endblock content %}

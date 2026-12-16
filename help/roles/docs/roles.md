@@ -125,6 +125,10 @@ Mit diesem Recht darf die Rolle Newsletter erstellen, bearbeiten und verschicken
 
 Mit diesem Recht darf die Rolle Umfragen anlegen, bearbeiten, beenden und löschen und sieht alle Umfragen, auch solche, zu deren Zielgruppe sie nicht gehört. Bei namentlichen Umfragen sieht sie jederzeit den Zwischenstand, bei anonymen erst nach dem Fristende. Abstimmen darf dagegen jedes Mitglied der Zielgruppe ohne besonderes Recht. Es erscheint nur, wenn das Umfragen-Modul aktiviert ist. Siehe [Umfragen verwalten](polls-manage).
 
+### Konzertprogramme verwalten
+
+Mit diesem Recht darf die Rolle Konzertprogramme anlegen, bearbeiten und löschen: den Ablauf eines Auftritts mit Liedern, Reden, Pausen und Umbauten, dazu die Planung und das Programmheft als PDF. Es erscheint nur, wenn das Programmplaner-Modul aktiviert ist.
+
 ### Dateiverwaltung verwalten
 
 Mit diesem Recht darf die Rolle in der Dateiablage Teamordner anlegen, Kontingente festlegen und alle Freigaben ändern. Es erscheint nur, wenn das Datei-Modul aktiviert ist. Siehe [Dateien](files).

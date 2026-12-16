@@ -56,6 +56,7 @@ return function (ContainerBuilder $containerBuilder) {
                 'tasks'         => EnvHelper::read('FEATURE_TASKS', 'false') === 'true',
                 'registration'  => EnvHelper::read('FEATURE_REGISTRATION', 'false') === 'true',
                 'polls'         => EnvHelper::read('FEATURE_POLLS', 'false') === 'true',
+                'programs'      => EnvHelper::read('FEATURE_PROGRAMS', 'false') === 'true',
                 // OpenID-Connect-Provider: Ist er aus, werden seine Routen gar
                 // nicht erst registriert - ein Discovery-Dokument ohne
                 // hinterlegten Client und Signierschlüssel hätte niemandem

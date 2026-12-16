@@ -1,0 +1,126 @@
+{#
+    Formular für einen Programmpunkt, zum Hinzufügen (item = null) und zum Bearbeiten.
+    Erwartet: action, prefix (eindeutig je Formular), item, project_songs, type_labels,
+    booklet_defaults, submit_label, has_project.
+#}
+{% set _type = item ? item.type : "song" %}
+{% set _type = has_project or item ? _type : "external_song" %}
+{% set _booklet = item ? item.show_in_booklet : booklet_defaults[_type] %}
+<form method="post"
+      action="{{ action }}"
+      class="program-item-form"
+      data-program-item-form
+      data-booklet-defaults="{{ booklet_defaults|json_encode }}"
+      data-follow-booklet-default="{{ item ? "0" : "1" }}">
+    <div class="row g-3">
+        <div class="col-sm-6 col-lg-4">
+            <label for="{{ prefix }}-type" class="form-label">Art</label>
+            <select id="{{ prefix }}-type" name="type" class="form-select" data-program-type-select>
+                {% for value, label in type_labels %}
+                    {% set _disabled = value == "song" and not has_project and value != _type %}
+                    <option value="{{ value }}"
+                            {{ value == _type ? "selected" : "" }}
+                            {{ _disabled ? "disabled" : "" }}>{{ label }}</option>
+                {% endfor %}
+            </select>
+        </div>
+
+        <div class="col-sm-6 col-lg-8" data-item-field="song">
+            <label for="{{ prefix }}-song" class="form-label">Lied aus dem Projekt</label>
+            {% set _song_ids = project_songs|map(song => song.id) %}
+            {% set _keeps_song = item and item.type == "song" and item.song_id not in _song_ids %}
+            <select id="{{ prefix }}-song" name="song_id" class="form-select">
+                {% if _keeps_song %}
+                    <option value="{{ item.song_id }}" selected>{{ item.title }} ({{ item.flag ?? "nicht mehr im Projekt" }})</option>
+                {% endif %}
+                {% for song in project_songs %}
+                    <option value="{{ song.id }}" {{ item and item.song_id == song.id ? "selected" : "" }}>{{ song.title }}</option>
+                {% else %}
+                    <option value="">Dem Projekt ist noch kein Lied zugeordnet</option>
+                {% endfor %}
+            </select>
+        </div>
+
+        <div class="col-sm-6 col-lg-8" data-item-field="title">
+            <label for="{{ prefix }}-title" class="form-label">Titel</label>
+            <input type="text"
+                   id="{{ prefix }}-title"
+                   name="title"
+                   class="form-control"
+                   maxlength="255"
+                   value="{{ item and item.type != "song" ? item.form.title : "" }}">
+        </div>
+
+        <div class="col-sm-6" data-item-field="credits">
+            <label for="{{ prefix }}-composer" class="form-label">Komponist</label>
+            <input type="text"
+                   id="{{ prefix }}-composer"
+                   name="composer"
+                   class="form-control"
+                   maxlength="255"
+                   value="{{ item ? item.form.composer : "" }}">
+        </div>
+        <div class="col-sm-6" data-item-field="credits">
+            <label for="{{ prefix }}-arranger" class="form-label">Arrangeur</label>
+            <input type="text"
+                   id="{{ prefix }}-arranger"
+                   name="arranger"
+                   class="form-control"
+                   maxlength="255"
+                   value="{{ item ? item.form.arranger : "" }}">
+        </div>
+
+        <div class="col-sm-4 col-lg-3" data-item-field="duration">
+            <label for="{{ prefix }}-duration" class="form-label">Dauer</label>
+            <input type="text"
+                   id="{{ prefix }}-duration"
+                   name="duration"
+                   class="form-control"
+                   inputmode="numeric"
+                   placeholder="m:ss"
+                   aria-describedby="{{ prefix }}-duration-help"
+                   value="{{ item ? item.form.duration : "" }}">
+            <div id="{{ prefix }}-duration-help" class="form-text">z. B. 3:30 oder 20</div>
+        </div>
+
+        <div class="col-sm-8 col-lg-9">
+            <label for="{{ prefix }}-performers" class="form-label">Ausführende</label>
+            <input type="text"
+                   id="{{ prefix }}-performers"
+                   name="performers"
+                   class="form-control"
+                   maxlength="255"
+                   aria-describedby="{{ prefix }}-performers-help"
+                   value="{{ item ? item.performers : "" }}">
+            <div id="{{ prefix }}-performers-help" class="form-text">Leer lassen, wenn ihr allein singt – z. B. „Chor XY“ oder „beide Chöre“.</div>
+        </div>
+
+        <div class="col-12">
+            <label for="{{ prefix }}-notes" class="form-label">Notiz</label>
+            <textarea id="{{ prefix }}-notes"
+                      name="notes"
+                      class="form-control"
+                      rows="2"
+                      aria-describedby="{{ prefix }}-notes-help">{{ item ? item.notes : "" }}</textarea>
+            <div id="{{ prefix }}-notes-help" class="form-text">Intern, auch für Technik-Hinweise. Erscheint nicht im Programmheft.</div>
+        </div>
+
+        <div class="col-12">
+            <input type="hidden" name="show_in_booklet" value="0">
+            <div class="form-check">
+                <input class="form-check-input"
+                       type="checkbox"
+                       id="{{ prefix }}-booklet"
+                       name="show_in_booklet"
+                       value="1"
+                       data-booklet-checkbox
+                       {{ _booklet ? "checked" : "" }}>
+                <label class="form-check-label" for="{{ prefix }}-booklet">Im Programmheft</label>
+            </div>
+        </div>
+    </div>
+
+    <div class="form-action-bar mt-3">
+        <button type="submit" class="btn btn-primary">{{ submit_label }}</button>
+    </div>
+</form>

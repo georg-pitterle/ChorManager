@@ -89,6 +89,10 @@ use App\Controllers\MailBadgeController;
 use App\Controllers\RoleController;
 use App\Controllers\SongLibraryController;
 use App\Services\FinanceReportPdfService;
+use App\Controllers\ProgramController;
+use App\Services\Programs\ProgramPdfService;
+use App\Services\Programs\ProgramService;
+use App\Queries\ProgramQuery;
 use App\Services\Pdf\PdfCanvas;
 use App\Services\Pdf\TcLibPdfCanvas;
 use App\Services\RememberLoginService;
@@ -515,7 +519,8 @@ return function (ContainerBuilder $containerBuilder) {
                 $c->get(EventAudienceNotifier::class),
                 $c->get(EventPolicy::class),
                 $c->get(EntityCleanupService::class),
-                $c->get(UserQuery::class)
+                $c->get(UserQuery::class),
+                $c->get(ProgramQuery::class)
             );
         },
         EventSeriesController::class => function (ContainerInterface $c): EventSeriesController {
@@ -619,6 +624,10 @@ return function (ContainerBuilder $containerBuilder) {
         },
         PdfCanvas::class => \DI\autowire(TcLibPdfCanvas::class),
         FinanceReportPdfService::class => \DI\autowire(),
+        ProgramQuery::class => \DI\autowire(),
+        ProgramPdfService::class => \DI\autowire(),
+        ProgramService::class => \DI\autowire(),
+        ProgramController::class => \DI\autowire(),
         BankStatementImportService::class => \DI\autowire(),
         FinanceAccountService::class => \DI\autowire(),
         FinanceJournalService::class => \DI\autowire(),

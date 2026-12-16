@@ -12,8 +12,10 @@ use App\Persistence\SongPersistence;
 use App\Queries\SongQuery;
 use App\Services\EntityAttachmentService;
 use App\Services\EntityCleanupService;
+use App\Util\DurationFormat;
 use App\Util\InputValidator;
 use App\Util\RequestFormat;
+use InvalidArgumentException;
 use Psr\Http\Message\ResponseInterface as Response;
 use Psr\Http\Message\ServerRequestInterface as Request;
 use Psr\Log\LoggerInterface;
@@ -145,6 +147,13 @@ class SongLibraryController
             return $response->withHeader('Location', '/song-library/create')->withStatus(302);
         }
 
+        try {
+            $duration = DurationFormat::parse(InputValidator::asString($data['duration'] ?? null));
+        } catch (InvalidArgumentException $exception) {
+            $_SESSION['error'] = $exception->getMessage();
+            return $response->withHeader('Location', '/song-library/create')->withStatus(302);
+        }
+
         $categoryIds = array_values(array_unique(array_filter(
             array_map('intval', (array) ($data['category_ids'] ?? [])),
             static fn($id) => $id > 0
@@ -154,6 +163,7 @@ class SongLibraryController
             'composer' => trim(InputValidator::asString($data['composer'] ?? null)) ?: null,
             'arranger' => trim(InputValidator::asString($data['arranger'] ?? null)) ?: null,
             'publisher' => trim(InputValidator::asString($data['publisher'] ?? null)) ?: null,
+            'duration_seconds' => $duration,
             'created_by_user_id' => (int) ($_SESSION['user_id'] ?? 0) ?: null,
         ], $categoryIds);
 
@@ -197,11 +207,19 @@ class SongLibraryController
             return $response->withHeader('Location', '/song-library/' . $songId)->withStatus(302);
         }
 
+        try {
+            $duration = DurationFormat::parse(InputValidator::asString($data['duration'] ?? null));
+        } catch (InvalidArgumentException $exception) {
+            $_SESSION['error'] = $exception->getMessage();
+            return $response->withHeader('Location', '/song-library/' . $songId)->withStatus(302);
+        }
+
         $this->songs->updateSong($song, [
             'title' => $title,
             'composer' => trim(InputValidator::asString($data['composer'] ?? null)) ?: null,
             'arranger' => trim(InputValidator::asString($data['arranger'] ?? null)) ?: null,
             'publisher' => trim(InputValidator::asString($data['publisher'] ?? null)) ?: null,
+            'duration_seconds' => $duration,
         ]);
 
         $_SESSION['success'] = 'Lied erfolgreich aktualisiert.';

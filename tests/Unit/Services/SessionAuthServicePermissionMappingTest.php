@@ -55,6 +55,7 @@ final class SessionAuthServicePermissionMappingTest extends TestCase
         'can_assign_own_voice_group_to_project',
         'can_keep_voice_group_lists',
         'can_manage_polls',
+        'can_manage_programs',
     ];
 
     protected function setUp(): void

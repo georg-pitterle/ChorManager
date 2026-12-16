@@ -11,7 +11,9 @@ Kategorien, Dateien, Links und die Projekte, in denen das Lied gesungen wird.
 
 Klickpfad: **Noten & Dateien → Repertoire → Details** beim gewünschten Lied.
 
-Oben stehen **Titel** (Pflicht), **Komponist**, **Arrangeur** und **Verlag**.
+Oben stehen **Titel** (Pflicht), **Komponist**, **Arrangeur**, **Verlag** und die **Dauer**.
+Die Dauer trägst du als Minuten:Sekunden ein, etwa `3:30`, oder in ganzen Minuten. Sie ist
+freiwillig; wo sie fehlt, zeigt ein Konzertprogramm „nicht angegeben“.
 **Speichern** übernimmt die Änderungen; **Zurück** führt in die Übersicht.
 
 ![Stammdaten eines Lieds](images/repertoire/04-detail.png)

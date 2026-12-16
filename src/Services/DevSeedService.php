@@ -47,6 +47,8 @@ use App\Models\PasswordReset;
 use App\Models\Project;
 use App\Models\PushSubscription;
 use App\Models\PushQueueEntry;
+use App\Models\Program;
+use App\Models\ProgramItem;
 use App\Models\ProjectSongAssignment;
 use App\Models\RememberLogin;
 use App\Models\Role;
@@ -261,6 +263,8 @@ class DevSeedService
                 'poll_participants' => 0,
                 'poll_votes' => 0,
                 'poll_text_answers' => 0,
+                'programs' => 0,
+                'program_items' => 0,
                 'project_logo_deadlines' => 0,
                 'sponsorships' => 0,
                 'sponsorship_benefits' => 0,
@@ -339,6 +343,7 @@ class DevSeedService
             $this->seedGlobalEvents($projects, $eventTypes, 12);
             $this->seedAllDayAndMultiDayEvents($eventTypes, new DateTimeImmutable('today'));
             $this->seedEventAudience($projectEvents, $roles, $voiceData);
+            $this->seedPrograms($projectEvents);
             $this->configureEventRegistrations($projectEvents);
             $this->seedEventNotes($users['active']);
             $this->seedPolls($voiceData, $users['active']);
@@ -498,6 +503,7 @@ class DevSeedService
                 'can_assign_own_voice_group_to_project' => 0,
                 'can_keep_voice_group_lists' => 0,
                 'can_manage_polls' => 1,
+                'can_manage_programs' => 1,
             ],
             [
                 'name' => 'Kassier',
@@ -523,6 +529,7 @@ class DevSeedService
                 'can_assign_own_voice_group_to_project' => 0,
                 'can_keep_voice_group_lists' => 0,
                 'can_manage_polls' => 0,
+                'can_manage_programs' => 0,
             ],
             [
                 'name' => 'Chorleitung',
@@ -547,6 +554,7 @@ class DevSeedService
                 'can_assign_own_voice_group_to_project' => 0,
                 'can_keep_voice_group_lists' => 0,
                 'can_manage_polls' => 1,
+                'can_manage_programs' => 1,
             ],
             [
                 'name' => 'Stimmvertretung',
@@ -571,6 +579,7 @@ class DevSeedService
                 'can_assign_own_voice_group_to_project' => 1,
                 'can_keep_voice_group_lists' => 1,
                 'can_manage_polls' => 0,
+                'can_manage_programs' => 0,
             ],
             [
                 'name' => 'Ersatzvertretung',
@@ -595,6 +604,7 @@ class DevSeedService
                 'can_assign_own_voice_group_to_project' => 1,
                 'can_keep_voice_group_lists' => 1,
                 'can_manage_polls' => 0,
+                'can_manage_programs' => 0,
             ],
             [
                 'name' => 'Mitglied',
@@ -619,6 +629,7 @@ class DevSeedService
                 'can_assign_own_voice_group_to_project' => 0,
                 'can_keep_voice_group_lists' => 0,
                 'can_manage_polls' => 0,
+                'can_manage_programs' => 0,
             ],
         ];
     }
@@ -1764,6 +1775,95 @@ class DevSeedService
 
         $this->report['counts']['audience_filters_events'] = (int) Capsule::table('audience_filters')
             ->whereNotNull('event_id')->count();
+    }
+
+    /**
+     * Ein Konzertprogramm am Abendkonzert des neuesten Projekts, gemeinsam mit
+     * einem Gastchor: eigene Projektlieder (eines bewusst nicht eingeplant, damit
+     * der Abgleich etwas meldet), zwei Lieder des Gastchors, ein gemeinsames
+     * Lied, Begrüßung, Pause und ein Umbau, der nicht ins Programmheft gehört.
+     * Die Matinee desselben Projekts bleibt ohne Programm - sie ist das Ziel
+     * zum Ausprobieren von "Programm kopieren".
+     *
+     * @param array<int, array<int, Event>> $projectEvents keyed by project id
+     */
+    private function seedPrograms(array $projectEvents): void
+    {
+        $concert = null;
+        foreach ($projectEvents as $projectId => $events) {
+            foreach ($events as $event) {
+                $isConcert = str_starts_with((string) $event->title, 'Auftritt Abendkonzert');
+                if ($isConcert && ($concert === null || $event->starts_at > $concert[1]->starts_at)) {
+                    $concert = [(int) $projectId, $event];
+                }
+            }
+        }
+        if ($concert === null) {
+            return;
+        }
+        [$projectId, $event] = $concert;
+
+        $songs = Song::query()
+            ->whereIn('id', ProjectSongAssignment::where('project_id', $projectId)->pluck('song_id'))
+            ->orderBy('title')
+            ->get()
+            ->values();
+        if ($songs->count() < 3) {
+            return;
+        }
+        // Ein Lied ohne Dauer zuerst, damit "nicht angegeben" zu sehen ist; das
+        // letzte Projektlied bleibt immer draußen, damit der Abgleich etwas meldet.
+        $planned = $songs
+            ->sortBy(static fn (Song $song): int => $song->duration_seconds === null ? 0 : 1)
+            ->take(min(4, $songs->count() - 1))
+            ->values();
+        $beforeBreak = $planned->slice(0, (int) ceil($planned->count() / 2))->values();
+        $afterBreak = $planned->slice($beforeBreak->count())->values();
+
+        $program = Program::create([
+            'event_id' => $event->id,
+            'project_id' => $projectId,
+            'created_by_user_id' => null,
+        ]);
+        $this->report['counts']['programs']++;
+
+        $items = [
+            ['type' => ProgramItem::TYPE_SPEECH, 'title' => 'Begrüßung', 'performers' => 'Obfrau',
+                'duration_seconds' => 180, 'notes' => 'Handmikro links, Licht auf Saal halb.'],
+        ];
+        foreach ($beforeBreak as $index => $song) {
+            $items[] = $index === 0
+                ? ['type' => ProgramItem::TYPE_SONG, 'song_id' => $song->id,
+                    'notes' => 'Einsatz vom Klavier, Ton vorher anspielen.']
+                : ['type' => ProgramItem::TYPE_SONG, 'song_id' => $song->id];
+        }
+        $items = array_merge($items, [
+            ['type' => ProgramItem::TYPE_CHANGEOVER, 'title' => 'Umbau für den Gastchor', 'duration_seconds' => 120,
+                'notes' => 'Podest 2 raus, zwei Standmikros nach vorne.', 'show_in_booklet' => false],
+            ['type' => ProgramItem::TYPE_EXTERNAL_SONG, 'title' => 'Northern Lights', 'composer' => 'Ola Gjeilo',
+                'performers' => 'Gastchor Vokalwerk', 'duration_seconds' => 270],
+            ['type' => ProgramItem::TYPE_EXTERNAL_SONG, 'title' => 'Bogoroditse Devo', 'composer' => 'S. Rachmaninow',
+                'arranger' => 'K. Gruber', 'performers' => 'Gastchor Vokalwerk', 'duration_seconds' => 200],
+            ['type' => ProgramItem::TYPE_BREAK, 'title' => 'Pause', 'duration_seconds' => 1200],
+        ]);
+        foreach ($afterBreak as $index => $song) {
+            $items[] = $index === $afterBreak->count() - 1
+                ? ['type' => ProgramItem::TYPE_SONG, 'song_id' => $song->id, 'performers' => 'beide Chöre']
+                : ['type' => ProgramItem::TYPE_SONG, 'song_id' => $song->id];
+        }
+        $items[] = ['type' => ProgramItem::TYPE_OTHER, 'title' => 'Blumen und Dank', 'duration_seconds' => 120,
+            'notes' => 'Blumen stehen hinter der Bühne rechts.'];
+
+        foreach ($items as $position => $attributes) {
+            $song = isset($attributes['song_id']) ? $songs->firstWhere('id', $attributes['song_id']) : null;
+            ProgramItem::create(array_merge([
+                'program_id' => $program->id,
+                'position' => $position + 1,
+                'title' => $song?->title,
+                'show_in_booklet' => ProgramItem::defaultShowInBooklet($attributes['type']),
+            ], $attributes));
+            $this->report['counts']['program_items']++;
+        }
     }
 
     private function seedGlobalEvents(array $projects, array $eventTypes, int $count): void
@@ -4698,6 +4798,17 @@ class DevSeedService
             ['title' => 'Shenandoah', 'composer' => 'Traditional', 'arranger' => 'B. Eder', 'publisher' => null],
         ];
 
+        // Dauer in Sekunden; Gaudete und Shenandoah bleiben bewusst ohne, damit
+        // der Programmplaner "nicht angegeben" und die offene Summe zeigt.
+        $durations = [
+            'Ave Verum' => 180,
+            'Dona Nobis Pacem' => 150,
+            'Cantate Domino' => 225,
+            'Hallelujah' => 270,
+            'Abendlied' => 210,
+            'O Magnum Mysterium' => 255,
+        ];
+
         $songs = [];
         $activeUserCount = count($activeUsers);
 
@@ -4710,6 +4821,7 @@ class DevSeedService
                     'composer' => $definition['composer'],
                     'arranger' => $definition['arranger'],
                     'publisher' => $definition['publisher'],
+                    'duration_seconds' => $durations[$definition['title']] ?? null,
                     'created_by_user_id' => $createdBy?->id,
                 ]
             );

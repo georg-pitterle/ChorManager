@@ -43,6 +43,7 @@ final class RolePermissionCatalogTest extends TestCase
             'can_manage_newsletters' => 'newsletter',
             'can_manage_tasks' => 'tasks',
             'can_manage_polls' => 'polls',
+            'can_manage_programs' => 'programs',
             'can_manage_files' => 'files',
         ], RolePermissionCatalog::moduleGates());
     }

@@ -180,6 +180,11 @@ class RoleMiddleware implements MiddlewareInterface
             'logged_permission' => 'can_manage_polls',
             'message' => 'Zugriff verweigert: Sie haben keine Berechtigung, Umfragen zu verwalten.',
         ],
+        'requiresProgramManagement' => [
+            'permissions' => ['can_manage_programs'],
+            'logged_permission' => 'can_manage_programs',
+            'message' => 'Zugriff verweigert: Sie haben keine Berechtigung, Konzertprogramme zu verwalten.',
+        ],
         'requiresUserManagement' => [
             'permissions' => ['can_manage_users'],
             'logged_permission' => 'can_manage_users',
