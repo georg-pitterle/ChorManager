@@ -89,33 +89,6 @@ class Event extends Model
     }
 
     /**
-     * Der Name der Terminart - oder eine leere Zeichenkette, wenn keine
-     * eingetragen ist.
-     *
-     * Der Name stand bis Lauf 72 zweimal: in `event_types.name` und
-     * zusätzlich als Zeichenkette in `events.type`. Die Spalte wurde beim
-     * Anlegen und Bearbeiten eines Termins mitgeschrieben, beim Umbenennen der
-     * Terminart dagegen nicht - die Anwesenheitsseite las sie und zeigte
-     * deshalb den alten Namen weiter an, während Terminliste und Kalender
-     * schon die Beziehung nahmen. Migration 20261112120000 hat die Spalte
-     * entfernt.
-     *
-     * Die Regel steht hier und nicht in jeder Ansicht: Sie stand bis dahin nur
-     * im EventController, und die zweite Stelle, die denselben Namen brauchte,
-     * griff zur Spalte - genau der Weg, auf dem die beiden Ansichten
-     * auseinanderliefen.
-     *
-     * Leer statt eines Vorgabenamens: `events.event_type_id` darf leer sein,
-     * und die Spalte log in diesem Fall - sie trug das hartverdrahtete "Probe"
-     * aus `EventController::store()`, obwohl niemand eine Terminart gewählt
-     * hatte. Was dasteht, wenn nichts eingetragen ist, entscheidet jetzt die
-     * Ansicht; beide zeigen einen Gedankenstrich.
-     *
-     * Die Beziehung sollte vorab geladen sein (`with('eventType')` oder
-     * `setRelation()`), sonst holt Eloquent sie je Termin nach. Falsch wird die
-     * Antwort dadurch nicht, nur teuer.
-     */
-    /**
      * Zeitangabe nach dem Datum ("18:00–21:00 Uhr", "ganztägig", ...) für
      * Templates als `event.time_label`. Eine eigene Uhrzeitausgabe im Template
      * zeigte bei ganztägigen Terminen 00:00–23:59.
@@ -142,6 +115,33 @@ class Event extends Model
         return EventTimeLabel::when($this->starts_at, $this->ends_at, (bool) $this->is_all_day);
     }
 
+    /**
+     * Der Name der Terminart - oder eine leere Zeichenkette, wenn keine
+     * eingetragen ist.
+     *
+     * Der Name stand bis Lauf 72 zweimal: in `event_types.name` und
+     * zusätzlich als Zeichenkette in `events.type`. Die Spalte wurde beim
+     * Anlegen und Bearbeiten eines Termins mitgeschrieben, beim Umbenennen der
+     * Terminart dagegen nicht - die Anwesenheitsseite las sie und zeigte
+     * deshalb den alten Namen weiter an, während Terminliste und Kalender
+     * schon die Beziehung nahmen. Migration 20261112120000 hat die Spalte
+     * entfernt.
+     *
+     * Die Regel steht hier und nicht in jeder Ansicht: Sie stand bis dahin nur
+     * im EventController, und die zweite Stelle, die denselben Namen brauchte,
+     * griff zur Spalte - genau der Weg, auf dem die beiden Ansichten
+     * auseinanderliefen.
+     *
+     * Leer statt eines Vorgabenamens: `events.event_type_id` darf leer sein,
+     * und die Spalte log in diesem Fall - sie trug das hartverdrahtete "Probe"
+     * aus `EventController::store()`, obwohl niemand eine Terminart gewählt
+     * hatte. Was dasteht, wenn nichts eingetragen ist, entscheidet jetzt die
+     * Ansicht; beide zeigen einen Gedankenstrich.
+     *
+     * Die Beziehung sollte vorab geladen sein (`with('eventType')` oder
+     * `setRelation()`), sonst holt Eloquent sie je Termin nach. Falsch wird die
+     * Antwort dadurch nicht, nur teuer.
+     */
     public function typeName(): string
     {
         return (string) ($this->eventType->name ?? '');
