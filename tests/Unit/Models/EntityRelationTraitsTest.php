@@ -142,6 +142,12 @@ final class EntityRelationTraitsTest extends TestCase
 
     /**
      * Die Traits sollen nicht leer durchlaufen, weil sie niemand mehr nutzt.
+     *
+     * Die Schranken lagen bei 3 und 6 und sind mit Lauf 107 um je eine gesunken:
+     * `Project` hat beide Traits abgegeben, weil keine Route, keine Vorlage und
+     * kein Zweig in `AttachmentAccessRegistry::mayAccess()` die Beziehungen noch
+     * erreichte (siehe `Project::ENTITY_TYPE`). Gemessen wird hier nur, dass die
+     * Traits überhaupt jemand nutzt - nicht, wie viele.
      */
     public function testDieTraitsWerdenAuchGenutzt(): void
     {
@@ -154,8 +160,8 @@ final class EntityRelationTraitsTest extends TestCase
             $withAttachments += isset($traits[HasEntityAttachments::class]) ? 1 : 0;
         }
 
-        self::assertGreaterThanOrEqual(3, $withComments, 'Die Notiz-Trait wird kaum genutzt.');
-        self::assertGreaterThanOrEqual(6, $withAttachments, 'Die Anhang-Trait wird kaum genutzt.');
+        self::assertGreaterThanOrEqual(2, $withComments, 'Die Notiz-Trait wird kaum genutzt.');
+        self::assertGreaterThanOrEqual(5, $withAttachments, 'Die Anhang-Trait wird kaum genutzt.');
     }
 
     /**

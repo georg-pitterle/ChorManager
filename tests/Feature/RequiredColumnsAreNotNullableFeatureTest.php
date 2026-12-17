@@ -44,6 +44,17 @@ use Tests\Unit\Bootstrap;
  * liest der Code die Frist ohne Absicherung; würde die Spalte nullbar, bräche
  * er mit einem Fehler statt still zwei Antworten zu geben. Dieser Test ist die
  * Zusicherung, auf die er sich stützt.
+ *
+ * `events.starts_at` und `events.ends_at` kamen mit Lauf 107 aus demselben Grund
+ * dazu. Beide sind seit jeher `NOT NULL`, und `Event` castet sie auf Carbon -
+ * `registrationDeadlineAt()` und `isRegistrationOpen()` schickten den Wert
+ * trotzdem noch einmal durch `Carbon::parse()`. Das war keine Umwandlung mehr,
+ * sondern allein die Absicherung gegen einen leeren Beginn: `Carbon::parse(null)`
+ * liefert "jetzt" und damit ein geschlossenes Anmeldefenster. Seit die Aufrufe
+ * weg sind, liest der Code den Beginn ohne Absicherung; würde die Spalte
+ * nullbar, bräche er mit einem Fehler statt stillschweigend jede Anmeldung zu
+ * schließen. Auch `event_series.end_date` bleibt davon unberührt - die Spalte
+ * darf leer sein und heißt dort "ohne Ende".
  */
 class RequiredColumnsAreNotNullableFeatureTest extends TestCase
 {
@@ -56,6 +67,7 @@ class RequiredColumnsAreNotNullableFeatureTest extends TestCase
             'budget_categories' => ['finance_group_id'],
             'calendar_subscription_tokens' => ['token_hash'],
             'event_registrations' => ['event_id', 'user_id', 'status'],
+            'events' => ['starts_at', 'ends_at'],
             'finance_accounts' => ['name', 'type'],
             'finance_revisions' => ['action'],
             'invitation_tokens' => ['user_id', 'selector', 'token_hash', 'expires_at'],

@@ -4,16 +4,30 @@ declare(strict_types=1);
 
 namespace App\Models;
 
-use App\Models\Concerns\HasEntityAttachments;
-use App\Models\Concerns\HasEntityComments;
 use Illuminate\Database\Eloquent\Model;
 
 class Project extends Model
 {
-    use HasEntityAttachments;
-    use HasEntityComments;
-
-    /** Der Wert, unter dem Notizen und Anhänge an diesem Projekt hängen. */
+    /**
+     * Der Wert, unter dem Notizen und Anhänge an diesem Projekt hängen.
+     *
+     * Das Projekt trägt die beiden Beziehungen dazu nicht mehr. Es nutzte
+     * `HasEntityAttachments` und `HasEntityComments`, aber beide waren seit der
+     * Umstellung auf die gemeinsame Auslieferungsroute von keiner Stelle mehr
+     * erreichbar: keine Route lädt zu einem Projekt etwas hoch, keine Vorlage
+     * liest `project.attachments` oder `project.comments`, und
+     * `AttachmentAccessRegistry::mayAccess()` hat keinen Zweig für `project` -
+     * sein `default => false` wies damit jeden Projekt-Anhang für alle ab. Eine
+     * Beziehung, die etwas anzeigt, das niemand öffnen kann, ist schlimmer als
+     * keine; darüber wacht jetzt AttachmentRelationsHaveAnAccessRuleTest.
+     *
+     * Die Konstante bleibt trotzdem stehen, und mit ihr der Eintrag in
+     * `App\Util\EntityType::map()`: Zeilen mit `entity_type = 'project'` aus
+     * der Zeit davor liegen weiter in `attachments` und `comments`, und nur über
+     * die Map löst `Attachment::entity()` sie noch auf. Wer Notizen oder Anhänge
+     * am Projekt wieder einführt, nimmt die Traits dazu und hinterlegt im selben
+     * Zug die Regel in der Registry.
+     */
     public const ENTITY_TYPE = 'project';
 
     protected $table = 'projects';

@@ -154,9 +154,7 @@ class Event extends Model
 
     public function registrationDeadlineAt(): Carbon
     {
-        $deadline = $this->registration_deadline ?? $this->starts_at;
-
-        return Carbon::parse($deadline);
+        return $this->registration_deadline ?? $this->starts_at;
     }
 
     /**
@@ -169,6 +167,14 @@ class Event extends Model
      * Probenwochenende sagt man am Vortag zu, nicht am Samstagmorgen. Aus
      * demselben Grund weist das Formular einen Anmeldeschluss am Termintag ab -
      * auch 10:00 Uhr liegt nach 00:00 Uhr.
+     *
+     * Beide Zeitpunkte kommen über `$casts` schon als Carbon aus dem Modell.
+     * Bis Lauf 107 lief jeder von ihnen zusätzlich durch `Carbon::parse()` -
+     * keine Umwandlung mehr, sondern allein die Absicherung gegen einen leeren
+     * Beginn, die aus `null` stillschweigend "jetzt" machte und damit jede
+     * Anmeldung schloss. `events.starts_at` und `events.ends_at` sind `NOT NULL`,
+     * und seit Lauf 107 hält RequiredColumnsAreNotNullableFeatureTest das fest -
+     * dieselbe Zusicherung, auf die sich `Poll::isClosed()` stützt.
      *
      * Das ist die Entscheidung aus Review-Lauf 105 (Antwort 1C) und kein
      * Nebenergebnis der ganztägigen Termine: Der naheliegende Weg, dafür das
@@ -184,6 +190,6 @@ class Event extends Model
         }
 
         return $this->registrationDeadlineAt()->isFuture()
-            && Carbon::parse($this->starts_at)->isFuture();
+            && $this->starts_at->isFuture();
     }
 }

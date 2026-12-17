@@ -18,9 +18,14 @@ use Tests\Unit\Bootstrap;
  *
  * Beim Termin galt das schon, bei Aufgabe und Projekt fehlte die Sortierung
  * ganz. Ohne `ORDER BY` entscheidet die Datenbank, was sie zurückgibt - in der
- * Praxis die Einfügereihenfolge, zugesichert ist das aber nicht. Aufgabe,
- * Projekt und Termin teilen sich mit `partials/comments.twig` dieselbe
- * Darstellung; sie dürfen nicht unterschiedlich herum stehen.
+ * Praxis die Einfügereihenfolge, zugesichert ist das aber nicht. Aufgabe und
+ * Termin teilen sich mit `partials/comments.twig` dieselbe Darstellung; sie
+ * dürfen nicht unterschiedlich herum stehen.
+ *
+ * Das Projekt stand hier bis Lauf 107 als dritter Fall. Es hat die
+ * Notiz-Beziehung abgegeben, weil sie von keiner Stelle mehr erreichbar war
+ * (siehe `Project::ENTITY_TYPE`). Angelegt wird es weiterhin - die Aufgabe hängt
+ * per Fremdschlüssel daran.
  *
  * Der zweite Schlüssel `id` ist kein Beiwerk. `comments.created_at` steht auf
  * Sekunden genau, und zwei Notizen in derselben Sekunde sind keine Ausnahme -
@@ -75,8 +80,8 @@ final class CommentRelationOrderingTest extends TestCase
     protected function tearDown(): void
     {
         Comment::query()
-            ->whereIn('entity_type', ['task', 'project', 'event'])
-            ->whereIn('entity_id', [$this->task->id, $this->project->id, $this->event->id])
+            ->whereIn('entity_type', ['task', 'event'])
+            ->whereIn('entity_id', [$this->task->id, $this->event->id])
             ->delete();
         $this->event->delete();
         $this->task->delete();
@@ -122,13 +127,6 @@ final class CommentRelationOrderingTest extends TestCase
         $this->addComments('task', $this->task->id);
 
         self::assertSame(self::NEWEST_FIRST, $this->task->comments()->pluck('comment')->all());
-    }
-
-    public function testDasProjektZeigtDieNeuesteNotizZuerst(): void
-    {
-        $this->addComments('project', $this->project->id);
-
-        self::assertSame(self::NEWEST_FIRST, $this->project->comments()->pluck('comment')->all());
     }
 
     public function testDerTerminZeigtDieNeuesteNotizZuerst(): void

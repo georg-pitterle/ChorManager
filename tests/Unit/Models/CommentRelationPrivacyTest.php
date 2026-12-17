@@ -25,6 +25,11 @@ use Tests\Unit\Bootstrap;
  * jede private Notiz mit, sobald es eine gab. Die Anzahl aus
  * `withCount('comments')` in der Aufgabenliste hätte fremde private Notizen
  * sogar mitgerechnet.
+ *
+ * Das Projekt wird hier seit Lauf 107 nicht mehr geprüft: Es hat die
+ * Notiz-Beziehung abgegeben, weil sie von keiner Stelle mehr erreichbar war
+ * (siehe `Project::ENTITY_TYPE`). Angelegt wird es trotzdem - die Aufgabe hängt
+ * per Fremdschlüssel daran.
  */
 final class CommentRelationPrivacyTest extends TestCase
 {
@@ -63,8 +68,8 @@ final class CommentRelationPrivacyTest extends TestCase
     protected function tearDown(): void
     {
         Comment::query()
-            ->whereIn('entity_type', ['task', 'project'])
-            ->whereIn('entity_id', [$this->task->id, $this->project->id])
+            ->where('entity_type', 'task')
+            ->where('entity_id', $this->task->id)
             ->delete();
         $this->task->delete();
         $this->project->delete();
@@ -102,16 +107,6 @@ final class CommentRelationPrivacyTest extends TestCase
         $counted = Task::query()->whereKey($this->task->id)->withCount('comments')->firstOrFail();
 
         self::assertSame(1, (int) $counted->comments_count);
-    }
-
-    public function testDasProjektVerbirgtPrivateNotizen(): void
-    {
-        $this->addComment('project', $this->project->id, 'Programm steht.', false);
-        $this->addComment('project', $this->project->id, 'Honorarfrage offen.', true);
-
-        $notes = $this->project->comments()->pluck('comment')->all();
-
-        self::assertSame(['Programm steht.'], $notes);
     }
 
     /**
