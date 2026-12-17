@@ -191,7 +191,8 @@ class MailDeliveryService
                 $entry->recipient_email,
                 $entry->subject,
                 $entry->body_html,
-                $this->attachmentsFor($entry)
+                $this->attachmentsFor($entry),
+                $this->logContextFor($entry)
             );
 
             $success = (bool) ($result['success'] ?? false);
@@ -292,6 +293,32 @@ class MailDeliveryService
                 'exception' => $e,
             ]);
         }
+    }
+
+    /**
+     * Kennungen für die Logzeilen des Mailers: welcher Eintrag, der wievielte Versuch.
+     *
+     * Die Empfängeradresse ist im Protokoll maskiert. Ohne diese Angaben ließ sich bei
+     * mehreren Fehlschlägen nicht sagen, ob dieselbe Mail wiederholt scheiterte oder
+     * mehrere verschiedene, und ob danach noch ein Versuch folgt.
+     *
+     * @return array<string, int|string>
+     */
+    private function logContextFor(MailQueue $entry): array
+    {
+        $context = [
+            'mail_queue_id' => (int) $entry->id,
+            'mail_type' => (string) $entry->mail_type,
+            'attempt' => (int) $entry->attempts + 1,
+            'max_attempts' => (int) $entry->max_attempts,
+        ];
+
+        $newsletterId = ($entry->payload_json ?? [])['newsletter_id'] ?? null;
+        if ($newsletterId !== null) {
+            $context['newsletter_id'] = (int) $newsletterId;
+        }
+
+        return $context;
     }
 
     /**

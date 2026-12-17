@@ -189,7 +189,8 @@ final class MailQueueDeadSecretBodyFeatureTest extends TestCase
                 string $to,
                 string $subject,
                 string $htmlBody,
-                array $attachments = []
+                array $attachments = [],
+                array $logContext = []
             ): array {
                 return ['success' => false, 'skipped' => false];
             }

@@ -556,7 +556,8 @@ final class MailDeliveryLifecycleFeatureTest extends TestCase
                 string $to,
                 string $subject,
                 string $htmlBody,
-                array $attachments = []
+                array $attachments = [],
+                array $logContext = []
             ): array
             {
                 $current = MailQueue::query()->where('recipient_email', $to)->latest('id')->first();
@@ -625,7 +626,8 @@ final class MailDeliveryLifecycleFeatureTest extends TestCase
                 string $to,
                 string $subject,
                 string $htmlBody,
-                array $attachments = []
+                array $attachments = [],
+                array $logContext = []
             ): array
             {
                 return $this->result;

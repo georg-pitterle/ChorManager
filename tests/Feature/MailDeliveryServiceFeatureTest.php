@@ -151,6 +151,49 @@ final class MailDeliveryServiceFeatureTest extends TestCase
     }
 
     /**
+     * Der Mailer kennt den Warteschlangen-Eintrag nicht. Damit seine Logzeile
+     * trotzdem sagt, welche Mail und der wievielte Versuch es war, reicht der
+     * Versanddienst diese Angaben mit - die Empfängeradresse allein ist im
+     * Protokoll maskiert und taugt dafür nicht.
+     */
+    public function testTheMailerLearnsWhichQueueEntryAndAttemptItSends(): void
+    {
+        $entry = $this->enqueue('Mit Kennung', Carbon::now());
+        MailQueue::query()->whereKey($entry->id)->update(['attempts' => 1, 'payload_json' => ['newsletter_id' => 38]]);
+        $entry->refresh();
+
+        $received = null;
+        $mailer = $this->createStub(Mailer::class);
+        $mailer->method('isUsingSmtp')->willReturn(true);
+        $mailer->method('sendHtmlMailDetailed')->willReturnCallback(
+            static function (
+                string $to,
+                string $subject,
+                string $html,
+                array $attachments = [],
+                array $logContext = []
+            ) use (&$received): array {
+                $received = $logContext;
+
+                return ['success' => true, 'skipped' => true, 'provider_name' => 'disabled', 'provider_message_id' => null];
+            }
+        );
+
+        (new MailDeliveryService($mailer))->sendEntry($entry);
+
+        $this->assertSame(
+            [
+                'mail_queue_id' => (int) $entry->id,
+                'mail_type' => 'invitation',
+                'attempt' => 2,
+                'max_attempts' => 3,
+                'newsletter_id' => 38,
+            ],
+            $received
+        );
+    }
+
+    /**
      * Ein dauerhafter 5xx-Fehler bedeutet: Diese Adresse gibt es nicht. Weitere
      * Versuche wären reines Zustellrauschen an einen toten Empfänger und
      * schaden der Reputation des Absenders.

@@ -163,10 +163,19 @@ class Mailer
      * @param array<int, array{content: string, name: string, mime: string}> $attachments Dateien,
      *        die an der Mail hängen. Der Inhalt kommt als Zeichenkette aus der Datenbank, nicht
      *        als Pfad - im Dateisystem des Containers liegt er nicht.
+     * @param array<string, mixed> $logContext Kennungen des Aufrufers (etwa Warteschlangen-Eintrag
+     *        und Versuch) für jede Logzeile dieses Versands. Die Empfängeradresse ist im Protokoll
+     *        maskiert; ohne diese Angaben lässt sich ein Fehlschlag keiner Mail zuordnen. Die
+     *        eigenen Schlüssel des Mailers, allen voran `event`, haben Vorrang.
      * @return array{success: bool, skipped: bool, provider_name: string, provider_message_id: ?string}
      */
-    public function sendHtmlMailDetailed(string $to, string $subject, string $htmlBody, array $attachments = []): array
-    {
+    public function sendHtmlMailDetailed(
+        string $to,
+        string $subject,
+        string $htmlBody,
+        array $attachments = [],
+        array $logContext = []
+    ): array {
         $providerName = $this->useSmtp ? 'smtp' : 'sendmail';
 
         if ($this->isMailSendDisabled()) {
@@ -176,7 +185,7 @@ class Mailer
                     'event' => 'mail.send.skipped',
                     'provider_name' => 'disabled',
                     'recipient_email' => $to,
-                ]
+                ] + $logContext
             );
 
             return [
@@ -196,7 +205,7 @@ class Mailer
                     'reason' => 'encryption_required',
                     'provider_name' => $providerName,
                     'recipient_email' => $to,
-                ]
+                ] + $logContext
             );
 
             return [
@@ -221,7 +230,7 @@ class Mailer
                         'mode' => $mode,
                         'provider_name' => $providerName,
                         'recipient_email' => $to,
-                    ]
+                    ] + $logContext
                 );
 
                 $providerMessageId = trim((string) $this->mail->getLastMessageID());
@@ -251,8 +260,11 @@ class Mailer
                     'provider_name' => $providerName,
                     'recipient_email' => $to,
                     'error' => $this->lastError,
+                    // Ein Server, der die Nachricht nach DATA ohne Antwortcode abweist,
+                    // tut das oft wegen ihrer Größe; die steht sonst nirgends.
+                    'message_bytes' => strlen($this->mail->getSentMIMEMessage()),
                     'exception' => $e,
-                ]
+                ] + $logContext
             );
 
             return [
