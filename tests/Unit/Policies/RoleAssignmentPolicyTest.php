@@ -119,6 +119,48 @@ final class RoleAssignmentPolicyTest extends TestCase
         $this->assertSame([], $policy->assignableIds([$partiallyLoaded]));
     }
 
+    /**
+     * Dieselbe sichere Richtung für die Rechte-Spalten. Eine Rolle, deren
+     * `can_*`-Spalten gar nicht geladen sind, las sich bisher als Rolle ohne
+     * Rechte: `$role->{$permission} ?? false` liefert für ein nicht geladenes
+     * Attribut `null`, die Schleife winkte jedes Recht durch und die Rolle war
+     * vergebbar. Die Lücke, gegen die diese Prüfung überhaupt eingebaut wurde,
+     * stand damit offen, sobald eine Aufrufstelle die Spalten enger auswählt -
+     * und zwar lautlos. Jetzt gilt eine nicht geladene Spalte als gesetzt.
+     */
+    public function testRoleWithoutLoadedPermissionColumnsIsRefused(): void
+    {
+        $policy = new RoleAssignmentPolicy(['role_level' => 50, 'can_manage_roles' => true]);
+
+        $partiallyLoaded = new Role();
+        $partiallyLoaded->forceFill([
+            'id' => 1,
+            'hierarchy_level' => 0,
+            'external_group' => null,
+        ]);
+
+        $this->assertFalse($policy->canAssign($partiallyLoaded));
+        $this->assertSame([], $policy->assignableIds([$partiallyLoaded]));
+    }
+
+    /**
+     * Fehlt nur eine einzelne Rechte-Spalte, wird ebenfalls abgewiesen - sonst
+     * entschiede die Spaltenauswahl darüber, welche Rechte noch geprüft werden.
+     */
+    public function testRoleWithOneMissingPermissionColumnIsRefused(): void
+    {
+        $policy = new RoleAssignmentPolicy(['role_level' => 50]);
+
+        $role = $this->role(10, []);
+        $attributes = $role->getAttributes();
+        unset($attributes['can_manage_roles']);
+
+        $withoutOneColumn = new Role();
+        $withoutOneColumn->forceFill($attributes);
+
+        $this->assertFalse($policy->canAssign($withoutOneColumn));
+    }
+
     public function testAssignableIdsFilterAList(): void
     {
         $policy = new RoleAssignmentPolicy(['role_level' => 50, 'can_manage_events' => true]);

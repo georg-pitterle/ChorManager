@@ -21,6 +21,10 @@ use App\Models\Role;
  * Seit Antwort 1A aus Review-Lauf 101 kommt eine dritte Bedingung dazu, und zwar
  * für eine Rolle, die eine Gruppe in der angeschlossenen Anwendung vergibt: Sie
  * braucht can_manage_roles. Siehe carriesExternalGroup().
+ *
+ * Was die Rolle trägt, wird durchgehend aus den geladenen Spalten gelesen, und
+ * eine fehlende Spalte zählt als gesetzt - abgewiesen wird, was nicht belegt ist.
+ * Siehe carriesPermission().
  */
 final class RoleAssignmentPolicy
 {
@@ -44,19 +48,55 @@ final class RoleAssignmentPolicy
             return false;
         }
 
+        // Einmal gelesen und an beide Prüfungen weitergereicht: Was die Zeile
+        // trägt, beantwortet nur getAttributes(). Ein Zugriff über $role->spalte
+        // kann eine nicht geladene Spalte nicht von einer leeren unterscheiden -
+        // beide kommen als null zurück -, und genau das entschied hier über ein
+        // Recht, siehe carriesPermission().
+        $attributes = $role->getAttributes();
+
         // Die Gruppe der angeschlossenen Anwendung ist nicht in
         // Role::PERMISSIONS und fiel deshalb durch die Prüfung unten.
-        if ($this->carriesExternalGroup($role) && empty($this->session['can_manage_roles'])) {
+        if ($this->carriesExternalGroup($attributes) && empty($this->session['can_manage_roles'])) {
             return false;
         }
 
         foreach (Role::PERMISSIONS as $permission) {
-            if ((bool) ($role->{$permission} ?? false) && empty($this->session[$permission])) {
+            if ($this->carriesPermission($attributes, $permission) && empty($this->session[$permission])) {
                 return false;
             }
         }
 
         return true;
+    }
+
+    /**
+     * Trägt diese Rolle das Recht?
+     *
+     * Eine Spalte, die gar nicht geladen ist, gilt als gesetzt - dieselbe sichere
+     * Richtung wie bei carriesExternalGroup() und UserEditPolicy::passesBaseGuards().
+     *
+     * Zuvor stand hier `$role->{$permission} ?? false`, also "im Zweifel ohne
+     * Recht". Eine Rolle, deren `can_*`-Spalten eine engere Spaltenauswahl nicht
+     * mitgeladen hätte, las sich damit als Rolle ganz ohne Rechte: Die Schleife
+     * fand nichts zu prüfen und gab die Rolle frei. Ausgerechnet die Lücke, gegen
+     * die diese Prüfung gebaut wurde - gleiche Stufe, fremdes Recht -, hätte eine
+     * solche Abfrage also lautlos wieder geöffnet, während die Spalte
+     * `external_group` zwei Zeilen darüber umgekehrt abweist. Dass heute beide
+     * Aufrufstellen die Zeile vollständig laden (UserController::
+     * capRoleIdsToActorLevel() über `Role::all()`, ::lockedRoleIds() über die
+     * Beziehung), ändert daran nichts: Die Richtung soll nicht davon abhängen,
+     * welche Spalten eine künftige Abfrage auswählt.
+     *
+     * @param array<string, mixed> $attributes
+     */
+    private function carriesPermission(array $attributes, string $permission): bool
+    {
+        if (!array_key_exists($permission, $attributes)) {
+            return true;
+        }
+
+        return (bool) $attributes[$permission];
     }
 
     /**
@@ -81,14 +121,15 @@ final class RoleAssignmentPolicy
      * Gruppe" nicht zu unterscheiden; eine Abfrage mit engerer Spaltenauswahl
      * hätte die Prüfung damit still übergangen. Die Abweisung ist die sichere
      * Richtung und fällt sofort auf - dieselbe Überlegung wie in
-     * UserEditPolicy::passesBaseGuards(). Beide Aufrufstellen laden die Zeile
-     * vollständig (UserController::capRoleIdsToActorLevel() über `Role::all()`,
-     * ::lockedRoleIds() über die Beziehung), hier greift der Fall also nicht.
+     * carriesPermission() und UserEditPolicy::passesBaseGuards(). Beide
+     * Aufrufstellen laden die Zeile vollständig (UserController::
+     * capRoleIdsToActorLevel() über `Role::all()`, ::lockedRoleIds() über die
+     * Beziehung), hier greift der Fall also nicht.
+     *
+     * @param array<string, mixed> $attributes
      */
-    private function carriesExternalGroup(Role $role): bool
+    private function carriesExternalGroup(array $attributes): bool
     {
-        $attributes = $role->getAttributes();
-
         if (!array_key_exists('external_group', $attributes)) {
             return true;
         }
