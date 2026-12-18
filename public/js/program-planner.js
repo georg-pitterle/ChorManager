@@ -25,6 +25,10 @@
     /**
      * Beginnzeiten ab dem Terminbeginn ("19:30"). Ein Punkt ohne Dauer (null)
      * zählt mit null Minuten; jede Zeit danach ist geschätzt.
+     *
+     * Gerechnet wird am Ziffernblatt. Läuft ein Programm über die Umstellung auf
+     * Sommer- oder Winterzeit, weicht das um eine Stunde vom Server ab, bis die
+     * Seite neu lädt - für Konzerte hingenommen.
      */
     function computeStarts(startClock, durations) {
         var match = /^(\d{1,2}):(\d{2})$/.exec(startClock || '');
@@ -146,6 +150,9 @@
     function initReorder(list) {
         var save = orderSaver(list);
         list.classList.add('program-items--enhanced');
+        list.querySelectorAll('[data-edit-toggle]').forEach(function (toggle) {
+            toggle.hidden = false;
+        });
 
         if (typeof Sortable !== 'undefined') {
             Sortable.create(list, {
@@ -217,7 +224,24 @@
         var checkbox = form.querySelector('[data-booklet-checkbox]');
         var songSelect = form.querySelector('[data-song-select]');
         var duration = form.querySelector('[data-duration-input]');
+        var durationSongId = form.querySelector('[data-duration-song-id]');
+        var durationOriginal = form.querySelector('[data-duration-original]');
         var cancel = form.querySelector('[data-form-cancel]');
+        var songDurationEnabled = form.getAttribute('data-song-duration') === '1';
+
+        // Das Dauerfeld zeigt danach die Länge des gewählten Lieds aus dem Repertoire,
+        // samt Lied und Ausgangswert - unverändert gespeichert, schreibt es nichts.
+        function takeSongDuration() {
+            if (!songSelect || !duration || !durationSongId || !durationOriginal) {
+                return;
+            }
+            var option = songSelect.options[songSelect.selectedIndex];
+            var seconds = option ? option.getAttribute('data-duration') : '';
+            var value = songDurationEnabled && seconds ? formatDuration(Number(seconds)) : '';
+            duration.value = value;
+            durationOriginal.value = value;
+            durationSongId.value = option ? option.value : '';
+        }
         var defaults = JSON.parse(form.getAttribute('data-booklet-defaults') || '{}');
         var followDefault = form.getAttribute('data-follow-booklet-default') === '1';
 
@@ -226,28 +250,35 @@
         }
         select.addEventListener('change', function () {
             applyType(form);
+            if (select.value === 'song') {
+                takeSongDuration();
+            } else if (durationSongId) {
+                durationSongId.value = '';
+            }
             if (followDefault && checkbox && Object.prototype.hasOwnProperty.call(defaults, select.value)) {
                 checkbox.checked = defaults[select.value];
             }
         });
 
-        // Die Länge im Feld gehört zum gewählten Lied: Wechselt das Lied, kommt seine
-        // Länge aus dem Repertoire ins Feld.
-        if (songSelect && duration && form.getAttribute('data-song-duration') === '1') {
-            songSelect.addEventListener('change', function () {
-                var option = songSelect.options[songSelect.selectedIndex];
-                var seconds = option ? option.getAttribute('data-duration') : '';
-                duration.value = seconds ? formatDuration(Number(seconds)) : '';
-            });
+        if (songSelect) {
+            songSelect.addEventListener('change', takeSongDuration);
         }
 
         if (cancel) {
+            cancel.hidden = false;
             cancel.addEventListener('click', function () {
                 form.reset();
                 applyType(form);
                 var details = form.closest('details');
-                if (details) {
-                    details.open = false;
+                if (!details) {
+                    return;
+                }
+                details.open = false;
+                // Der Fokus geht dorthin zurück, wo das Formular aufgeklappt wurde.
+                var opener = document.querySelector('[data-edit-toggle][aria-controls="' + details.id + '"]')
+                    || details.querySelector('summary');
+                if (opener) {
+                    opener.focus();
                 }
             });
         }
@@ -310,6 +341,9 @@
             wireCopyButton();
             document.querySelectorAll('[data-program-items]').forEach(initReorder);
             document.querySelectorAll('[data-program-item-form]').forEach(initItemForm);
+            document.querySelectorAll('details.program-add').forEach(function (add) {
+                add.classList.add('is-enhanced');
+            });
         });
     }
 })(typeof window !== 'undefined' ? window : globalThis);

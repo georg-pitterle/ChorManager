@@ -15,11 +15,14 @@ export const PROGRAM_EVENT = {
     type: 'Auftritt',
 };
 
-// Zwei Projektlieder: eines mit Dauer, eines ohne ("nicht angegeben").
+// Zwei Projektlieder: eines mit Dauer, eines ohne ("Dauer fehlt").
 export const PROGRAM_SONGS = [
     { title: 'E2E Abendlied', composer: 'J. Rheinberger', duration: '3:30' },
     { title: 'E2E Shenandoah', composer: 'Traditional', duration: '' },
 ];
+
+// Diese Länge wird im Planer nachgetragen und muss danach im Repertoire stehen.
+export const SHENANDOAH_DURATION = '2:30';
 
 export const GUEST_SONG = {
     title: 'E2E Northern Lights',

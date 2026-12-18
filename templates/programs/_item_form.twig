@@ -36,9 +36,11 @@
                     name="song_id"
                     class="form-select"
                     data-song-select
-                    {{ can_edit_song_duration ? "" : "aria-describedby=\"" ~ prefix ~ "-song-help\"" }}>
+                    {% if not can_edit_song_duration %}aria-describedby="{{ prefix }}-song-help"{% endif %}>
                 {% if _keeps_song %}
-                    <option value="{{ item.song_id }}" selected>{{ item.title }} ({{ item.flag ?? "nicht mehr im Projekt" }})</option>
+                    <option value="{{ item.song_id }}" data-duration="{{ item.duration_seconds }}" selected>
+                        {{- item.title }} ({{ item.flag ?? "nicht mehr im Projekt" }})
+                    </option>
                 {% endif %}
                 {% for song in project_songs %}
                     <option value="{{ song.id }}"
@@ -84,7 +86,22 @@
                    value="{{ item ? item.form.arranger : "" }}">
         </div>
 
+        {#
+            Zu welchem Lied der Wert im Dauerfeld gehört und was beim Öffnen darin stand:
+            Der Server schreibt die Länge nur ins Repertoire, wenn beides passt und der
+            Wert geändert wurde (ProgramService::songDurationInput).
+        #}
+        {% if item %}
+            {% set _field_song_id = item.type == "song" ? item.song_id : "" %}
+            {% set _song_value = can_edit_song_duration ? item.form.song_duration : "" %}
+            {% set _duration_value = item.type == "song" ? _song_value : item.form.duration %}
+        {% else %}
+            {% set _field_song_id = project_songs is empty ? "" : (project_songs|first).id %}
+            {% set _duration_value = "" %}
+        {% endif %}
         <div class="col-sm-4 col-lg-3" data-item-field="duration">
+            <input type="hidden" name="duration_song_id" value="{{ _field_song_id }}" data-duration-song-id>
+            <input type="hidden" name="duration_original" value="{{ _duration_value }}" data-duration-original>
             <label for="{{ prefix }}-duration" class="form-label">Dauer</label>
             <input type="text"
                    id="{{ prefix }}-duration"
@@ -94,7 +111,7 @@
                    placeholder="m:ss"
                    data-duration-input
                    aria-describedby="{{ prefix }}-duration-help"
-                   value="{{ not item ? "" : (item.type == "song" ? (can_edit_song_duration ? item.form.song_duration : "") : item.form.duration) }}">
+                   value="{{ _duration_value }}">
             <div id="{{ prefix }}-duration-help" class="form-text">
                 z. B. 3:30 oder 20<span data-item-field="song-duration-note"> · gilt fürs Lied im Repertoire</span>
             </div>
@@ -138,7 +155,7 @@
     </div>
 
     <div class="program-item-form-actions">
-        <button type="button" class="btn btn-outline-secondary" data-form-cancel>Abbrechen</button>
+        <button type="button" class="btn btn-outline-secondary" data-form-cancel hidden>Abbrechen</button>
         <button type="submit" class="btn btn-primary">{{ submit_label }}</button>
     </div>
 </form>

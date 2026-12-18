@@ -6682,7 +6682,7 @@ html[data-vgl-ready] .voice-group-list-note-form:not(.is-dirty) .voice-group-lis
     display: none;
 }
 
-.program-add[open] > summary {
+.program-add.is-enhanced[open] > summary {
     display: none;
 }
 

@@ -133,7 +133,7 @@ final class ProgramService
         $attributes = $this->itemAttributes($program, $input, null);
         $attributes['program_id'] = $program->id;
         $attributes['position'] = (int) $program->items()->max('position') + 1;
-        $songDuration = $this->songDurationInput($attributes, $input, $mayEditSongDuration, false);
+        $songDuration = $this->songDurationInput($attributes, $input, $mayEditSongDuration);
 
         return DB::connection()->transaction(function () use ($attributes, $songDuration): ProgramItem {
             $item = ProgramItem::create($attributes);
@@ -151,7 +151,7 @@ final class ProgramService
     {
         $program = $item->program()->firstOrFail();
         $attributes = $this->itemAttributes($program, $input, $item);
-        $songDuration = $this->songDurationInput($attributes, $input, $mayEditSongDuration, true);
+        $songDuration = $this->songDurationInput($attributes, $input, $mayEditSongDuration);
 
         DB::connection()->transaction(function () use ($item, $attributes, $songDuration): void {
             $item->fill($attributes);
@@ -165,21 +165,35 @@ final class ProgramService
     /**
      * Die Liedlänge, die ins Repertoire zurückgeht - oder false, wenn nichts zu tun ist.
      *
-     * Beim Hinzufügen heißt ein leeres Feld "nichts angegeben"; beim Bearbeiten steht
-     * die Länge des Lieds vorausgefüllt im Feld, ein leeres Feld heißt dort "löschen".
+     * Das Formular schickt mit, zu welchem Lied der Wert im Feld gehört
+     * (duration_song_id) und was beim Öffnen darin stand (duration_original).
+     * Geschrieben wird nur, wenn der Wert zum gewählten Lied gehört und wirklich
+     * geändert wurde. Sonst landete beim Wechsel der Art oder des Lieds der Wert
+     * eines anderen Punkts im Lied, und schon das Speichern einer Notiz setzte eine
+     * inzwischen im Repertoire geänderte Länge still zurück. Ein geleertes Feld
+     * löscht die Länge; leer bleibt leer und ändert nichts.
      *
      * @param array<string, mixed> $attributes
      * @param array<string, mixed> $input
      */
-    private function songDurationInput(array $attributes, array $input, bool $allowed, bool $emptyClears): int|null|false
+    private function songDurationInput(array $attributes, array $input, bool $allowed): int|null|false
     {
         if (!$allowed || $attributes['type'] !== ProgramItem::TYPE_SONG || !array_key_exists('duration', $input)) {
             return false;
         }
+        $fieldSongId = (int) InputValidator::asString($input['duration_song_id'] ?? null);
+        if ($fieldSongId === 0 || $fieldSongId !== (int) $attributes['song_id']) {
+            return false;
+        }
 
         $duration = $this->duration($input['duration']);
+        try {
+            $original = DurationFormat::parse(InputValidator::asString($input['duration_original'] ?? null));
+        } catch (InvalidArgumentException) {
+            $original = null;
+        }
 
-        return $duration === null && !$emptyClears ? false : $duration;
+        return $duration === $original ? false : $duration;
     }
 
     private function writeSongDuration(ProgramItem $item, int|null|false $duration): void

@@ -15,8 +15,9 @@ use Tests\Unit\Bootstrap;
 /**
  * Das Recht "Konzertprogramme verwalten" (can_manage_programs).
  *
- * Bestehende Rollen bekommen es nicht nachgetragen; nur die Admin-Rolle der
- * Ersteinrichtung hält es von Anfang an.
+ * Nachgetragen bekommen es die Rollen mit dem höchsten Level, sonst hätte es
+ * auf einer frischen Installation niemand: Das Setup findet die per Migration
+ * angelegte Rolle "Admin" und übernimmt deren Werte, statt eigene zu setzen.
  */
 final class RoleManageProgramsFeatureTest extends TestCase
 {
@@ -95,6 +96,27 @@ final class RoleManageProgramsFeatureTest extends TestCase
         $role = Role::create(['name' => 'Ohne Programmrecht ' . bin2hex(random_bytes(4)), 'hierarchy_level' => 10]);
 
         $this->assertFalse((bool) $role->fresh()?->can_manage_programs);
+    }
+
+    private const GRANT_MIGRATION = '/db/migrations/20261218090000_grant_can_manage_programs_to_highest_roles.php';
+
+    public function testMigrationGrantsTheRightToEveryRoleOnTheHighestLevelOnly(): void
+    {
+        Bootstrap::setupTestDatabase();
+        Capsule::connection()->beginTransaction();
+        require_once dirname(__DIR__, 2) . self::GRANT_MIGRATION;
+
+        Capsule::table('roles')->update(['hierarchy_level' => 1, 'can_manage_programs' => 0]);
+        $top = Role::create(['name' => 'Oberste ' . bin2hex(random_bytes(4)), 'hierarchy_level' => 500]);
+        $secondTop = Role::create(['name' => 'Auch oben ' . bin2hex(random_bytes(4)), 'hierarchy_level' => 500]);
+        $below = Role::create(['name' => 'Darunter ' . bin2hex(random_bytes(4)), 'hierarchy_level' => 499]);
+
+        Capsule::statement(\GrantCanManageProgramsToHighestRoles::GRANT_SQL);
+
+        $this->assertSame(1, (int) $top->fresh()?->can_manage_programs);
+        $this->assertSame(1, (int) $secondTop->fresh()?->can_manage_programs);
+        $this->assertSame(0, (int) $below->fresh()?->can_manage_programs);
+        $this->assertSame(2, Capsule::table('roles')->where('can_manage_programs', 1)->count());
     }
 
     public function testSetupGrantsTheRightToTheFirstAdmin(): void

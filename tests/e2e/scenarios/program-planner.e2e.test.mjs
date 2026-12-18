@@ -1,5 +1,12 @@
 import { test, expect } from '@playwright/test';
-import { CHANGEOVER, GUEST_SONG, PROGRAM_EVENT, PROGRAM_PROJECT, PROGRAM_SONGS } from '../data/programs.mjs';
+import {
+    CHANGEOVER,
+    GUEST_SONG,
+    PROGRAM_EVENT,
+    PROGRAM_PROJECT,
+    PROGRAM_SONGS,
+    SHENANDOAH_DURATION,
+} from '../data/programs.mjs';
 import { createProject } from '../steps/projects.mjs';
 import { createEvent, findEventId } from '../steps/events.mjs';
 import {
@@ -8,6 +15,7 @@ import {
     createSongInProject,
     moveItemUp,
     openAddItemForm,
+    programItem,
     programItemTitles,
     programsModuleEnabled,
 } from '../steps/programs.mjs';
@@ -19,11 +27,13 @@ test('Programmplaner: Konzert mit Gastchor planen und Programmheft ausgeben', as
     test.setTimeout(180_000);
     test.skip(!(await programsModuleEnabled(page)), 'FEATURE_PROGRAMS ist in dieser Umgebung aus.');
 
-    await test.step('Projekt mit zwei Liedern, eines ohne Dauer', async () => {
+    const songIds = await test.step('Projekt mit zwei Liedern, eines ohne Dauer', async () => {
         await createProject(page, PROGRAM_PROJECT);
+        const ids = [];
         for (const song of PROGRAM_SONGS) {
-            await createSongInProject(page, song, PROGRAM_PROJECT.name);
+            ids.push(await createSongInProject(page, song, PROGRAM_PROJECT.name));
         }
+        return ids;
     });
 
     const eventId = await test.step('Konzerttermin anlegen', async () => {
@@ -35,7 +45,7 @@ test('Programmplaner: Konzert mit Gastchor planen und Programmheft ausgeben', as
         const id = await createProgramWithAllSongs(page, eventId, PROGRAM_PROJECT.name);
         expect(await programItemTitles(page)).toEqual(PROGRAM_SONGS.map((song) => song.title));
         await expect(page.locator('.program-item-start').first()).toHaveText('19:30');
-        await expect(page.locator('.program-item', { hasText: PROGRAM_SONGS[1].title }))
+        await expect(programItem(page, PROGRAM_SONGS[1].title))
             .toContainText('Dauer fehlt');
         return id;
     });
@@ -48,9 +58,12 @@ test('Programmplaner: Konzert mit Gastchor planen und Programmheft ausgeben', as
         await expect(page.locator('#new-item-booklet')).not.toBeChecked();
         await addProgramItem(page, { typeLabel: 'Umbau', ...CHANGEOVER });
 
-        await expect(page.locator('.program-item', { hasText: CHANGEOVER.title }))
+        await expect(programItem(page, CHANGEOVER.title))
             .toContainText('nicht im Programmheft');
         await expect(page.locator('[data-program-total]')).toContainText('1 Punkt ohne Dauer');
+        // Hinter dem Lied ohne Dauer sind die Uhrzeiten nur geschätzt.
+        await expect(programItem(page, GUEST_SONG.title).locator('.program-item-start'))
+            .toHaveText('≈ 19:34');
     });
 
     await test.step('Umbau vor das Gastchor-Lied schieben', async () => {
@@ -61,6 +74,24 @@ test('Programmplaner: Konzert mit Gastchor planen und Programmheft ausgeben', as
             CHANGEOVER.title,
             GUEST_SONG.title,
         ]);
+    });
+
+    await test.step('Liedlänge im Planer nachtragen, sie landet im Repertoire', async () => {
+        const item = programItem(page, PROGRAM_SONGS[1].title);
+        const itemId = await item.getAttribute('data-item-id');
+        await item.locator('[data-edit-toggle]').click();
+        const duration = page.locator(`#item-${itemId}-duration`);
+        await expect(duration).toBeVisible();
+        await duration.fill(SHENANDOAH_DURATION);
+        await item.locator('button[type="submit"]', { hasText: 'Speichern' }).click();
+        await page.waitForURL(`**/programs/${programId}`);
+
+        await expect(page.locator('[data-program-total]')).not.toContainText('ohne Dauer');
+        await expect(page.locator('.program-item-start.is-estimated')).toHaveCount(0);
+
+        await page.goto(`/song-library/${songIds[1]}`);
+        await expect(page.locator('#duration')).toHaveValue(SHENANDOAH_DURATION);
+        await page.goto(`/programs/${programId}`);
     });
 
     await test.step('Programmheft: ohne Umbau, mit Gastchor; PDFs werden ausgeliefert', async () => {

@@ -258,47 +258,88 @@ final class ProgramServiceFeatureTest extends TestCase
         $this->assertSame(1, $item->position);
     }
 
+    /**
+     * Eingabe eines Liedpunkts samt Dauerfeld. Das Formular schickt mit, zu welchem
+     * Lied der Wert im Feld gehört und was beim Öffnen drinstand.
+     *
+     * @return array<string, string>
+     */
+    private function songInput(int $songId, string $duration, string $original, ?int $fieldSongId = null): array
+    {
+        return [
+            'type' => ProgramItem::TYPE_SONG,
+            'song_id' => (string) $songId,
+            'duration' => $duration,
+            'duration_original' => $original,
+            'duration_song_id' => (string) ($fieldSongId ?? $songId),
+        ];
+    }
+
     public function testTheSongDurationGoesBackToTheRepertoireWhenAllowed(): void
     {
         $project = $this->makeProgramProject();
         $program = $this->makeProgram($this->makeProgramEvent([$project]), $project);
         $song = $this->makeProgramSong('Abendlied', null, $project);
 
-        $item = $this->service->addItem($program, [
-            'type' => ProgramItem::TYPE_SONG,
-            'song_id' => (string) $song->id,
-            'duration' => '3:30',
-        ], true);
-
+        $item = $this->service->addItem($program, $this->songInput((int) $song->id, '3:30', ''), true);
         $this->assertSame(210, (int) $song->fresh()->duration_seconds);
         $this->assertNull($item->fresh()->duration_seconds, 'Die Länge gehört dem Lied, nicht dem Punkt.');
 
-        $this->service->updateItem($item->fresh(), [
-            'type' => ProgramItem::TYPE_SONG,
-            'song_id' => (string) $song->id,
-            'duration' => '4',
-        ], true);
+        $this->service->updateItem($item->fresh(), $this->songInput((int) $song->id, '4', '3:30'), true);
         $this->assertSame(240, (int) $song->fresh()->duration_seconds);
 
-        $this->service->updateItem($item->fresh(), [
-            'type' => ProgramItem::TYPE_SONG,
-            'song_id' => (string) $song->id,
-            'duration' => '',
-        ], true);
+        $this->service->updateItem($item->fresh(), $this->songInput((int) $song->id, '', '4:00'), true);
         $this->assertNull($song->fresh()->duration_seconds, 'Geleert im Planer heißt geleert im Repertoire.');
         $this->assertTrue($this->logs->hasInfoThatContains('Liedlänge aus dem Programmplaner'));
     }
 
-    public function testAddingASongWithAnEmptyDurationLeavesTheRepertoireAlone(): void
+    public function testAnUnchangedFieldLeavesTheRepertoireAlone(): void
     {
         $project = $this->makeProgramProject();
         $program = $this->makeProgram($this->makeProgramEvent([$project]), $project);
         $song = $this->makeProgramSong('Abendlied', 210, $project);
+        $item = $this->service->addItem($program, $this->songInput((int) $song->id, '', ''), true);
+        $this->assertSame(210, (int) $song->fresh()->duration_seconds, 'Leer beim Hinzufügen ändert nichts.');
 
-        $this->service->addItem($program, [
+        // Inzwischen ändert jemand die Länge im Repertoire; der Planer war noch mit 3:30 offen.
+        $song->update(['duration_seconds' => 240]);
+        $this->service->updateItem($item->fresh(), $this->songInput((int) $song->id, '3:30', '3:30') + [
+            'notes' => 'nur die Notiz geändert',
+        ], true);
+
+        $this->assertSame(240, (int) $song->fresh()->duration_seconds, 'Kein stilles Zurücksetzen.');
+    }
+
+    public function testTheFieldOfAnotherSongIsNeverWrittenOntoTheChosenSong(): void
+    {
+        $project = $this->makeProgramProject();
+        $program = $this->makeProgram($this->makeProgramEvent([$project]), $project);
+        $first = $this->makeProgramSong('Abendlied', 210, $project);
+        $second = $this->makeProgramSong('Shenandoah', 150, $project);
+        $item = $this->makeProgramItem($program, ['type' => ProgramItem::TYPE_SONG, 'song_id' => $first->id, 'title' => 'x']);
+
+        // Ohne Skript gewechselt: Das Feld zeigt noch die Länge des ersten Lieds.
+        $this->service->updateItem($item, $this->songInput((int) $second->id, '5:00', '3:30', (int) $first->id), true);
+
+        $this->assertSame((int) $second->id, (int) $item->fresh()->song_id);
+        $this->assertSame(150, (int) $second->fresh()->duration_seconds);
+        $this->assertSame(210, (int) $first->fresh()->duration_seconds);
+    }
+
+    public function testSwitchingAFreeItemToASongDoesNotTouchTheSong(): void
+    {
+        $project = $this->makeProgramProject();
+        $program = $this->makeProgram($this->makeProgramEvent([$project]), $project);
+        $song = $this->makeProgramSong('Abendlied', 210, $project);
+        $item = $this->makeProgramItem($program, ['type' => ProgramItem::TYPE_BREAK, 'title' => 'Pause', 'duration_seconds' => 1200]);
+
+        // Das Feld trägt noch die 20 Minuten der Pause und gehört zu keinem Lied.
+        $this->service->updateItem($item, [
             'type' => ProgramItem::TYPE_SONG,
             'song_id' => (string) $song->id,
-            'duration' => '',
+            'duration' => '20:00',
+            'duration_original' => '20:00',
+            'duration_song_id' => '',
         ], true);
 
         $this->assertSame(210, (int) $song->fresh()->duration_seconds);
@@ -310,11 +351,7 @@ final class ProgramServiceFeatureTest extends TestCase
         $program = $this->makeProgram($this->makeProgramEvent([$project]), $project);
         $song = $this->makeProgramSong('Abendlied', 210, $project);
 
-        $this->service->addItem($program, [
-            'type' => ProgramItem::TYPE_SONG,
-            'song_id' => (string) $song->id,
-            'duration' => '9:00',
-        ]);
+        $this->service->addItem($program, $this->songInput((int) $song->id, '9:00', '3:30'));
 
         $this->assertSame(210, (int) $song->fresh()->duration_seconds);
     }
@@ -326,11 +363,7 @@ final class ProgramServiceFeatureTest extends TestCase
         $song = $this->makeProgramSong('Abendlied', 210, $project);
 
         try {
-            $this->service->addItem($program, [
-                'type' => ProgramItem::TYPE_SONG,
-                'song_id' => (string) $song->id,
-                'duration' => '9:99',
-            ], true);
+            $this->service->addItem($program, $this->songInput((int) $song->id, '9:99', '3:30'), true);
             $this->fail('Eine ungültige Dauer muss abgewiesen werden.');
         } catch (ProgramValidationException) {
         }

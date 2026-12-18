@@ -70,6 +70,16 @@ export async function addProgramItem(page, { typeLabel, title, composer, perform
     await page.waitForURL(/\/programs\/\d+$/);
 }
 
+/**
+ * Der Programmpunkt mit genau diesem Titel. Über den Titel, nicht über hasText auf der
+ * ganzen Zeile: Die Liedauswahl im Editor jedes Punkts nennt alle Projektlieder.
+ */
+export function programItem(page, title) {
+    return page.locator('.program-item', {
+        has: page.locator('.program-item-name', { hasText: new RegExp(`^${title}$`) }),
+    });
+}
+
 /** Titel der Programmpunkte in der angezeigten Reihenfolge. */
 export async function programItemTitles(page) {
     return page.locator('.program-item .program-item-name').allTextContents();
@@ -81,7 +91,7 @@ export async function programItemTitles(page) {
  * lädt der Baustein selbst neu, damit die folgende Prüfung den Stand des Servers sieht.
  */
 export async function moveItemUp(page, title) {
-    const item = page.locator('.program-item', { has: page.locator('.program-item-name', { hasText: title }) });
+    const item = programItem(page, title);
     await item.locator('[data-move="up"]').click();
     await expect(page.locator('[data-reorder-status]')).toHaveText('Reihenfolge gespeichert');
     await page.reload();

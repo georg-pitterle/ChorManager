@@ -180,6 +180,13 @@ final class ProgramControllerFeatureTest extends TestCase
         $this->assertMatchesRegularExpression('/id="item-' . $item->id . '-duration"[^>]*value="3:30"/', $with);
         $this->assertStringContainsString('data-song-duration="1"', $with);
         $this->assertMatchesRegularExpression('/<option value="' . $song->id . '"[^>]*data-duration="210"/', $with);
+        $this->assertMatchesRegularExpression(
+            '/name="duration_song_id" value="' . $song->id . '"/',
+            $with,
+            'Das Formular sagt, zu welchem Lied der Wert gehört.'
+        );
+        $this->assertStringContainsString('name="duration_original" value="3:30"', $with);
+        $this->assertStringContainsString('aria-describedby="item-' . $item->id . '-song-help"', $without);
     }
 
     public function testSavingASongItemWritesTheDurationOnlyWithTheRepertoireRight(): void
@@ -193,6 +200,8 @@ final class ProgramControllerFeatureTest extends TestCase
                 'type' => ProgramItem::TYPE_SONG,
                 'song_id' => (string) $song->id,
                 'duration' => '4:10',
+                'duration_original' => '3:30',
+                'duration_song_id' => (string) $song->id,
             ]),
             $this->makeResponse(),
             ['id' => (string) $program->id, 'itemId' => (string) $item->id]
@@ -323,8 +332,8 @@ final class ProgramControllerFeatureTest extends TestCase
         $html = $this->body($this->show($program));
 
         $this->assertMatchesRegularExpression(
-            '~<option value="' . $removed->id . '"\s+selected>' . preg_quote((string) $removed->title, '~')
-                . ' \(nicht mehr im Projekt\)</option>~',
+            '~<option value="' . $removed->id . '"[^>]*\sselected>\s*' . preg_quote((string) $removed->title, '~')
+                . ' \(nicht mehr im Projekt\)\s*</option>~',
             $html
         );
         $this->assertStringContainsString('<option value="' . $kept->id . '"', $html);
