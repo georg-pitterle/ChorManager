@@ -16,6 +16,11 @@
    auch geht. #}
 {% set _may_write = can_manage_tasks|default(false) %}
 
+{# Abhaken und Wiederöffnen hängen an einem eigenen Flag: Es steht auch der
+   zugewiesenen Person offen (Antwort 1A aus Review-Lauf 108), während
+   Bearbeiten und Löschen beim Recht bleiben. #}
+{% set _may_set_status = can_change_status|default(_may_write) %}
+
 {% block page_header %}
     <section class="page-header">
         <div>
@@ -38,31 +43,33 @@
         </div>
         <div class="page-actions">
             {{ help.button("projects-planning", "Projektplanung (Aufgaben)") }}
-            {% if _may_write %}
-            {# Häufigste Handlung zuerst: ein Tipp setzt den Status, ohne das Bearbeiten-Fenster #}
-            {% if task.status == "done" %}
-                <form action="/tasks/{{ task.id }}/status" method="post">
-                    <input type="hidden" name="status" value="open">
-                    <input type="hidden" name="return_to" value="task">
-                    <button type="submit" class="btn btn-outline-secondary">
-                        <i class="bi bi-arrow-counterclockwise"></i> Wieder öffnen
-                    </button>
-                </form>
-            {% else %}
-                <form action="/tasks/{{ task.id }}/status" method="post">
-                    <input type="hidden" name="status" value="done">
-                    <input type="hidden" name="return_to" value="task">
-                    <button type="submit" class="btn btn-primary">
-                        Als erledigt markieren
-                    </button>
-                </form>
+            {% if _may_set_status %}
+                {# Häufigste Handlung zuerst: ein Tipp setzt den Status, ohne das Bearbeiten-Fenster #}
+                {% if task.status == "done" %}
+                    <form action="/tasks/{{ task.id }}/status" method="post">
+                        <input type="hidden" name="status" value="open">
+                        <input type="hidden" name="return_to" value="task">
+                        <button type="submit" class="btn btn-outline-secondary">
+                            <i class="bi bi-arrow-counterclockwise"></i> Wieder öffnen
+                        </button>
+                    </form>
+                {% else %}
+                    <form action="/tasks/{{ task.id }}/status" method="post">
+                        <input type="hidden" name="status" value="done">
+                        <input type="hidden" name="return_to" value="task">
+                        <button type="submit" class="btn btn-primary">
+                            Als erledigt markieren
+                        </button>
+                    </form>
+                {% endif %}
             {% endif %}
-            <button type="button"
-                    class="btn btn-outline-secondary"
-                    data-bs-toggle="modal"
-                    data-bs-target="#editTaskModal">
-                <i class="bi bi-pencil"></i> Bearbeiten
-            </button>
+            {% if _may_write %}
+                <button type="button"
+                        class="btn btn-outline-secondary"
+                        data-bs-toggle="modal"
+                        data-bs-target="#editTaskModal">
+                    <i class="bi bi-pencil"></i> Bearbeiten
+                </button>
             {% endif %}
         </div>
     </section>

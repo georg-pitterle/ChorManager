@@ -879,6 +879,11 @@ class SponsorController
 
         foreach ($sponsor->sponsorships as $sponsorship) {
             foreach ($sponsorship->contacts as $contact) {
+                // Beziehung setzen statt nachladen, wie in
+                // buildContactPermissions(): canSeeContactDetails() fragt seit
+                // Antwort 2A aus Review-Lauf 108 die zuständige Person der
+                // Vereinbarung ab, und die liegt hier bereits vor.
+                $contact->setRelation('sponsorship', $sponsorship);
                 $visible[(int) $contact->id] = $this->policy->canSeeContactDetails($contact);
             }
         }

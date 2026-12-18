@@ -439,6 +439,32 @@ class TaskController
         return false;
     }
 
+    /**
+     * Darf die anfragende Person den Status dieser einen Aufgabe setzen?
+     *
+     * Eigene Prüfung statt hasTaskAccess() aus demselben Grund wie bei
+     * mayReadTask(): Seit Antwort 1A aus Review-Lauf 108 hakt auch die
+     * zugewiesene Person ihre Aufgabe ab, und das kann ein Rollen-Gate nicht
+     * entscheiden - es kennt nur die Rechte der Sitzung, nicht die Aufgabe.
+     * `POST /tasks/{id}/status` trägt deshalb kein Gate mehr; protokolliert
+     * wird die Abweisung hier, weil sie erst hier fällt.
+     */
+    private function mayChangeTaskStatus(Task $task): bool
+    {
+        if ($this->policy->canChangeTaskStatus($task)) {
+            return true;
+        }
+
+        $this->logger->info('Access denied.', [
+            'event' => 'authz.denied',
+            'permission' => 'can_manage_tasks',
+            'task_id' => (int) $task->id,
+            'project_id' => (int) $task->project_id,
+        ]);
+
+        return false;
+    }
+
     public function index(Request $request, Response $response, array $args): Response
     {
         $projectId = (int) $args['project_id'];
@@ -497,6 +523,10 @@ class TaskController
             'project' => $task->project,
             'projectUsers' => $this->projectUsersInNameOrder($task->project),
             'can_manage_tasks' => $this->policy->canManageTasks(),
+            // Eigenes Flag neben can_manage_tasks: Abhaken und Wiederöffnen
+            // stehen auch der zugewiesenen Person offen (Antwort 1A aus
+            // Review-Lauf 108), alles Übrige nicht.
+            'can_change_status' => $this->policy->canChangeTaskStatus($task),
             'success' => $success,
             'error'   => $error,
         ] + $this->taskValueMaps());
@@ -830,7 +860,9 @@ class TaskController
     public function updateStatus(Request $request, Response $response, array $args): Response
     {
         $taskId = (int) $args['id'];
-        $task = Task::findOrFail($taskId);
+        // Die Zuständigen gleich mit: Die Entscheidung unten hängt an ihnen,
+        // und ohne das Vorladen fragte sie die Beziehung einzeln nach.
+        $task = Task::with('assignees')->findOrFail($taskId);
 
         $data = (array) $request->getParsedBody();
         if (empty($data)) {
@@ -842,7 +874,7 @@ class TaskController
         // das Kanban-Board ruft per fetch auf und erwartet JSON.
         $fromTaskPage = ($data['return_to'] ?? null) === 'task';
 
-        if (!$this->hasTaskAccess($task->project)) {
+        if (!$this->mayChangeTaskStatus($task)) {
             return $this->statusError($response, 'Zugriff verweigert.', 403, $fromTaskPage, '/dashboard');
         }
 

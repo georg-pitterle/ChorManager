@@ -49,7 +49,7 @@ Auf der Detailseite kannst du:
 
 Aufgaben, die dir zugewiesen sind, ein Fälligkeitsdatum haben und noch nicht abgeschlossen sind, können in deinem abonnierten Kalender erscheinen. Ob und wie, stellst du selbst unter **Profil → Kalender** ein; die Hilfe zu den Terminen beschreibt die Einstellung genauer.
 
-Der Link im Kalendereintrag führt zur Seite der Aufgabe. Die darfst du öffnen, weil sie dir zugewiesen ist – auch ohne das Recht "Projektplanung (Aufgaben)". Ohne dieses Recht kannst du dort aber nur lesen: Status ändern, bearbeiten, kommentieren, Dateien hochladen und löschen bleiben dem Recht vorbehalten.
+Der Link im Kalendereintrag führt zur Seite der Aufgabe. Die darfst du öffnen, weil sie dir zugewiesen ist – auch ohne das Recht "Projektplanung (Aufgaben)". Dort kannst du sie auch **als erledigt markieren** und wieder **öffnen**: Es ist deine Aufgabe, also meldest du selbst, dass sie erledigt ist. Alles Weitere bleibt dem Recht vorbehalten – bearbeiten, neu zuweisen, kommentieren, Dateien hochladen und löschen.
 
 ## Häufige Stolperfallen
 

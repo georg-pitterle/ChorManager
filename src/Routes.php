@@ -584,12 +584,19 @@ return function (App $app) {
                 // umschließenden Gruppe ohnehin.
                 $group->get('/tasks/{id:[0-9]+}', [TaskController::class, 'detail']);
 
-                // Alles Schreibende bleibt am Recht "Aufgaben verwalten".
+                // Der Status aus demselben Grund ohne Gate: Abhaken und wieder
+                // öffnen darf auch, wem genau diese Aufgabe zugewiesen ist
+                // (Antwort 1A aus Review-Lauf 108). Geprüft wird in
+                // TaskController::updateStatus() über
+                // TaskPolicy::canChangeTaskStatus(); jeder andere Schreibweg
+                // bleibt unten am Recht.
+                $group->post('/tasks/{id:[0-9]+}/status', [TaskController::class, 'updateStatus']);
+
+                // Alles übrige Schreibende bleibt am Recht "Aufgaben verwalten".
                 $group->group(
                     '/tasks',
                     function (RouteCollectorProxy $taskGroup) {
                         $taskGroup->post('/{id:[0-9]+}/update', [TaskController::class, 'update']);
-                        $taskGroup->post('/{id:[0-9]+}/status', [TaskController::class, 'updateStatus']);
                         $taskGroup->post('/{id:[0-9]+}/delete', [TaskController::class, 'delete']);
                         $taskGroup->post('/{id:[0-9]+}/comments', [TaskController::class, 'addComment']);
                         $taskGroup->post('/{id:[0-9]+}/attachments', [TaskController::class, 'uploadAttachment']);

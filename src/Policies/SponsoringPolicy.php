@@ -20,7 +20,7 @@ use Illuminate\Database\Eloquent\Builder;
  *    lesen, neue Sponsoren und Vereinbarungen anlegen und die selbst
  *    angelegten weiter pflegen. Der Rest bleibt gesperrt.
  *
- * Drei Entscheidungen, damit sie nicht bei jeder Durchsicht neu aufgeworfen
+ * Vier Entscheidungen, damit sie nicht bei jeder Durchsicht neu aufgeworfen
  * werden:
  *
  *  - Lesen ist absichtlich nicht eingeschränkt. Der Sinn des kleineren Rechts
@@ -32,6 +32,10 @@ use Illuminate\Database\Eloquent\Builder;
  *  - Vereinbarungen von Beitragenden hängen an einem laufenden Projekt oder an
  *    keinem. Abgeschlossene Projekte nachträglich zu ergänzen ist Sache des
  *    Sponsoring-Teams.
+ *  - Wer an einer Vereinbarung als zuständig eingetragen ist, liest deren
+ *    Betrag, deren Belege und den Verlauf ihrer Gespräche, auch wenn ein
+ *    anderer sie angelegt hat. Geschrieben wird dadurch nichts; die Grenze zieht
+ *    isAssignee().
  */
 class SponsoringPolicy
 {
@@ -264,10 +268,33 @@ class SponsoringPolicy
      * Darf die Zusammenfassung dieses Kontakts gelesen werden? Dass es ihn gibt
      * und wann er stattfand, bleibt sichtbar - das ist der Überblick, um den es
      * geht. Was besprochen wurde, ist Sache der Beteiligten.
+     *
+     * Der Urheber ohnehin. Dazu die zuständige Person der zugehörigen
+     * Vereinbarung (Antwort 2A aus Review-Lauf 108): Sie hakt die Wiedervorlage
+     * ab (canCompleteFollowUp()), las auf der Übersicht aber nur "ruf da wieder
+     * an", ohne nachsehen zu können, was beim letzten Mal besprochen wurde -
+     * gefunden hätte sie es nirgends, denn auch die Sponsor-Detailseite hängt an
+     * dieser Prüfung. Sie führt den Faden weiter und bekommt deshalb, was davor
+     * liegt.
+     *
+     * Damit folgt die Notiz derselben Linie wie der Betrag
+     * (canSeeSponsorshipDetails()), der aus genau diesem Grund schon offenstand:
+     * Niemand soll eine Zusage erfüllen müssen, deren Inhalt ihm verdeckt
+     * bleibt. Beide Prüfungen gaben zuvor verschiedene Antworten auf dieselbe
+     * Frage.
+     *
+     * Ändern bleibt beim Urheber (canEditContact()) - gelesen wird der fremde
+     * Verlauf, geschrieben nicht. Und wie bei canCompleteFollowUp() hat ein
+     * Kontakt ohne Vereinbarung keine zuständige Person und bleibt deshalb beim
+     * Urheber.
      */
     public function canSeeContactDetails(SponsoringContact $contact): bool
     {
-        return $this->canEditOwned($contact->user_id);
+        if ($this->canEditOwned($contact->user_id)) {
+            return true;
+        }
+
+        return $this->isAssignee($contact->sponsorship?->assigned_user_id);
     }
 
     /**
@@ -311,14 +338,16 @@ class SponsoringPolicy
      * Übersicht der zuständigen Person nicht - sie hätte ihn nur auf der
      * Sponsor-Detailseite gefunden, wenn sie dort nachgesehen hätte.
      *
-     * Die Zusammenfassung des fremden Kontakts kommt dabei nicht mit - aber
-     * nicht, weil die Wiedervorlagen-Zeile sie nicht führte. Sie führt sie, und
-     * zwar hinter canSeeContactDetails() (SponsoringDashboardController::
-     * mapUpcomingFollowUp()). Genau dort liegt die Absicherung: Weil diese Liste
-     * bewusst fremde Einträge aufnimmt, muss jede Zeile die Zusammenfassung
-     * einzeln erfragen. Die Kontakthistorie darunter gibt sie ungeprüft weiter,
-     * und das ist richtig - ihre Abfrage ist über ownContactUserIdFilter()
-     * bereits auf eigene Kontakte eingeschränkt, hier also gerade nicht.
+     * Die Zusammenfassung des fremden Kontakts kommt seit Antwort 2A aus
+     * Review-Lauf 108 mit, und zwar genau für diese Liste: Sie hängt an
+     * canSeeContactDetails(), und das öffnet sie der zuständigen Person. Gefragt
+     * wird weiterhin je Zeile (SponsoringDashboardController::
+     * mapUpcomingFollowUp()) - weil diese Liste als einzige bewusst fremde
+     * Einträge aufnimmt, entscheidet nicht die Abfrage darüber, sondern jede
+     * Zeile für sich. Die Kontakthistorie darunter gibt die Zusammenfassung
+     * ungeprüft weiter, und das ist richtig: ihre Abfrage ist über
+     * ownContactUserIdFilter() bereits auf eigene Kontakte eingeschränkt, hier
+     * also gerade nicht.
      *
      * @param Builder<SponsoringContact> $query
      * @return Builder<SponsoringContact>

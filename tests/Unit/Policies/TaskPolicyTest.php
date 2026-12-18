@@ -60,6 +60,60 @@ final class TaskPolicyTest extends TestCase
         $this->assertFalse($policy->canViewTask($this->taskWithoutAssignees()));
     }
 
+    /**
+     * Antwort 1A aus Review-Lauf 108: Die zuständige Person meldet ihre eigene
+     * Aufgabe selbst als erledigt - und öffnet sie wieder. Vorher musste das
+     * jemand aus der Aufgabenverwaltung tun, obwohl die Aufgabenseite der
+     * zugewiesenen Person seit Lauf 78 ohnehin offensteht.
+     */
+    public function testAnAssigneeMayChangeTheStatusOfTheirTask(): void
+    {
+        $policy = new TaskPolicy(['user_id' => 42]);
+
+        $this->assertTrue($policy->canChangeTaskStatus($this->taskAssignedTo(7, 42)));
+    }
+
+    public function testTheManagementRightAlsoPermitsChangingAnyStatus(): void
+    {
+        $policy = new TaskPolicy(['user_id' => 11, 'can_manage_tasks' => true]);
+
+        $this->assertTrue($policy->canChangeTaskStatus($this->taskAssignedTo(42)));
+    }
+
+    public function testSomebodyElseMayNotChangeTheStatus(): void
+    {
+        $policy = new TaskPolicy(['user_id' => 99]);
+
+        $this->assertFalse($policy->canChangeTaskStatus($this->taskAssignedTo(7, 42)));
+    }
+
+    /**
+     * Dieselbe Null-Falle wie beim Lesen: Ohne angemeldete Person entschiede
+     * eine Aufgabe ohne Zuständige über den Schreibweg, weil 0 gegen 0
+     * stimmte.
+     */
+    public function testWithoutASessionUserNobodyMayChangeTheStatus(): void
+    {
+        $policy = new TaskPolicy([]);
+
+        $this->assertFalse($policy->canChangeTaskStatus($this->taskAssignedTo(0)));
+        $this->assertFalse($policy->canChangeTaskStatus($this->taskWithoutAssignees()));
+    }
+
+    /**
+     * Der Status ist der einzige Schreibweg, den die Zuständigkeit öffnet.
+     * Umbenennen, neu zuweisen, löschen, kommentieren und hochladen bleiben
+     * beim Recht - geprüft über canManageTasks(), das die Aufgabe gar nicht
+     * erst kennt.
+     */
+    public function testTheAssigneeGetsNoOtherWriteAccess(): void
+    {
+        $policy = new TaskPolicy(['user_id' => 42]);
+
+        $this->assertTrue($policy->canChangeTaskStatus($this->taskAssignedTo(42)));
+        $this->assertFalse($policy->canManageTasks());
+    }
+
     private function taskAssignedTo(int ...$userIds): Task
     {
         $assignees = [];

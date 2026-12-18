@@ -49,16 +49,18 @@ daher keinem einzelnen zuordnen.
 ### Wenn du für eine fremde Anfrage zuständig bist
 
 Bist du bei einer Anfrage als **zuständig** eingetragen, siehst du deren
-Betrag, Notizen und Belege – auch wenn ihn jemand anderer angelegt hat. Du
+Betrag, Notizen und Belege – auch wenn sie jemand anderer angelegt hat. Du
 erfüllst die Zusage und musst dafür wissen, was vereinbart wurde.
 
-**Bearbeiten** darfst du sie deshalb nicht: Den Betrag ändern bleibt bei der Person,
-die die Anfrage geführt hat. **Abhaken** darfst du die Leistungen des Sponsors:
-Du sorgst dafür, dass er sein Material bringt. Die Gegenleistungen erbringt das
-Team, sie hakt nur ab, wer das Recht "Sponsoring verwalten" hat. Und die
-**Zusammenfassung**
-eines fremden Gesprächs bleibt auch dann verborgen: Die gehört dem, der sie
-geschrieben hat.
+Dazu gehört auch die **Zusammenfassung** der Gespräche zu dieser Anfrage, selbst
+wenn jemand anderer sie protokolliert hat: Du sollst nachlesen können, was beim
+letzten Mal besprochen wurde, bevor du die Erinnerung abhakst.
+
+**Bearbeiten** darfst du sie deshalb nicht: Den Betrag ändern und eine fremde
+Gesprächsnotiz umschreiben bleiben bei der Person, die die Anfrage geführt
+hat. **Abhaken** darfst du die Leistungen des Sponsors: Du sorgst dafür, dass er
+sein Material bringt. Die Gegenleistungen erbringt das Team, sie hakt nur ab, wer
+das Recht "Sponsoring verwalten" hat.
 
 Ist die Anfrage eine **Zusage**, darfst du außerdem die **Logos** dieses
 Sponsors hochladen, ansehen und löschen – du besorgst sie ja. Das gilt nur für die
@@ -103,7 +105,7 @@ Die Übersicht ist eine Arbeitsliste in sieben Teilen:
 
 - **Ohne Zuständigkeit** (nur mit "Sponsoring verwalten"): offene Anfragen und Zusagen ohne aktive Person, Zusagen zuerst. Dort wählst du in der Zeile direkt eine Person und klickst **Zuweisen**; der Bearbeiten-Dialog ist dafür nicht nötig. Zur Auswahl stehen nur Personen mit einem Sponsoring-Recht. Ist die bisherige Person nicht mehr aktiv, steht das in der Zeile.
 - **Logo fehlt**: zugesagte Sponsoren, deren Logo gebraucht wird und für die noch keine Logo-Datei vorliegt – mehr dazu unten unter „Logos und Fristen“.
-- **Erinnerungen**: Kontakte mit einem Erinnerungstermin in den nächsten 7 Tagen. Wie dringend, steht in Worten daneben – "seit 2 Tagen überfällig", "heute fällig", "in 3 Tagen"; Überfälliges kommt zuerst. Mit **Erledigt** hakst du eine Erinnerung ab. Ohne das Recht "Sponsoring verwalten" siehst du hier deine eigenen Erinnerungen und die der Anfragen, für die du zuständig bist – die darfst du auch abhaken, selbst wenn sie jemand anderer protokolliert hat. Die Zusammenfassung eines fremden Kontakts bleibt dabei verborgen. Daneben steht die zuständige Person.
+- **Erinnerungen**: Kontakte mit einem Erinnerungstermin in den nächsten 7 Tagen. Wie dringend, steht in Worten daneben – "seit 2 Tagen überfällig", "heute fällig", "in 3 Tagen"; Überfälliges kommt zuerst. Mit **Erledigt** hakst du eine Erinnerung ab. Ohne das Recht "Sponsoring verwalten" siehst du hier deine eigenen Erinnerungen und die der Anfragen, für die du zuständig bist – die darfst du auch abhaken, selbst wenn sie jemand anderer protokolliert hat, und du liest dazu die Zusammenfassung des Gesprächs. Daneben steht die zuständige Person.
 - **Offene Gegenleistungen**: Was der Verein zugesagten Sponsoren noch schuldet, je Anfrage – zuerst, was bald endet. Daneben steht die zuständige Person. Mit dem Recht "Sponsoring verwalten" hakt ein Klick eine Leistung als erbracht ab. Das ist die Liste für die Tage vor dem Konzert: welche Logos ins Programmheft gehören, wer Freikarten bekommt.
 - **Offene Leistungen des Sponsors**: was zugesagte Sponsoren noch liefern – Banner, Vertrag, Sachleistung. Ein Klick hakt eine Leistung als erhalten ab, sofern du das darfst. Auch hier steht die zuständige Person daneben.
 - **Zahlung offen** (nur mit "Sponsoring verwalten"): Zusagen, bei denen das Geld noch nicht eingegangen ist. Zusagen über 0 € – reine Sachleistungen – stehen hier nicht. Auch hier steht die zuständige Person daneben. Je Zeile trägst du das Datum des Zahlungseingangs ein und klickst **Zahlung bestätigen**, siehe [Zahlungen bestätigen](#zahlungen-bestätigen).

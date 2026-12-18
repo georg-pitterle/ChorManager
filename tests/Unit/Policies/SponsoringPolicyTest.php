@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Tests\Unit\Policies;
 
+use App\Models\SponsoringContact;
+use App\Models\Sponsorship;
 use App\Policies\SponsoringPolicy;
 use PHPUnit\Framework\TestCase;
 
@@ -74,5 +76,89 @@ final class SponsoringPolicyTest extends TestCase
         $this->assertFalse($manager->canUseProject(0));
         $this->assertFalse($manager->canUseProject(-5));
         $this->assertTrue($manager->canUseProject(null));
+    }
+
+    /**
+     * Antwort 2A aus Review-Lauf 108: Die zuständige Person liest die
+     * Gesprächsnotiz der Kontakte zu ihrer Vereinbarung.
+     *
+     * Sie darf die Wiedervorlage abhaken (canCompleteFollowUp()), sah auf der
+     * Übersicht aber nur "ruf da wieder an", ohne nachlesen zu können, was
+     * beim letzten Mal besprochen wurde. Beim Betrag war dieselbe Frage mit
+     * canSeeSponsorshipDetails() längst andersherum entschieden - mit genau
+     * der Begründung, die zuständige Person solle keine Zusage erfüllen
+     * müssen, deren Inhalt ihr verdeckt bleibt.
+     */
+    public function testTheAssignedPersonMayReadTheSummaryOnTheirAgreement(): void
+    {
+        $_SESSION = ['user_id' => 7, 'can_create_own_sponsorships' => true];
+        $policy = new SponsoringPolicy($_SESSION);
+
+        $this->assertTrue($policy->canSeeContactDetails(
+            $this->foreignContactOnAgreementAssignedTo(7)
+        ));
+    }
+
+    public function testAForeignSummaryOnSomebodyElsesAgreementStaysHidden(): void
+    {
+        $_SESSION = ['user_id' => 7, 'can_create_own_sponsorships' => true];
+        $policy = new SponsoringPolicy($_SESSION);
+
+        $this->assertFalse($policy->canSeeContactDetails(
+            $this->foreignContactOnAgreementAssignedTo(99)
+        ));
+        // Ohne eingetragene Zuständigkeit ebenfalls nicht.
+        $this->assertFalse($policy->canSeeContactDetails(
+            $this->foreignContactOnAgreementAssignedTo(null)
+        ));
+    }
+
+    /**
+     * Ein Kontakt ohne Vereinbarung hat keine zuständige Person und bleibt
+     * deshalb beim Urheber - dieselbe Grenze wie in canCompleteFollowUp().
+     */
+    public function testAContactWithoutAnAgreementStaysWithItsOwner(): void
+    {
+        $_SESSION = ['user_id' => 7, 'can_create_own_sponsorships' => true];
+        $policy = new SponsoringPolicy($_SESSION);
+
+        $contact = new SponsoringContact();
+        $contact->setRawAttributes(['id' => 1, 'user_id' => 99, 'summary' => 'Angerufen'], true);
+        $contact->setRelation('sponsorship', null);
+
+        $this->assertFalse($policy->canSeeContactDetails($contact));
+    }
+
+    /**
+     * Die Zuständigkeit erweitert nur den Zugang von Beitragenden, sie ersetzt
+     * ihn nicht - dieselbe Grenze wie in assignmentCounts(). Sonst bliebe die
+     * Notiz lesbar, nachdem das Sponsoring-Recht entzogen wurde.
+     */
+    public function testWithoutTheContributionRightResponsibilityOpensNothing(): void
+    {
+        $_SESSION = ['user_id' => 7];
+        $policy = new SponsoringPolicy($_SESSION);
+
+        $this->assertFalse($policy->canSeeContactDetails(
+            $this->foreignContactOnAgreementAssignedTo(7)
+        ));
+    }
+
+    private function foreignContactOnAgreementAssignedTo(?int $assignedUserId): SponsoringContact
+    {
+        $sponsorship = new Sponsorship();
+        $sponsorship->setRawAttributes(
+            ['id' => 3, 'created_by_user_id' => 99, 'assigned_user_id' => $assignedUserId],
+            true
+        );
+
+        $contact = new SponsoringContact();
+        $contact->setRawAttributes(
+            ['id' => 1, 'sponsorship_id' => 3, 'user_id' => 99, 'summary' => 'Angerufen'],
+            true
+        );
+        $contact->setRelation('sponsorship', $sponsorship);
+
+        return $contact;
     }
 }

@@ -590,7 +590,7 @@ class SponsoringPermissionsFeatureTest extends TestCase
             $rows = $this->attachmentOverviewRows();
             $ids = array_column($rows, 'id');
 
-            // Sonst waere die Uebersicht der bequemste Weg an fremde Vertraege.
+            // Sonst waere die Übersicht der bequemste Weg an fremde Vertraege.
             $this->assertContains((int) $ownFile->id, $ids);
             $this->assertNotContains((int) $foreignFile->id, $ids);
 
@@ -717,8 +717,11 @@ class SponsoringPermissionsFeatureTest extends TestCase
      * Urlaub oder ausgetreten - kam damit an der Stelle nicht an, an der man
      * ihn sucht; er stand nur noch auf der Sponsor-Detailseite.
      *
-     * Die Kontakthistorie darunter bleibt eng: dort steht die Zusammenfassung,
-     * und die gehört weiterhin dem, der sie geschrieben hat.
+     * Die Zusammenfassung kommt seit Antwort 2A aus Review-Lauf 108 mit: Wer die
+     * Wiedervorlage abhaken soll, muss nachlesen können, was beim letzten Mal
+     * besprochen wurde. Die Kontakthistorie darunter bleibt trotzdem eng - ihre
+     * Abfrage ist über ownContactUserIdFilter() auf eigene Kontakte
+     * eingeschränkt, die fremde Zeile steht dort also gar nicht erst.
      */
     public function testDashboardAlsoListsFollowUpsOfAgreementsOneIsAssignedTo(): void
     {
@@ -741,14 +744,14 @@ class SponsoringPermissionsFeatureTest extends TestCase
             $this->assertCount(1, $urls);
             $this->assertStringContainsString('/contacts/' . $onMyAgreement->id . '/done', $urls[0]);
 
-            // Die Zeile steht in der Liste, ihre Zusammenfassung aber nicht.
-            // Weil diese Liste als einzige bewusst fremde Einträge aufnimmt,
-            // hängt das Feld an canSeeContactDetails() - und zwar je Zeile, in
-            // SponsoringDashboardController::mapUpcomingFollowUp(). Ohne diese
-            // Zusage war genau diese Abfrage von keinem Test gehalten: Wer sie
-            // entfernte, bekam die fremde Zusammenfassung in die Übersicht und
-            // alle Tests blieben grün.
-            $this->assertNull($data['upcoming_follow_ups'][0]['summary']);
+            // Die Zeile steht in der Liste, und ihre Zusammenfassung ebenfalls:
+            // Das Feld hängt je Zeile an canSeeContactDetails()
+            // (SponsoringDashboardController::mapUpcomingFollowUp()), und das
+            // öffnet sie seit Antwort 2A aus Review-Lauf 108 der zuständigen
+            // Person. Die Abfrage je Zeile bleibt die Absicherung - weil diese
+            // Liste als einzige bewusst fremde Einträge aufnimmt, darf nicht die
+            // Abfrage darüber entscheiden.
+            $this->assertSame('Fremd auf meiner', $data['upcoming_follow_ups'][0]['summary']);
 
             // Was in der Liste steht, lässt sich auch abhaken - dieselbe Regel.
             $policy = new SponsoringPolicy($_SESSION);
@@ -761,6 +764,42 @@ class SponsoringPermissionsFeatureTest extends TestCase
             $this->assertNotContains('Fremd auf fremder', $summaries);
         } finally {
             SponsoringContact::whereIn('id', [$onMyAgreement->id, $elsewhere->id])->delete();
+            $this->cleanUp($sponsor);
+        }
+    }
+
+    /**
+     * Dieselbe Antwort auf der Sponsor-Detailseite: Die Zusammenfassung eines
+     * fremden Kontakts auf meiner Vereinbarung ist lesbar, die auf einer fremden
+     * nicht.
+     *
+     * Eigener Test neben dem der Übersicht, weil hier der zweite Aufrufer von
+     * canSeeContactDetails() steht (SponsorController::buildContactVisibility()).
+     * Er trägt die Vereinbarung ausdrücklich an den Kontakt heran, statt sie
+     * nachladen zu lassen - ohne das hätte die Entscheidung je Zeile eine
+     * eigene Abfrage gekostet.
+     */
+    public function testSponsorDetailShowsTheSummaryOnAgreementsOneIsAssignedTo(): void
+    {
+        $this->loginAsContributor();
+        $sponsor = $this->makeSponsor();
+
+        $assignedToMe = $this->makeSponsorship($sponsor, (int) $this->otherUser->id);
+        $assignedToMe->assigned_user_id = $this->contributor->id;
+        $assignedToMe->save();
+
+        $foreign = $this->makeSponsorship($sponsor, (int) $this->otherUser->id);
+
+        $onMine = $this->makeContact($sponsor, $assignedToMe, (int) $this->otherUser->id, 'Fremd auf meiner');
+        $elsewhere = $this->makeContact($sponsor, $foreign, (int) $this->otherUser->id, 'Fremd auf fremder');
+
+        try {
+            $visible = $this->sponsorDetailData((int) $sponsor->id)['visible_contacts'] ?? [];
+
+            $this->assertTrue($visible[(int) $onMine->id] ?? false);
+            $this->assertFalse($visible[(int) $elsewhere->id] ?? true);
+        } finally {
+            SponsoringContact::whereIn('id', [$onMine->id, $elsewhere->id])->delete();
             $this->cleanUp($sponsor);
         }
     }
