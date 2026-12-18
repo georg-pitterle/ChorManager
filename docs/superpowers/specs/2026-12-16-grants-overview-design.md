@@ -230,8 +230,19 @@ Die Berechnung liegt an **einer** Stelle (ein Dienst, z. B. `GrantItemResolver`)
   einen eigenen Eintrag in der Registry für `can_manage_grants`.
 - Die Sektion „Finanzen“ der Navigation blendet jeden Eintrag einzeln ein (wie
   „Sponsoring“); „Förderungen“ erscheint dort auch ohne Finanzrecht.
-- Den Posten **an einer Buchung** setzen (Dialog, Stapelbearbeitung) ist ein Schreibweg auf
-  `finances` und verlangt `can_manage_finances`, wie die Gruppen.
+- Den Posten **an einer Buchung** setzen dürfen (Georg, 18.12.2026):
+  - wer `can_manage_finances` hat, oder
+  - wer die Finanzen mindestens sehen darf (`can_read_finances`) **und** `can_manage_grants`
+    hat.
+  Die zweite Gruppe darf dabei **nur** den Posten ändern, sonst nichts an der Buchung. Der
+  Buchungsdialog bleibt für sie schreibgeschützt; sie setzt den Posten über:
+  - die Stapelbearbeitung im Kassabuch, die für sie nur die beiden Posten-Aktionen anbietet
+    (keine Gruppen-Aktionen),
+  - eine Auswahl „Posten“ je Zeile in der Hinweisliste „ohne Posten / nicht eindeutig“ der
+    Förderübersicht und der Projektabrechnung.
+  Beide Wege laufen über denselben Schreibweg (`FinanceBookingService`, Journal), der nur
+  `grant_item_id` ändert und die Berechtigung serverseitig prüft. Wer nur
+  `can_manage_grants` ohne Finanzrecht hat, sieht in der Hinweisliste keine Auswahl.
 - Navigation: Eintrag „Förderungen“ im Finanzbereich neben „Budget“, sichtbar mit Modul und
   `can_manage_grants`. Einstieg `/grants` mit zwei Reitern: „Laufende Kosten“ (Übersicht)
   und „Projekte“. Die Einstellungsseite der Posten ist von dort und aus den
@@ -275,7 +286,9 @@ Buchung über `FinanceBookingService` (Journal).
 - Posten-Liste: Löschen verweigert bei Verwendung (je Verwendungsart), Ausblenden entfernt
   aus Auswahl, nicht aus Übersicht; Name eindeutig.
 - Posten an der Buchung: im gesperrten Zeitraum erlaubt und im Journal; nur Ausgaben;
-  Stapelbearbeitung überspringt Einnahmen und zählt sie; ohne `can_manage_finances` 403.
+  Stapelbearbeitung überspringt Einnahmen und zählt sie. Rechte: mit `can_manage_finances`
+  erlaubt; mit `can_read_finances` + `can_manage_grants` erlaubt, aber Gruppen-Aktionen und
+  Buchungsdialog weiter 403; nur `can_manage_grants` oder nur `can_read_finances` → 403.
 - Rechte: alle `/grants`-Routen 403 ohne `can_manage_grants`, 404 ohne Modul.
 - ZIP: Ordner je Posten, Namenskollision, CSV-Zeilen, Buchung ohne Anhang.
 - E2E: ein Szenario (Posten über Gruppe zuordnen, Übersicht mit Anteil, Projekt mit Plan und
