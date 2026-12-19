@@ -130,7 +130,7 @@ final class GrantOverviewPageFeatureTest extends TestCase
         $this->assertStringContainsString('name="finance_ids[]" value="' . $finance->id . '"', $html);
         $this->assertStringContainsString('name="return_to" value="/grants?from=2094-01-01&amp;to=2094-06-30"', $html);
         $this->assertStringContainsString('<option value="' . $active->id . '">' . $active->name, $html);
-        $this->assertStringContainsString('im Kassabuch', $html);
+        $this->assertStringContainsString('href="/finances?booking=' . $finance->id . '">im Kassabuch', $html);
         // Leere Auswahl würde den Posten zurücksetzen statt setzen.
         $this->assertMatchesRegularExpression('/name="grant_item_id" required>\s*<option value="" disabled selected>/', $html);
     }

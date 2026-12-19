@@ -204,7 +204,40 @@ function bindFinanceUiHandlers() {
     }
 
     openFinanceModalAfterReload();
+    openLinkedBooking();
     bindFinanceSum();
+}
+
+/**
+ * Direktlink auf eine Buchung (`/finances?booking=<id>`, etwa aus der
+ * Förderübersicht): Wer bearbeiten darf, landet im Dialog der Buchung; wer nur
+ * lesen darf, sieht die Zeile hervorgehoben. Ein Dialog, den der Server nach
+ * abgewiesener Eingabe ohnehin öffnet, hat Vorrang.
+ */
+function openLinkedBooking() {
+    const marker = document.querySelector('[data-open-booking]');
+    if (!marker) {
+        return;
+    }
+    const modalElement = document.getElementById('financeModal');
+    if (modalElement && modalElement.getAttribute('data-open-on-load') === '1') {
+        return;
+    }
+
+    const id = marker.getAttribute('data-open-booking');
+    const row = document.querySelector('tr[data-finance-id="' + CSS.escape(id) + '"]');
+    if (!row) {
+        return;
+    }
+
+    const edit = row.querySelector('[data-action="edit-finance"]');
+    if (edit) {
+        edit.click();
+        return;
+    }
+
+    row.classList.add('table-warning');
+    row.scrollIntoView({ block: 'center' });
 }
 
 /**

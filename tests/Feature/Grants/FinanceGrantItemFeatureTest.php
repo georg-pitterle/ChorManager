@@ -340,6 +340,27 @@ final class FinanceGrantItemFeatureTest extends TestCase
         $this->assertStringNotContainsString('bulk-grant-item', $without);
     }
 
+    /**
+     * Der Link „im Kassabuch“ aus der Förderübersicht führt zur Buchung selbst: Der
+     * Server wählt das Geschäftsjahr nach ihrem Zahldatum (nicht dem Kalenderjahr der
+     * Rechnung) und markiert sie, damit die Seite ihren Dialog öffnet.
+     */
+    public function testLinkToABookingOpensItsFiscalYearAndMarksIt(): void
+    {
+        Setting::updateOrCreate(['setting_key' => 'fiscal_year_start'], ['setting_value' => '01.07.']);
+        // Zahlung im März: gehört ins Geschäftsjahr, das im Juli davor begann.
+        $finance = $this->booking(Finance::TYPE_EXPENSE, self::YEAR . '-03-01');
+
+        $html = $this->renderIndex(true, ['booking' => (string) $finance->id]);
+
+        $this->assertStringContainsString('data-open-booking="' . $finance->id . '"', $html);
+        $this->assertStringContainsString('data-finance-id="' . $finance->id . '"', $html);
+        $this->assertStringContainsString('<option value="' . (self::YEAR - 1) . '" selected>', $html);
+
+        $unknown = $this->renderIndex(true, ['booking' => '999999999']);
+        $this->assertStringNotContainsString('data-open-booking=', $unknown);
+    }
+
     public function testReadersWithGrantRightGetOnlyTheItemActions(): void
     {
         $this->item('Notenkauf');
@@ -413,7 +434,8 @@ final class FinanceGrantItemFeatureTest extends TestCase
         ]);
     }
 
-    private function renderIndex(bool $grantsEnabled): string
+    /** @param array<string, string> $query */
+    private function renderIndex(bool $grantsEnabled, array $query = ['year' => (string) self::YEAR]): string
     {
         $modules = ['finance' => true, 'budget' => true, 'grants' => $grantsEnabled];
         $twig = new Twig(new FilesystemLoader(dirname(__DIR__, 3) . '/templates'));
@@ -445,7 +467,7 @@ final class FinanceGrantItemFeatureTest extends TestCase
             'grantPolicy' => new GrantPolicy($_SESSION),
             'grantsEnabled' => $grantsEnabled,
         ]);
-        $request = $this->makeRequest('GET', '/finances', [], ['year' => (string) self::YEAR]);
+        $request = $this->makeRequest('GET', '/finances', [], $query);
         $response = $controller->index($request, $this->makeResponse());
         $this->assertSame(200, $response->getStatusCode());
 

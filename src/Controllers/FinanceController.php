@@ -196,7 +196,16 @@ class FinanceController
         [$day, $month, $startStr] = $this->getFiscalConfig();
         $availableYears = $this->buildAvailableYears($day, $month);
         $defaultYear = $this->defaultStartYear($day, $month);
-        $selectedYear = (int) ($request->getQueryParams()['year'] ?? $defaultYear);
+        $query = $request->getQueryParams();
+
+        // Direktlink auf eine Buchung (etwa aus der Förderübersicht): Das Geschäftsjahr
+        // folgt ihrem Zahldatum, wie die Liste selbst; die Seite öffnet dann die Buchung.
+        $openBooking = isset($query['booking']) ? Finance::find((int) $query['booking']) : null;
+        if ($openBooking !== null && !isset($query['year']) && $openBooking->payment_date !== null) {
+            $paid = Carbon::parse($openBooking->payment_date);
+            $defaultYear = self::computeDefaultStartYear($paid->year, $paid->month, $paid->day, $day, $month);
+        }
+        $selectedYear = (int) ($query['year'] ?? $defaultYear);
 
         [$startDate, $endDate] = $this->datesForYear($selectedYear, $day, $month);
 
@@ -261,6 +270,7 @@ class FinanceController
             'closed_until_label' => $closedUntil?->format('d.m.Y'),
             'available_years' => $availableYears,
             'selected_year' => $selectedYear,
+            'open_booking_id' => $openBooking?->id,
         ]);
     }
 

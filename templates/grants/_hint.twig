@@ -28,7 +28,7 @@
                         <td data-label="Gruppen">{{ finance.groupNames()|join(", ") }}</td>
                         {% if _can_open_cashbook %}
                             <td data-label="Kassabuch" class="grant-no-print">
-                                <a href="/finances?year={{ finance.invoice_date|date("Y") }}">im Kassabuch</a>
+                                <a href="/finances?booking={{ finance.id }}">im Kassabuch</a>
                             </td>
                         {% endif %}
                         {% if can_assign_item %}

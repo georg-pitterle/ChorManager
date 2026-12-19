@@ -182,6 +182,10 @@
 {% endblock page_header %}
 
 {% block content %}
+    {% if open_booking_id|default(null) %}
+        {# Direktlink auf eine Buchung: public/js/finances.js öffnet sie beim Laden. #}
+        <div hidden data-open-booking="{{ open_booking_id }}"></div>
+    {% endif %}
     {% set _form = booking_form.form|default({}) %}
     {% set _form_message = booking_form.message|default(null) %}
 
@@ -408,7 +412,8 @@
                                     {% set _income = item.type == "income" %}
                                     {% set _account_name = item.financeAccount ? item.financeAccount.name : (item.payment_method == "cash" ? "Bar" : "Überweisung") %}
                                     {% set _grant_item = show_grant_items ? grant_item_labels[item.id]|default("") : "" %}
-                                    <tr data-sort-running_number="{{ item.running_number }}"
+                                    <tr data-finance-id="{{ item.id }}"
+                                        data-sort-running_number="{{ item.running_number }}"
                                         data-sort-invoice_date="{{ item.invoice_date|date("Y-m-d") }}"
                                         data-sort-payment_date="{{ item.payment_date|date("Y-m-d") }}"
                                         data-sort-description="{{ item.description|lower }}"
@@ -620,7 +625,8 @@
                                     {% for item in open_items %}
                                         {% set _income = item.type == "income" %}
                                         {% set _grant_item = show_grant_items ? grant_item_labels[item.id]|default("") : "" %}
-                                        <tr data-sort-running_number="{{ item.running_number }}"
+                                        <tr data-finance-id="{{ item.id }}"
+                                            data-sort-running_number="{{ item.running_number }}"
                                             data-sort-invoice_date="{{ item.invoice_date|date("Y-m-d") }}"
                                             data-sort-description="{{ item.description|lower }}"
                                             data-sort-group_name="{{ item.groupNames()|join(", ")|lower }}"
