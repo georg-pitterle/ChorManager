@@ -40,7 +40,14 @@ class FinanceJournalService
         'amount',
         'payment_method',
         'finance_account_id',
+        'grant_item',
     ];
+
+    /**
+     * Journalwert einer Buchung ohne eigenen Posten für Förderungen: Der Posten
+     * ergibt sich dann aus ihren Gruppen.
+     */
+    public const GRANT_ITEM_FROM_GROUPS = 'aus der Gruppe';
 
     /**
      * Anzeigenamen der protokollierten Felder. Im Journal steht sonst der reine
@@ -58,6 +65,7 @@ class FinanceJournalService
         'amount' => 'Betrag',
         'payment_method' => 'Zahlungsart',
         'finance_account_id' => 'Konto',
+        'grant_item' => 'Posten für Förderungen',
         'reversal_of' => 'Storno zu',
         'attachment' => 'Anhang',
         'closed_until' => 'Buchungsabschluss',
@@ -347,12 +355,28 @@ class FinanceJournalService
     {
         $snapshot = [];
         foreach (self::TRACKED_FIELDS as $field) {
-            $snapshot[$field] = $field === 'groups'
-                ? self::groupsValue($finance->groupNames())
-                : self::stringify($field, $finance->getAttribute($field));
+            $snapshot[$field] = match ($field) {
+                'groups' => self::groupsValue($finance->groupNames()),
+                'grant_item' => self::grantItemValue($finance),
+                default => self::stringify($field, $finance->getAttribute($field)),
+            };
         }
 
         return $snapshot;
+    }
+
+    /**
+     * Posten für Förderungen als Journalwert: der Name, nicht die ID - ein
+     * umbenannter oder gelöschter Posten soll den Eintrag nicht unlesbar machen.
+     * Ohne eigenen Posten "aus der Gruppe".
+     */
+    public static function grantItemValue(Finance $finance): string
+    {
+        if ($finance->grant_item_id === null) {
+            return self::GRANT_ITEM_FROM_GROUPS;
+        }
+
+        return (string) ($finance->grantItem?->name ?? ('Posten #' . $finance->grant_item_id));
     }
 
     /**

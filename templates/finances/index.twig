@@ -4,6 +4,11 @@
 {% import "macros/help.twig" as help %}
 
 {% set can_write_finances = session.can_manage_finances %}
+{# Posten für Förderungen: Spalte und Dialogfeld nur mit Modul. Wer die Finanzen nur
+   sieht, darf mit dem Förderrecht den Posten über die Stapelbearbeitung setzen. #}
+{% set show_grant_items = grants_enabled|default(false) %}
+{% set can_assign_grant_items = can_assign_grant_items|default(false) %}
+{% set can_select_bookings = can_write_finances or can_assign_grant_items %}
 
 {# Belege einer Buchung als Büroklammer an der Beschreibung. Eine eigene Spalte
    zeigte in fast jeder Zeile nur einen Strich und kostete Breite. #}
@@ -73,6 +78,8 @@
         amount: item.amount,
         running_number: item.running_number,
         attachments: _atts,
+        grant_item_id: item.grant_item_id,
+        grant_item_locked: item.is_reversal or item.is_reversed,
     } -%}
     {{- _payload|json_encode|e("html_attr") -}}
 {%- endmacro %}
@@ -247,13 +254,14 @@
             </section>
         {% endif %}
 
-        {% if can_write_finances %}
-            {# Stapelbearbeitung der Gruppen: erscheint erst mit der Auswahl
-               (finance-bulk-groups.js) und läuft beim Scrollen oben mit. Eine
-               Gruppe, zwei Wege - hinzufügen oder entfernen. #}
+        {% if can_select_bookings %}
+            {# Stapelbearbeitung: erscheint erst mit der Auswahl (finance-bulk-groups.js)
+               und läuft beim Scrollen oben mit. Eine Gruppe, zwei Wege - hinzufügen oder
+               entfernen; dazu, mit Modul Förderungen, Posten setzen oder zurücksetzen.
+               Wer die Finanzen nur sieht, bekommt allein die Posten-Aktionen. #}
             <form class="finance-selection-bar d-none"
                   id="financeSelectionBar"
-                  action="/finances/bulk-groups"
+                  action="{{ can_write_finances ? "/finances/bulk-groups" : "/finances/bulk-grant-item" }}"
                   method="post"
                   data-finance-bulk
                   aria-live="polite">
@@ -264,29 +272,61 @@
                         Auswahl aufheben
                     </button>
                 </p>
-                <div class="finance-selection-bar__actions">
-                    <label class="visually-hidden" for="financeBulkGroup">Gruppe</label>
-                    <div class="finance-selection-bar__group">
-                        <select id="financeBulkGroup"
-                                name="group_name"
-                                data-tom-select
-                                data-tom-select-create
-                                data-placeholder="Gruppe wählen oder neu eingeben">
-                            <option value=""></option>
-                            {% for g in groups %}
-                                <option value="{{ g }}">{{ g }}</option>
+                {% if can_write_finances %}
+                    <div class="finance-selection-bar__actions">
+                        <label class="visually-hidden" for="financeBulkGroup">Gruppe</label>
+                        <div class="finance-selection-bar__group">
+                            <select id="financeBulkGroup"
+                                    name="group_name"
+                                    data-tom-select
+                                    data-tom-select-create
+                                    data-placeholder="Gruppe wählen oder neu eingeben">
+                                <option value=""></option>
+                                {% for g in groups %}
+                                    <option value="{{ g }}">{{ g }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <button type="submit" name="mode" value="add" class="btn btn-sm btn-primary">
+                            <i class="bi bi-plus-lg me-1" aria-hidden="true"></i>Hinzufügen
+                        </button>
+                        <button type="submit" name="mode" value="remove" class="btn btn-sm btn-outline-secondary">
+                            <i class="bi bi-dash-lg me-1" aria-hidden="true"></i>Entfernen
+                        </button>
+                    </div>
+                {% endif %}
+                {% if show_grant_items and can_assign_grant_items %}
+                    {# Ohne name: finance-bulk-groups.js schreibt grant_item_id je nach Knopf -
+                       den gewählten Posten oder leer für „aus der Gruppe“. #}
+                    <div class="finance-selection-bar__actions">
+                        <label class="visually-hidden" for="financeBulkGrantItem">Posten für Förderungen</label>
+                        <select id="financeBulkGrantItem"
+                                class="form-select form-select-sm w-auto"
+                                data-finance-bulk-grant-item>
+                            <option value="">Posten wählen …</option>
+                            {% for grant_item in grant_items|filter(i => i.is_active) %}
+                                <option value="{{ grant_item.id }}">{{ grant_item.name }}</option>
                             {% endfor %}
                         </select>
+                        <button type="submit"
+                                formaction="/finances/bulk-grant-item"
+                                class="btn btn-sm btn-primary"
+                                data-finance-bulk-grant="set">
+                            Posten setzen
+                        </button>
+                        <button type="submit"
+                                formaction="/finances/bulk-grant-item"
+                                class="btn btn-sm btn-outline-secondary"
+                                data-finance-bulk-grant="reset">
+                            Posten auf „aus der Gruppe“ zurücksetzen
+                        </button>
                     </div>
-                    <button type="submit" name="mode" value="add" class="btn btn-sm btn-primary">
-                        <i class="bi bi-plus-lg me-1" aria-hidden="true"></i>Hinzufügen
-                    </button>
-                    <button type="submit" name="mode" value="remove" class="btn btn-sm btn-outline-secondary">
-                        <i class="bi bi-dash-lg me-1" aria-hidden="true"></i>Entfernen
-                    </button>
-                </div>
+                {% endif %}
                 <p class="finance-selection-bar__hint small text-danger mb-0 d-none" data-finance-bulk-hint>
                     Bitte zuerst eine Gruppe wählen.
+                </p>
+                <p class="finance-selection-bar__hint small text-danger mb-0 d-none" data-finance-bulk-grant-hint>
+                    Bitte zuerst einen Posten wählen.
                 </p>
             </form>
         {% endif %}
@@ -320,7 +360,7 @@
                                     {# Kopfzeilen bewusst kurz: sie bestimmen die Spaltenbreite. Die
                                        Langform steht in data-sort-label (Sortier-Panel), im title und
                                        als data-label in der Kartenansicht. #}
-                                    {% if can_write_finances %}
+                                    {% if can_select_bookings %}
                                         <th class="finance-select-column">
                                             <input type="checkbox"
                                                    class="form-check-input"
@@ -346,6 +386,13 @@
                                         data-sort-key="description"
                                         data-sort-type="text">Beschreibung</th>
                                     <th data-sort-key="group_name" data-sort-type="text" data-filter="choice">Gruppe</th>
+                                    {% if show_grant_items %}
+                                        <th data-sort-key="grant_item"
+                                            data-sort-type="text"
+                                            data-filter="choice"
+                                            data-sort-label="Posten für Förderungen"
+                                            title="Posten für Förderungen">Posten</th>
+                                    {% endif %}
                                     {# Die Buchungsart steckt im Vorzeichen und in der Farbe des
                                        Betrags; eine eigene Icon-Spalte musste man sich merken. #}
                                     <th class="text-end finance-amount-column"
@@ -360,6 +407,7 @@
                                 {% for item in finances %}
                                     {% set _income = item.type == "income" %}
                                     {% set _account_name = item.financeAccount ? item.financeAccount.name : (item.payment_method == "cash" ? "Bar" : "Überweisung") %}
+                                    {% set _grant_item = show_grant_items ? grant_item_labels[item.id]|default("") : "" %}
                                     <tr data-sort-running_number="{{ item.running_number }}"
                                         data-sort-invoice_date="{{ item.invoice_date|date("Y-m-d") }}"
                                         data-sort-payment_date="{{ item.payment_date|date("Y-m-d") }}"
@@ -369,8 +417,12 @@
                                         data-sort-account="{{ _account_name|lower }}"
                                         data-filter-account="{{ _account_name }}"
                                         data-filter-group_name="{{ item.groupNames()|json_encode|e("html_attr") }}"
+                                        {% if show_grant_items %}
+                                            data-sort-grant_item="{{ _grant_item|lower }}"
+                                            data-filter-grant_item="{{ _grant_item }}"
+                                        {% endif %}
                                         data-finance-amount="{{ _income ? item.amount : -item.amount }}">
-                                        {% if can_write_finances %}
+                                        {% if can_select_bookings %}
                                             <td data-label="Auswahl" class="finance-select-cell">
                                                 <input type="checkbox"
                                                        class="form-check-input"
@@ -402,6 +454,11 @@
                                                 <span class="text-muted small">—</span>
                                             {% endfor %}
                                         </td>
+                                        {% if show_grant_items %}
+                                            <td data-label="Posten" {% if _grant_item == "" %}data-card-empty{% endif %}>
+                                                {{ _grant_item }}
+                                            </td>
+                                        {% endif %}
                                         <td data-label="Betrag"
                                             class="finance-amount-cell text-end {{ _income ? "text-success" : "text-danger" }}">
                                             {{ cashbook.signed_amount(item) }}
@@ -463,7 +520,8 @@
                                     </tr>
                                 {% else %}
                                     <tr>
-                                        <td colspan="{{ can_write_finances ? 9 : 7 }}" class="finance-empty-cell">
+                                        {% set _columns = 7 + (can_select_bookings ? 1 : 0) + (can_write_finances ? 1 : 0) + (show_grant_items ? 1 : 0) %}
+                                        <td colspan="{{ _columns }}" class="finance-empty-cell">
                                             <p class="mb-2">Noch keine Buchungen in diesem Geschäftsjahr.</p>
                                             {% if can_write_finances %}
                                                 <button type="button"
@@ -521,7 +579,7 @@
                             <table class="table table-hover table-striped mb-0 table-responsive-cards finances-table">
                                 <thead class="table-dark">
                                     <tr>
-                                        {% if can_write_finances %}
+                                        {% if can_select_bookings %}
                                             <th class="finance-select-column">
                                                 <input type="checkbox"
                                                        class="form-check-input"
@@ -542,6 +600,13 @@
                                             data-sort-key="description"
                                             data-sort-type="text">Beschreibung</th>
                                         <th data-sort-key="group_name" data-sort-type="text" data-filter="choice">Gruppe</th>
+                                        {% if show_grant_items %}
+                                            <th data-sort-key="grant_item"
+                                                data-sort-type="text"
+                                                data-filter="choice"
+                                                data-sort-label="Posten für Förderungen"
+                                                title="Posten für Förderungen">Posten</th>
+                                        {% endif %}
                                         <th class="text-end finance-amount-column"
                                             data-sort-key="amount"
                                             data-sort-type="number"
@@ -554,13 +619,18 @@
                                 <tbody>
                                     {% for item in open_items %}
                                         {% set _income = item.type == "income" %}
+                                        {% set _grant_item = show_grant_items ? grant_item_labels[item.id]|default("") : "" %}
                                         <tr data-sort-running_number="{{ item.running_number }}"
                                             data-sort-invoice_date="{{ item.invoice_date|date("Y-m-d") }}"
                                             data-sort-description="{{ item.description|lower }}"
                                             data-sort-group_name="{{ item.groupNames()|join(", ")|lower }}"
                                             data-sort-amount="{{ _income ? item.amount : -item.amount }}"
-                                            data-filter-group_name="{{ item.groupNames()|json_encode|e("html_attr") }}">
-                                            {% if can_write_finances %}
+                                            data-filter-group_name="{{ item.groupNames()|json_encode|e("html_attr") }}"
+                                            {% if show_grant_items %}
+                                                data-sort-grant_item="{{ _grant_item|lower }}"
+                                                data-filter-grant_item="{{ _grant_item }}"
+                                            {% endif %}>
+                                            {% if can_select_bookings %}
                                                 <td data-label="Auswahl" class="finance-select-cell">
                                                     <input type="checkbox"
                                                            class="form-check-input"
@@ -584,6 +654,11 @@
                                                     <span class="text-muted small">—</span>
                                                 {% endfor %}
                                             </td>
+                                            {% if show_grant_items %}
+                                                <td data-label="Posten" {% if _grant_item == "" %}data-card-empty{% endif %}>
+                                                    {{ _grant_item }}
+                                                </td>
+                                            {% endif %}
                                             <td data-label="Betrag"
                                                 class="finance-amount-cell text-end {{ _income ? "text-success" : "text-danger" }}">
                                                 {{ cashbook.signed_amount(item) }}
@@ -784,6 +859,34 @@
                                 Pro Geschäftsjahr darf nur eine Gruppe dabei sein, die im Budget steht.
                             </div>
                         </div>
+
+                        {% if show_grant_items %}
+                            {# Nur bei Ausgaben (finances.js blendet das Feld bei Einnahmen aus).
+                               „aus der Gruppe“ zeigt, was die gewählten Gruppen liefern; die
+                               Zuordnung Gruppe -> Posten steht in data-grant-item-groups.
+                               Ausgeblendete Posten bleiben als verborgene Option da, damit eine
+                               Buchung, die einen schon hat, ihn beim Speichern behält. #}
+                            {% set _grant_item_value = _form.grant_item_id|default("") %}
+                            <div class="mb-3"
+                                 data-grant-item-field
+                                 data-grant-item-groups="{{ grant_item_groups|json_encode|e("html_attr") }}">
+                                <label for="grant_item_select" class="form-label">Posten für Förderungen</label>
+                                <select class="form-select" id="grant_item_select" name="grant_item_id">
+                                    <option value="" data-grant-item-from-groups>aus der Gruppe</option>
+                                    {% for grant_item in grant_items %}
+                                        {% set _selected = _grant_item_value == grant_item.id ~ "" %}
+                                        <option value="{{ grant_item.id }}"
+                                                {% if not grant_item.is_active %}hidden data-grant-item-inactive{% endif %}
+                                                {% if _selected %}selected{% endif %}>
+                                            {{ grant_item.name }}{{ grant_item.is_active ? "" : " (ausgeblendet)" }}
+                                        </option>
+                                    {% endfor %}
+                                </select>
+                                <div class="form-text" data-grant-item-locked-hint hidden>
+                                    Bei stornierten Buchungen und Gegenbuchungen bleibt der Posten, wie er ist.
+                                </div>
+                            </div>
+                        {% endif %}
 
                         <div class="mb-3">
                             <label for="attachments" class="form-label">Belege anhängen</label>

@@ -418,6 +418,24 @@
                         </div>
                     {% endif %}
 
+                    {% if settings.modules.grants %}
+                        <div class="form-check form-switch mb-3">
+                            <input class="form-check-input"
+                                   type="checkbox"
+                                   role="switch"
+                                   id="can_manage_grants"
+                                   name="can_manage_grants"
+                                   value="1">
+                            <label class="form-check-label fw-bold text-primary"
+                                   for="can_manage_grants">Förderungen verwalten</label>
+                            <div class="form-text">
+                                Wenn aktiv, darf diese Person die Förderübersicht einsehen und bearbeiten, samt Beschreibung
+                                und Rechnung der Ausgaben mit Posten, auch ohne Finanzrecht. Mit dem Recht, Finanzen zu
+                                sehen, darf sie außerdem Ausgaben einen Posten für Förderungen zuordnen.
+                            </div>
+                        </div>
+                    {% endif %}
+
                     {% if settings.modules.files %}
                         <div class="form-check form-switch mb-3">
                             <input class="form-check-input"
@@ -827,6 +845,24 @@
                             <div class="form-text">
                                 Wenn aktiv, darf diese Person Konzertprogramme anlegen, bearbeiten, kopieren,
                                 löschen und als Programmheft oder Planungs-PDF ausgeben.
+                            </div>
+                        </div>
+                    {% endif %}
+
+                    {% if settings.modules.grants %}
+                        <div class="form-check form-switch mb-3">
+                            <input class="form-check-input"
+                                   type="checkbox"
+                                   role="switch"
+                                   id="edit_can_manage_grants"
+                                   name="can_manage_grants"
+                                   value="1">
+                            <label class="form-check-label fw-bold text-primary"
+                                   for="edit_can_manage_grants">Förderungen verwalten</label>
+                            <div class="form-text">
+                                Wenn aktiv, darf diese Person die Förderübersicht einsehen und bearbeiten, samt Beschreibung
+                                und Rechnung der Ausgaben mit Posten, auch ohne Finanzrecht. Mit dem Recht, Finanzen zu
+                                sehen, darf sie außerdem Ausgaben einen Posten für Förderungen zuordnen.
                             </div>
                         </div>
                     {% endif %}

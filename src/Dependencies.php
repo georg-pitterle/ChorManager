@@ -89,6 +89,9 @@ use App\Controllers\MailBadgeController;
 use App\Controllers\RoleController;
 use App\Controllers\SongLibraryController;
 use App\Services\FinanceReportPdfService;
+use App\Controllers\GrantController;
+use App\Controllers\GrantItemController;
+use App\Controllers\GrantProjectController;
 use App\Controllers\ProgramController;
 use App\Services\Programs\ProgramPdfService;
 use App\Services\Programs\ProgramService;
@@ -180,6 +183,9 @@ use App\Controllers\PollController;
 use App\Policies\SponsoringPolicy;
 use App\Policies\VoiceGroupListPolicy;
 use App\Policies\PollPolicy;
+use App\Policies\GrantPolicy;
+use App\Queries\GrantQuery;
+use App\Services\Grants\GrantItemResolver;
 use App\Services\PendingRegistrationSummaryService;
 use App\Services\PollAudienceService;
 use App\Services\PollResults;
@@ -628,6 +634,12 @@ return function (ContainerBuilder $containerBuilder) {
         ProgramPdfService::class => \DI\autowire(),
         ProgramService::class => \DI\autowire(),
         ProgramController::class => \DI\autowire(),
+        GrantController::class => \DI\autowire()
+            ->constructorParameter('logger', \DI\get(LoggerInterface::class)),
+        GrantItemController::class => \DI\autowire()
+            ->constructorParameter('logger', \DI\get(LoggerInterface::class)),
+        GrantProjectController::class => \DI\autowire()
+            ->constructorParameter('logger', \DI\get(LoggerInterface::class)),
         BankStatementImportService::class => \DI\autowire(),
         FinanceAccountService::class => \DI\autowire(),
         FinanceJournalService::class => \DI\autowire(),
@@ -656,7 +668,11 @@ return function (ContainerBuilder $containerBuilder) {
                 $c->get(FinanceJournalService::class),
                 $c->get(FinanceCsvExportService::class),
                 $c->get(FinanceBookingService::class),
-                $c->get(EntityAttachmentService::class)
+                $c->get(EntityAttachmentService::class),
+                $c->get(GrantItemResolver::class),
+                $c->get(GrantQuery::class),
+                $c->get(GrantPolicy::class),
+                (bool) ($c->get('settings')['modules']['grants'] ?? false)
             );
         },
         CsrfMiddleware::class => function (ContainerInterface $c) {
@@ -1108,6 +1124,7 @@ return function (ContainerBuilder $containerBuilder) {
         ProjectMemberPolicy::class => static fn (): ProjectMemberPolicy => new ProjectMemberPolicy($_SESSION),
         VoiceGroupListPolicy::class => static fn (): VoiceGroupListPolicy => new VoiceGroupListPolicy($_SESSION),
         PollPolicy::class => static fn (): PollPolicy => new PollPolicy($_SESSION),
+        GrantPolicy::class => static fn (): GrantPolicy => new GrantPolicy($_SESSION),
         SponsoringPolicy::class => static fn (): SponsoringPolicy => new SponsoringPolicy($_SESSION),
         // Den Speicher ausdrücklich: \DI\autowire() überspringt optionale
         // Parameter, der Dienst baute sich sonst einen eigenen aus der Umgebung.

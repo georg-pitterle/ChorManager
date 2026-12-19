@@ -57,6 +57,7 @@ final class RolePermissionCatalog
             ['key' => 'can_manage_tasks', 'label' => 'Projektplanung (Aufgaben)', 'module' => 'tasks'],
             ['key' => 'can_manage_polls', 'label' => 'Umfragen verwalten', 'module' => 'polls'],
             ['key' => 'can_manage_programs', 'label' => 'Konzertprogramme verwalten', 'module' => 'programs'],
+            ['key' => 'can_manage_grants', 'label' => 'Förderungen verwalten', 'module' => 'grants'],
             ['key' => 'can_manage_files', 'label' => 'Dateiverwaltung verwalten', 'module' => 'files'],
         ]],
         ['label' => 'Stammdaten & System', 'permissions' => [

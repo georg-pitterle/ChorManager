@@ -43,6 +43,7 @@ Diese Module sind standardmäßig deaktiviert und werden über Umgebungsvariable
 | Anmeldungen | `FEATURE_REGISTRATION=true` | Termin-Anmeldungen inkl. Auswertung. |
 | Umfragen | `FEATURE_POLLS=true` | Kleine Abstimmungen an Zielgruppen, anonym oder namentlich. |
 | Konzertprogramme | `FEATURE_PROGRAMS=true` | Konzertablauf pro Termin planen, Programmheft und Planungs-PDF. |
+| Förderungen | `FEATURE_GRANTS=true` | Förderübersicht für laufende Kosten und Projekte; setzt aktiviertes Finanzmodul voraus. |
 | Aufgaben | `FEATURE_TASKS=true` | Aufgabenverwaltung innerhalb von Projekten. |
 | Noten-Archiv | `FEATURE_SHEET_ARCHIVE=true` | Digitales Archiv für Notenblätter. |
 | Webmail | `FEATURE_WEBMAIL=true` | Eingebettete IMAP-Webmail-Integration via Tachyon (siehe unten). |

@@ -6737,3 +6737,217 @@ html[data-vgl-ready] .voice-group-list-note-form:not(.is-dirty) .voice-group-lis
         min-height: 44px;
     }
 }
+
+/* ============================================================
+   Förderübersicht (laufende Kosten)
+   ============================================================ */
+.grant-items {
+    overflow: hidden;
+}
+
+.grant-item-head,
+.grant-item-summary,
+.grant-item-total {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 9rem 7.5rem 9rem;
+    gap: 0.75rem;
+    align-items: center;
+    padding: 0.75rem 1rem;
+}
+
+.grant-item-head {
+    border-bottom: 1px solid var(--bs-border-color);
+    color: var(--bs-secondary-color);
+    font-size: var(--font-size-small);
+    font-weight: 600;
+}
+
+.grant-item + .grant-item,
+.grant-item-total {
+    border-top: 1px solid var(--bs-border-color);
+}
+
+.grant-item-total {
+    background: var(--bs-tertiary-bg);
+}
+
+.grant-item-total > span:first-child {
+    grid-column: 1 / 4;
+    font-weight: 600;
+}
+
+.grant-item-summary {
+    cursor: pointer;
+    list-style: none;
+}
+
+.grant-item-summary::-webkit-details-marker {
+    display: none;
+}
+
+.grant-item-chevron {
+    display: inline-block;
+    transition: transform 0.15s ease;
+}
+
+.grant-item[open] .grant-item-chevron {
+    transform: rotate(90deg);
+}
+
+.grant-share-input {
+    width: 4.5rem;
+}
+
+.grant-item-body {
+    padding: 0 1rem 0.75rem 2.25rem;
+}
+
+@media (max-width: 767.98px) {
+    .grant-item-summary,
+    .grant-item-total {
+        grid-template-columns: 1fr 1fr;
+    }
+
+    .grant-item-name {
+        grid-column: 1 / -1;
+        font-weight: 600;
+    }
+
+    .grant-item-summary > [data-label]::before {
+        content: attr(data-label) ": ";
+        color: var(--bs-secondary-color);
+        font-size: var(--font-size-meta);
+        font-weight: 400;
+    }
+
+    .grant-item-summary > [data-label] {
+        text-align: left !important;
+    }
+
+    .grant-item-total > span:first-child {
+        grid-column: 1;
+    }
+}
+
+/* Förder-Tabellen auf dem Handy: jede Zeile wird zur Karte, jede Zelle zeigt ihre
+   Beschriftung aus data-label. Keine Tabellen-Engine, weil die Abrechnung Detailzeilen
+   unter ihrem Posten trägt und der Kostenplan Zeilen per Skript ergänzt - Sortieren
+   und Blättern würden beides auseinanderreißen. Nur am Bildschirm, der Druck bleibt
+   eine Tabelle. */
+@media screen and (max-width: 575.98px) {
+    .grant-table thead {
+        display: none;
+    }
+
+    .grant-table tr,
+    .grant-table th,
+    .grant-table td {
+        display: block;
+        width: 100%;
+    }
+
+    .grant-table tr {
+        border-bottom: 1px solid var(--bs-border-color);
+        padding: 0.35rem 0;
+    }
+
+    .grant-table th,
+    .grant-table td {
+        border: 0;
+        padding: 0.1rem 0.5rem;
+        text-align: left !important;
+    }
+
+    .grant-table td[data-label]::before {
+        color: var(--bs-secondary-color);
+        content: attr(data-label);
+        display: inline-block;
+        min-width: 6.5rem;
+    }
+}
+
+@media print {
+    .page-actions,
+    .nav-tabs,
+    .grant-filter,
+    .grant-no-print,
+    .grant-hint form,
+    #pane-projects {
+        display: none !important;
+    }
+
+    .grant-print-period {
+        display: block !important;
+        font-weight: 600;
+    }
+
+    .grant-item-summary {
+        cursor: default;
+    }
+
+    .grant-item-chevron {
+        display: none;
+    }
+
+    .grant-item-body {
+        display: block;
+    }
+
+    .grant-share-input {
+        border: 0;
+        padding: 0;
+        width: auto;
+        background: transparent;
+        appearance: textfield;
+    }
+
+    .tab-content > .tab-pane {
+        display: block !important;
+        opacity: 1 !important;
+    }
+}
+
+.grant-item-summary > [data-label],
+.grant-item-total > span {
+    white-space: nowrap;
+}
+
+/* Kostenplan eines Förderprojekts: auf dem Handy je Zeile Posten, Betrag und Notiz untereinander. */
+@media (max-width: 767.98px) {
+    .grant-plan-table thead {
+        display: none;
+    }
+
+    .grant-plan-table tr {
+        display: grid;
+        grid-template-columns: 1fr auto;
+        gap: 0.5rem;
+        padding: 0.75rem 0;
+        border-bottom: 1px solid var(--bs-border-color);
+    }
+
+    .grant-plan-table td {
+        display: block;
+        padding: 0;
+        border: 0;
+    }
+
+    .grant-plan-table td:nth-child(1),
+    .grant-plan-table td:nth-child(3) {
+        grid-column: 1 / -1;
+    }
+
+    .grant-plan-table td:nth-child(2) {
+        grid-column: 1;
+        grid-row: 2;
+    }
+
+    .grant-plan-table td:nth-child(3) {
+        grid-row: 3;
+    }
+
+    .grant-plan-table td:nth-child(4) {
+        grid-column: 2;
+        grid-row: 2;
+    }
+}

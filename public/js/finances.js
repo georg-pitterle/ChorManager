@@ -97,6 +97,71 @@ function setDialogGroups(names) {
     });
 }
 
+// Posten für Förderungen im Dialog (nur mit Modul vorhanden). Die Zuordnung
+// Gruppe -> Posten liefert der Server in data-grant-item-groups; daraus entsteht
+// die Anzeige „aus der Gruppe: …“. Entscheiden tut beim Speichern der Server.
+function grantItemField() {
+    return document.querySelector('[data-grant-item-field]');
+}
+
+function selectedDialogGroups() {
+    const sel = document.getElementById('group_select');
+    if (!sel) return [];
+    if (sel.tomselect) {
+        const value = sel.tomselect.getValue();
+        return Array.isArray(value) ? value : [value].filter(Boolean);
+    }
+    return Array.from(sel.selectedOptions).map(option => option.value);
+}
+
+function updateGrantItemFromGroups() {
+    const field = grantItemField();
+    if (!field) return;
+    const option = field.querySelector('[data-grant-item-from-groups]');
+    let mapping = {};
+    try {
+        mapping = JSON.parse(field.getAttribute('data-grant-item-groups') || '{}') || {};
+    } catch (_error) {
+        mapping = {};
+    }
+    const items = new Set();
+    selectedDialogGroups().forEach(function (name) {
+        const item = mapping[String(name).toLowerCase()];
+        if (item) items.add(item);
+    });
+    let label = 'keiner';
+    if (items.size === 1) {
+        label = items.values().next().value;
+    } else if (items.size > 1) {
+        label = 'nicht eindeutig';
+    }
+    if (option) option.textContent = 'aus der Gruppe: ' + label;
+}
+
+// Nur bei Ausgaben: Einnahmen haben keinen Posten.
+function syncGrantItemVisibility() {
+    const field = grantItemField();
+    const income = document.getElementById('type_income');
+    if (field) field.classList.toggle('d-none', Boolean(income && income.checked));
+}
+
+// Storno-Paare behalten ihren Posten: Das Feld ist dann gesperrt und wird nicht
+// mitgeschickt.
+function setDialogGrantItem(grantItemId, locked) {
+    const field = grantItemField();
+    if (!field) return;
+    const select = field.querySelector('select');
+    const wanted = grantItemId ? String(grantItemId) : '';
+    select.value = wanted;
+    // Ohne passende Option stünde die Auswahl leer da: dann „aus der Gruppe“.
+    if (select.value !== wanted) select.value = '';
+    select.disabled = Boolean(locked);
+    const hint = field.querySelector('[data-grant-item-locked-hint]');
+    if (hint) hint.hidden = !locked;
+    updateGrantItemFromGroups();
+    syncGrantItemVisibility();
+}
+
 function bindFinanceUiHandlers() {
 
     document.querySelectorAll('[data-action="reset-finance-modal"]').forEach(button => {
@@ -118,6 +183,16 @@ function bindFinanceUiHandlers() {
         paymentDate.addEventListener('input', function () {
             if (paymentDate.value) paymentOpen.checked = false;
         });
+    }
+
+    if (grantItemField()) {
+        const groupSelect = document.getElementById('group_select');
+        if (groupSelect) groupSelect.addEventListener('change', updateGrantItemFromGroups);
+        document.querySelectorAll('input[name="type"]').forEach(function (radio) {
+            radio.addEventListener('change', syncGrantItemVisibility);
+        });
+        updateGrantItemFromGroups();
+        syncGrantItemVisibility();
     }
 
     const form = document.getElementById('finance-form');
@@ -264,6 +339,7 @@ function resetFinanceModal() {
     setDialogGroups([]);
 
     setBookingType('expense');
+    setDialogGrantItem(null, false);
 
     const account = document.getElementById('finance_account_id');
     if (account) {
@@ -305,6 +381,7 @@ function editFinance(item) {
     setDialogGroups(item.group_names);
 
     setBookingType(item.type);
+    setDialogGrantItem(item.grant_item_id, item.grant_item_locked);
     const accountSelect = document.getElementById('finance_account_id');
     if (accountSelect && item.finance_account_id) {
         accountSelect.value = String(item.finance_account_id);

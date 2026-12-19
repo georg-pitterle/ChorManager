@@ -1,0 +1,30 @@
+{# Rechnungen einer Buchung für Förderübersicht und Projektabrechnung.
+
+   Die Dateien öffnen über /grants/invoices, nicht über den allgemeinen Anhang-Weg: der
+   verlangt für Buchungsanhänge das Finanzrecht, die Förderübersicht nur „Förderungen
+   verwalten“. Ohne Anhang steht das Kennzeichen „ohne Beleg“.
+
+   Parameter:
+     finance  Buchung mit geladener Beziehung `attachments` #}
+{% set _attachments = finance.attachments %}
+{% if _attachments is empty %}
+    <span class="badge text-bg-secondary">ohne Beleg</span>
+{% else %}
+    <ul class="list-unstyled mb-0 grant-invoice-files">
+        {% for att in _attachments %}
+            <li class="d-flex align-items-center gap-1">
+                <a href="/grants/invoices/{{ att.id }}"
+                   target="_blank"
+                   rel="noopener"
+                   class="text-truncate"
+                   title="{{ att.original_name }}">{{ att.original_name }}</a>
+                <a href="/grants/invoices/{{ att.id }}/download"
+                   class="btn btn-sm btn-link p-0"
+                   title="Herunterladen"
+                   aria-label="{{ att.original_name }} herunterladen">
+                    <i class="bi bi-download" aria-hidden="true"></i>
+                </a>
+            </li>
+        {% endfor %}
+    </ul>
+{% endif %}

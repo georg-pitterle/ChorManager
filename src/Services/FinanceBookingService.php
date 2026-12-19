@@ -7,7 +7,9 @@ namespace App\Services;
 use App\Models\Finance;
 use App\Models\FinanceAccount;
 use App\Models\FinanceGroup;
+use App\Models\GrantItem;
 use App\Models\Setting;
+use App\Services\Grants\UnavailableGrantItemException;
 use Carbon\Carbon;
 use Illuminate\Database\Capsule\Manager as Capsule;
 
@@ -65,7 +67,11 @@ class FinanceBookingService
      *
      * `null` heißt: Der Zeitraum ist gesperrt, nichts wurde geschrieben.
      *
+     * `grant_item_id` in $recordData ist optional: Fehlt der Schlüssel, bleibt der
+     * Posten der Buchung, wie er ist. Bei einem Storno-Paar bleibt er es immer.
+     *
      * @throws FinanceGroupConflictException wenn zwei Gruppen im Geschäftsjahr budgetiert sind
+     * @throws UnavailableGrantItemException wenn der Posten unbekannt oder ausgeblendet ist
      * @param array<string, mixed> $recordData
      * @param list<string> $groupNames
      */
@@ -115,10 +121,16 @@ class FinanceBookingService
                         $this->assertNoBudgetConflict($groupIds, $newYear);
                     }
 
+                    $recordData = $this->checkedGrantItem($recordData, $finance);
+
                     $before = FinanceJournalService::snapshot($finance);
                     $finance->update($recordData);
                     $this->syncGroups($finance, $groupIds);
                     $after = $recordData + ['groups' => FinanceJournalService::groupsValue($finance->groupNames())];
+                    if (array_key_exists('grant_item_id', $recordData)) {
+                        $finance->unsetRelation('grantItem');
+                        $after['grant_item'] = FinanceJournalService::grantItemValue($finance);
+                    }
                     $this->journal->recordUpdate($finance, $before, $after, $actorId);
                 } else {
                     if ($this->journal->isLocked($recordData['payment_date'])) {
@@ -126,6 +138,7 @@ class FinanceBookingService
                         return;
                     }
 
+                    $recordData = $this->checkedGrantItem($recordData, null);
                     $groupIds = $this->resolveGroupIds($groupNames);
                     $this->assertNoBudgetConflict($groupIds, $this->fiscalYearOfRecord($recordData));
 
@@ -250,6 +263,8 @@ class FinanceBookingService
                 'payment_method' => $original->payment_method,
                 'finance_account_id' => $original->finance_account_id,
                 'reversal_of_id' => $original->id,
+                // Zählt ohnehin nicht, soll aber neben dem Original unter demselben Posten stehen.
+                'grant_item_id' => $original->grant_item_id,
             ]);
 
             // Die Gegenbuchung trägt dieselben Gruppen, sonst hebt sie das Original
@@ -362,6 +377,113 @@ class FinanceBookingService
                 return new FinanceBulkGroupResult($changed, $unchanged, $locked, $reversal, $conflict);
             }
         );
+    }
+
+    /**
+     * Setzt den Posten für Förderungen an den Buchungen (`null`: zurück auf
+     * „aus der Gruppe“). Geändert wird nur `grant_item_id`.
+     *
+     * Bewusst ohne Sperrzeitraum: Der Posten ist keine Buchungsangabe im Sinn der
+     * Kassenführung (Betrag, Datum, Konto und Gruppen bleiben), und Förderperioden
+     * überspannen den Jahresabschluss. Jede Änderung steht im Journal.
+     *
+     * Übersprungen werden Einnahmen und Storno-Paare (stornierte Buchungen und
+     * Gegenbuchungen).
+     *
+     * @param list<int> $financeIds
+     * @throws UnavailableGrantItemException wenn der Posten unbekannt oder ausgeblendet ist
+     */
+    public function setGrantItem(array $financeIds, ?int $grantItemId, ?int $actorId): FinanceBulkGrantItemResult
+    {
+        return Capsule::connection()->transaction(
+            function () use ($financeIds, $grantItemId, $actorId): FinanceBulkGrantItemResult {
+                $newValue = $grantItemId === null
+                    ? FinanceJournalService::GRANT_ITEM_FROM_GROUPS
+                    : $this->activeGrantItemName($grantItemId);
+
+                $changed = 0;
+                $unchanged = 0;
+                $income = [];
+                $reversal = [];
+
+                $finances = Finance::with('grantItem')
+                    ->withExists('reversedBy')
+                    ->whereKey(array_values(array_unique(array_map('intval', $financeIds))))
+                    ->orderBy('running_number')
+                    ->lockForUpdate()
+                    ->get();
+
+                foreach ($finances as $finance) {
+                    $number = (int) $finance->running_number;
+                    if ($finance->type === Finance::TYPE_INCOME) {
+                        $income[] = $number;
+                        continue;
+                    }
+                    if ($finance->reversal_of_id !== null || $finance->reversed_by_exists) {
+                        $reversal[] = $number;
+                        continue;
+                    }
+                    $current = $finance->grant_item_id === null ? null : (int) $finance->grant_item_id;
+                    if ($current === $grantItemId) {
+                        $unchanged++;
+                        continue;
+                    }
+
+                    $before = ['grant_item' => FinanceJournalService::grantItemValue($finance)];
+                    $finance->grant_item_id = $grantItemId;
+                    $finance->save();
+                    $this->journal->recordUpdate($finance, $before, ['grant_item' => $newValue], $actorId);
+                    $changed++;
+                }
+
+                return new FinanceBulkGrantItemResult($changed, $unchanged, $income, $reversal);
+            }
+        );
+    }
+
+    /**
+     * Prüft den Posten aus dem Buchungsdialog. Erlaubt sind „aus der Gruppe“
+     * (`null`), ein aktiver Posten oder der Posten, den die Buchung schon hat -
+     * ein später ausgeblendeter Posten fällt beim Speichern nicht still weg. Bei
+     * einem Storno-Paar bleibt der Posten unverändert.
+     *
+     * @param array<string, mixed> $recordData
+     * @return array<string, mixed>
+     */
+    private function checkedGrantItem(array $recordData, ?Finance $finance): array
+    {
+        if (!array_key_exists('grant_item_id', $recordData)) {
+            return $recordData;
+        }
+
+        $isReversalPair = $finance !== null
+            && ($finance->reversal_of_id !== null || $finance->reversedBy()->exists());
+        if ($isReversalPair) {
+            unset($recordData['grant_item_id']);
+            return $recordData;
+        }
+
+        $wanted = $recordData['grant_item_id'] === null ? null : (int) $recordData['grant_item_id'];
+        $current = $finance?->grant_item_id === null ? null : (int) $finance->grant_item_id;
+        if ($wanted !== null && $wanted !== $current) {
+            $this->activeGrantItemName($wanted);
+        }
+        $recordData['grant_item_id'] = $wanted;
+
+        return $recordData;
+    }
+
+    /**
+     * @throws UnavailableGrantItemException wenn der Posten unbekannt oder ausgeblendet ist
+     */
+    private function activeGrantItemName(int $grantItemId): string
+    {
+        $name = GrantItem::query()->whereKey($grantItemId)->where('is_active', true)->value('name');
+        if ($name === null) {
+            throw new UnavailableGrantItemException('Diesen Posten gibt es nicht oder er ist ausgeblendet.');
+        }
+
+        return (string) $name;
     }
 
     /**

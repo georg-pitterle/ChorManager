@@ -19,6 +19,7 @@ final class RolePermissionCatalogTest extends TestCase
         'tasks' => true,
         'files' => true,
         'polls' => true,
+        'grants' => true,
     ];
 
     public function testCatalogCoversExactlyTheRolePermissions(): void
@@ -44,6 +45,7 @@ final class RolePermissionCatalogTest extends TestCase
             'can_manage_tasks' => 'tasks',
             'can_manage_polls' => 'polls',
             'can_manage_programs' => 'programs',
+            'can_manage_grants' => 'grants',
             'can_manage_files' => 'files',
         ], RolePermissionCatalog::moduleGates());
     }
@@ -60,7 +62,7 @@ final class RolePermissionCatalogTest extends TestCase
             ['key' => 'can_manage_events', 'label' => 'Termine verwalten'],
             $groups[0]['permissions'][3]
         );
-        $this->assertCount(24, array_merge(...array_column($groups, 'permissions')));
+        $this->assertCount(25, array_merge(...array_column($groups, 'permissions')));
     }
 
     public function testMissingModuleFlagHidesPermission(): void

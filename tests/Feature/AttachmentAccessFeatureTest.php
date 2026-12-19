@@ -10,6 +10,7 @@ use App\Policies\NewsletterPolicy;
 use App\Policies\SponsoringPolicy;
 use App\Policies\TaskPolicy;
 use App\Services\AttachmentAccessRegistry;
+use App\Services\AttachmentDelivery;
 use App\Services\AttachmentResponseFactory;
 use App\Services\EntityAttachmentService;
 use Illuminate\Database\Capsule\Manager as Capsule;
@@ -115,7 +116,13 @@ final class AttachmentAccessFeatureTest extends TestCase
             $_SESSION
         );
 
-        return new AttachmentController($registry, new AttachmentResponseFactory(), $logger ?? new NullLogger());
+        $logger ??= new NullLogger();
+
+        return new AttachmentController(
+            $registry,
+            new AttachmentDelivery(new AttachmentResponseFactory(), $logger),
+            $logger
+        );
     }
 
     public function testTaskAttachmentDownloadForPermittedUser(): void

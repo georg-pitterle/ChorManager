@@ -1,0 +1,121 @@
+{% extends "layout.twig" %}
+
+{% block title %}
+    Förderprojekte - {{ app_settings.app_name|default("Chor-Manager") }}
+{% endblock title %}
+
+{% block page_header %}
+    <section class="page-header">
+        <div>
+            <h1 class="h2 mb-1">Förderprojekte</h1>
+            <p class="text-muted mb-0">
+                Jedes Projekt gehört zu einer Gruppe im Kassabuch. Alle Ausgaben dieser Gruppe werden dem Kostenplan gegenübergestellt.
+            </p>
+        </div>
+        <div class="page-actions">
+            <a href="/grants" class="btn btn-outline-secondary">
+                <i class="bi bi-arrow-left"></i> Zu den Förderungen
+            </a>
+        </div>
+    </section>
+{% endblock page_header %}
+
+{% block content %}
+    {% if success %}<div class="alert alert-success mt-3">{{ success }}</div>{% endif %}
+    {% if error %}<div class="alert alert-danger mt-3">{{ error }}</div>{% endif %}
+
+    <div class="dashboard-shell">
+        <section class="dashboard-section dashboard-section--context" aria-labelledby="grant-projects-title">
+            <div class="dashboard-section-head">
+                <h2 class="dashboard-section-title" id="grant-projects-title">Projekte</h2>
+            </div>
+            {% if rows is empty %}
+                <p class="text-muted">Noch keine Förderprojekte angelegt.</p>
+            {% else %}
+                <div class="table-responsive">
+                    <table class="table align-middle grant-table" id="grant-project-list">
+                        <thead>
+                            <tr>
+                                <th scope="col">Projekt</th>
+                                <th scope="col">Zeitraum</th>
+                                <th scope="col">Gruppe</th>
+                                <th scope="col" class="text-end">Plan</th>
+                                <th scope="col" class="text-end">Tatsächlich</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for row in rows %}
+                                {% set project = row.project %}
+                                <tr>
+                                    <td data-label="Projekt"><a href="/grants/projects/{{ project.id }}">{{ project.name }}</a></td>
+                                    <td data-label="Zeitraum">
+                                        {% if project.start_date and project.end_date %}
+                                            {{ project.start_date|date("d.m.Y") }} bis {{ project.end_date|date("d.m.Y") }}
+                                        {% elseif project.start_date %}
+                                            ab {{ project.start_date|date("d.m.Y") }}
+                                        {% elseif project.end_date %}
+                                            bis {{ project.end_date|date("d.m.Y") }}
+                                        {% else %}
+                                            <span class="text-muted">–</span>
+                                        {% endif %}
+                                    </td>
+                                    <td data-label="Gruppe">{{ project.financeGroup.name }}</td>
+                                    <td data-label="Plan" class="text-end">{{ row.settlement.plannedTotal|number_format(2, ",", ".") }} €</td>
+                                    <td data-label="Tatsächlich" class="text-end">{{ row.settlement.actualTotal|number_format(2, ",", ".") }} €</td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            {% endif %}
+        </section>
+
+        <section class="dashboard-section dashboard-section--context" aria-labelledby="grant-project-new-title">
+            <div class="dashboard-section-head">
+                <h2 class="dashboard-section-title" id="grant-project-new-title">Neues Projekt</h2>
+            </div>
+            {% if free_groups is empty %}
+                <p class="text-muted mb-0">
+                    Es ist keine Gruppe frei. Lege zuerst im Kassabuch eine Buchungsgruppe für das Projekt an,
+                    oder entferne unter <a href="/grants/items">Posten verwalten</a> die Posten-Zuordnung einer Gruppe.
+                </p>
+            {% else %}
+                <form method="post" action="/grants/projects" class="row g-3">
+                    <div class="col-12 col-md-6">
+                        <label for="grant-project-name" class="form-label">Name</label>
+                        <input type="text"
+                               class="form-control"
+                               id="grant-project-name"
+                               name="name"
+                               maxlength="150"
+                               required>
+                    </div>
+                    <div class="col-12 col-md-6">
+                        <label for="grant-project-group" class="form-label">Gruppe im Kassabuch</label>
+                        <select class="form-select" id="grant-project-group" name="finance_group_id" required>
+                            <option value="">Gruppe wählen</option>
+                            {% for group in free_groups %}
+                                <option value="{{ group.id }}">{{ group.name }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="col-6 col-md-3">
+                        <label for="grant-project-start" class="form-label">Beginn (optional)</label>
+                        <input type="date" class="form-control" id="grant-project-start" name="start_date">
+                    </div>
+                    <div class="col-6 col-md-3">
+                        <label for="grant-project-end" class="form-label">Ende (optional)</label>
+                        <input type="date" class="form-control" id="grant-project-end" name="end_date">
+                    </div>
+                    <div class="col-12 col-md-6">
+                        <label for="grant-project-notes" class="form-label">Notiz (optional)</label>
+                        <textarea class="form-control" id="grant-project-notes" name="notes" rows="2"></textarea>
+                    </div>
+                    <div class="col-12">
+                        <button type="submit" class="btn btn-primary">Projekt anlegen</button>
+                    </div>
+                </form>
+            {% endif %}
+        </section>
+    </div>
+{% endblock content %}

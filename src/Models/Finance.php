@@ -68,7 +68,8 @@ class Finance extends Model
         'payment_method',
         'finance_account_id',
         'import_hash',
-        'reversal_of_id'
+        'reversal_of_id',
+        'grant_item_id',
     ];
 
     protected $casts = [
@@ -106,6 +107,22 @@ class Finance extends Model
     public function financeAccount()
     {
         return $this->belongsTo(FinanceAccount::class, 'finance_account_id', 'id');
+    }
+
+    /** Der eigene Posten der Buchung für die Förderübersicht (leer = aus der Gruppe). */
+    public function grantItem()
+    {
+        return $this->belongsTo(GrantItem::class, 'grant_item_id', 'id');
+    }
+
+    /**
+     * Ohne Stornopaare: weder eine Gegenbuchung noch eine Buchung, die storniert wurde.
+     *
+     * @param \Illuminate\Database\Eloquent\Builder<Finance> $query
+     */
+    public function scopeWithoutReversalPairs($query)
+    {
+        return $query->whereNull('reversal_of_id')->whereDoesntHave('reversedBy');
     }
 
     /** Die Buchung, die diese Gegenbuchung storniert. */

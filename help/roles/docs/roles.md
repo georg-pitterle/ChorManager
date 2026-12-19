@@ -129,6 +129,10 @@ Mit diesem Recht darf die Rolle Umfragen anlegen, bearbeiten, beenden und lösch
 
 Mit diesem Recht darf die Rolle Konzertprogramme anlegen, bearbeiten und löschen: den Ablauf eines Auftritts mit Liedern, Reden, Pausen und Umbauten, dazu die Planung und das Programmheft als PDF. Es erscheint nur, wenn das Programmplaner-Modul aktiviert ist.
 
+### Förderungen verwalten
+
+Mit diesem Recht darf die Rolle die Förderübersicht einsehen und bearbeiten. Dazu gehören Beschreibung und Rechnung aller Ausgaben mit einem Posten für Förderungen, auch ohne ein Finanzrecht. Wer zusätzlich Finanzen sehen darf, kann Ausgaben außerdem einen Posten zuordnen. Es erscheint nur, wenn das Förderungen-Modul aktiviert ist.
+
 ### Dateiverwaltung verwalten
 
 Mit diesem Recht darf die Rolle in der Dateiablage Teamordner anlegen, Kontingente festlegen und alle Freigaben ändern. Es erscheint nur, wenn das Datei-Modul aktiviert ist. Siehe [Dateien](files).

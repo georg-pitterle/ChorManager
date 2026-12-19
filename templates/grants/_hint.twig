@@ -1,0 +1,86 @@
+{# Hinweis: Ausgaben ohne eindeutigen Posten. Stehen in keiner Postenzeile und nicht in der Gesamtsumme. #}
+{% macro list(finances, id, can_assign_item, active_items, return_to) %}
+    {% set _can_open_cashbook = session.can_read_finances or session.can_manage_finances %}
+    <div class="table-responsive">
+        <table class="table table-sm mb-0 grant-table" id="{{ id }}">
+            <thead>
+                <tr>
+                    <th scope="col">Rechnungsdatum</th>
+                    <th scope="col">Nr.</th>
+                    <th scope="col">Beschreibung</th>
+                    <th scope="col" class="text-end">Betrag</th>
+                    <th scope="col">Gruppen</th>
+                    {% if _can_open_cashbook %}
+                        <th scope="col" class="grant-no-print">Kassabuch</th>
+                    {% endif %}
+                    {% if can_assign_item %}
+                        <th scope="col" class="grant-no-print">Posten</th>
+                    {% endif %}
+                </tr>
+            </thead>
+            <tbody>
+                {% for finance in finances %}
+                    <tr>
+                        <td data-label="Rechnungsdatum">{{ finance.invoice_date|date("d.m.Y") }}</td>
+                        <td data-label="Nr.">{{ finance.running_number }}</td>
+                        <td data-label="Beschreibung">{{ finance.description }}</td>
+                        <td data-label="Betrag" class="text-end">{{ finance.amount|number_format(2, ",", ".") }} €</td>
+                        <td data-label="Gruppen">{{ finance.groupNames()|join(", ") }}</td>
+                        {% if _can_open_cashbook %}
+                            <td data-label="Kassabuch" class="grant-no-print">
+                                <a href="/finances?year={{ finance.invoice_date|date("Y") }}">im Kassabuch</a>
+                            </td>
+                        {% endif %}
+                        {% if can_assign_item %}
+                            <td data-label="Posten" class="grant-no-print">
+                                <form method="post" action="/finances/bulk-grant-item" class="d-flex gap-1">
+                                    <input type="hidden" name="finance_ids[]" value="{{ finance.id }}">
+                                    <input type="hidden" name="return_to" value="{{ return_to }}">
+                                    <label class="visually-hidden" for="grant-assign-{{ finance.id }}">
+                                        Posten für Buchung {{ finance.running_number }}
+                                    </label>
+                                    <select class="form-select form-select-sm" id="grant-assign-{{ finance.id }}" name="grant_item_id" required>
+                                        <option value="" disabled selected>Posten wählen</option>
+                                        {% for item in active_items %}
+                                            <option value="{{ item.id }}">{{ item.name }}</option>
+                                        {% endfor %}
+                                    </select>
+                                    <button type="submit" class="btn btn-sm btn-outline-primary">Setzen</button>
+                                </form>
+                            </td>
+                        {% endif %}
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+{% endmacro list %}
+
+{% if overview.withoutItem is not empty or overview.ambiguous is not empty %}
+    <div class="alert alert-warning grant-hint" role="note">
+        <p class="mb-2">
+            <i class="bi bi-exclamation-triangle" aria-hidden="true"></i>
+            Diese Ausgaben stehen in keiner Postenzeile und sind in der Gesamtsumme nicht enthalten. Auf sie wirkt kein Anteil.
+        </p>
+        {% if overview.withoutItem is not empty %}
+            <details class="grant-hint-block mb-2" id="grant-hint-none">
+                <summary class="fw-semibold">
+                    {{ overview.withoutItem|length }}
+                    {{ overview.withoutItem|length == 1 ? "Ausgabe" : "Ausgaben" }} ohne Posten
+                    (Summe {{ overview.withoutItemTotal|number_format(2, ",", ".") }} €)
+                </summary>
+                {{ _self.list(overview.withoutItem, "grant-hint-none-list", can_assign_item, active_items, return_to) }}
+            </details>
+        {% endif %}
+        {% if overview.ambiguous is not empty %}
+            <details class="grant-hint-block" id="grant-hint-ambiguous">
+                <summary class="fw-semibold">
+                    {{ overview.ambiguous|length }}
+                    {{ overview.ambiguous|length == 1 ? "Ausgabe" : "Ausgaben" }} mit mehreren möglichen Posten
+                    (Summe {{ overview.ambiguousTotal|number_format(2, ",", ".") }} €)
+                </summary>
+                {{ _self.list(overview.ambiguous, "grant-hint-ambiguous-list", can_assign_item, active_items, return_to) }}
+            </details>
+        {% endif %}
+    </div>
+{% endif %}

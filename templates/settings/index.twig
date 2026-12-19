@@ -171,6 +171,16 @@
                             {% endif %}
                         {% endif %}
 
+                        {% if settings.modules.grants and session.can_manage_grants %}
+                            <hr class="my-4">
+
+                            <h2 class="card-title mb-3">Förderungen</h2>
+                            <p class="form-text">
+                                Die Posten der Förderübersicht und ihre Zuordnung zu Kassabuch-Gruppen haben eine eigene Seite.
+                            </p>
+                            <a href="/grants/items" class="btn btn-outline-secondary mb-3">Posten für Förderungen</a>
+                        {% endif %}
+
                         {% if settings.modules.sponsoring %}
                             <hr class="my-4">
 

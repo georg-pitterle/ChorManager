@@ -6,6 +6,7 @@ namespace App\Util;
 
 use App\Models\Event;
 use App\Models\Finance;
+use App\Models\GrantProject;
 use App\Models\Newsletter;
 use App\Models\Project;
 use App\Models\Song;
@@ -50,6 +51,7 @@ final class EntityType
         return [
             Event::ENTITY_TYPE => Event::class,
             Finance::ENTITY_TYPE => Finance::class,
+            GrantProject::ENTITY_TYPE => GrantProject::class,
             Newsletter::ENTITY_TYPE => Newsletter::class,
             Project::ENTITY_TYPE => Project::class,
             Song::ENTITY_TYPE => Song::class,

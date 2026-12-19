@@ -14,6 +14,8 @@ use App\Models\FinanceGroup;
 use App\Models\FinanceRevision;
 use App\Models\Attachment;
 use App\Models\Setting;
+use App\Policies\GrantPolicy;
+use App\Queries\GrantQuery;
 use App\Services\BankStatementImportService;
 use App\Services\EntityAttachmentService;
 use App\Services\FinanceAccountService;
@@ -25,6 +27,9 @@ use App\Services\FinanceJournalService;
 use App\Services\BudgetService;
 use App\Services\FinanceReportPdfService;
 use App\Services\ModalFormService;
+use App\Services\Grants\GrantItemResolver;
+use App\Services\Grants\ResolvedGrantItem;
+use App\Services\Grants\UnavailableGrantItemException;
 use Carbon\Carbon;
 use Psr\Http\Message\UploadedFileInterface;
 use Psr\Log\LoggerInterface;
@@ -32,6 +37,7 @@ use App\Util\AmountNormalizer;
 use App\Util\UploadValidator;
 use App\Util\DownloadFileName;
 use App\Util\InputValidator;
+use App\Util\SafeRedirect;
 
 class FinanceController
 {
@@ -51,7 +57,7 @@ class FinanceController
     /** Felder, die ein abgewiesener Buchungsdialog zurückbekommt. */
     private const BOOKING_FORM_FIELDS = [
         'id', 'invoice_date', 'payment_date', 'payment_open', 'description',
-        'type', 'finance_account_id', 'amount',
+        'type', 'finance_account_id', 'amount', 'grant_item_id',
     ];
 
     /**
@@ -72,11 +78,16 @@ class FinanceController
     private FinanceCsvExportService $csvExportService;
     private FinanceBookingService $bookings;
     private EntityAttachmentService $attachments;
+    private GrantItemResolver $grantItems;
+    private GrantQuery $grantQuery;
+    private GrantPolicy $grantPolicy;
 
     /**
      * `$attachments` steht am Ende und optional, weil mehrere Tests diesen
      * Controller mit festen Positionsargumenten bauen. Ausfallen kann er nicht:
      * Der Dienst braucht nur einen Logger, und den hat der Konstruktor schon.
+     * Dasselbe gilt für die Teile der Förderungen; `$grantsEnabled` ist das
+     * Modul `grants` - ohne es gibt es weder Spalte noch Feld.
      */
     public function __construct(
         Twig $view,
@@ -88,7 +99,11 @@ class FinanceController
         FinanceJournalService $journal,
         FinanceCsvExportService $csvExportService,
         FinanceBookingService $bookings,
-        ?EntityAttachmentService $attachments = null
+        ?EntityAttachmentService $attachments = null,
+        ?GrantItemResolver $grantItems = null,
+        ?GrantQuery $grantQuery = null,
+        ?GrantPolicy $grantPolicy = null,
+        private readonly bool $grantsEnabled = false
     ) {
         $this->view = $view;
         $this->budgetService = $budgetService;
@@ -100,6 +115,9 @@ class FinanceController
         $this->csvExportService = $csvExportService;
         $this->bookings = $bookings;
         $this->attachments = $attachments ?? new EntityAttachmentService($logger);
+        $this->grantItems = $grantItems ?? new GrantItemResolver();
+        $this->grantQuery = $grantQuery ?? new GrantQuery();
+        $this->grantPolicy = $grantPolicy ?? new GrantPolicy($_SESSION ?? []);
     }
 
     private function getFiscalConfig(): array
@@ -205,7 +223,7 @@ class FinanceController
             ->orderBy('running_number', 'desc')
             ->get();
 
-        $openItems = Finance::with(['attachments' => $attachmentMetadata, 'financeAccount', 'groups'])
+        $openItems = Finance::with(['attachments' => $attachmentMetadata, 'financeAccount', 'groups', 'reversedBy'])
             ->whereNull('payment_date')
             ->orderBy('invoice_date', 'asc')
             ->get();
@@ -222,7 +240,7 @@ class FinanceController
         $bookingFormId = (int) ($bookingFormState['form']['id'] ?? 0);
         $closedUntil = $this->journal->closedUntil();
 
-        return $this->view->render($response, 'finances/index.twig', [
+        return $this->view->render($response, 'finances/index.twig', $this->grantViewData($finances, $openItems) + [
             'finances' => $finances,
             'open_items' => $openItems,
             'accounts' => $this->accountService->activeAccounts(),
@@ -244,6 +262,79 @@ class FinanceController
             'available_years' => $availableYears,
             'selected_year' => $selectedYear,
         ]);
+    }
+
+    /**
+     * Was das Kassabuch für die Förderungen braucht: Spalte „Posten“, Feld im Dialog,
+     * Posten-Aktionen der Stapelbearbeitung. Ohne Modul nur die Schalter.
+     *
+     * @param iterable<Finance> $finances
+     * @param iterable<Finance> $openItems
+     * @return array<string, mixed>
+     */
+    private function grantViewData(iterable $finances, iterable $openItems): array
+    {
+        if (!$this->grantsEnabled) {
+            return ['grants_enabled' => false, 'can_assign_grant_items' => false];
+        }
+
+        $bookings = [];
+        foreach ([$finances, $openItems] as $list) {
+            foreach ($list as $finance) {
+                $bookings[] = $finance;
+            }
+        }
+
+        // Eine Abfrage je Beziehung für alle Zeilen, nicht je Buchung.
+        $labels = [];
+        foreach ($this->grantItems->resolveMany($bookings) as $financeId => $resolved) {
+            $labels[$financeId] = self::grantItemLabel($resolved);
+        }
+        foreach ($bookings as $finance) {
+            if ($finance->type === Finance::TYPE_INCOME) {
+                $labels[(int) $finance->id] = '';
+            }
+        }
+
+        // Gruppe -> Posten für die Anzeige „aus der Gruppe: …“ im Dialog. Gruppen eines
+        // Förderprojekts liefern keinen Posten und fehlen deshalb.
+        $groupItems = [];
+        foreach ($this->grantQuery->groupsWithItems() as $group) {
+            if ($group->grantProject === null && $group->grantItem !== null) {
+                $groupItems[mb_strtolower((string) $group->name)] = (string) $group->grantItem->name;
+            }
+        }
+
+        return [
+            'grants_enabled' => true,
+            'can_assign_grant_items' => $this->grantPolicy->canAssignItem(),
+            'grant_item_labels' => $labels,
+            'grant_items' => $this->grantQuery->items(),
+            'grant_item_groups' => $groupItems,
+        ];
+    }
+
+    private static function grantItemLabel(ResolvedGrantItem $resolved): string
+    {
+        return match ($resolved->state) {
+            ResolvedGrantItem::STATE_OWN, ResolvedGrantItem::STATE_GROUP => (string) $resolved->item?->name,
+            ResolvedGrantItem::STATE_AMBIGUOUS => 'nicht eindeutig',
+            default => '',
+        };
+    }
+
+    /**
+     * Posten aus einem Formular: leer heißt „aus der Gruppe“ (`null`). Alles, was keine
+     * Zahl ist, wird zur 0 - die gibt es nicht, der Dienst weist sie ab.
+     */
+    private static function postedGrantItemId(mixed $value): ?int
+    {
+        $text = trim(InputValidator::asString($value));
+        if ($text === '') {
+            return null;
+        }
+
+        return ctype_digit($text) ? (int) $text : 0;
     }
 
     /**
@@ -423,6 +514,13 @@ class FinanceController
                 // und Tabellensortierung unverändert weiterlaufen.
                 'payment_method' => $account->paymentMethod(),
             ];
+            // Posten für Förderungen nur mit Modul, nur bei Ausgaben. Fehlt das Feld
+            // (gesperrt bei Storno-Paaren), bleibt der Posten der Buchung stehen.
+            if ($this->grantsEnabled && array_key_exists('grant_item_id', $data)) {
+                $recordData['grant_item_id'] = $type === Finance::TYPE_EXPENSE
+                    ? self::postedGrantItemId($data['grant_item_id'])
+                    : null;
+            }
 
             // null heißt: Der Zeitraum ist gesperrt, nichts wurde geschrieben.
             $finance = $this->bookings->save(
@@ -458,6 +556,9 @@ class FinanceController
         } catch (FinanceGroupConflictException $e) {
             // Zwei Budget-Gruppen im selben Geschäftsjahr: nichts ist verbucht,
             // der Dialog kommt mit Meldung und Eingaben zurück.
+            return $this->rejectBooking($request, $response, $e->getMessage(), $data);
+        } catch (UnavailableGrantItemException $e) {
+            // Ein unbekannter oder ausgeblendeter Posten: ebenfalls nichts verbucht.
             return $this->rejectBooking($request, $response, $e->getMessage(), $data);
         } catch (\Exception $e) {
             $this->logger->error('Finance booking save failed.', [
@@ -751,6 +852,55 @@ class FinanceController
             'changed' => $result->changed,
             'skipped' => count($result->skippedLocked) + count($result->skippedReversal)
                 + count($result->skippedBudgetConflict),
+        ]);
+        $_SESSION['success'] = $result->message();
+
+        return $redirect;
+    }
+
+    /**
+     * Posten für Förderungen an den markierten Buchungen setzen (`grant_item_id`)
+     * oder auf „aus der Gruppe“ zurücksetzen (leer). Zurück geht es nach
+     * `return_to` (nur ein Pfad dieser Anwendung), sonst ins Geschäftsjahr der
+     * Auswahl. Wer das darf, prüft GrantItemAssignmentMiddleware.
+     */
+    public function bulkGrantItem(Request $request, Response $response): Response
+    {
+        $data = (array) $request->getParsedBody();
+        $year = (int) ($data['year'] ?? 0);
+        $location = SafeRedirect::sanitize(InputValidator::asString($data['return_to'] ?? null))
+            ?? ($year > 0 ? '/finances?year=' . $year : '/finances');
+        $redirect = $response->withHeader('Location', $location)->withStatus(302);
+
+        $ids = array_values(array_filter(
+            array_map('intval', is_array($data['finance_ids'] ?? null) ? $data['finance_ids'] : []),
+            static fn(int $id): bool => $id > 0
+        ));
+        if ($ids === []) {
+            $_SESSION['error'] = 'Bitte mindestens eine Buchung auswählen.';
+            return $redirect;
+        }
+        $grantItemId = self::postedGrantItemId($data['grant_item_id'] ?? null);
+
+        try {
+            $result = $this->bookings->setGrantItem($ids, $grantItemId, $this->currentUserId());
+        } catch (UnavailableGrantItemException $e) {
+            $_SESSION['error'] = $e->getMessage();
+            return $redirect;
+        } catch (\Exception $e) {
+            $this->logger->error('Finance bulk grant item change failed.', [
+                'event' => 'finance.bulk_grant_item.failed',
+                'exception' => $e,
+            ]);
+            $_SESSION['error'] = 'Der Posten konnte nicht geändert werden. Es wurde nichts gespeichert.';
+            return $redirect;
+        }
+
+        $this->logger->info('Finance bulk grant item change completed.', [
+            'event' => 'finance.bulk_grant_item.completed',
+            'grant_item_id' => $grantItemId,
+            'changed' => $result->changed,
+            'skipped' => count($result->skippedIncome) + count($result->skippedReversal),
         ]);
         $_SESSION['success'] = $result->message();
 

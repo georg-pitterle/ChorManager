@@ -16,8 +16,12 @@ use PHPUnit\Framework\TestCase;
  */
 class UiTablesFeatureTest extends TestCase
 {
-    /** Tabellen mit eigener Mobilansicht statt Engine. */
-    private const OWN_MOBILE_VIEW = ['storage-table'];
+    /**
+     * Tabellen mit eigener Mobilansicht statt Engine. grant-table: Förder-Tabellen mit
+     * Detailzeilen unter dem Posten und per Skript ergänzten Planzeilen, die Sortieren
+     * und Blättern der Engine auseinanderreißen würden.
+     */
+    private const OWN_MOBILE_VIEW = ['storage-table', 'grant-table'];
 
     /**
      * @return list<array{path: string, line: int, open: string, body: string, before: string}>

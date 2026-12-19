@@ -37,6 +37,7 @@ x-app-environment: &app-environment
   FEATURE_REGISTRATION: ${FEATURE_REGISTRATION:-false}
   FEATURE_POLLS: ${FEATURE_POLLS:-false}
   FEATURE_PROGRAMS: ${FEATURE_PROGRAMS:-false}
+  FEATURE_GRANTS: ${FEATURE_GRANTS:-false}
   # Web Push: leer heißt aus. Erzeugen mit php bin/generate_vapid_keys.php,
   # danach nie mehr wechseln - ein neues Paar macht alle Geräte ungültig.
   VAPID_PUBLIC_KEY: ${VAPID_PUBLIC_KEY:-}

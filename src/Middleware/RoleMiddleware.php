@@ -185,6 +185,11 @@ class RoleMiddleware implements MiddlewareInterface
             'logged_permission' => 'can_manage_programs',
             'message' => 'Zugriff verweigert: Sie haben keine Berechtigung, Konzertprogramme zu verwalten.',
         ],
+        'requiresGrantManagement' => [
+            'permissions' => ['can_manage_grants'],
+            'logged_permission' => 'can_manage_grants',
+            'message' => 'Zugriff verweigert: Sie haben keine Berechtigung, Förderungen zu verwalten.',
+        ],
         'requiresUserManagement' => [
             'permissions' => ['can_manage_users'],
             'logged_permission' => 'can_manage_users',

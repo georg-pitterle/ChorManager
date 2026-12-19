@@ -1,0 +1,200 @@
+{% extends "layout.twig" %}
+
+{% block title %}
+    Förderungen - {{ app_settings.app_name|default("Chor-Manager") }}
+{% endblock title %}
+
+{% block page_header %}
+    <section class="page-header">
+        <div>
+            <h1 class="h2 mb-1">Förderungen</h1>
+        </div>
+        <div class="page-actions">
+            <button type="button" class="btn btn-outline-secondary" data-grant-print>
+                <i class="bi bi-printer"></i> Drucken / PDF
+            </button>
+            <a href="/grants/items" class="btn btn-outline-secondary">
+                <i class="bi bi-list-check"></i> Posten verwalten
+            </a>
+        </div>
+    </section>
+{% endblock page_header %}
+
+{% block content %}
+    <ul class="nav nav-tabs mb-3" id="grantTabs" role="tablist">
+        <li class="nav-item" role="presentation">
+            <button class="nav-link active"
+                    id="tab-running-costs"
+                    data-bs-toggle="tab"
+                    data-bs-target="#pane-running-costs"
+                    type="button"
+                    role="tab"
+                    aria-controls="pane-running-costs"
+                    aria-selected="true">Laufende Kosten</button>
+        </li>
+        <li class="nav-item" role="presentation">
+            <button class="nav-link"
+                    id="tab-projects"
+                    data-bs-toggle="tab"
+                    data-bs-target="#pane-projects"
+                    type="button"
+                    role="tab"
+                    aria-controls="pane-projects"
+                    aria-selected="false">Projekte</button>
+        </li>
+    </ul>
+    <div class="tab-content">
+        <div class="tab-pane fade show active"
+             id="pane-running-costs"
+             role="tabpanel"
+             aria-labelledby="tab-running-costs">
+            {% if error %}<div class="alert alert-warning">{{ error }}</div>{% endif %}
+
+            <form method="get"
+                  action="/grants"
+                  id="grant-filter"
+                  class="surface-card p-3 mb-3 grant-filter">
+                <div class="row g-2 align-items-end">
+                    <div class="col-6 col-md-auto">
+                        <label for="grant-from" class="form-label mb-1">Rechnungsdatum von</label>
+                        <input type="date"
+                               class="form-control"
+                               id="grant-from"
+                               name="from"
+                               value="{{ from }}"
+                               required>
+                    </div>
+                    <div class="col-6 col-md-auto">
+                        <label for="grant-to" class="form-label mb-1">bis</label>
+                        <input type="date"
+                               class="form-control"
+                               id="grant-to"
+                               name="to"
+                               value="{{ to }}"
+                               required>
+                    </div>
+                    <div class="col-12 col-md-auto">
+                        <button type="submit" class="btn btn-primary">
+                            Anzeigen
+                        </button>
+                    </div>
+                </div>
+            </form>
+
+            <p class="grant-print-period d-none">
+                Laufende Kosten, Rechnungsdatum {{ from|date("d.m.Y") }} bis {{ to|date("d.m.Y") }}
+            </p>
+
+            {{ include("grants/_hint.twig") }}
+
+            {% if overview.rows is empty %}
+                <p class="text-muted">Keine Ausgaben mit Posten im gewählten Zeitraum.</p>
+            {% else %}
+                <div class="d-flex justify-content-end mb-2 grant-filter">
+                    <a href="/grants/archive?{{ archive_query }}" class="btn btn-outline-primary">
+                        <i class="bi bi-file-earmark-zip" aria-hidden="true"></i> Alle Rechnungen herunterladen
+                    </a>
+                </div>
+                <div class="surface-card grant-items mb-3">
+                    <div class="grant-item-head d-none d-md-grid">
+                        <span>Posten</span>
+                        <span class="text-end">Gesamtbetrag</span>
+                        <span class="text-end">Anteil</span>
+                        <span class="text-end">Angerechnet</span>
+                    </div>
+                    {% for row in overview.rows %}
+                        <details class="grant-item">
+                            <summary class="grant-item-summary">
+                                <span class="grant-item-name">
+                                    <i class="bi bi-chevron-right grant-item-chevron" aria-hidden="true"></i>
+                                    {{ row.item.name }}
+                                    <span class="text-muted small">({{ row.finances|length }})</span>
+                                </span>
+                                <span class="text-end" data-label="Gesamtbetrag">
+                                    {{ row.gross|number_format(2, ",", ".") }} €
+                                </span>
+                                <span class="text-end grant-item-share" data-label="Anteil">
+                                    <label class="visually-hidden" for="grant-share-{{ row.item.id }}">
+                                        Anteil in Prozent für {{ row.item.name }}
+                                    </label>
+                                    <input type="number"
+                                           class="form-control form-control-sm d-inline-block grant-share-input"
+                                           id="grant-share-{{ row.item.id }}"
+                                           name="share[{{ row.item.id }}]"
+                                           form="grant-filter"
+                                           value="{{ row.sharePercent }}"
+                                           min="1"
+                                           max="100"
+                                           step="1"> %
+                                </span>
+                                <span class="text-end fw-semibold" data-label="Angerechnet">
+                                    {{ row.credited|number_format(2, ",", ".") }} €
+                                </span>
+                            </summary>
+                            <div class="table-responsive grant-item-body">
+                                <table class="table table-sm mb-0 grant-table">
+                                    <thead>
+                                        <tr>
+                                            <th scope="col">Rechnungsdatum</th>
+                                            <th scope="col">Nr.</th>
+                                            <th scope="col">Beschreibung</th>
+                                            <th scope="col" class="text-end">Betrag</th>
+                                            <th scope="col">Rechnung</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        {% for finance in row.finances %}
+                                            <tr>
+                                                <td data-label="Rechnungsdatum">{{ finance.invoice_date|date("d.m.Y") }}</td>
+                                                <td data-label="Nr.">{{ finance.running_number }}</td>
+                                                <td data-label="Beschreibung">
+                                                    {{ finance.description }}
+                                                    {% if finance.payment_date is null %}
+                                                        <span class="badge text-bg-warning">offen</span>
+                                                    {% endif %}
+                                                </td>
+                                                <td data-label="Betrag" class="text-end">{{ finance.amount|number_format(2, ",", ".") }} €</td>
+                                                <td data-label="Rechnung">{{ include("grants/_invoice_files.twig", {finance: finance}, false) }}</td>
+                                            </tr>
+                                        {% endfor %}
+                                    </tbody>
+                                </table>
+                            </div>
+                        </details>
+                    {% endfor %}
+                    <div class="grant-item-total">
+                        <span>Gesamtsumme (angerechnet)</span>
+                        <span class="text-end fw-bold">{{ overview.total|number_format(2, ",", ".") }} €</span>
+                    </div>
+                </div>
+                <p class="text-muted small grant-filter">
+                    Der Anteil gilt nur für diese Ansicht und steht in der Adresse. Mit „Anzeigen“ übernehmen.
+                    <button type="submit" form="grant-filter" class="btn btn-sm btn-outline-primary ms-2">Anteile übernehmen</button>
+                </p>
+            {% endif %}
+        </div>
+        <div class="tab-pane fade"
+             id="pane-projects"
+             role="tabpanel"
+             aria-labelledby="tab-projects">
+            <p>
+                <a href="/grants/projects" class="btn btn-outline-primary">
+                    <i class="bi bi-folder2-open" aria-hidden="true"></i> Förderprojekte öffnen
+                </a>
+            </p>
+            {% if projects is empty %}
+                <p class="text-muted">Noch keine Förderprojekte angelegt.</p>
+            {% else %}
+                <ul class="list-unstyled">
+                    {% for project in projects %}
+                        <li><a href="/grants/projects/{{ project.id }}">{{ project.name }}</a></li>
+                    {% endfor %}
+                </ul>
+            {% endif %}
+        </div>
+    </div>
+{% endblock content %}
+
+{% block scripts %}
+    <script src="/js/grant-overview.js"></script>
+{% endblock scripts %}

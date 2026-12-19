@@ -66,9 +66,13 @@ use App\Controllers\Oidc\DiscoveryController;
 use App\Controllers\Oidc\TokenController;
 use App\Controllers\Oidc\UserinfoController;
 use App\Controllers\PollController;
+use App\Controllers\GrantController;
+use App\Controllers\GrantItemController;
+use App\Controllers\GrantProjectController;
 use App\Controllers\ProgramController;
 use App\Services\Oidc\OidcEndpoints;
 use App\Middleware\AuthMiddleware;
+use App\Middleware\GrantItemAssignmentMiddleware;
 use App\Middleware\RoleMiddleware;
 use Psr\Log\LoggerInterface;
 use Slim\Routing\RouteCollectorProxy;
@@ -90,11 +94,13 @@ return function (App $app) {
     // RoleMiddleware wird an jeder Route per `new RoleMiddleware(...)` gebaut, nicht über den
     // Container - daher hier einmalig den echten Logger setzen, statt jede Instanziierung
     // anzufassen (deren exakter Aufruftext von mehreren Tests wörtlich geprüft wird).
+    $logger = null;
     if ($container instanceof ContainerInterface) {
         try {
             $resolvedLogger = $container->get(LoggerInterface::class);
             if ($resolvedLogger instanceof LoggerInterface) {
                 RoleMiddleware::setDefaultLogger($resolvedLogger);
+                $logger = $resolvedLogger;
             }
         } catch (\Throwable) {
             // Kein Logger im Container (z. B. Minimal-Container in Tests): RoleMiddleware
@@ -202,7 +208,7 @@ return function (App $app) {
     // Protected Routes
     $app->group(
         '',
-        function (RouteCollectorProxy $group) use ($settings) {
+        function (RouteCollectorProxy $group) use ($settings, $logger) {
             $group->get('/dashboard', [DashboardController::class, 'index']);
 
             // Ohne RoleMiddleware: Jedes aktive Mitglied darf sich an der
@@ -323,6 +329,44 @@ return function (App $app) {
                         $programGroup->post('/{id:[0-9]+}/delete', [ProgramController::class, 'delete']);
                     }
                 )->add(new RoleMiddleware(gates: ['requiresProgramManagement']));
+            }
+
+            // Förderungen: alles hinter can_manage_grants, nur zusammen mit dem Finanzmodul
+            // (das Modul "grants" ist ohne "finance" schon in den Einstellungen aus).
+            if ($settings['modules']['grants'] ?? false) {
+                $group->group(
+                    '/grants',
+                    function (RouteCollectorProxy $grantGroup) {
+                        $grantGroup->get('', [GrantController::class, 'index']);
+                        $grantGroup->get('/archive', [GrantController::class, 'archive']);
+                        $grantGroup->get('/invoices/{attachment_id:[0-9]+}', [GrantController::class, 'invoice']);
+                        $grantGroup->get(
+                            '/invoices/{attachment_id:[0-9]+}/download',
+                            [GrantController::class, 'invoiceDownload']
+                        );
+                        $grantGroup->get('/items', [GrantItemController::class, 'index']);
+                        $grantGroup->post('/items', [GrantItemController::class, 'create']);
+                        $grantGroup->post('/items/{id:[0-9]+}/update', [GrantItemController::class, 'update']);
+                        $grantGroup->post('/items/{id:[0-9]+}/move', [GrantItemController::class, 'move']);
+                        $grantGroup->post('/items/{id:[0-9]+}/delete', [GrantItemController::class, 'delete']);
+                        $grantGroup->post('/groups/{id:[0-9]+}/item', [GrantItemController::class, 'assignGroupItem']);
+                        $grantGroup->get('/projects', [GrantProjectController::class, 'index']);
+                        $grantGroup->post('/projects', [GrantProjectController::class, 'create']);
+                        $grantGroup->get('/projects/{id:[0-9]+}', [GrantProjectController::class, 'detail']);
+                        $grantGroup->get('/projects/{id:[0-9]+}/archive', [GrantProjectController::class, 'archive']);
+                        $grantGroup->post('/projects/{id:[0-9]+}/update', [GrantProjectController::class, 'update']);
+                        $grantGroup->post('/projects/{id:[0-9]+}/delete', [GrantProjectController::class, 'delete']);
+                        $grantGroup->post('/projects/{id:[0-9]+}/plan', [GrantProjectController::class, 'savePlan']);
+                        $grantGroup->post(
+                            '/projects/{id:[0-9]+}/attachments',
+                            [GrantProjectController::class, 'uploadAttachment']
+                        );
+                        $grantGroup->post(
+                            '/projects/{id:[0-9]+}/attachments/{attachment_id:[0-9]+}/delete',
+                            [GrantProjectController::class, 'deleteAttachment']
+                        );
+                    }
+                )->add(new RoleMiddleware(gates: ['requiresGrantManagement']));
             }
 
             // Trefferzahl einer Zielgruppen-Zeile; wer sie abfragen darf, prüft der Controller.
@@ -575,6 +619,13 @@ return function (App $app) {
                         );
                     }
                 )->add(new RoleMiddleware(gates: ['requiresFinanceManagement']));
+
+                // Posten für Förderungen an Buchungen: bewusst außerhalb der Schreibgruppe,
+                // denn wer die Finanzen nur sieht, darf ihn mit dem Förderrecht auch setzen.
+                if ($settings['modules']['grants'] ?? false) {
+                    $group->post('/finances/bulk-grant-item', [FinanceController::class, 'bulkGrantItem'])
+                        ->add(new GrantItemAssignmentMiddleware($logger));
+                }
             }
 
             // Shared Evaluation Groups (Project Member Management)derverwaltung (eigenes Recht)

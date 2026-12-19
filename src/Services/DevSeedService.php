@@ -11,7 +11,9 @@ use App\Models\FilePublicLink;
 use App\Models\FileShare;
 use App\Services\Audience\AudienceFilterService;
 use App\Services\NewsletterRecipientService;
+use App\Persistence\GrantPersistence;
 use App\Persistence\NewsletterTemplatePersistence;
+use App\Queries\GrantQuery;
 use App\Services\Files\FileActor;
 use App\Services\Files\FileFolderService;
 use App\Services\Files\FileService;
@@ -34,6 +36,8 @@ use App\Models\Finance;
 use App\Models\FinanceAccount;
 use App\Models\FinanceGroup;
 use App\Models\FinanceRevision;
+use App\Models\GrantItem;
+use App\Models\GrantProject;
 use App\Models\Attachment;
 use App\Models\MailDeliveryEvent;
 use App\Models\MailQueue;
@@ -115,6 +119,60 @@ class DevSeedService
 {
     /** Anlass, der im laufenden Geschäftsjahr eine eigene Budget-Kategorie hat. */
     private const SEED_TRIP_GROUP = 'Chorreise Wien';
+
+    /** Kostenart-Gruppe => Posten der Förderübersicht. Einnahmen-Gruppen und „Konzert“ bleiben ohne Posten. */
+    private const GRANT_GROUP_ITEMS = [
+        'Notenmaterial' => 'Notenkauf',
+        'Raummiete' => 'Raummiete Proben',
+        'Technik' => 'Technik-Equipment',
+        'Reise' => 'Fahrtkosten',
+        'Sonstiges' => 'Sonstiges',
+    ];
+
+    /**
+     * Posten der Ausgaben in der gemischten Gruppe „Konzert“, reihum nach Buchungsreihenfolge;
+     * null lässt die Buchung ohne Posten, damit der Hinweis in der Übersicht sichtbar wird.
+     */
+    private const GRANT_CONCERT_ITEMS = ['Raummiete Konzert', 'Werbung', 'Gebühren (AKM)', null];
+
+    private const GRANT_TRIP_NAME = 'Konzertreise Südtirol';
+    private const GRANT_TRIP_GROUP = 'Konzertreise Südtirol 2027';
+
+    /** Kostenplan der Konzertreise: Posten, Betrag, Anmerkung. Summe 5.350 €. */
+    private const GRANT_TRIP_PLAN = [
+        ['Fahrtkosten', 1800.00, 'Reisebus Innsbruck–Bozen und zurück'],
+        ['Nächtigung', 1500.00, 'Gästehaus, 30 Personen, zwei Nächte'],
+        ['Honorare Mitwirkende', 900.00, 'Solisten und Begleitung'],
+        ['Raummiete Konzert', 450.00, null],
+        ['Werbung', 300.00, 'Plakate und Flyer'],
+        ['Gebühren (AKM)', 150.00, null],
+        ['Sonstiges', 250.00, 'Verpflegung und Kleinteile'],
+    ];
+
+    /**
+     * Ausgaben der Konzertreise mit der Projektgruppe. Die Gruppe trägt keinen Posten, darum
+     * haben die Buchungen einen eigenen; eine bleibt ohne Posten und zeigt den Hinweis.
+     * `days_ago` rechnet vom heutigen Tag zurück (die Reise liegt in der Zukunft, es sind Anzahlungen).
+     */
+    private const GRANT_TRIP_EXPENSES = [
+        ['description' => 'Anzahlung Reisebus Südtirol', 'amount' => 900.00, 'item' => 'Fahrtkosten', 'days_ago' => 70],
+        ['description' => 'Anzahlung Gästehaus Bozen', 'amount' => 750.00, 'item' => 'Nächtigung', 'days_ago' => 55],
+        ['description' => 'Saalmiete Kulturhaus Brixen', 'amount' => 450.00, 'item' => 'Raummiete Konzert', 'days_ago' => 40],
+        ['description' => 'Plakate und Flyer Südtirol', 'amount' => 186.40, 'item' => 'Werbung', 'days_ago' => 25],
+        ['description' => 'Verpflegung Probenwochenende Südtirol', 'amount' => 124.00, 'item' => null, 'days_ago' => 12],
+    ];
+
+    /** Laufende Kosten im ersten Halbjahr des laufenden Jahres: Beschreibung, Gruppe, Betrag, Monat-Tag. */
+    private const GRANT_RUNNING_COSTS = [
+        ['Chorsätze Frühjahrsprogramm', 'Notenmaterial', 386.50, '02-12'],
+        ['Kopierlizenz Chorsätze', 'Notenmaterial', 129.00, '05-20'],
+        ['Raummiete Probenraum Januar', 'Raummiete', 420.00, '01-31'],
+        ['Raummiete Probenraum März', 'Raummiete', 420.00, '03-31'],
+        ['Raummiete Probenraum Mai', 'Raummiete', 420.00, '05-31'],
+        ['Mikrofonkabel und Stative', 'Technik', 214.90, '03-18'],
+        ['Fahrtkosten Auftritt Hall', 'Reise', 160.00, '04-22'],
+        ['Büromaterial Chorarchiv', 'Sonstiges', 48.30, '05-05'],
+    ];
 
     /**
      * Die Kurzform, in der die Freigaben hier geschrieben werden, und die
@@ -239,6 +297,12 @@ class DevSeedService
                 'finance_attachments' => 0,
                 'finance_groups' => 0,
                 'finance_group_assignments' => 0,
+                'grant_items' => 0,
+                'finance_group_grant_items' => 0,
+                'finance_grant_items' => 0,
+                'grant_projects' => 0,
+                'grant_project_plan_items' => 0,
+                'grant_project_attachments' => 0,
                 'budget_categories' => 0,
                 'budget_items' => 0,
                 'password_resets' => 0,
@@ -352,6 +416,8 @@ class DevSeedService
             $this->seedArchivedAttendance($projectMembers['archived'], $projectEvents);
             $this->seedEventRegistrations($projectMembers['active'], $projectEvents);
             $this->seedFinances($projects, 320, 40);
+            // Vor dem Journal: Auch die Förder-Buchungen bekommen ihren Erfassungseintrag.
+            $this->seedGrants();
             $this->seedFinanceJournal();
             $this->seedBudget();
             $packages = $this->seedSponsorPackages();
@@ -504,6 +570,7 @@ class DevSeedService
                 'can_keep_voice_group_lists' => 0,
                 'can_manage_polls' => 1,
                 'can_manage_programs' => 1,
+                'can_manage_grants' => 1,
             ],
             [
                 'name' => 'Kassier',
@@ -2549,6 +2616,213 @@ class DevSeedService
             $this->report['counts']['finance_attachments']++;
             $attachmentsLeft--;
         }
+    }
+
+    /**
+     * Stellt die Startposten der Förderübersicht her, die fehlen, und liefert, wie viele angelegt wurden.
+     *
+     * Der Reset leert jede Tabelle außer phinxlog (resetTables()), also auch grant_items - und die
+     * 17 Startposten stammen aus der Migration, nicht aus dem Seed. Ohne diesen Schritt bliebe die
+     * Tabelle nach `reset-and-seed` leer. Vorhandene Posten bleiben unberührt (Name, Reihenfolge,
+     * Sichtbarkeit), ein Append-Lauf legt daher nichts doppelt an.
+     */
+    public static function restoreGrantStartItems(): int
+    {
+        require_once dirname(__DIR__, 2) . '/db/migrations/20261218101000_create_grant_tables.php';
+
+        $created = 0;
+        foreach (\CreateGrantTables::START_ITEMS as $index => $name) {
+            $item = GrantItem::query()->firstOrCreate(
+                ['name' => $name],
+                ['sort_order' => ($index + 1) * 10, 'is_active' => true]
+            );
+            if ($item->wasRecentlyCreated) {
+                $created++;
+            }
+        }
+
+        return $created;
+    }
+
+    /**
+     * Förderübersicht: Startposten, Gruppen-Zuordnungen, Posten an Konzert-Ausgaben, laufende Kosten
+     * im ersten Halbjahr (der Standardzeitraum von /grants) und das Förderprojekt Konzertreise.
+     */
+    private function seedGrants(): void
+    {
+        $this->report['counts']['grant_items'] += self::restoreGrantStartItems();
+        $itemIds = GrantItem::query()->pluck('id', 'name')->map(static fn($id): int => (int) $id)->all();
+        $persistence = new GrantPersistence(new GrantQuery());
+
+        foreach (self::GRANT_GROUP_ITEMS as $groupName => $itemName) {
+            $group = FinanceGroup::query()->where('name', $groupName)->first();
+            if ($group === null || (int) $group->grant_item_id === $itemIds[$itemName]) {
+                continue;
+            }
+            $persistence->assignGroupItem((int) $group->id, $itemIds[$itemName]);
+            $this->report['counts']['finance_group_grant_items']++;
+        }
+
+        $this->seedConcertGrantItems($itemIds);
+        $this->seedGrantRunningCosts();
+        $this->seedGrantTrip($persistence, $itemIds);
+    }
+
+    /**
+     * Ausgaben der gemischten Gruppe „Konzert“ bekommen reihum einen eigenen Posten oder keinen.
+     * Nur Buchungen ohne Posten werden angefasst; die Reihenfolge nach id bleibt zwischen Läufen stabil.
+     *
+     * @param array<string, int> $itemIds
+     */
+    private function seedConcertGrantItems(array $itemIds): void
+    {
+        $group = FinanceGroup::query()->where('name', 'Konzert')->first();
+        if ($group === null) {
+            return;
+        }
+
+        $expenses = $group->finances()
+            ->where('finances.type', Finance::TYPE_EXPENSE)
+            ->whereNull('finances.reversal_of_id')
+            ->orderBy('finances.id')
+            ->get();
+
+        foreach ($expenses->values() as $index => $expense) {
+            $itemName = self::GRANT_CONCERT_ITEMS[$index % count(self::GRANT_CONCERT_ITEMS)];
+            if ($itemName === null || $expense->grant_item_id !== null) {
+                continue;
+            }
+            $expense->update(['grant_item_id' => $itemIds[$itemName]]);
+            $this->report['counts']['finance_grant_items']++;
+        }
+    }
+
+    private function seedGrantRunningCosts(): void
+    {
+        $year = (int) date('Y');
+        $bank = FinanceAccount::query()->where('type', FinanceAccount::TYPE_BANK)->orderBy('id')->first();
+
+        foreach (self::GRANT_RUNNING_COSTS as [$description, $groupName, $amount, $monthDay]) {
+            $group = FinanceGroup::query()->where('name', $groupName)->first();
+            if ($group === null) {
+                continue;
+            }
+            $this->seedGrantExpense($description, $amount, $year . '-' . $monthDay, $bank, [(int) $group->id], null);
+        }
+    }
+
+    /**
+     * @param array<string, int> $itemIds
+     */
+    private function seedGrantTrip(GrantPersistence $persistence, array $itemIds): void
+    {
+        $group = FinanceGroup::firstOrCreate(['name' => self::GRANT_TRIP_GROUP]);
+        if ($group->wasRecentlyCreated) {
+            $this->report['counts']['finance_groups']++;
+        }
+
+        $project = GrantProject::query()->where('finance_group_id', $group->id)->first();
+        if ($project === null) {
+            $year = (int) date('Y') + 1;
+            $project = $persistence->createProject(
+                self::GRANT_TRIP_NAME,
+                (int) $group->id,
+                $year . '-05-14',
+                $year . '-05-17',
+                'Chorreise mit drei Konzerten in Südtirol, gefördert vom Land.'
+            );
+            $this->report['counts']['grant_projects']++;
+
+            $lines = [];
+            foreach (self::GRANT_TRIP_PLAN as [$itemName, $amount, $note]) {
+                $lines[] = [
+                    'grant_item_id' => $itemIds[$itemName],
+                    'cents' => (int) round($amount * 100),
+                    'note' => $note,
+                ];
+            }
+            $persistence->replacePlan((int) $project->id, $lines);
+            $this->report['counts']['grant_project_plan_items'] += count($lines);
+        }
+
+        $bank = FinanceAccount::query()->where('type', FinanceAccount::TYPE_BANK)->orderBy('id')->first();
+        $today = new DateTimeImmutable('today');
+        foreach (self::GRANT_TRIP_EXPENSES as $expense) {
+            $itemId = $expense['item'] === null ? null : $itemIds[$expense['item']];
+            $date = $today->modify('-' . $expense['days_ago'] . ' days')->format('Y-m-d');
+            $this->seedGrantExpense($expense['description'], $expense['amount'], $date, $bank, [(int) $group->id], $itemId, true);
+        }
+
+        $fixture = DevSeedAttachmentFixtures::pdf('Förderzusage Konzertreise Südtirol');
+        $attachment = $this->seedAttachment(
+            [
+                'entity_type' => GrantProject::ENTITY_TYPE,
+                'entity_id' => $project->id,
+                'original_name' => 'grant-approval-south-tyrol.pdf',
+            ],
+            [
+                'filename' => 'grant-approval-south-tyrol.pdf',
+                'mime_type' => $fixture['mime_type'],
+                'file_size' => strlen($fixture['content']),
+            ],
+            $fixture['content']
+        );
+        if ($attachment->wasRecentlyCreated) {
+            $this->report['counts']['grant_project_attachments']++;
+        }
+    }
+
+    /**
+     * Legt eine bezahlte Bankausgabe an, falls es die Beschreibung noch nicht gibt (Append-Läufe).
+     *
+     * @param list<int> $groupIds
+     */
+    private function seedGrantExpense(
+        string $description,
+        float $amount,
+        string $date,
+        ?FinanceAccount $account,
+        array $groupIds,
+        ?int $itemId,
+        bool $withReceipt = false
+    ): void {
+        if (Finance::query()->where('description', $description)->exists()) {
+            return;
+        }
+
+        $finance = Finance::create([
+            'running_number' => ((int) Finance::max('running_number')) + 1,
+            'invoice_date' => $date,
+            'payment_date' => $date,
+            'description' => $description,
+            'type' => Finance::TYPE_EXPENSE,
+            'amount' => $amount,
+            'payment_method' => Finance::PAYMENT_METHOD_BANK_TRANSFER,
+            'finance_account_id' => $account?->id,
+            'grant_item_id' => $itemId,
+        ]);
+        $finance->groups()->sync($groupIds);
+        $this->report['counts']['finances']++;
+        $this->report['counts']['finance_group_assignments'] += count($groupIds);
+        if ($itemId !== null) {
+            $this->report['counts']['finance_grant_items']++;
+        }
+
+        if (!$withReceipt) {
+            return;
+        }
+
+        $fixture = DevSeedAttachmentFixtures::pdf('Rechnung: ' . $description);
+        $name = sprintf('beleg-%05d.%s', $finance->running_number, $fixture['extension']);
+        $this->seedAttachment(null, [
+            'entity_type' => Finance::ENTITY_TYPE,
+            'entity_id' => $finance->id,
+            'filename' => $name,
+            'original_name' => $name,
+            'mime_type' => $fixture['mime_type'],
+            'file_size' => strlen($fixture['content']),
+        ], $fixture['content']);
+        $this->report['counts']['finance_attachments']++;
     }
 
     /**

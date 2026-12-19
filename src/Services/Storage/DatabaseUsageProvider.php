@@ -30,6 +30,7 @@ final class DatabaseUsageProvider implements StorageUsageProvider
         'sponsorship' => 'Sponsoring',
         'task' => 'Aufgaben',
         'newsletter' => 'Newsletter',
+        'grant_project' => 'Förderprojekte',
     ];
 
     private const NOTIFICATION_TABLES = [

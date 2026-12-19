@@ -11,6 +11,7 @@ use AllowMultipleTaskAssignees;
 use CreateFinanceGroupAssignments;
 use AllowNewslettersWithoutProject;
 use CreateFinanceAccounts;
+use CreateGrantTables;
 use CreateFinanceGroupsAndLink;
 use DropEventsProjectId;
 use DropTypeFromEvents;
@@ -34,6 +35,7 @@ require_once dirname(__DIR__, 2) . '/db/migrations/20260513220000_add_newsletter
 require_once dirname(__DIR__, 2) . '/db/migrations/20261002090100_move_file_shares_to_audience_filters.php';
 require_once dirname(__DIR__, 2) . '/db/migrations/20260621120000_create_finance_groups_and_link.php';
 require_once dirname(__DIR__, 2) . '/db/migrations/20260815140000_create_finance_accounts.php';
+require_once dirname(__DIR__, 2) . '/db/migrations/20261218101000_create_grant_tables.php';
 require_once dirname(__DIR__, 2) . '/db/migrations/20260830120000_allow_multiple_task_assignees.php';
 require_once dirname(__DIR__, 2) . '/db/migrations/20261122120000_create_finance_group_assignments.php';
 require_once dirname(__DIR__, 2) . '/db/migrations/20261122130000_drop_group_columns_from_finances.php';
@@ -905,6 +907,24 @@ final class DestructiveMigrationGuardTest extends TestCase
             ['finance_accounts' => self::ACCOUNTS_TABLE],
             'rows_left'
         ));
+    }
+
+    /**
+     * 20261218101000: Der Rückbau darf nur die unberührten Startposten
+     * mitnehmen; ein eigener oder umbenannter Posten muss ihn aufhalten.
+     * Läuft gegen die echte Tabelle `grant_items` und räumt hinterher auf.
+     */
+    public function testGrantItemGuardFindsOnlyTheCustomItem(): void
+    {
+        $connection = Capsule::connection();
+        $this->assertSame(0, $this->countFrom(CreateGrantTables::customItemsSql(), [], 'rows_left'));
+
+        $connection->insert("INSERT INTO grant_items (name, sort_order, is_active) VALUES ('Eigener Posten', 999, 1)");
+        try {
+            $this->assertSame(1, $this->countFrom(CreateGrantTables::customItemsSql(), [], 'rows_left'));
+        } finally {
+            $connection->delete("DELETE FROM grant_items WHERE name = 'Eigener Posten'");
+        }
     }
 
     /**

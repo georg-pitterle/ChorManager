@@ -15,6 +15,9 @@ use App\Controllers\SponsorController;
 use App\Controllers\EventController;
 use App\Controllers\EventTypeController;
 use App\Controllers\FinanceController;
+use App\Controllers\GrantController;
+use App\Controllers\GrantItemController;
+use App\Controllers\GrantProjectController;
 use App\Controllers\MailQueueController;
 use App\Controllers\PasswordResetController;
 use App\Controllers\ProfileController;
@@ -215,6 +218,17 @@ final class DependenciesContainerWiringTest extends TestCase
 
         $this->assertInstanceOf(CsrfMiddleware::class, $middleware);
         $this->assertInstanceOf(Logger::class, $this->loggerPropertyOf($middleware));
+    }
+
+    public function testGrantControllersResolveWithRealLogger(): void
+    {
+        $container = $this->buildContainer();
+
+        foreach ([GrantController::class, GrantItemController::class, GrantProjectController::class] as $class) {
+            $controller = $container->get($class);
+
+            $this->assertInstanceOf(Logger::class, $this->loggerPropertyOf($controller), $class);
+        }
     }
 
     public function testVoiceGroupListControllerResolvesWithRealLogger(): void

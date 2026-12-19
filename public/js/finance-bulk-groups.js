@@ -1,4 +1,6 @@
-// Stapelbearbeitung der Gruppen in der Buchungsliste der Kasse.
+// Stapelbearbeitung in der Buchungsliste der Kasse: Gruppen hinzufügen oder
+// entfernen und - mit Modul Förderungen - den Posten setzen oder auf „aus der
+// Gruppe“ zurücksetzen. Wer die Finanzen nur sieht, hat allein die Posten-Knöpfe.
 //
 // Ein Haken je Zeile, im Tabellenkopf "alle sichtbaren": Das sind die Zeilen,
 // die Suche und Filter der Tabellenleiste übrig lassen - auch auf anderen
@@ -16,6 +18,8 @@
     const countLabel = form.querySelector('[data-finance-bulk-count]');
     const hint = form.querySelector('[data-finance-bulk-hint]');
     const groupSelect = form.querySelector('select[name="group_name"]');
+    const grantHint = form.querySelector('[data-finance-bulk-grant-hint]');
+    const grantSelect = form.querySelector('[data-finance-bulk-grant-item]');
 
     function rowBoxes() {
         return Array.from(document.querySelectorAll('input[data-finance-select]'));
@@ -54,8 +58,8 @@
         const count = checkedIds().length;
         countLabel.textContent = count === 1 ? '1 Buchung ausgewählt' : count + ' Buchungen ausgewählt';
         form.classList.toggle('d-none', count === 0);
-        if (count === 0 && hint) {
-            hint.classList.add('d-none');
+        if (count === 0) {
+            [hint, grantHint].forEach((element) => element && element.classList.add('d-none'));
         }
         syncSelectAll();
     }
@@ -101,8 +105,45 @@
         sync();
     });
 
+    function addHidden(name, value) {
+        const input = document.createElement('input');
+        input.type = 'hidden';
+        input.name = name;
+        input.value = value;
+        form.appendChild(input);
+    }
+
+    // Posten-Knopf: Der gewählte Posten oder leer („aus der Gruppe“) wandert als
+    // grant_item_id ins Formular. false heißt: Es fehlt die Auswahl.
+    function prepareGrantItem(mode) {
+        if (mode === 'reset') {
+            addHidden('grant_item_id', '');
+            return true;
+        }
+        if (!grantSelect || grantSelect.value === '') {
+            if (grantHint) {
+                grantHint.classList.remove('d-none');
+            }
+            if (grantSelect) {
+                grantSelect.focus();
+            }
+            return false;
+        }
+        addHidden('grant_item_id', grantSelect.value);
+        return true;
+    }
+
     form.addEventListener('submit', (event) => {
-        if (!groupSelect || groupSelect.value.trim() === '') {
+        form.querySelectorAll('input[name="grant_item_id"]').forEach((input) => input.remove());
+        const submitter = event.submitter;
+        const grantMode = submitter ? submitter.getAttribute('data-finance-bulk-grant') : null;
+
+        if (grantMode !== null) {
+            if (!prepareGrantItem(grantMode)) {
+                event.preventDefault();
+                return;
+            }
+        } else if (!groupSelect || groupSelect.value.trim() === '') {
             event.preventDefault();
             if (hint) {
                 hint.classList.remove('d-none');
@@ -114,19 +155,21 @@
         }
 
         form.querySelectorAll('input[name="finance_ids[]"]').forEach((input) => input.remove());
-        checkedIds().forEach((id) => {
-            const input = document.createElement('input');
-            input.type = 'hidden';
-            input.name = 'finance_ids[]';
-            input.value = id;
-            form.appendChild(input);
-        });
+        checkedIds().forEach((id) => addHidden('finance_ids[]', id));
     });
 
     if (groupSelect) {
         groupSelect.addEventListener('change', () => {
             if (hint && groupSelect.value.trim() !== '') {
                 hint.classList.add('d-none');
+            }
+        });
+    }
+
+    if (grantSelect) {
+        grantSelect.addEventListener('change', () => {
+            if (grantHint && grantSelect.value !== '') {
+                grantHint.classList.add('d-none');
             }
         });
     }

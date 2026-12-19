@@ -352,6 +352,16 @@ final class NavigationBuilder
                                     || $c->can('can_manage_budget')),
                         ],
                         [
+                            'label' => 'Förderungen',
+                            'url' => '/grants',
+                            'icon' => 'bi-piggy-bank',
+                            'keywords' => ['förderung', 'zuschuss', 'subvention', 'förderstelle', 'laufende kosten'],
+                            'prefixes' => ['/grants'],
+                            'navKeys' => ['grants'],
+                            'visible' => static fn(NavigationContext $c): bool =>
+                                $c->module('grants') && $c->can('can_manage_grants'),
+                        ],
+                        [
                             'label' => 'Sponsoring',
                             'url' => '/sponsoring',
                             'icon' => 'bi-briefcase',

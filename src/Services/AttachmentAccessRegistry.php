@@ -94,6 +94,7 @@ final class AttachmentAccessRegistry
             'song'        => $this->maySeeSong($entityId),
             'newsletter'  => $this->moduleEnabled('newsletter')
                 && $this->newsletterPolicy->canView($entityId),
+            'grant_project' => $this->moduleEnabled('grants') && $this->sessionFlag('can_manage_grants'),
             default       => false,
         };
     }

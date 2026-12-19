@@ -14,6 +14,18 @@ class FinanceGroup extends Model
         'name',
     ];
 
+    /** Der Posten der Förderübersicht, dem die Gruppe zugeordnet ist (leer erlaubt). */
+    public function grantItem()
+    {
+        return $this->belongsTo(GrantItem::class, 'grant_item_id', 'id');
+    }
+
+    /** Das Förderprojekt dieser Gruppe, falls sie Projektgruppe ist. */
+    public function grantProject()
+    {
+        return $this->hasOne(GrantProject::class, 'finance_group_id', 'id');
+    }
+
     /** @return \Illuminate\Database\Eloquent\Relations\BelongsToMany */
     public function finances()
     {

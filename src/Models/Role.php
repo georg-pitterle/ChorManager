@@ -56,6 +56,7 @@ class Role extends Model
         'can_keep_voice_group_lists',
         'can_manage_polls',
         'can_manage_programs',
+        'can_manage_grants',
     ];
 
     /**

@@ -90,6 +90,7 @@ class RoleController
             'can_keep_voice_group_lists' => isset($data['can_keep_voice_group_lists']) ? 1 : 0,
             'can_manage_polls' => isset($data['can_manage_polls']) ? 1 : 0,
             'can_manage_programs' => isset($data['can_manage_programs']) ? 1 : 0,
+            'can_manage_grants' => isset($data['can_manage_grants']) ? 1 : 0,
         ];
 
         // Ein Vollrecht zieht sein kleineres Recht mit - aus

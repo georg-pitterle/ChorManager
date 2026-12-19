@@ -1,0 +1,39 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Model;
+
+/** Eine Zeile im Kostenplan eines Förderprojekts: Posten und geschätzter Betrag. */
+class GrantProjectPlanItem extends Model
+{
+    protected $table = 'grant_project_plan_items';
+    public $timestamps = false;
+
+    protected $fillable = [
+        'grant_project_id',
+        'grant_item_id',
+        'planned_amount',
+        'note',
+        'sort_order',
+    ];
+
+    protected $casts = [
+        'planned_amount' => 'decimal:2',
+        'sort_order' => 'integer',
+    ];
+
+    /** @return \Illuminate\Database\Eloquent\Relations\BelongsTo */
+    public function grantProject()
+    {
+        return $this->belongsTo(GrantProject::class, 'grant_project_id', 'id');
+    }
+
+    /** @return \Illuminate\Database\Eloquent\Relations\BelongsTo */
+    public function grantItem()
+    {
+        return $this->belongsTo(GrantItem::class, 'grant_item_id', 'id');
+    }
+}
