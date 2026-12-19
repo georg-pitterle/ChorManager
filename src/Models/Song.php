@@ -82,6 +82,32 @@ class Song extends Model
     }
 
     /**
+     * Die Lieder, die einem Projekt zugeordnet sind.
+     *
+     * Dieselbe Unterabfrage auf `project_song_assignments` stand an drei
+     * Stellen wortgleich daneben: im Angebot des Programmformulars
+     * (ProgramQuery::projectSongsForSelect()), im Abgleich "dem Projekt
+     * zugeordnet, aber noch nicht eingeplant" (ProgramService::projectSongs())
+     * und im Seed. Angebot und Gegenprobe derselben Frage dürfen nicht
+     * auseinanderlaufen - eine Bedingung mehr an einer der drei Stellen hätte
+     * ein Formular ergeben, das ein Lied anbietet, das der Abgleich daneben
+     * nicht kennt. Dieselbe Richtung wie bei `User::scopeWithSponsoringAccess()`.
+     *
+     * Ohne Reihenfolge: Die hängt am Aufrufer - die Auswahl im Formular ordnet
+     * nach Titel, der Seed nach seinem eigenen Zweck.
+     *
+     * @param \Illuminate\Database\Eloquent\Builder<Song> $query
+     * @return \Illuminate\Database\Eloquent\Builder<Song>
+     */
+    public function scopeAssignedToProject($query, int $projectId)
+    {
+        return $query->whereIn(
+            'songs.id',
+            ProjectSongAssignment::query()->select('song_id')->where('project_id', $projectId)
+        );
+    }
+
+    /**
      * Die Quellen eines Liedes. Es gibt nur eine Art davon
      * (`SongResource::RESOURCE_TYPES`), deshalb steht hier der Filter darauf und
      * nicht daneben noch eine ungefilterte Beziehung.

@@ -410,7 +410,7 @@ final class ProgramService
     private function projectSongs(int $projectId): Collection
     {
         return Song::query()
-            ->whereIn('id', ProjectSongAssignment::query()->select('song_id')->where('project_id', $projectId))
+            ->assignedToProject($projectId)
             ->orderBy('title')
             ->orderBy('id')
             ->get();

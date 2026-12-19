@@ -1804,7 +1804,7 @@ class DevSeedService
         [$projectId, $event] = $concert;
 
         $songs = Song::query()
-            ->whereIn('id', ProjectSongAssignment::where('project_id', $projectId)->pluck('song_id'))
+            ->assignedToProject($projectId)
             ->orderBy('title')
             ->get()
             ->values();

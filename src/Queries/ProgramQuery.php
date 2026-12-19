@@ -7,7 +7,6 @@ namespace App\Queries;
 use App\Models\Program;
 use App\Models\ProgramItem;
 use App\Models\Project;
-use App\Models\ProjectSongAssignment;
 use App\Models\Song;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Collection;
@@ -74,8 +73,14 @@ final class ProgramQuery
         }
 
         return Song::query()
-            ->whereIn('id', ProjectSongAssignment::query()->select('song_id')->where('project_id', $program->project_id))
+            ->assignedToProject((int) $program->project_id)
             ->orderBy('title')
+            // Zwei Lieder mit demselben Titel lassen die Reihenfolge sonst
+            // offen, und an dieser Auswahl hängt mehr als ihre Anzeige:
+            // `templates/programs/_item_form.twig` nimmt das erste Lied als
+            // Vorbelegung. Dieselbe Lage wie bei
+            // ProjectQuery::findCurrentProjectId().
+            ->orderBy('id')
             ->get(['id', 'title', 'duration_seconds'])
             ->all();
     }
