@@ -126,6 +126,10 @@ dem Rechnungsdatum. Versuchst du, zwei solche Gruppen zu vergeben, weist der Dia
 Buchung mit einer Meldung ab, die beide Gruppen und das Geschäftsjahr nennt; nimm dann
 eine der beiden Gruppen heraus. Stornobuchungen sind von der Prüfung ausgenommen.
 
+Ist in deiner Installation das Modul **Förderungen** aktiv, enthält der Dialog bei Ausgaben
+zusätzlich das Feld **Posten für Förderungen**; wie es wirkt, steht unter
+[Posten an Buchungen setzen](grants-running-costs#4-posten-an-buchungen-setzen).
+
 ### Mehrere Buchungen auf einmal Gruppen zuordnen
 
 Sollen viele Buchungen dieselbe Gruppe bekommen – oder verlieren –, musst du nicht jede

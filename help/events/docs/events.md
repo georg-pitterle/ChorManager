@@ -87,6 +87,8 @@ Ein Klick auf einen Termintitel – in Plan, Liste oder Kalender – öffnet die
 
 Jedes Mitglied kann Bemerkungen hinzufügen und dabei wählen, ob sie **öffentlich** (für alle mit Zugriff auf den Termin sichtbar) oder **privat** (nur für dich selbst) sind. Deine eigenen Bemerkungen kannst du jederzeit bearbeiten oder löschen, öffentliche wie private. Fremde öffentliche Bemerkungen können nur Personen mit dem Recht "Termine verwalten" moderieren; fremde private Bemerkungen sieht ohnehin niemand außer ihrem Verfasser.
 
+Ist das Modul aktiv und hat deine Rolle das Recht **"Konzertprogramme verwalten"**, steht auf der Detailseite zusätzlich der Knopf **Programm**. Er führt zum Ablauf des Termins, etwa für ein Konzert oder einen Auftritt – siehe [Konzertprogramme](programs).
+
 ## 8. Kalender abonnieren
 
 Über den Button **Kalender abonnieren** (auf der Terminseite und auf der Detailseite) erhältst du einen persönlichen, dauerhaften Link im iCal-Format.

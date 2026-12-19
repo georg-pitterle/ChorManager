@@ -1,6 +1,7 @@
 {% extends "layout.twig" %}
 
 {% import "macros/upload.twig" as upload %}
+{% import "macros/help.twig" as help %}
 
 {% block title %}
     {{ project.name }} - Förderprojekte - {{ app_settings.app_name|default("Chor-Manager") }}
@@ -59,6 +60,7 @@
             <p class="text-muted mb-0">Gruppe im Kassabuch: {{ project.financeGroup.name }}</p>
         </div>
         <div class="page-actions">
+            {{ help.button("grants-projects", "Förderprojekte") }}
             <a href="/grants/projects" class="btn btn-outline-secondary">
                 <i class="bi bi-arrow-left" aria-hidden="true"></i> Zurück
             </a>

@@ -1,5 +1,7 @@
 {% extends "layout.twig" %}
 
+{% import "macros/help.twig" as help %}
+
 {% block title %}
     Posten für Förderungen - {{ app_settings.app_name|default("Chor-Manager") }}
 {% endblock title %}
@@ -13,6 +15,7 @@
             </p>
         </div>
         <div class="page-actions">
+            {{ help.button("grants-running-costs", "laufende Kosten und Posten") }}
             <a href="/grants" class="btn btn-outline-secondary">
                 <i class="bi bi-arrow-left"></i> Zu den Förderungen
             </a>

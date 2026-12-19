@@ -56,6 +56,8 @@ Dateien kannst du direkt beim Anlegen mitgeben.
   Projekte kommen
 - [Noten aufs Tablet](repertoire-webdav) – die Projektordner in forScore, MobileSheets
   oder der Dateien-App einbinden
+- [Konzertprogramme](programs) – die Lieder eines Projekts zu einem Konzertablauf mit Pausen
+  und Moderation ordnen (nur mit aktivem Modul)
 
 ## Häufige Stolperfallen
 

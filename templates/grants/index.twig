@@ -1,5 +1,7 @@
 {% extends "layout.twig" %}
 
+{% import "macros/help.twig" as help %}
+
 {% block title %}
     Förderungen - {{ app_settings.app_name|default("Chor-Manager") }}
 {% endblock title %}
@@ -10,6 +12,7 @@
             <h1 class="h2 mb-1">Förderungen</h1>
         </div>
         <div class="page-actions">
+            {{ help.button("grants", "Förderungen") }}
             <button type="button" class="btn btn-outline-secondary" data-grant-print>
                 <i class="bi bi-printer"></i> Drucken / PDF
             </button>

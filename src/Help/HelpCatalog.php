@@ -51,6 +51,7 @@ final class HelpCatalog
         'files-office'                => ['menu' => ['/files'], 'modules' => ['office']],
         'repertoire'                  => ['menu' => ['/song-library']],
         'repertoire-songs'            => ['menu' => ['/song-library']],
+        'programs'                    => ['menu' => ['/programs']],
         'repertoire-sheet-archive'    => [
             'menu' => ['/song-library'],
             'modules' => ['sheet_archive'],
@@ -68,6 +69,9 @@ final class HelpCatalog
         'evaluations-project-members' => ['menu' => ['/evaluations/project-members']],
         'finance'                     => ['menu' => ['/finances']],
         'finance-budget'              => ['menu' => ['/budget']],
+        'grants'                      => ['menu' => ['/grants']],
+        'grants-running-costs'        => ['menu' => ['/grants']],
+        'grants-projects'             => ['menu' => ['/grants']],
         'sponsoring'                  => ['menu' => ['/sponsoring']],
         'sponsoring-sponsors'         => ['menu' => ['/sponsoring']],
         'sponsoring-packages'         => ['menu' => ['/sponsoring']],

@@ -1,4 +1,5 @@
 {% extends "layout.twig" %}
+{% import "macros/help.twig" as help %}
 
 {% block title %}
     Programme - {{ app_settings.app_name|default("Chor-Manager") }}
@@ -11,6 +12,7 @@
             <p class="text-muted mb-0">Konzertabläufe pro Termin. Ein neues Programm legst du auf der Terminseite an.</p>
         </div>
         <div class="page-actions">
+            {{ help.button("programs", "Konzertprogramme") }}
             {% if show_past %}
                 <a href="/programs" class="btn btn-outline-secondary">Kommende Termine</a>
             {% else %}

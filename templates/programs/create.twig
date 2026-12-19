@@ -1,4 +1,5 @@
 {% extends "layout.twig" %}
+{% import "macros/help.twig" as help %}
 
 {% block title %}
     Programm anlegen - {{ event.title }} - {{ app_settings.app_name|default("Chor-Manager") }}
@@ -13,6 +14,7 @@
             </p>
         </div>
         <div class="page-actions">
+            {{ help.button("programs", "Konzertprogramme") }}
             <a href="/events/{{ event.id }}" class="btn btn-outline-secondary">
                 <i class="bi bi-arrow-left me-1" aria-hidden="true"></i>Zurück
             </a>
