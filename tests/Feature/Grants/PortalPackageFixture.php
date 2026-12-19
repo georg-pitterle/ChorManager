@@ -40,8 +40,8 @@ trait PortalPackageFixture
     private static function portalTempDirectory(): string
     {
         $directory = sys_get_temp_dir() . '/portal-test-' . (getenv('TEST_TOKEN') ?: '0');
-        if (!is_dir($directory)) {
-            mkdir($directory, 0700, true);
+        if (!is_dir($directory) && !mkdir($directory, 0700, true) && !is_dir($directory)) {
+            throw new \RuntimeException('Temp-Verzeichnis für die Paket-Tests fehlt: ' . $directory);
         }
 
         return $directory;

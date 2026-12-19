@@ -58,6 +58,15 @@ final class PortalPackagePlanner
                         $estimate += min($bytes, PortalLimits::IMAGE_ESTIMATE_CAP);
                     } elseif (\in_array($mimeType, PortalLimits::OFFICE_MIME_TYPES, true)) {
                         $officeFiles[] = PortalPlannedFile::office($finance, $attachment);
+                        // Geht unverändert mit; verkleinern lässt sie sich hier nicht.
+                        if ($bytes > PortalLimits::MAX_FILE_BYTES) {
+                            $hints[] = self::hint(PortalHint::OVERSIZE_FILE, $finance, sprintf(
+                                '„%s“ hat %s und passt nicht ins Portal (höchstens %s je Datei).',
+                                $attachment->original_name,
+                                self::megabytes($bytes),
+                                self::megabytes(PortalLimits::MAX_FILE_BYTES)
+                            ));
+                        }
                     } else {
                         $hints[] = self::hint(PortalHint::UNSUPPORTED_FORMAT, $finance, sprintf(
                             '„%s“ hat ein Format, das das Portal nicht annimmt; die Datei fehlt im Paket.',

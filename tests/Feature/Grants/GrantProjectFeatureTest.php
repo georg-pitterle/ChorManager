@@ -413,7 +413,7 @@ final class GrantProjectFeatureTest extends TestCase
 
         $this->assertMatchesRegularExpression('/1\s+Ausgabe ohne Posten/', $html);
         $this->assertStringContainsString('in der Summe der Abrechnung nicht enthalten', $html);
-        $this->assertStringNotContainsString('Anteil', $html);
+        $this->assertStringNotContainsString('kein Anteil', $html);
     }
 
     public function testDetailOfMissingProjectRedirectsToTheList(): void

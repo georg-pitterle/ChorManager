@@ -88,6 +88,18 @@ final class PortalPackagePlannerTest extends TestCase
         self::assertSame(7, (int) $office->finance?->running_number);
     }
 
+    /** Office-Belege gehen unverändert mit; über 10 MB nimmt sie das Portal nicht. */
+    public function testOfficeFileLargerThanTheLimitGetsAHint(): void
+    {
+        $sheet = $this->attachment(self::XLSX, 12 * self::MB, 'Abrechnung.xlsx');
+        $plan = $this->plan([$this->row('Chorleitung', [$this->finance(7, [$sheet])])]);
+
+        self::assertSame(['oversize_file'], self::hintCodes($plan));
+        self::assertSame(7, $plan->hints[0]->runningNumber);
+        self::assertStringContainsString('„Abrechnung.xlsx“ hat 12,0 MB', $plan->hints[0]->message);
+        self::assertSame(2, $plan->fileCount(), 'Die Datei geht trotzdem mit.');
+    }
+
     public function testBookingLargerThanTheLimitGetsItsOwnFileAndAHint(): void
     {
         $plan = $this->plan([$this->row('Chorleitung', [

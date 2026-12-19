@@ -51,12 +51,12 @@ final class HelpCatalog
         'files-office'                => ['menu' => ['/files'], 'modules' => ['office']],
         'repertoire'                  => ['menu' => ['/song-library']],
         'repertoire-songs'            => ['menu' => ['/song-library']],
-        'programs'                    => ['menu' => ['/programs']],
         'repertoire-sheet-archive'    => [
             'menu' => ['/song-library'],
             'modules' => ['sheet_archive'],
             'rights' => ['can_manage_sheet_archive'],
         ],
+        'programs'                    => ['menu' => ['/programs']],
         'members'                     => ['menu' => ['/users']],
         'voice-group-lists'           => ['menu' => ['/voice-group-lists']],
         'projects'                    => ['menu' => ['/projects']],

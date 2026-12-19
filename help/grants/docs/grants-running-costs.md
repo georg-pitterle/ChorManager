@@ -50,7 +50,7 @@ Liefert ein ZIP mit **jedem Beleg einzeln** und der Aufstellung als CSV-Datei. D
 
 ### Für das Förderportal
 
-Das Förderportal nimmt nur **doc, docx, xls, xlsx, pdf, jpg und jpeg**, höchstens **10 MB je Datei** und höchstens **6 Dateien je Antrag**. Dieses Paket baut die Belege so zusammen, dass sie das einhalten. Das ZIP enthält:
+Das Förderportal nimmt nur **doc, docx, xls, xlsx, pdf, jpg und jpeg**, höchstens **10 MB je Datei** und höchstens **6 Dateien je Antrag**. Dieses Paket baut die Belege so zusammen, dass sie das möglichst einhalten; was trotzdem nicht passt, nennt die Vorab-Prüfung (siehe unten). Das ZIP enthält:
 
 - **Rechnungen.pdf** – eine Aufstellung mit der Fundstelle jeder Rechnung, gefolgt von allen PDF- und Bildbelegen. Bilder werden dafür verkleinert. Wird die Datei größer als etwa 9,5 MB, teilt sie sich in **Rechnungen 1 von N.pdf**, **Rechnungen 2 von N.pdf** usw.
 - **Office-Belege** (doc, docx, xls, xlsx) als eigene Dateien, benannt nach **"Nummer_Dateiname"** der Buchung.
@@ -67,7 +67,8 @@ Die Größen sind **geschätzt**; was das Paket tatsächlich ergibt, steht in de
 - **Belegen in einem Format, das das Portal nicht annimmt** – die Datei fehlt dann im Paket.
 - **Nicht lesbaren Belegen**.
 - **mehr als 6 Dateien** – der Hinweis nennt, wie viele PDF-Teile und Office-Belege es sind. Verkleinere dann große Belege (etwa Scans mit geringerer Auflösung) oder speichere Office-Belege als PDF und hänge sie neu an; dann stehen sie im Sammel-PDF.
-- **einer Buchung, deren Belege zusammen mehr als 10 MB** ergeben – sie bekommt eine eigene Datei.
+- **einer Buchung, deren Belege zusammen mehr als 10 MB** ergeben – sie bekommt eine eigene Datei, die aber über der Grenze bleibt. Verkleinere die Belege (etwa Scans mit geringerer Auflösung) und lade das Paket neu herunter.
+- **einem Office-Beleg über 10 MB** – er geht unverändert mit und passt so nicht ins Portal; speichere ihn kleiner oder als PDF.
 
 Dieselben Hinweise stehen auch in der Aufstellung am Anfang von Rechnungen.pdf.
 
@@ -113,7 +114,7 @@ Setzen darf den Posten, wer
 
 ### Für viele Buchungen auf einmal
 
-Hake die Buchungen im Kassabuch an. In der Leiste, die oben mitläuft, wählst du unter **Posten wählen …** einen Posten und klickst auf **Posten setzen**. Mit **Posten auf „aus der Gruppe" zurücksetzen** nimmst du den eigenen Posten wieder weg, und die Buchung folgt wieder ihrer Gruppe.
+Hake die Buchungen im Kassabuch an. In der Leiste, die oben mitläuft, wählst du unter **Posten wählen …** einen Posten und klickst auf **Posten setzen**. Mit **Posten auf „aus der Gruppe“ zurücksetzen** nimmst du den eigenen Posten wieder weg, und die Buchung folgt wieder ihrer Gruppe.
 
 ![Stapelleiste im Kassabuch mit Posten setzen](images/grants/14-bulk-grant-item.png)
 
