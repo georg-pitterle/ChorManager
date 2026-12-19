@@ -6755,6 +6755,23 @@ html[data-vgl-ready] .voice-group-list-note-form:not(.is-dirty) .voice-group-lis
     padding: 0.75rem 1rem;
 }
 
+/* Postenliste unter /grants/items: am Handy steht der Name über der ganzen
+   Breite und die Knöpfe darunter, damit lange Namen nicht mitten im Wort brechen. */
+.grant-item-label {
+    min-width: 0;
+    hyphens: auto;
+}
+
+@media (max-width: 575.98px) {
+    .grant-item-row .grant-item-label {
+        flex-basis: 100%;
+    }
+
+    .grant-item-row > :last-child {
+        margin-left: auto;
+    }
+}
+
 .grant-item-head {
     border-bottom: 1px solid var(--bs-border-color);
     color: var(--bs-secondary-color);

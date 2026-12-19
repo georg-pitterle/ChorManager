@@ -302,9 +302,23 @@ final class GrantItemSettingsFeatureTest extends TestCase
         ]));
         $html = $twig->render('grants/items.twig', $this->rendered['data']);
 
-        $this->assertStringContainsString('wird verwendet, nur ausblenden möglich', $html);
-        $this->assertStringContainsString('action="/grants/items/' . $free->id . '/delete"', $html);
+        // Ruhige Liste: Name als Text, Bearbeiten im Dialog, Löschen nur für freie Posten
+        // und mit Rückfrage; bei verwendeten bleibt der Knopf gesperrt an seinem Platz.
+        $this->assertStringNotContainsString('id="grant-item-name-' . $used->id . '"', $this->beforeModals($html));
+        $this->assertMatchesRegularExpression(
+            '/id="grantItemEditModal' . $used->id . '".*?action="\/grants\/items\/' . $used->id . '\/update"/s',
+            $html
+        );
+        $this->assertMatchesRegularExpression(
+            '/action="\/grants\/items\/' . $free->id . '\/delete"[^>]*data-confirm="/',
+            $html
+        );
         $this->assertStringNotContainsString('action="/grants/items/' . $used->id . '/delete"', $html);
+        $this->assertMatchesRegularExpression(
+            '/title="Wird verwendet – nur ausblenden möglich"[^>]*>\s*<button[^>]*disabled/',
+            $html
+        );
+        $this->assertStringContainsString('ausgeblendet</span>', $html);
         $this->assertStringContainsString('value="' . $hidden->id . '" selected>' . $hidden->name . ' (ausgeblendet)', $html);
         $this->assertMatchesRegularExpression(
             '/<select[^>]*id="grant-group-item-' . $projectGroup->id . '"[^>]*disabled>\s*<option value="">Projektgruppe/',
@@ -354,6 +368,14 @@ final class GrantItemSettingsFeatureTest extends TestCase
         }
 
         return $this->controller()->{$method}($request, $this->makeResponse(), ['id' => (string) $id]);
+    }
+
+    /** Seitenteil vor den Bearbeiten-Dialogen: dort stehen die Zeilen der Liste. */
+    private function beforeModals(string $html): string
+    {
+        $position = strpos($html, 'grantItemEditModal');
+
+        return $position === false ? $html : substr($html, 0, $position);
     }
 
     private function newItem(string $name, bool $active = true): GrantItem

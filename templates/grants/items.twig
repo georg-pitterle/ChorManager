@@ -34,23 +34,105 @@
             </div>
 
             <div class="surface-card form-surface p-4">
-                <ul class="list-group mb-4">
+                <ul class="list-group mb-4 grant-item-list">
                     {% for item in items %}
                         {% set in_use = item.id in used_item_ids %}
-                        <li class="list-group-item">
-                            <div class="d-flex flex-column flex-lg-row align-items-lg-center gap-2">
-                                <form method="post"
-                                      action="/grants/items/{{ item.id }}/update"
-                                      class="d-flex flex-column flex-sm-row align-items-sm-center gap-2 flex-grow-1">
-                                    <label class="visually-hidden" for="grant-item-name-{{ item.id }}">Name</label>
-                                    <input type="text"
-                                           class="form-control"
-                                           id="grant-item-name-{{ item.id }}"
-                                           name="name"
-                                           value="{{ item.name }}"
-                                           maxlength="100"
-                                           required>
-                                    <div class="form-check text-nowrap mb-0">
+                        <li class="list-group-item d-flex flex-wrap align-items-center gap-2 grant-item-row">
+                            <div class="flex-grow-1 grant-item-label">
+                                <span class="{{ item.is_active ? "" : "text-muted" }}">{{ item.name }}</span>
+                                {% if not item.is_active %}
+                                    <span class="badge text-bg-secondary ms-1">ausgeblendet</span>
+                                {% endif %}
+                                {% if in_use %}
+                                    <span class="text-muted small ms-1">verwendet</span>
+                                {% endif %}
+                            </div>
+                            <div class="d-flex align-items-center gap-1 flex-shrink-0">
+                                <form method="post" action="/grants/items/{{ item.id }}/move">
+                                    <input type="hidden" name="direction" value="up">
+                                    <button type="submit"
+                                            class="btn btn-sm btn-outline-secondary"
+                                            title="Nach oben"
+                                            aria-label="{{ item.name }} nach oben"
+                                            {% if loop.first %}disabled{% endif %}>
+                                        <i class="bi bi-arrow-up" aria-hidden="true"></i>
+                                    </button>
+                                </form>
+                                <form method="post" action="/grants/items/{{ item.id }}/move">
+                                    <input type="hidden" name="direction" value="down">
+                                    <button type="submit"
+                                            class="btn btn-sm btn-outline-secondary"
+                                            title="Nach unten"
+                                            aria-label="{{ item.name }} nach unten"
+                                            {% if loop.last %}disabled{% endif %}>
+                                        <i class="bi bi-arrow-down" aria-hidden="true"></i>
+                                    </button>
+                                </form>
+                                <button type="button"
+                                        class="btn btn-sm btn-outline-secondary ms-2"
+                                        data-bs-toggle="modal"
+                                        data-bs-target="#grantItemEditModal{{ item.id }}"
+                                        title="Bearbeiten"
+                                        aria-label="{{ item.name }} bearbeiten">
+                                    <i class="bi bi-pencil" aria-hidden="true"></i>
+                                </button>
+                                {% if in_use %}
+                                    <span class="d-inline-block" tabindex="0" title="Wird verwendet – nur ausblenden möglich">
+                                        <button type="button"
+                                                class="btn btn-sm btn-outline-danger"
+                                                aria-label="{{ item.name }} wird verwendet und kann nicht gelöscht werden"
+                                                disabled>
+                                            <i class="bi bi-trash" aria-hidden="true"></i>
+                                        </button>
+                                    </span>
+                                {% else %}
+                                    <form method="post"
+                                          action="/grants/items/{{ item.id }}/delete"
+                                          data-confirm="Posten „{{ item.name }}“ löschen?">
+                                        <button type="submit"
+                                                class="btn btn-sm btn-outline-danger"
+                                                title="Löschen"
+                                                aria-label="{{ item.name }} löschen">
+                                            <i class="bi bi-trash" aria-hidden="true"></i>
+                                        </button>
+                                    </form>
+                                {% endif %}
+                            </div>
+                        </li>
+                    {% else %}
+                        <li class="list-group-item text-muted">Noch keine Posten angelegt.</li>
+                    {% endfor %}
+                </ul>
+
+                {% for item in items %}
+                    <div class="modal fade"
+                         id="grantItemEditModal{{ item.id }}"
+                         tabindex="-1"
+                         aria-labelledby="grantItemEditTitle{{ item.id }}"
+                         aria-hidden="true">
+                        <div class="modal-dialog modal-dialog-scrollable">
+                            <form method="post"
+                                  action="/grants/items/{{ item.id }}/update"
+                                  class="modal-content border-0 shadow">
+                                <div class="modal-header">
+                                    <h5 class="modal-title" id="grantItemEditTitle{{ item.id }}">Posten bearbeiten</h5>
+                                    <button type="button"
+                                            class="btn-close"
+                                            data-bs-dismiss="modal"
+                                            aria-label="Schließen"></button>
+                                </div>
+                                <div class="modal-body">
+                                    <div class="mb-3">
+                                        <label class="form-label" for="grant-item-name-{{ item.id }}">Name</label>
+                                        <input type="text"
+                                               class="form-control"
+                                               id="grant-item-name-{{ item.id }}"
+                                               name="name"
+                                               value="{{ item.name }}"
+                                               maxlength="100"
+                                               required>
+                                    </div>
+                                    <div class="form-check">
                                         <input type="checkbox"
                                                class="form-check-input"
                                                id="grant-item-active-{{ item.id }}"
@@ -58,50 +140,22 @@
                                                value="1"
                                                {% if item.is_active %}checked{% endif %}>
                                         <label class="form-check-label" for="grant-item-active-{{ item.id }}">aktiv</label>
+                                        <div class="form-text">
+                                            Ausgeblendete Posten sind nicht mehr wählbar, zählen aber dort weiter,
+                                            wo sie schon zugeordnet sind.
+                                        </div>
                                     </div>
-                                    <button type="submit" class="btn btn-outline-primary">Speichern</button>
-                                </form>
-
-                                <div class="d-flex align-items-center gap-1">
-                                    <form method="post" action="/grants/items/{{ item.id }}/move">
-                                        <input type="hidden" name="direction" value="up">
-                                        <button type="submit"
-                                                class="btn btn-sm btn-outline-secondary"
-                                                title="Nach oben"
-                                                aria-label="{{ item.name }} nach oben"
-                                                {% if loop.first %}disabled{% endif %}>
-                                            <i class="bi bi-arrow-up"></i>
-                                        </button>
-                                    </form>
-                                    <form method="post" action="/grants/items/{{ item.id }}/move">
-                                        <input type="hidden" name="direction" value="down">
-                                        <button type="submit"
-                                                class="btn btn-sm btn-outline-secondary"
-                                                title="Nach unten"
-                                                aria-label="{{ item.name }} nach unten"
-                                                {% if loop.last %}disabled{% endif %}>
-                                            <i class="bi bi-arrow-down"></i>
-                                        </button>
-                                    </form>
-                                    {% if in_use %}
-                                        <span class="text-muted small ms-2">wird verwendet, nur ausblenden möglich</span>
-                                    {% else %}
-                                        <form method="post" action="/grants/items/{{ item.id }}/delete" class="ms-2">
-                                            <button type="submit"
-                                                    class="btn btn-sm btn-outline-danger"
-                                                    title="Löschen"
-                                                    aria-label="{{ item.name }} löschen">
-                                                <i class="bi bi-trash"></i>
-                                            </button>
-                                        </form>
-                                    {% endif %}
                                 </div>
-                            </div>
-                        </li>
-                    {% else %}
-                        <li class="list-group-item text-muted">Noch keine Posten angelegt.</li>
-                    {% endfor %}
-                </ul>
+                                <div class="modal-footer">
+                                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">
+                                        Abbrechen
+                                    </button>
+                                    <button type="submit" class="btn btn-primary">Speichern</button>
+                                </div>
+                            </form>
+                        </div>
+                    </div>
+                {% endfor %}
 
                 <form method="post" action="/grants/items" class="row g-2 align-items-end">
                     <div class="col-12 col-md">
