@@ -46,6 +46,7 @@ final class EventAllDayRegistrationWindowFeatureTest extends TestCase
 
     protected function tearDown(): void
     {
+        Carbon::setTestNow();
         Event::where('title', 'like', 'Ganztags-Anmeldung%')->delete();
         $_SESSION = [];
     }
@@ -73,6 +74,9 @@ final class EventAllDayRegistrationWindowFeatureTest extends TestCase
      */
     public function testAmTermintagIstDieAnmeldungTrotzSpaetererFristGeschlossen(): void
     {
+        // Fest auf den Vormittag: Die Frist steht auf 23:00, nach 23 Uhr wäre sie schon
+        // vorbei, und der Test schlug jeden Abend in der letzten Stunde fehl.
+        Carbon::setTestNow(Carbon::today()->setTime(10, 0));
         $today = Carbon::today();
 
         $event = Event::create([
