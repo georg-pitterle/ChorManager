@@ -18,11 +18,11 @@ namespace App\Services;
 final class DevSeedAttachmentFixtures
 {
     /**
-     * Ein von Hand gebautes, minimal gültiges PDF. Kein Generator nötig - die
-     * Datei besteht aus fünf Objekten und einem Trailer. Der Querverweistabelle
-     * fehlen die genauen Byte-Abstände; alle gängigen Betrachter bauen den
-     * Verweisbaum in diesem Fall selbst neu auf, und mehr braucht eine Testdatei
-     * nicht.
+     * Ein von Hand gebautes, gültiges PDF. Kein Generator nötig - die Datei
+     * besteht aus fünf Objekten, der Querverweistabelle mit den Byte-Abständen
+     * und einem Trailer. Ohne die Tabelle bauen Betrachter den Verweisbaum
+     * selbst neu auf, der Importer des Förderportal-Pakets aber lehnt die
+     * Datei als beschädigt ab.
      *
      * @return array{mime_type: string, extension: string, content: string}
      */
@@ -36,18 +36,61 @@ final class DevSeedAttachmentFixtures
         $escaped = str_replace(['\\', '(', ')'], ['\\\\', '\\(', '\\)'], $winAnsi);
         $stream = 'BT /F1 18 Tf 60 700 Td (' . $escaped . ') Tj ET';
 
-        $content = "%PDF-1.4\n"
-            . "1 0 obj << /Type /Catalog /Pages 2 0 R >> endobj\n"
-            . "2 0 obj << /Type /Pages /Kids [3 0 R] /Count 1 >> endobj\n"
-            . "3 0 obj << /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] "
-            . "/Resources << /Font << /F1 5 0 R >> >> /Contents 4 0 R >> endobj\n"
-            . '4 0 obj << /Length ' . strlen($stream) . " >> stream\n"
-            . $stream . "\nendstream endobj\n"
-            . "5 0 obj << /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >> endobj\n"
-            . "trailer << /Root 1 0 R /Size 6 >>\n"
-            . "%%EOF\n";
+        $objects = [
+            '<< /Type /Catalog /Pages 2 0 R >>',
+            '<< /Type /Pages /Kids [3 0 R] /Count 1 >>',
+            '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] '
+                . '/Resources << /Font << /F1 5 0 R >> >> /Contents 4 0 R >>',
+            '<< /Length ' . strlen($stream) . " >> stream\n" . $stream . "\nendstream",
+            '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>',
+        ];
+        $content = "%PDF-1.4\n";
+        $offsets = [];
+        foreach ($objects as $index => $object) {
+            $offsets[] = strlen($content);
+            $content .= ($index + 1) . " 0 obj " . $object . " endobj\n";
+        }
+        $xref = strlen($content);
+        // Jeder Eintrag ist genau 20 Bytes lang, das Zeilenende eingeschlossen.
+        $content .= "xref\n0 " . (count($objects) + 1) . "\n0000000000 65535 f \n";
+        foreach ($offsets as $offset) {
+            $content .= sprintf("%010d 00000 n \n", $offset);
+        }
+        $content .= "trailer << /Root 1 0 R /Size " . (count($objects) + 1) . " >>\n"
+            . "startxref\n" . $xref . "\n%%EOF\n";
 
         return ['mime_type' => 'application/pdf', 'extension' => 'pdf', 'content' => $content];
+    }
+
+    /**
+     * Ein Kassenbon als Handyfoto: 4000 x 3000 Pixel, über 3 MB. Zeigt im Paket fürs
+     * Förderportal, dass große Bilder verkleinert werden. Erzeugt mit GD (im Produktions-
+     * Image vorhanden) aus einem festen Startwert, damit jeder Lauf dasselbe Bild liefert.
+     *
+     * @return array{mime_type: string, extension: string, content: string}
+     */
+    public static function receiptPhoto(): array
+    {
+        mt_srand(4711);
+        $image = imagecreatetruecolor(4000, 3000);
+        for ($y = 0; $y < 3000; $y += 4) {
+            $base = 200 - intdiv($y, 30);
+            for ($x = 0; $x < 4000; $x += 4) {
+                $shade = $base + mt_rand(-40, 40);
+                $color = (int) imagecolorallocate(
+                    $image,
+                    max(0, min(255, $shade)),
+                    max(0, min(255, $shade - 10)),
+                    max(0, min(255, $shade - 30))
+                );
+                imagefilledrectangle($image, $x, $y, $x + 3, $y + 3, $color);
+            }
+        }
+        mt_srand();
+        ob_start();
+        imagejpeg($image, null, 90);
+
+        return ['mime_type' => 'image/jpeg', 'extension' => 'jpg', 'content' => (string) ob_get_clean()];
     }
 
     /**

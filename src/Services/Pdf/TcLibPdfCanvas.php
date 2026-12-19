@@ -7,26 +7,32 @@ namespace App\Services\Pdf;
 use Com\Tecnick\Pdf\Tcpdf;
 
 /**
- * tc-lib-pdf-Adapter. A4 Querformat, feste Ränder. Übersetzt die neutrale
- * PdfCanvas-Geometrie (Y nach unten, Punkte) auf die tc-lib-pdf-API.
+ * tc-lib-pdf-Adapter. A4 Querformat (Vorgabe) oder Hochformat, feste Ränder. Übersetzt
+ * die neutrale PdfCanvas-Geometrie (Y nach unten, Punkte) auf die tc-lib-pdf-API.
  *
  * tc-lib-pdf misst intern in Punkten von oben nach unten (Unit 'pt' hat einen
  * Skalierungsfaktor von 1.0), sobald die Y-Konvertierung über die öffentlichen
  * *Unit()-Helfer läuft — das entspricht exakt der PdfCanvas-Konvention.
  */
-final class TcLibPdfCanvas implements PdfCanvas
+class TcLibPdfCanvas implements PdfCanvas
 {
+    protected const A4_LONG = 841.89;     // lange Seite von A4 in pt
+    protected const A4_SHORT = 595.28;    // kurze Seite von A4 in pt
     private const MARGIN = 40.0;          // Punkte
-    private const PAGE_WIDTH = 841.89;    // A4 Breite in pt (Querformat)
-    private const PAGE_HEIGHT = 595.28;   // A4 Höhe in pt (Querformat)
     private const FOOTER_RESERVE = 24.0;  // Platz unten für Seitenfuß
     private const FONT_FAMILY = 'dejavusans';
 
-    private Tcpdf $pdf;
-    private int $pages = 0;
+    protected Tcpdf $pdf;
+    protected int $pages = 0;
+    private readonly float $pageWidth;
+    private readonly float $pageHeight;
 
-    public function __construct()
+    /** @param 'L'|'P' $orientation Querformat (Vorgabe, Finanzbericht) oder Hochformat */
+    public function __construct(private readonly string $orientation = 'L')
     {
+        $this->pageWidth = $orientation === 'P' ? self::A4_SHORT : self::A4_LONG;
+        $this->pageHeight = $orientation === 'P' ? self::A4_LONG : self::A4_SHORT;
+
         // K_PATH_FONTS wird von tc-lib-pdf-font erwartet, um die im Repo
         // mitgelieferten Font-Metadaten unter resources/pdf-fonts/ zu finden
         // (kein Netz-Fetch bei composer install/update nötig).
@@ -67,8 +73,8 @@ final class TcLibPdfCanvas implements PdfCanvas
         // Ohne explizites 'format'/'orientation' würde tc-lib-pdf-page bei der
         // ersten Seite auf A4 Hochformat zurückfallen (Default in
         // Settings::sanitizePageFormat()); deshalb hier auf jeder Seite fest
-        // A4 Querformat anfordern, statt auf das Klonen der Vorseite zu setzen.
-        $this->pdf->addPage(['format' => 'A4', 'orientation' => 'L']);
+        // A4 in der gewählten Ausrichtung anfordern, statt auf das Klonen der Vorseite zu setzen.
+        $this->pdf->addPage(['format' => 'A4', 'orientation' => $this->orientation]);
         $this->pages++;
     }
 
@@ -79,7 +85,7 @@ final class TcLibPdfCanvas implements PdfCanvas
 
     public function contentBottom(): float
     {
-        return self::PAGE_HEIGHT - self::MARGIN - self::FOOTER_RESERVE;
+        return $this->pageHeight - self::MARGIN - self::FOOTER_RESERVE;
     }
 
     public function contentLeft(): float
@@ -89,7 +95,7 @@ final class TcLibPdfCanvas implements PdfCanvas
 
     public function contentWidth(): float
     {
-        return self::PAGE_WIDTH - (2 * self::MARGIN);
+        return $this->pageWidth - (2 * self::MARGIN);
     }
 
     public function stringWidth(string $text, float $fontSize): float

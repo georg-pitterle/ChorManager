@@ -97,6 +97,8 @@ use App\Services\Programs\ProgramPdfService;
 use App\Services\Programs\ProgramService;
 use App\Queries\ProgramQuery;
 use App\Services\Pdf\PdfCanvas;
+use App\Services\Pdf\PdfAssemblerFactory;
+use App\Services\Pdf\TcLibPdfAssemblerFactory;
 use App\Services\Pdf\TcLibPdfCanvas;
 use App\Services\RememberLoginService;
 use App\Services\RememberLoginRestoreService;
@@ -629,6 +631,8 @@ return function (ContainerBuilder $containerBuilder) {
             );
         },
         PdfCanvas::class => \DI\autowire(TcLibPdfCanvas::class),
+        // Je Datei des Förderportal-Pakets ein frisches Dokument.
+        PdfAssemblerFactory::class => \DI\autowire(TcLibPdfAssemblerFactory::class),
         FinanceReportPdfService::class => \DI\autowire(),
         ProgramQuery::class => \DI\autowire(),
         ProgramPdfService::class => \DI\autowire(),

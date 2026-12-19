@@ -140,6 +140,29 @@ final class GrantSeedFeatureTest extends TestCase
         }
     }
 
+    /**
+     * Die laufenden Kosten zeigen das Paket fürs Förderportal: PDF-Rechnungen, ein großes
+     * Handyfoto (wird verkleinert), ein Office-Beleg (eigene Datei) und eine Buchung ohne Beleg.
+     */
+    public function testRunningCostsCarryReceiptsOfEveryKindForThePortalPackage(): void
+    {
+        $receipts = (new ReflectionClass(DevSeedService::class))->getConstant('GRANT_RUNNING_COST_RECEIPTS');
+        $this->assertSame([
+            'Mikrofonkabel und Stative' => 'photo',
+            'Kopierlizenz Chorsätze' => 'office',
+            'Büromaterial Chorarchiv' => null,
+        ], $receipts);
+
+        $descriptions = array_column(
+            (array) (new ReflectionClass(DevSeedService::class))->getConstant('GRANT_RUNNING_COSTS'),
+            0
+        );
+        foreach (array_keys($receipts) as $description) {
+            $this->assertContains($description, $descriptions);
+        }
+        $this->assertStringContainsString("'pdf' => DevSeedAttachmentFixtures::pdf(", $this->seed);
+    }
+
     public function testTheSeedReportCountsTheGrantData(): void
     {
         foreach (

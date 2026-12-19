@@ -26,6 +26,7 @@ use App\Services\AttachmentStore;
 use App\Services\Files\FileResponseFactory;
 use App\Services\Files\FileStorageRegistry;
 use App\Services\Files\LocalFileStorage;
+use App\Services\Grants\GrantAttachmentFiles;
 use App\Services\Grants\GrantInvoiceArchiveService;
 use App\Services\Grants\GrantItemResolver;
 use App\Services\Grants\GrantOverviewRow;
@@ -57,9 +58,11 @@ final class GrantInvoiceArchiveFeatureTest extends TestCase
     use FinanceAccountFixture;
     use TestHttpHelpers;
     use TwigViewStubs;
+    use PortalPackageFixture;
 
     private const YEAR = 2093;
     private const BOM = "\xEF\xBB\xBF";
+    private const XLSX = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
     private const CSV_HEADER_SHARE = 'Posten;"Laufende Nummer";Rechnungsdatum;Beschreibung;Betrag;Anteil;angerechnet;Dateien';
     private const CSV_HEADER_PROJECT = 'Posten;"Laufende Nummer";Rechnungsdatum;Beschreibung;Betrag;Dateien';
 
@@ -448,6 +451,7 @@ final class GrantInvoiceArchiveFeatureTest extends TestCase
             [
                 "get('/archive'", "get('/invoices/{attachment_id:[0-9]+}'",
                 "'/invoices/{attachment_id:[0-9]+}/download'", "get('/projects/{id:[0-9]+}/archive'",
+                "get('/portal-package'", "'/projects/{id:[0-9]+}/portal-package'",
             ] as $route
         ) {
             $this->assertStringContainsString($route, $block);
@@ -531,6 +535,127 @@ final class GrantInvoiceArchiveFeatureTest extends TestCase
         $this->assertStringContainsString('href="/grants/projects/' . $project->id . '/archive"', $html);
     }
 
+    public function testOverviewPortalPackageIsAZipWithTheInvoicePdf(): void
+    {
+        $item = $this->item('Noten');
+        $group = $this->group($item);
+        $finance = $this->finance('40.00', self::YEAR . '-02-02', 'Notenkauf', [$group]);
+        $this->attachment($finance, 'Noten.pdf', (string) file_get_contents(dirname(__DIR__, 2) . '/Fixtures/pdf/plain.pdf'));
+        $income = $this->finance('500.00', self::YEAR . '-02-03', 'Spende', [$group], Finance::TYPE_INCOME);
+        $this->attachment($income, 'Spende.xlsx', 'spende', self::XLSX);
+        $before = $this->portalWorkFiles();
+
+        $response = $this->overviewController()->portalPackage(
+            $this->makeRequest('GET', '/grants/portal-package', [], [
+                'from' => self::YEAR . '-01-01',
+                'to' => self::YEAR . '-06-30',
+                'share' => [$item->id => '50'],
+            ]),
+            $this->makeResponse()
+        );
+
+        $this->assertSame(200, $response->getStatusCode());
+        $this->assertSame('application/zip', $response->getHeaderLine('Content-Type'));
+        $this->assertStringContainsString(
+            "filename*=UTF-8''" . rawurlencode('Förderportal 01.01.' . self::YEAR . '–30.06.' . self::YEAR . '.zip'),
+            $response->getHeaderLine('Content-Disposition')
+        );
+        $this->assertSame($before, $this->portalWorkFiles(), 'Temp-Dateien bleiben liegen');
+        $files = $this->zipFromBody((string) $response->getBody());
+        $this->assertSame(['Rechnungen.pdf'], array_keys($files), 'Einnahmen gehören nicht ins Paket.');
+        $this->assertStringStartsWith('%PDF', $files['Rechnungen.pdf']);
+    }
+
+    public function testProjectPortalPackageUsesTheSettlementRows(): void
+    {
+        $item = $this->item('Saal');
+        $projectGroup = FinanceGroup::create(['name' => 'Projektgruppe' . $this->suffix]);
+        $project = GrantProject::create(['name' => 'Sommer/Konzert', 'finance_group_id' => $projectGroup->id]);
+        $finance = $this->finance('80.00', self::YEAR . '-06-01', 'Saalmiete', [$projectGroup]);
+        $finance->grant_item_id = $item->id;
+        $finance->save();
+        $this->attachment($finance, 'Miete.xlsx', 'miete', self::XLSX);
+
+        $response = $this->projectController()->portalPackage(
+            $this->makeRequest('GET', '/grants/projects/' . $project->id . '/portal-package'),
+            $this->makeResponse(),
+            ['id' => (string) $project->id]
+        );
+
+        $this->assertSame(200, $response->getStatusCode());
+        $this->assertStringContainsString(
+            "filename*=UTF-8''" . rawurlencode('Förderportal Sommer_Konzert.zip'),
+            $response->getHeaderLine('Content-Disposition')
+        );
+        $files = $this->zipFromBody((string) $response->getBody());
+        $this->assertSame(['Rechnungen.pdf', $finance->running_number . '_Miete.xlsx'], array_keys($files));
+
+        $missing = $this->projectController()->portalPackage(
+            $this->makeRequest('GET', '/grants/projects/999999999/portal-package'),
+            $this->makeResponse(),
+            ['id' => '999999999']
+        );
+        $this->assertSame('/grants/projects', $missing->getHeaderLine('Location'));
+    }
+
+    public function testOverviewOffersThePortalPackageWithItsPreCheck(): void
+    {
+        $item = $this->item('Druck');
+        $group = $this->group($item);
+        for ($day = 1; $day <= 6; $day++) {
+            $finance = $this->finance('10.00', self::YEAR . '-02-0' . $day, 'Liste ' . $day, [$group]);
+            $this->attachment($finance, 'Liste.xlsx', 'x', self::XLSX);
+        }
+
+        $html = (string) $this->overviewController(true)->index(
+            $this->makeRequest('GET', '/grants', [], ['from' => self::YEAR . '-01-01', 'to' => self::YEAR . '-06-30']),
+            $this->makeResponse()
+        )->getBody();
+        $html = (string) preg_replace('/\s+/', ' ', $html);
+
+        $this->assertMatchesRegularExpression('#href="/grants/portal-package\?from=' . self::YEAR . '-01-01&amp;to=#', $html);
+        $this->assertStringContainsString('7 Dateien', $html);
+        $this->assertStringContainsString('höchstens 6', $html);
+    }
+
+    public function testProjectPageOffersThePortalPackage(): void
+    {
+        $item = $this->item('Licht');
+        $projectGroup = FinanceGroup::create(['name' => 'Lichtprojekt' . $this->suffix]);
+        $project = GrantProject::create(['name' => 'Licht', 'finance_group_id' => $projectGroup->id]);
+        $finance = $this->finance('8.00', self::YEAR . '-06-01', 'Scheinwerfer', [$projectGroup]);
+        $finance->grant_item_id = $item->id;
+        $finance->save();
+        $this->attachment($finance, 'Licht.pdf', 'l');
+
+        $rendered = [];
+        $view = $this->createStub(Twig::class);
+        $view->method('render')->willReturnCallback(
+            function (ResponseInterface $response, string $template, array $data = []) use (&$rendered): ResponseInterface {
+                $rendered = $data;
+
+                return $response;
+            }
+        );
+        $this->projectController($view)->detail(
+            $this->makeRequest('GET', '/grants/projects/' . $project->id),
+            $this->makeResponse(),
+            ['id' => (string) $project->id]
+        );
+        $html = $this->createAppTwig('/grants/projects/' . $project->id)
+            ->getEnvironment()
+            ->render('grants/project.twig', $rendered);
+
+        $this->assertStringContainsString('href="/grants/projects/' . $project->id . '/portal-package"', $html);
+        $this->assertStringContainsString('1 Datei', $html);
+    }
+
+    /** @return list<string> */
+    private function portalWorkFiles(): array
+    {
+        return glob(sys_get_temp_dir() . '/grant-portal-*') ?: [];
+    }
+
     private function invoice(string $method, int $attachmentId): ResponseInterface
     {
         return $this->overviewController()->{$method}(
@@ -542,7 +667,9 @@ final class GrantInvoiceArchiveFeatureTest extends TestCase
 
     private function archive(): GrantInvoiceArchiveService
     {
-        return new GrantInvoiceArchiveService(AttachmentStore::fromEnvironment(), new Logger('test', [$this->logs]));
+        return new GrantInvoiceArchiveService(
+            new GrantAttachmentFiles(AttachmentStore::fromEnvironment(), new Logger('test', [$this->logs]))
+        );
     }
 
     private function delivery(): AttachmentDelivery
@@ -566,6 +693,7 @@ final class GrantInvoiceArchiveFeatureTest extends TestCase
             $this->archive(),
             $this->files(),
             new GrantItemResolver(),
+            $this->portalPackageService(new Logger('test', [$this->logs])),
             new Logger('test', [$this->logs])
         );
     }
@@ -583,6 +711,7 @@ final class GrantInvoiceArchiveFeatureTest extends TestCase
             new GrantPolicy($_SESSION),
             $this->archive(),
             $this->files(),
+            $this->portalPackageService(),
             new NullLogger()
         );
     }

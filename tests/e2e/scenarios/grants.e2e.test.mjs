@@ -4,6 +4,7 @@ import { createAccount, createBooking, financeModuleEnabled, fiscalDay, readFisc
 import {
     applyShare,
     createGrantProject,
+    downloadPortalPackage,
     grantsModuleEnabled,
     mapGroupToItem,
     openOverview,
@@ -57,6 +58,11 @@ test('Laufende Kosten: Gruppe zu Posten, Ausgabe erscheint, Anteil 50 % halbiert
     expect(half).toEqual({ gross: RUNNING_COSTS.gross, share: 50, credited: RUNNING_COSTS.creditedAtHalf });
     expect(await readOverviewTotal(page)).toBe(RUNNING_COSTS.creditedAtHalf);
 
+    // Paket fürs Förderportal: Aufstellung samt Belegen als ein PDF im ZIP.
+    const overviewPackage = await downloadPortalPackage(page);
+    expect(overviewPackage.fileName).toMatch(/^Förderportal .+\.zip$/);
+    expect(overviewPackage.entries).toContain('Rechnungen.pdf');
+
     // Ein Zeitraum ohne diese Rechnung zeigt den Posten nicht.
     await openOverview(page, fiscalDay(fiscal, 10), fiscalDay(fiscal, 11));
     expect(await readOverviewRow(page, GRANT_ITEMS.sheetMusic)).toBeNull();
@@ -102,4 +108,9 @@ test('Förderprojekt: Plan und Ausgabe der Projektgruppe stehen in der Abrechnun
     expect(settlement.rows[GRANT_PROJECT.plan[0].item]).toEqual({ planned: planned[0], actual: 0 });
     expect(settlement.plannedTotal).toBeCloseTo(planned[0] + planned[1], 2);
     expect(settlement.actualTotal).toBe(GRANT_PROJECT.expense.actual);
+
+    // Auch die Abrechnung des Projekts geht als Paket ans Förderportal.
+    const projectPackage = await downloadPortalPackage(page);
+    expect(projectPackage.fileName).toBe(`Förderportal ${GRANT_PROJECT.name}.zip`);
+    expect(projectPackage.entries).toContain('Rechnungen.pdf');
 });

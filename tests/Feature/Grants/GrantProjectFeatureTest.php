@@ -40,6 +40,7 @@ use Tests\Unit\Bootstrap;
 final class GrantProjectFeatureTest extends TestCase
 {
     use TestHttpHelpers;
+    use PortalPackageFixture;
 
     private static int $number = 977000;
 
@@ -208,8 +209,9 @@ final class GrantProjectFeatureTest extends TestCase
             new GrantSettlementService(new GrantItemResolver()),
             $failing,
             new GrantPolicy($_SESSION),
-            new GrantInvoiceArchiveService(AttachmentStore::fromEnvironment(), new \Psr\Log\NullLogger()),
+            $this->archiveService(),
             new FileResponseFactory(new FileStorageRegistry(new LocalFileStorage(sys_get_temp_dir()))),
+            $this->portalPackageService(),
             $logger
         );
 
@@ -500,8 +502,16 @@ final class GrantProjectFeatureTest extends TestCase
             new GrantSettlementService(new GrantItemResolver()),
             $this->attachmentService(),
             new GrantPolicy($_SESSION),
-            new GrantInvoiceArchiveService(AttachmentStore::fromEnvironment(), new \Psr\Log\NullLogger()),
-            new FileResponseFactory(new FileStorageRegistry(new LocalFileStorage(sys_get_temp_dir())))
+            $this->archiveService(),
+            new FileResponseFactory(new FileStorageRegistry(new LocalFileStorage(sys_get_temp_dir()))),
+            $this->portalPackageService()
+        );
+    }
+
+    private function archiveService(): GrantInvoiceArchiveService
+    {
+        return new GrantInvoiceArchiveService(
+            new \App\Services\Grants\GrantAttachmentFiles(AttachmentStore::fromEnvironment(), new \Psr\Log\NullLogger())
         );
     }
 

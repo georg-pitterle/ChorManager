@@ -84,11 +84,10 @@
             {% if overview.rows is empty %}
                 <p class="text-muted">Noch kein Plan und keine Ausgaben mit Posten.</p>
             {% else %}
-                <div class="d-flex justify-content-end mb-2">
-                    <a href="/grants/projects/{{ project.id }}/archive" class="btn btn-outline-primary">
-                        <i class="bi bi-file-earmark-zip" aria-hidden="true"></i> Alle Rechnungen herunterladen
-                    </a>
-                </div>
+                {{ include("grants/_portal_package.twig", {
+                    archive_url: "/grants/projects/" ~ project.id ~ "/archive",
+                    portal_url: "/grants/projects/" ~ project.id ~ "/portal-package",
+                }) }}
                 <div class="table-responsive">
                     <table class="table align-middle grant-table" id="grant-settlement">
                         <thead>

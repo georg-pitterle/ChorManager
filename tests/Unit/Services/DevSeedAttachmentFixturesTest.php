@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Unit\Services;
 
 use App\Services\DevSeedAttachmentFixtures;
+use App\Services\Pdf\TcLibPdfAssembler;
 use App\Util\AttachmentPreview;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
@@ -32,6 +33,32 @@ final class DevSeedAttachmentFixturesTest extends TestCase
      * Klammern und Rückstriche beenden in PDF eine Textzeichenkette. Ein
      * Betreff mit Klammer würde die Datei sonst unlesbar machen.
      */
+    /**
+     * Ohne Querverweistabelle lehnte der Importer des Förderportal-Pakets jedes Seed-PDF als
+     * beschädigt ab; Betrachter bauen die Tabelle selbst, der Importer nicht.
+     */
+    public function testPdfCanBeImportedIntoThePortalPackage(): void
+    {
+        $path = (string) tempnam(sys_get_temp_dir(), 'seed-pdf-test');
+        file_put_contents($path, DevSeedAttachmentFixtures::pdf('Rechnung: Förderzusage (Kopie)')['content']);
+        try {
+            $this->assertSame(1, (new TcLibPdfAssembler())->countPdfPages($path));
+        } finally {
+            unlink($path);
+        }
+    }
+
+    public function testReceiptPhotoIsALargeJpegThatStaysTheSame(): void
+    {
+        $photo = DevSeedAttachmentFixtures::receiptPhoto();
+
+        $this->assertSame('image/jpeg', $photo['mime_type']);
+        $this->assertSame('jpg', $photo['extension']);
+        $this->assertGreaterThan(2 * 1024 * 1024, strlen($photo['content']));
+        $this->assertSame([4000, 3000], array_slice((array) getimagesizefromstring($photo['content']), 0, 2));
+        $this->assertSame(sha1($photo['content']), sha1(DevSeedAttachmentFixtures::receiptPhoto()['content']));
+    }
+
     public function testPdfEscapesParenthesesInTheCaption(): void
     {
         $fixture = DevSeedAttachmentFixtures::pdf('Beleg (Kopie)');

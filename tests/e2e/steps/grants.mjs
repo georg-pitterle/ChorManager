@@ -117,3 +117,40 @@ export async function readSettlement(page, projectId) {
         actualTotal: parseMoney(await foot.nth(1).innerText()),
     };
 }
+
+/**
+ * Paket fürs Förderportal herunterladen (Knopf aus templates/grants/_portal_package.twig)
+ * und die Dateinamen im ZIP liefern. Gelesen wird nur das zentrale Verzeichnis – mehr
+ * braucht der Test nicht, und eine ZIP-Bibliothek ist im Projekt nicht vorhanden.
+ */
+export async function downloadPortalPackage(page) {
+    const [download] = await Promise.all([
+        page.waitForEvent('download', { timeout: 60_000 }),
+        page.locator('a.btn', { hasText: 'Für das Förderportal' }).click(),
+    ]);
+    const chunks = [];
+    for await (const chunk of await download.createReadStream()) {
+        chunks.push(chunk);
+    }
+
+    return { fileName: download.suggestedFilename(), entries: zipEntryNames(Buffer.concat(chunks)) };
+}
+
+function zipEntryNames(zip) {
+    const end = zip.lastIndexOf(Buffer.from([0x50, 0x4b, 0x05, 0x06]));
+    if (end < 0) {
+        throw new Error('Kein ZIP: Endsatz des zentralen Verzeichnisses fehlt.');
+    }
+    const count = zip.readUInt16LE(end + 10);
+    let offset = zip.readUInt32LE(end + 16);
+    const names = [];
+    for (let i = 0; i < count; i++) {
+        const nameLength = zip.readUInt16LE(offset + 28);
+        const extraLength = zip.readUInt16LE(offset + 30);
+        const commentLength = zip.readUInt16LE(offset + 32);
+        names.push(zip.toString('utf8', offset + 46, offset + 46 + nameLength));
+        offset += 46 + nameLength + extraLength + commentLength;
+    }
+
+    return names;
+}

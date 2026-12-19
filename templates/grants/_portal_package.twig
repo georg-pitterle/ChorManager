@@ -1,0 +1,54 @@
+{#
+    Download-Leiste der Förderübersicht und der Projektabrechnung: alle Rechnungen als ZIP und
+    das Paket fürs Förderportal mit Vorab-Prüfung. Die Prüfung ist eine Schätzung aus den
+    Metadaten der Anhänge; was der Bau tatsächlich ergibt, steht in der Aufstellung im Paket.
+
+    Erwartet: archive_url, portal_url, portal_plan (PortalPackagePlan)
+#}
+{% set _files = portal_plan.fileCount %}
+{% set _pdf_count = portal_plan.pdfFiles|length %}
+{% set _hint_count = portal_plan.hints|length %}
+<div class="grant-downloads grant-no-print mb-2">
+    <div class="d-flex flex-wrap justify-content-end gap-2">
+        <a href="{{ archive_url }}" class="btn btn-outline-primary">
+            <i class="bi bi-file-earmark-zip" aria-hidden="true"></i> Alle Rechnungen herunterladen
+        </a>
+        <a href="{{ portal_url }}" class="btn btn-outline-primary">
+            <i class="bi bi-cloud-arrow-up" aria-hidden="true"></i> Für das Förderportal
+        </a>
+    </div>
+    <details class="grant-portal-check">
+        <summary>
+            {% if _hint_count > 0 %}<i class="bi bi-exclamation-triangle text-warning" aria-hidden="true"></i>{% endif %}
+            Paket fürs Förderportal: {{ _files }} {{ _files == 1 ? "Datei" : "Dateien" }},
+            etwa {{ (portal_plan.estimatedBytes / 1048576)|number_format(1, ",", ".") }} MB
+            {%- if _hint_count > 0 %} · {{ _hint_count }} {{ _hint_count == 1 ? "Hinweis" : "Hinweise" }}{% endif %}
+        </summary>
+        <div class="grant-portal-check-body">
+            <p class="text-muted mb-1">
+                Grenzen des Portals: 10 MB je Datei, 6 Dateien je Antrag. Die Größen sind geschätzt.
+            </p>
+            <ul class="mb-1">
+                {% for file in portal_plan.files %}
+                    {% if file.kind == "pdf" %}
+                        <li>
+                            {{ _pdf_count == 1 ? "Rechnungen.pdf" : "Rechnungen " ~ loop.index ~ " von " ~ _pdf_count ~ ".pdf" }}
+                            – {{ loop.first ? "Aufstellung und " : "" }}{{ file.bookings|length }}
+                            {{ file.bookings|length == 1 ? "Buchung" : "Buchungen" }},
+                            etwa {{ (file.estimatedBytes / 1048576)|number_format(1, ",", ".") }} MB
+                        </li>
+                    {% else %}
+                        <li>{{ file.finance.running_number }}_{{ file.attachment.original_name }}</li>
+                    {% endif %}
+                {% endfor %}
+            </ul>
+            {% if _hint_count > 0 %}
+                <ul class="grant-portal-hints mb-0">
+                    {% for hint in portal_plan.hints %}
+                        <li>{{ hint.message }}</li>
+                    {% endfor %}
+                </ul>
+            {% endif %}
+        </div>
+    </details>
+</div>

@@ -14,6 +14,7 @@ use App\Services\Grants\GrantInvoiceArchiveService;
 use App\Services\Grants\GrantItemResolver;
 use App\Services\Grants\GrantOverview;
 use App\Services\Grants\GrantOverviewService;
+use App\Services\Grants\Portal\GrantPortalPackageService;
 use App\Util\AttachmentPreview;
 use Carbon\CarbonImmutable;
 use Psr\Http\Message\ResponseInterface as Response;
@@ -22,7 +23,8 @@ use Psr\Log\LoggerInterface;
 use Slim\Views\Twig;
 
 /**
- * Förderübersicht: laufende Kosten und Projekte, dazu die Rechnungen einzeln und als ZIP.
+ * Förderübersicht: laufende Kosten und Projekte, dazu die Rechnungen einzeln, als ZIP und als
+ * Paket fürs Förderportal.
  */
 class GrantController
 {
@@ -35,6 +37,7 @@ class GrantController
         private readonly GrantInvoiceArchiveService $archiveService,
         private readonly FileResponseFactory $files,
         private readonly GrantItemResolver $resolver,
+        private readonly GrantPortalPackageService $portalPackage,
         private readonly LoggerInterface $logger
     ) {
     }
@@ -51,6 +54,7 @@ class GrantController
             'to' => $to->format('Y-m-d'),
             'error' => $error,
             'archive_query' => self::archiveQuery($from, $to, $overview),
+            'portal_plan' => $this->portalPackage->plan($overview->rows),
             'can_assign_item' => $this->policy->canAssignItem(),
             'active_items' => $this->query->items(true),
             'projects' => $this->query->projects(),
@@ -71,6 +75,24 @@ class GrantController
         $name = 'Foerderuebersicht_' . $from->format('Y-m-d') . '_' . $to->format('Y-m-d') . '.zip'; // naming:ascii
         try {
             return $this->files->localFile($response, $path, $name, 'application/zip');
+        } finally {
+            @unlink($path);
+        }
+    }
+
+    /**
+     * Paket fürs Förderportal mit denselben Parametern wie die Seite: Aufstellung und Belege als
+     * PDF unter 10 MB, Office-Belege als eigene Dateien.
+     */
+    public function portalPackage(Request $request, Response $response): Response
+    {
+        ['from' => $from, 'to' => $to, 'shares' => $shares] = self::view($request->getQueryParams());
+        $overview = $this->overviewService->runningCosts($from, $to, $shares);
+        $period = $from->format('d.m.Y') . '–' . $to->format('d.m.Y');
+
+        $path = $this->portalPackage->build($overview->rows, true, 'Förderübersicht laufende Kosten ' . $period);
+        try {
+            return $this->files->localFile($response, $path, 'Förderportal ' . $period . '.zip', 'application/zip');
         } finally {
             @unlink($path);
         }

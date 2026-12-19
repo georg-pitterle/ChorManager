@@ -90,11 +90,10 @@
             {% if overview.rows is empty %}
                 <p class="text-muted">Keine Ausgaben mit Posten im gewählten Zeitraum.</p>
             {% else %}
-                <div class="d-flex justify-content-end mb-2 grant-filter">
-                    <a href="/grants/archive?{{ archive_query }}" class="btn btn-outline-primary">
-                        <i class="bi bi-file-earmark-zip" aria-hidden="true"></i> Alle Rechnungen herunterladen
-                    </a>
-                </div>
+                {{ include("grants/_portal_package.twig", {
+                    archive_url: "/grants/archive?" ~ archive_query,
+                    portal_url: "/grants/portal-package?" ~ archive_query,
+                }) }}
                 <div class="surface-card grant-items mb-3">
                     <div class="grant-item-head d-none d-md-grid">
                         <span>Posten</span>

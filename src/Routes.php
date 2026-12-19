@@ -339,6 +339,7 @@ return function (App $app) {
                     function (RouteCollectorProxy $grantGroup) {
                         $grantGroup->get('', [GrantController::class, 'index']);
                         $grantGroup->get('/archive', [GrantController::class, 'archive']);
+                        $grantGroup->get('/portal-package', [GrantController::class, 'portalPackage']);
                         $grantGroup->get('/invoices/{attachment_id:[0-9]+}', [GrantController::class, 'invoice']);
                         $grantGroup->get(
                             '/invoices/{attachment_id:[0-9]+}/download',
@@ -354,6 +355,10 @@ return function (App $app) {
                         $grantGroup->post('/projects', [GrantProjectController::class, 'create']);
                         $grantGroup->get('/projects/{id:[0-9]+}', [GrantProjectController::class, 'detail']);
                         $grantGroup->get('/projects/{id:[0-9]+}/archive', [GrantProjectController::class, 'archive']);
+                        $grantGroup->get(
+                            '/projects/{id:[0-9]+}/portal-package',
+                            [GrantProjectController::class, 'portalPackage']
+                        );
                         $grantGroup->post('/projects/{id:[0-9]+}/update', [GrantProjectController::class, 'update']);
                         $grantGroup->post('/projects/{id:[0-9]+}/delete', [GrantProjectController::class, 'delete']);
                         $grantGroup->post('/projects/{id:[0-9]+}/plan', [GrantProjectController::class, 'savePlan']);

@@ -6,10 +6,7 @@ namespace App\Services\Grants;
 
 use App\Models\Attachment;
 use App\Models\Finance;
-use App\Services\AttachmentContentMissingException;
-use App\Services\AttachmentStore;
 use App\Util\DecimalCents;
-use Psr\Log\LoggerInterface;
 
 /**
  * Packt die Rechnungen einer Förderübersicht oder Projektabrechnung in ein ZIP.
@@ -26,8 +23,7 @@ final class GrantInvoiceArchiveService
     private const MISSING_SUFFIX = ' (Datei fehlt)';
 
     public function __construct(
-        private readonly AttachmentStore $store,
-        private readonly LoggerInterface $logger
+        private readonly GrantAttachmentFiles $files
     ) {
     }
 
@@ -67,7 +63,7 @@ final class GrantInvoiceArchiveService
 
             foreach (array_values($rows) as $index => $row) {
                 $itemName = (string) $row->item->name;
-                $folder = sprintf('%02d %s', $index + 1, self::safeName($itemName, 'Posten'));
+                $folder = sprintf('%02d %s', $index + 1, GrantAttachmentFiles::safeName($itemName, 'Posten'));
                 $percent = $row instanceof GrantOverviewRow ? $row->sharePercent : 100;
                 /** @var array<string, true> $usedNames */
                 $usedNames = [];
@@ -84,9 +80,10 @@ final class GrantInvoiceArchiveService
                 foreach ($finances as $position => $finance) {
                     $entries = [];
                     foreach ($this->attachmentsOf($finance) as $metadata) {
-                        $baseName = $finance->running_number . '_' . self::safeName((string) $metadata->original_name, 'Datei');
-                        $entry = $folder . '/' . self::uniqueName($usedNames, $baseName);
-                        $source = $this->copyToTemp($metadata, $tempFiles);
+                        $fileName = GrantAttachmentFiles::safeName((string) $metadata->original_name, 'Datei');
+                        $baseName = $finance->running_number . '_' . $fileName;
+                        $entry = $folder . '/' . GrantAttachmentFiles::uniqueName($usedNames, $baseName);
+                        $source = $this->files->copyToTemp($metadata, $tempFiles, 'grant.archive.attachment_missing');
                         if ($source === null) {
                             $entries[] = $entry . self::MISSING_SUFFIX;
                             continue;
@@ -145,86 +142,6 @@ final class GrantInvoiceArchiveService
     private function attachmentsOf(Finance $finance): array
     {
         return $finance->attachments->sortBy('id')->values()->all();
-    }
-
-    /**
-     * Kopiert den Inhalt in eine Temp-Datei; fehlt die Datei auf der Platte, null und eine
-     * Warnung. Der Dateiname kommt nicht ins Protokoll (er stammt von der hochladenden Person).
-     */
-    /**
-     * @param list<string> $tempFiles nimmt die Temp-Datei auf, sobald es sie gibt - auch wenn
-     *                                das Kopieren danach scheitert, räumt build() sie weg
-     */
-    private function copyToTemp(Attachment $metadata, array &$tempFiles): ?string
-    {
-        $attachment = Attachment::find((int) $metadata->id);
-        try {
-            if ($attachment === null) {
-                throw new AttachmentContentMissingException((int) $metadata->id);
-            }
-            $source = $this->store->readStream($attachment);
-        } catch (AttachmentContentMissingException $exception) {
-            $this->logger->warning('Attachment content missing while building the grant invoice archive.', [
-                'event' => 'grant.archive.attachment_missing',
-                'attachment_id' => $exception->attachmentId,
-            ]);
-
-            return null;
-        }
-
-        $path = tempnam(sys_get_temp_dir(), 'grant-file');
-        if ($path !== false) {
-            $tempFiles[] = $path;
-        }
-        $target = $path === false ? false : fopen($path, 'wb');
-        if ($path === false || $target === false) {
-            fclose($source);
-            throw new \RuntimeException('Could not create temporary file for an attachment.');
-        }
-        try {
-            stream_copy_to_stream($source, $target);
-        } finally {
-            fclose($source);
-            fclose($target);
-        }
-
-        return $path;
-    }
-
-    /**
-     * Name als ein Pfadteil im ZIP: keine Pfadtrenner, kein `..`, keine Steuerzeichen und
-     * nichts, was Windows beim Entpacken ablehnt.
-     */
-    private static function safeName(string $name, string $fallback): string
-    {
-        $name = (string) preg_replace('/[\x00-\x1F\x7F]/', '_', $name);
-        $name = str_replace(['/', '\\', '..', ':', '*', '?', '"', '<', '>', '|'], '_', $name);
-        $name = trim($name);
-        // Windows verwirft Punkte und Leerzeichen am Ende eines Namens.
-        $name = (string) preg_replace('/[. ]+$/', '_', $name);
-
-        return $name !== '' ? $name : $fallback;
-    }
-
-    /**
-     * Hängt bei einem schon vergebenen Namen `_2`, `_3` … vor die Endung. Groß-/Kleinschreibung
-     * zählt nicht, damit sich die Dateien auch unter Windows nebeneinander entpacken lassen.
-     *
-     * @param array<string, true> $used
-     */
-    private static function uniqueName(array &$used, string $name): string
-    {
-        $dot = strrpos($name, '.');
-        $stem = $dot !== false && $dot > 0 ? substr($name, 0, $dot) : $name;
-        $extension = $dot !== false && $dot > 0 ? substr($name, $dot) : '';
-
-        $candidate = $name;
-        for ($counter = 2; isset($used[mb_strtolower($candidate)]); $counter++) {
-            $candidate = $stem . '_' . $counter . $extension;
-        }
-        $used[mb_strtolower($candidate)] = true;
-
-        return $candidate;
     }
 
     /**

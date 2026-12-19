@@ -53,6 +53,7 @@ RUN docker-php-ext-configure gd --with-freetype --with-jpeg \
     mbstring \
     pdo_mysql \
     gd \
+    exif \
     zip \
     pcntl \
     bcmath \

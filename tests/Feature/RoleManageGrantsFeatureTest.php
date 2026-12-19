@@ -17,6 +17,7 @@ use Psr\Http\Message\ServerRequestInterface;
 use Psr\Http\Server\RequestHandlerInterface;
 use Slim\Psr7\Factory\ServerRequestFactory;
 use Slim\Psr7\Response;
+use Tests\Feature\Grants\PortalPackageFixture;
 use Tests\Unit\Bootstrap;
 
 /**
@@ -24,6 +25,8 @@ use Tests\Unit\Bootstrap;
  */
 final class RoleManageGrantsFeatureTest extends TestCase
 {
+    use PortalPackageFixture;
+
     use BuildsControllers;
     use TestHttpHelpers;
     use TwigViewStubs;
@@ -71,14 +74,15 @@ final class RoleManageGrantsFeatureTest extends TestCase
             $query,
             new \App\Policies\GrantPolicy($_SESSION),
             new \App\Services\AttachmentDelivery(new \App\Services\AttachmentResponseFactory(), new \Psr\Log\NullLogger()),
-            new \App\Services\Grants\GrantInvoiceArchiveService(
+            new \App\Services\Grants\GrantInvoiceArchiveService(new \App\Services\Grants\GrantAttachmentFiles(
                 \App\Services\AttachmentStore::fromEnvironment(),
                 new \Psr\Log\NullLogger()
-            ),
+            )),
             new \App\Services\Files\FileResponseFactory(new \App\Services\Files\FileStorageRegistry(
                 new \App\Services\Files\LocalFileStorage(sys_get_temp_dir())
             )),
             new \App\Services\Grants\GrantItemResolver(),
+            $this->portalPackageService(),
             new \Psr\Log\NullLogger()
         );
 

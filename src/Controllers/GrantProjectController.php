@@ -15,6 +15,7 @@ use App\Services\Files\FileResponseFactory;
 use App\Services\Grants\GrantInvoiceArchiveService;
 use App\Services\Grants\GrantProjectException;
 use App\Services\Grants\GrantSettlementService;
+use App\Services\Grants\Portal\GrantPortalPackageService;
 use App\Util\AmountNormalizer;
 use App\Util\DecimalCents;
 use App\Util\InputValidator;
@@ -52,6 +53,7 @@ class GrantProjectController
         private readonly GrantPolicy $policy,
         private readonly GrantInvoiceArchiveService $archiveService,
         private readonly FileResponseFactory $files,
+        private readonly GrantPortalPackageService $portalPackage,
         ?LoggerInterface $logger = null
     ) {
         $this->logger = $logger ?? new NullLogger();
@@ -126,9 +128,12 @@ class GrantProjectController
         $uri = $request->getUri();
         ['success' => $success, 'error' => $error] = $this->takeFlash();
 
+        $overview = $this->settlementService->settle($project);
+
         return $this->view->render($response, 'grants/project.twig', [
             'project' => $project,
-            'overview' => $this->settlementService->settle($project),
+            'overview' => $overview,
+            'portal_plan' => $this->portalPackage->plan($overview->rows),
             'selectable_items' => $this->query->selectableItemsForPlan($project),
             'can_assign_item' => $this->policy->canAssignItem(),
             'active_items' => $this->query->items(true),
@@ -153,6 +158,27 @@ class GrantProjectController
         $path = $this->archiveService->build($this->settlementService->settle($project)->rows, false);
         try {
             return $this->files->localFile($response, $path, 'Abrechnung_' . $project->name . '.zip', 'application/zip');
+        } finally {
+            @unlink($path);
+        }
+    }
+
+    /**
+     * Paket fürs Förderportal zur Abrechnung, ohne Anteil-Spalten.
+     *
+     * @param array<string, string> $args
+     */
+    public function portalPackage(Request $request, Response $response, array $args): Response
+    {
+        $project = GrantProject::find((int) $args['id']);
+        if ($project === null) {
+            return $this->missing($response);
+        }
+
+        $rows = $this->settlementService->settle($project)->rows;
+        $path = $this->portalPackage->build($rows, false, 'Abrechnung ' . $project->name);
+        try {
+            return $this->files->localFile($response, $path, 'Förderportal ' . $project->name . '.zip', 'application/zip');
         } finally {
             @unlink($path);
         }

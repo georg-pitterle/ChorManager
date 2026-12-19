@@ -183,6 +183,19 @@ class DevSeedService
     ];
 
     /**
+     * Beleg der laufenden Kosten, wo er vom PDF abweicht: ein großes Handyfoto (wird im Paket
+     * fürs Förderportal verkleinert), ein Office-Beleg (geht als eigene Datei mit) und eine
+     * Buchung ohne Beleg (steht als Hinweis in der Vorab-Prüfung).
+     *
+     * @var array<string, 'photo'|'office'|null>
+     */
+    private const GRANT_RUNNING_COST_RECEIPTS = [
+        'Mikrofonkabel und Stative' => 'photo',
+        'Kopierlizenz Chorsätze' => 'office',
+        'Büromaterial Chorarchiv' => null,
+    ];
+
+    /**
      * Die Kurzform, in der die Freigaben hier geschrieben werden, und die
      * Zielgruppen-Kategorie, die daraus wird. Stand als anonyme Zuordnung
      * mitten im Ausdruck und schrieb die vier Kategorien als Zeichenketten aus;
@@ -2725,7 +2738,11 @@ class DevSeedService
                 continue;
             }
             $itemId = isset($row[4]) ? $itemIds[$row[4]] : null;
-            $this->seedGrantExpense($description, $amount, $year . '-' . $monthDay, $bank, [(int) $group->id], $itemId);
+            $receipt = \array_key_exists($description, self::GRANT_RUNNING_COST_RECEIPTS)
+                ? self::GRANT_RUNNING_COST_RECEIPTS[$description]
+                : 'pdf';
+            $date = $year . '-' . $monthDay;
+            $this->seedGrantExpense($description, $amount, $date, $bank, [(int) $group->id], $itemId, $receipt);
         }
     }
 
@@ -2768,7 +2785,8 @@ class DevSeedService
         foreach (self::GRANT_TRIP_EXPENSES as $expense) {
             $itemId = $expense['item'] === null ? null : $itemIds[$expense['item']];
             $date = $today->modify('-' . $expense['days_ago'] . ' days')->format('Y-m-d');
-            $this->seedGrantExpense($expense['description'], $expense['amount'], $date, $bank, [(int) $group->id], $itemId, true);
+            $groupIds = [(int) $group->id];
+            $this->seedGrantExpense($expense['description'], $expense['amount'], $date, $bank, $groupIds, $itemId, 'pdf');
         }
 
         $fixture = DevSeedAttachmentFixtures::pdf('Förderzusage Konzertreise Südtirol');
@@ -2802,7 +2820,7 @@ class DevSeedService
         ?FinanceAccount $account,
         array $groupIds,
         ?int $itemId,
-        bool $withReceipt = false
+        ?string $receipt = null
     ): void {
         if (Finance::query()->where('description', $description)->exists()) {
             return;
@@ -2826,11 +2844,15 @@ class DevSeedService
             $this->report['counts']['finance_grant_items']++;
         }
 
-        if (!$withReceipt) {
+        if ($receipt === null) {
             return;
         }
 
-        $fixture = DevSeedAttachmentFixtures::pdf('Rechnung: ' . $description);
+        $fixture = match ($receipt) {
+            'photo' => DevSeedAttachmentFixtures::receiptPhoto(),
+            'office' => DevSeedAttachmentFixtures::docx('Rechnung: ' . $description),
+            'pdf' => DevSeedAttachmentFixtures::pdf('Rechnung: ' . $description),
+        };
         $name = sprintf('beleg-%05d.%s', $finance->running_number, $fixture['extension']);
         $this->seedAttachment(null, [
             'entity_type' => Finance::ENTITY_TYPE,
