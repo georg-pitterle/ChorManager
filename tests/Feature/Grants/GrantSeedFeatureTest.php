@@ -119,8 +119,25 @@ final class GrantSeedFeatureTest extends TestCase
         ], $mapping);
         $this->assertArrayNotHasKey('Konzert', $mapping);
 
+        // Nach Art der Ausgabe statt reihum: Druckkosten (Plakate, Programmhefte) sind
+        // Werbung, Verpflegung ist nicht förderfähig und bleibt bewusst ohne Posten.
         $concert = (new ReflectionClass(DevSeedService::class))->getConstant('GRANT_CONCERT_ITEMS');
-        $this->assertSame(['Raummiete Konzert', 'Werbung', 'Gebühren (AKM)', null], $concert);
+        $this->assertSame(['Druckkosten' => 'Werbung', 'Verpflegung' => null], $concert);
+
+        // Saalmiete und AKM kommen als eigene Konzert-Buchungen mit eigenem Posten.
+        $running = (new ReflectionClass(DevSeedService::class))->getConstant('GRANT_RUNNING_COSTS');
+        $concertItems = [];
+        foreach ($running as $row) {
+            if ($row[1] === 'Konzert') {
+                $concertItems[] = $row[4] ?? null;
+            }
+        }
+        $this->assertSame(['Raummiete Konzert', 'Gebühren (AKM)'], $concertItems);
+        foreach ($running as $row) {
+            if (isset($row[4])) {
+                $this->assertContains($row[4], CreateGrantTables::START_ITEMS);
+            }
+        }
     }
 
     public function testTheSeedReportCountsTheGrantData(): void

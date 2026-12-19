@@ -130,10 +130,12 @@ class DevSeedService
     ];
 
     /**
-     * Posten der Ausgaben in der gemischten Gruppe „Konzert“, reihum nach Buchungsreihenfolge;
-     * null lässt die Buchung ohne Posten, damit der Hinweis in der Übersicht sichtbar wird.
+     * Posten der Ausgaben in der gemischten Gruppe „Konzert“, nach dem Anfang der Beschreibung.
+     * Druckkosten (Plakate, Programmhefte) zählen als Werbung. Verpflegung ist meist nicht
+     * förderfähig und bleibt bewusst ohne Posten – so zeigt die Übersicht den Hinweis mit einer
+     * Ausgabe, die man wirklich nicht zuordnet.
      */
-    private const GRANT_CONCERT_ITEMS = ['Raummiete Konzert', 'Werbung', 'Gebühren (AKM)', null];
+    private const GRANT_CONCERT_ITEMS = ['Druckkosten' => 'Werbung', 'Verpflegung' => null];
 
     private const GRANT_TRIP_NAME = 'Konzertreise Südtirol';
     private const GRANT_TRIP_GROUP = 'Konzertreise Südtirol 2027';
@@ -162,7 +164,10 @@ class DevSeedService
         ['description' => 'Verpflegung Probenwochenende Südtirol', 'amount' => 124.00, 'item' => null, 'days_ago' => 12],
     ];
 
-    /** Laufende Kosten im ersten Halbjahr des laufenden Jahres: Beschreibung, Gruppe, Betrag, Monat-Tag. */
+    /**
+     * Laufende Kosten im ersten Halbjahr des laufenden Jahres: Beschreibung, Gruppe, Betrag,
+     * Monat-Tag und optional ein eigener Posten am Beleg.
+     */
     private const GRANT_RUNNING_COSTS = [
         ['Chorsätze Frühjahrsprogramm', 'Notenmaterial', 386.50, '02-12'],
         ['Kopierlizenz Chorsätze', 'Notenmaterial', 129.00, '05-20'],
@@ -172,6 +177,9 @@ class DevSeedService
         ['Mikrofonkabel und Stative', 'Technik', 214.90, '03-18'],
         ['Fahrtkosten Auftritt Hall', 'Reise', 160.00, '04-22'],
         ['Büromaterial Chorarchiv', 'Sonstiges', 48.30, '05-05'],
+        // Gruppe „Konzert“ hat keinen Posten; diese beiden tragen ihn selbst am Beleg.
+        ['Saalmiete Frühjahrskonzert', 'Konzert', 380.00, '04-26', 'Raummiete Konzert'],
+        ['AKM-Gebühr Frühjahrskonzert', 'Konzert', 96.40, '05-12', 'Gebühren (AKM)'],
     ];
 
     /**
@@ -2664,7 +2672,7 @@ class DevSeedService
         }
 
         $this->seedConcertGrantItems($itemIds);
-        $this->seedGrantRunningCosts();
+        $this->seedGrantRunningCosts($itemIds);
         $this->seedGrantTrip($persistence, $itemIds);
     }
 
@@ -2687,8 +2695,13 @@ class DevSeedService
             ->orderBy('finances.id')
             ->get();
 
-        foreach ($expenses->values() as $index => $expense) {
-            $itemName = self::GRANT_CONCERT_ITEMS[$index % count(self::GRANT_CONCERT_ITEMS)];
+        foreach ($expenses as $expense) {
+            $itemName = null;
+            foreach (self::GRANT_CONCERT_ITEMS as $prefix => $candidate) {
+                if (str_starts_with((string) $expense->description, $prefix)) {
+                    $itemName = $candidate;
+                }
+            }
             if ($itemName === null || $expense->grant_item_id !== null) {
                 continue;
             }
@@ -2697,17 +2710,22 @@ class DevSeedService
         }
     }
 
-    private function seedGrantRunningCosts(): void
+    /**
+     * @param array<string, int> $itemIds
+     */
+    private function seedGrantRunningCosts(array $itemIds): void
     {
         $year = (int) date('Y');
         $bank = FinanceAccount::query()->where('type', FinanceAccount::TYPE_BANK)->orderBy('id')->first();
 
-        foreach (self::GRANT_RUNNING_COSTS as [$description, $groupName, $amount, $monthDay]) {
+        foreach (self::GRANT_RUNNING_COSTS as $row) {
+            [$description, $groupName, $amount, $monthDay] = $row;
             $group = FinanceGroup::query()->where('name', $groupName)->first();
             if ($group === null) {
                 continue;
             }
-            $this->seedGrantExpense($description, $amount, $year . '-' . $monthDay, $bank, [(int) $group->id], null);
+            $itemId = isset($row[4]) ? $itemIds[$row[4]] : null;
+            $this->seedGrantExpense($description, $amount, $year . '-' . $monthDay, $bank, [(int) $group->id], $itemId);
         }
     }
 
