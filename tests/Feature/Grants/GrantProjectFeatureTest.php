@@ -390,6 +390,32 @@ final class GrantProjectFeatureTest extends TestCase
         $this->assertStringContainsString('value="' . $active->id . '"', $html);
     }
 
+    /**
+     * Den Hinweis teilen sich Übersicht und Abrechnung. Ein Anteil gibt es nur in der Übersicht;
+     * in der Abrechnung führte der Satz „Auf sie wirkt kein Anteil“ in die Irre.
+     */
+    public function testSettlementHintSpeaksOfTheSumAndNotOfAShare(): void
+    {
+        $project = $this->project();
+        $expense = $this->expense();
+        $expense->groups()->sync([$project->finance_group_id]);
+        $twig = new \Twig\Environment(new \Twig\Loader\ChainLoader([
+            new \Twig\Loader\ArrayLoader(['layout.twig' => '{% block content %}{% endblock %}']),
+            new \Twig\Loader\FilesystemLoader(dirname(__DIR__, 3) . '/templates'),
+        ]));
+
+        $this->controller()->detail(
+            $this->makeRequest('GET', '/grants/projects/' . $project->id),
+            $this->makeResponse(),
+            ['id' => (string) $project->id]
+        );
+        $html = $twig->render('grants/project.twig', $this->rendered['data']);
+
+        $this->assertMatchesRegularExpression('/1\s+Ausgabe ohne Posten/', $html);
+        $this->assertStringContainsString('in der Summe der Abrechnung nicht enthalten', $html);
+        $this->assertStringNotContainsString('Anteil', $html);
+    }
+
     public function testDetailOfMissingProjectRedirectsToTheList(): void
     {
         $response = $this->controller()->detail(

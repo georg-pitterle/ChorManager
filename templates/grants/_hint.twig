@@ -1,4 +1,5 @@
-{# Hinweis: Ausgaben ohne eindeutigen Posten. Stehen in keiner Postenzeile und nicht in der Gesamtsumme. #}
+{# Hinweis: Ausgaben ohne eindeutigen Posten. Stehen in keiner Postenzeile und nicht in der Gesamtsumme.
+   for_settlement: Text für die Projektabrechnung (dort gibt es keinen Anteil). #}
 {% macro list(finances, id, can_assign_item, active_items, return_to) %}
     {% set _can_open_cashbook = session.can_read_finances or session.can_manage_finances %}
     <div class="table-responsive">
@@ -60,7 +61,11 @@
     <div class="alert alert-warning grant-hint" role="note">
         <p class="mb-2">
             <i class="bi bi-exclamation-triangle" aria-hidden="true"></i>
-            Diese Ausgaben stehen in keiner Postenzeile und sind in der Gesamtsumme nicht enthalten. Auf sie wirkt kein Anteil.
+            {% if for_settlement|default(false) %}
+                Diese Ausgaben der Projektgruppe haben keinen eindeutigen Posten und sind in der Summe der Abrechnung nicht enthalten. Setze den Posten an der Buchung, dann zählen sie mit.
+            {% else %}
+                Diese Ausgaben stehen in keiner Postenzeile und sind in der Gesamtsumme nicht enthalten. Auf sie wirkt kein Anteil.
+            {% endif %}
         </p>
         {% if overview.withoutItem is not empty %}
             <details class="grant-hint-block mb-2" id="grant-hint-none">

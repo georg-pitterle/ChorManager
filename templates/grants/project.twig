@@ -81,7 +81,7 @@
                 </p>
             </div>
 
-            {{ include("grants/_hint.twig") }}
+            {{ include("grants/_hint.twig", {for_settlement: true}) }}
 
             {% if overview.rows is empty %}
                 <p class="text-muted">Noch kein Plan und keine Ausgaben mit Posten.</p>

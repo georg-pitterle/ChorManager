@@ -144,6 +144,7 @@ final class GrantOverviewPageFeatureTest extends TestCase
         $html = $this->page(['from' => '2094-01-01', 'to' => '2094-06-30']);
 
         $this->assertStringContainsString('1 Ausgabe ohne Posten', $html);
+        $this->assertStringContainsString('Auf sie wirkt kein Anteil.', $html);
         $this->assertStringNotContainsString('/finances/bulk-grant-item', $html);
         // Ohne Finanzrecht führte der Link ins Kassabuch auf 403.
         $this->assertStringNotContainsString('im Kassabuch', $html);
