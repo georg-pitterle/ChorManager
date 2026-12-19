@@ -28,6 +28,8 @@ final class GrantPortalPackageService
     private const MISSING_EVENT = 'grant.portal_package.attachment_missing';
     private const MAX_MEASURE_ROUNDS = 4;
 
+    private readonly string $tempDirectory;
+
     public function __construct(
         private readonly PortalPackagePlanner $planner,
         private readonly PortalSummaryRenderer $renderer,
@@ -36,7 +38,11 @@ final class GrantPortalPackageService
         private readonly PdfAssemblerFactory $assemblers,
         private readonly LoggerInterface $logger,
         private readonly int $splitBytes = PortalLimits::SPLIT_BYTES,
+        ?string $tempDirectory = null,
     ) {
+        // Eigenes Verzeichnis nur für Tests: parallele Testprozesse teilen sich sonst /tmp
+        // und sähen beim Prüfen auf liegengebliebene Dateien die Arbeitsdateien der anderen.
+        $this->tempDirectory = $tempDirectory ?? sys_get_temp_dir();
     }
 
     /**
@@ -59,7 +65,7 @@ final class GrantPortalPackageService
     public function build(array $rows, bool $withShare, string $title): string
     {
         $started = microtime(true);
-        $workDir = self::createWorkDir();
+        $workDir = $this->createWorkDir();
         $zipPath = null;
 
         try {
@@ -233,8 +239,8 @@ final class GrantPortalPackageService
         // steht; die Angaben wachsen nur mit der Seitenzahl, das endet nach wenigen Runden.
         $measure = $this->assemblers->create();
         $summaryPages = $this->renderer->pageCount($measure, $title, $rows, $withShare, $hints);
+        $locations = $this->locations($pdfFiles, $summaryPages, $prepared, $officeNames);
         for ($round = 0; $round < self::MAX_MEASURE_ROUNDS; $round++) {
-            $locations = $this->locations($pdfFiles, $summaryPages, $prepared, $officeNames);
             $measured = $this->renderer->pageCount($measure, $title, $rows, $withShare, $hints, $locations);
             if ($measured === $summaryPages) {
                 break;
@@ -316,7 +322,7 @@ final class GrantPortalPackageService
      */
     private function zip(array $written, array $officeEntries): string
     {
-        $zipPath = tempnam(sys_get_temp_dir(), 'grant-portal-zip');
+        $zipPath = tempnam($this->tempDirectory, 'grant-portal-zip');
         if ($zipPath === false) {
             throw new \RuntimeException('Could not create temporary ZIP file.');
         }
@@ -390,9 +396,9 @@ final class GrantPortalPackageService
         );
     }
 
-    private static function createWorkDir(): string
+    private function createWorkDir(): string
     {
-        $path = sys_get_temp_dir() . '/grant-portal-' . bin2hex(random_bytes(8));
+        $path = $this->tempDirectory . '/grant-portal-' . bin2hex(random_bytes(8));
         if (!mkdir($path, 0700)) {
             throw new \RuntimeException('Could not create the working directory.');
         }

@@ -29,6 +29,7 @@ use Tests\Unit\Bootstrap;
  */
 final class GrantPortalPackageServiceTest extends TestCase
 {
+    use PortalPackageFixture;
     use FinanceAccountFixture;
 
     private const PDF_FIXTURES = __DIR__ . '/../../Fixtures/pdf/';
@@ -241,7 +242,8 @@ final class GrantPortalPackageServiceTest extends TestCase
             new GrantAttachmentFiles(AttachmentStore::fromEnvironment(), $logger),
             $this->assemblers,
             $logger,
-            $splitBytes
+            $splitBytes,
+            self::portalTempDirectory()
         );
     }
 
@@ -360,7 +362,7 @@ final class GrantPortalPackageServiceTest extends TestCase
     /** @return list<string> */
     private static function grantTempFiles(): array
     {
-        $files = glob(sys_get_temp_dir() . '/grant-portal-*') ?: [];
+        $files = self::portalWorkFiles();
         sort($files);
 
         return $files;

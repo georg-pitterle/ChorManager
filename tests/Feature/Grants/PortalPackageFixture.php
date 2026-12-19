@@ -28,7 +28,28 @@ trait PortalPackageFixture
             $images,
             new GrantAttachmentFiles(AttachmentStore::fromEnvironment(), $logger),
             new TcLibPdfAssemblerFactory(),
-            $logger
+            $logger,
+            tempDirectory: self::portalTempDirectory()
         );
+    }
+
+    /**
+     * Ein Temp-Verzeichnis je Testprozess: Im parallelen Lauf teilen sich die Prozesse /tmp,
+     * und die Prüfung auf liegengebliebene Arbeitsdateien sähe die der anderen.
+     */
+    private static function portalTempDirectory(): string
+    {
+        $directory = sys_get_temp_dir() . '/portal-test-' . (getenv('TEST_TOKEN') ?: '0');
+        if (!is_dir($directory)) {
+            mkdir($directory, 0700, true);
+        }
+
+        return $directory;
+    }
+
+    /** @return list<string> */
+    private static function portalWorkFiles(): array
+    {
+        return glob(self::portalTempDirectory() . '/grant-portal-*') ?: [];
     }
 }

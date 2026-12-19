@@ -543,7 +543,7 @@ final class GrantInvoiceArchiveFeatureTest extends TestCase
         $this->attachment($finance, 'Noten.pdf', (string) file_get_contents(dirname(__DIR__, 2) . '/Fixtures/pdf/plain.pdf'));
         $income = $this->finance('500.00', self::YEAR . '-02-03', 'Spende', [$group], Finance::TYPE_INCOME);
         $this->attachment($income, 'Spende.xlsx', 'spende', self::XLSX);
-        $before = $this->portalWorkFiles();
+        $before = self::portalWorkFiles();
 
         $response = $this->overviewController()->portalPackage(
             $this->makeRequest('GET', '/grants/portal-package', [], [
@@ -560,7 +560,7 @@ final class GrantInvoiceArchiveFeatureTest extends TestCase
             "filename*=UTF-8''" . rawurlencode('Förderportal 01.01.' . self::YEAR . '–30.06.' . self::YEAR . '.zip'),
             $response->getHeaderLine('Content-Disposition')
         );
-        $this->assertSame($before, $this->portalWorkFiles(), 'Temp-Dateien bleiben liegen');
+        $this->assertSame($before, self::portalWorkFiles(), 'Temp-Dateien bleiben liegen');
         $files = $this->zipFromBody((string) $response->getBody());
         $this->assertSame(['Rechnungen.pdf'], array_keys($files), 'Einnahmen gehören nicht ins Paket.');
         $this->assertStringStartsWith('%PDF', $files['Rechnungen.pdf']);
@@ -648,12 +648,6 @@ final class GrantInvoiceArchiveFeatureTest extends TestCase
 
         $this->assertStringContainsString('href="/grants/projects/' . $project->id . '/portal-package"', $html);
         $this->assertStringContainsString('1 Datei', $html);
-    }
-
-    /** @return list<string> */
-    private function portalWorkFiles(): array
-    {
-        return glob(sys_get_temp_dir() . '/grant-portal-*') ?: [];
     }
 
     private function invoice(string $method, int $attachmentId): ResponseInterface
