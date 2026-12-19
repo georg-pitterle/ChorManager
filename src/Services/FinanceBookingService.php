@@ -98,7 +98,12 @@ class FinanceBookingService
                     // Geprüft wird nur, was sich ändert: Wer eine alte Buchung
                     // unverändert speichert, scheitert nicht an einem Konflikt,
                     // der ohne sein Zutun entstanden ist.
-                    $currentIds = $finance->groups()->pluck('finance_groups.id')->map('intval')->sort()->values()->all();
+                    $currentIds = $finance->groups()
+                        ->pluck('finance_groups.id')
+                        ->map(static fn ($id): int => (int) $id)
+                        ->sort()
+                        ->values()
+                        ->all();
                     $sortedIds = $groupIds;
                     sort($sortedIds);
                     $currentYear = $this->budgetRule->fiscalYearOf(
@@ -249,7 +254,11 @@ class FinanceBookingService
 
             // Die Gegenbuchung trägt dieselben Gruppen, sonst hebt sie das Original
             // im Bericht nicht in denselben Gruppen auf.
-            $this->syncGroups($reversal, $original->groups()->pluck('finance_groups.id')->map('intval')->all());
+            $originalGroupIds = $original->groups()
+                ->pluck('finance_groups.id')
+                ->map(static fn ($id): int => (int) $id)
+                ->all();
+            $this->syncGroups($reversal, $originalGroupIds);
 
             $this->journal->recordReverse($reversal, $original, $actorId);
         });
@@ -312,7 +321,7 @@ class FinanceBookingService
                         continue;
                     }
 
-                    $currentIds = $finance->groups->pluck('id')->map('intval')->all();
+                    $currentIds = $finance->groups->pluck('id')->map(static fn ($id): int => (int) $id)->all();
                     $newIds = match (true) {
                         $groupId === null => $currentIds,
                         $mode === self::BULK_ADD => array_values(array_unique([...$currentIds, $groupId])),

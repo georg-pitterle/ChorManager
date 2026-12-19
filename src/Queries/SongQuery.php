@@ -36,7 +36,14 @@ class SongQuery
             // UserQuery::findIncludingArchived(). Die Detailmaske lädt es weiter,
             // dort steht der Projektname auch (SongLibraryController::show()).
             'projectAssignments',
-        ])->orderBy('title', 'asc');
+        ])
+            ->orderBy('title', 'asc')
+            // Die Kennung bricht den Gleichstand: Zwei Lieder mit demselben Titel
+            // lassen die Reihenfolge sonst dem Treiber, und die Übersicht stand
+            // zwischen zwei Aufrufen verschieden herum. Dieselbe Entscheidung wie
+            // bei ProjectQuery::findCurrentProjectId() und
+            // ProgramQuery::projectSongsForSelect().
+            ->orderBy('id', 'asc');
 
         if ($search !== '') {
             // Die Platzhalter von LIKE werden maskiert: Im Suchfeld sind "%" und "_"
@@ -63,13 +70,18 @@ class SongQuery
     }
 
     /**
-     * Kategorien nach Reihenfolge, bei Gleichstand nach Name.
+     * Kategorien nach Reihenfolge, bei Gleichstand nach Name und zuletzt nach
+     * Kennung - zwei gleich benannte Kategorien derselben Stufe lassen die
+     * Reihenfolge sonst dem Treiber.
      *
      * @return Collection<int, Category>
      */
     public function categoriesInOrder(): Collection
     {
-        return Category::orderBy('sort_order', 'asc')->orderBy('name', 'asc')->get();
+        return Category::orderBy('sort_order', 'asc')
+            ->orderBy('name', 'asc')
+            ->orderBy('id', 'asc')
+            ->get();
     }
 
     /** @return Collection<int, Project> */

@@ -99,7 +99,8 @@ class PollAudienceService extends AudienceOwnerService
             return $candidates->take(0);
         }
 
-        $sets = $this->filters->conditionSetsForOwners(self::OWNER, $candidates->pluck('id')->map('intval')->all());
+        $candidateIds = $candidates->pluck('id')->map(static fn ($id): int => (int) $id)->all();
+        $sets = $this->filters->conditionSetsForOwners(self::OWNER, $candidateIds);
 
         return $candidates
             ->filter(fn (Poll $poll): bool => $this->filters->fitsAny($profile, $sets[(int) $poll->id] ?? []))

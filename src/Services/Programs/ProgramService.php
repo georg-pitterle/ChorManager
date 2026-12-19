@@ -224,7 +224,7 @@ final class ProgramService
         DB::connection()->transaction(function () use ($item): void {
             $program = $item->program()->firstOrFail();
             $item->delete();
-            $this->renumber($program, $program->items()->pluck('id')->map('intval')->all());
+            $this->renumber($program, $program->items()->pluck('id')->map(static fn ($id): int => (int) $id)->all());
         });
     }
 
@@ -233,7 +233,7 @@ final class ProgramService
      */
     public function reorder(Program $program, array $itemIds): void
     {
-        $current = $program->items()->pluck('id')->map('intval')->all();
+        $current = $program->items()->pluck('id')->map(static fn ($id): int => (int) $id)->all();
         $given = array_map('intval', $itemIds);
         $sortedCurrent = $current;
         $sortedGiven = $given;
@@ -260,7 +260,7 @@ final class ProgramService
             ->where('type', ProgramItem::TYPE_SONG)
             ->whereNotNull('song_id')
             ->pluck('song_id')
-            ->map('intval')
+            ->map(static fn ($id): int => (int) $id)
             ->all();
 
         return $this->projectSongs((int) $program->project_id)
@@ -419,7 +419,10 @@ final class ProgramService
     /** @return list<int> */
     private function projectSongIdList(int $projectId): array
     {
-        return ProjectSongAssignment::where('project_id', $projectId)->pluck('song_id')->map('intval')->all();
+        return ProjectSongAssignment::where('project_id', $projectId)
+            ->pluck('song_id')
+            ->map(static fn ($id): int => (int) $id)
+            ->all();
     }
 
     /**

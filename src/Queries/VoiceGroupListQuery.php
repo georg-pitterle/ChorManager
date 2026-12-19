@@ -57,6 +57,10 @@ class VoiceGroupListQuery
             ->with(['project', 'columns'])
             ->whereIn('voice_group_id', $voiceGroupIds)
             ->orderBy('title')
+            // Zwei gleich betitelte Listen lassen die Reihenfolge sonst dem
+            // Treiber, und die Übersicht stand damit zwischen zwei Aufrufen
+            // verschieden herum.
+            ->orderBy('id')
             ->get();
     }
 

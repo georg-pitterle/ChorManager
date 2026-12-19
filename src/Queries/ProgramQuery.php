@@ -29,6 +29,11 @@ final class ProgramQuery
             ->join('events', 'events.id', '=', 'programs.event_id')
             ->where('events.starts_at', $past ? '<' : '>=', Carbon::today())
             ->orderBy('events.starts_at', $past ? 'desc' : 'asc')
+            // Zwei Termine zur selben Zeit lassen die Reihenfolge sonst dem
+            // Treiber; die Übersicht stand damit zwischen zwei Aufrufen
+            // verschieden herum. Die Kennung ist qualifiziert, weil der JOIN
+            // `events.id` daneben stellt.
+            ->orderBy('programs.id', 'asc')
             ->with(['event', 'project', 'items.song'])
             ->get();
     }
@@ -44,6 +49,8 @@ final class ProgramQuery
             ->select('programs.*')
             ->join('events', 'events.id', '=', 'programs.event_id')
             ->orderBy('events.starts_at', 'desc')
+            // Gleichstandsbrecher wie in forOverview().
+            ->orderBy('programs.id', 'asc')
             ->with(['event', 'project'])
             ->get();
     }
