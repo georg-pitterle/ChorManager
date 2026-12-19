@@ -39,6 +39,20 @@ final class DevSeedAttachmentFixturesTest extends TestCase
         $this->assertStringContainsString('Beleg \\(Kopie\\)', $fixture['content']);
     }
 
+    /**
+     * Die Standardschrift Helvetica liest Bytes als WinAnsi. Ein UTF-8-„ö“ (zwei
+     * Bytes) erschien in der Vorschau als „Ã¶“ – „Förderzusage“ wurde zu
+     * „FÃ¶rderzusage“.
+     */
+    public function testPdfWritesUmlautsInTheFontsEncoding(): void
+    {
+        $content = DevSeedAttachmentFixtures::pdf('Förderzusage Südtirol')['content'];
+
+        $this->assertStringContainsString('/Encoding /WinAnsiEncoding', $content);
+        $this->assertStringContainsString("(F\xF6rderzusage S\xFCdtirol)", $content);
+        $this->assertStringNotContainsString('Förderzusage', $content);
+    }
+
     public function testPngCarriesTheSignature(): void
     {
         $fixture = DevSeedAttachmentFixtures::png('Notenblatt');

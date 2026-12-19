@@ -30,7 +30,10 @@ final class DevSeedAttachmentFixtures
     {
         // Rückstrich und Klammern beenden in PDF eine Textzeichenkette. Ein
         // Betreff wie "Beleg (Kopie)" machte die Datei sonst unlesbar.
-        $escaped = str_replace(['\\', '(', ')'], ['\\\\', '\\(', '\\)'], $caption);
+        // Helvetica liest die Bytes als WinAnsi (Windows-1252); UTF-8 käme als
+        // „Ã¶“ statt „ö“ heraus. Zeichen außerhalb davon werden zu „?“.
+        $winAnsi = (string) mb_convert_encoding($caption, 'Windows-1252', 'UTF-8');
+        $escaped = str_replace(['\\', '(', ')'], ['\\\\', '\\(', '\\)'], $winAnsi);
         $stream = 'BT /F1 18 Tf 60 700 Td (' . $escaped . ') Tj ET';
 
         $content = "%PDF-1.4\n"
@@ -40,7 +43,7 @@ final class DevSeedAttachmentFixtures
             . "/Resources << /Font << /F1 5 0 R >> >> /Contents 4 0 R >> endobj\n"
             . '4 0 obj << /Length ' . strlen($stream) . " >> stream\n"
             . $stream . "\nendstream endobj\n"
-            . "5 0 obj << /Type /Font /Subtype /Type1 /BaseFont /Helvetica >> endobj\n"
+            . "5 0 obj << /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >> endobj\n"
             . "trailer << /Root 1 0 R /Size 6 >>\n"
             . "%%EOF\n";
 
