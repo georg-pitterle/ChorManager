@@ -132,12 +132,12 @@ final class ProgramControllerFeatureTest extends TestCase
         $this->assertStringContainsString('19:30', $html);
         $this->assertStringContainsString('19:34', $html);
         $this->assertStringContainsString('19:36', $html);
-        $this->assertStringContainsString('· Chor XY', $html);
+        $this->assertMatchesRegularExpression('/program-item-subtitle">Chor XY</', $html);
         $this->assertStringContainsString('Lied gelöscht', $html);
         $this->assertStringContainsString('Weg alt', $html);
-        $this->assertStringContainsString('2 Projektlieder fehlen im Programm', $html);
         $text = preg_replace('/\s+/', ' ', strip_tags($html));
-        $this->assertMatchesRegularExpression('/Gesamt: 6 min · 2 Punkte ohne Dauer/u', (string) $text);
+        $this->assertMatchesRegularExpression('/Gesamt: 6 min · Ende ≈ 19:36 · Termin bis 21:30/u', (string) $text);
+        $this->assertMatchesRegularExpression('/≈ geschätzt: 2 Punkte ohne Dauer/u', (string) $text);
     }
 
     public function testTimesAfterAGapAreEstimatedAndTheGapIsNamed(): void
@@ -285,12 +285,209 @@ final class ProgramControllerFeatureTest extends TestCase
         $program = $this->makeProgram($this->makeProgramEvent(), $this->makeProgramProject());
 
         $this->controller()->addItem(
-            $this->makeRequest('POST', '/programs/' . $program->id . '/items', ['type' => ProgramItem::TYPE_BREAK]),
+            $this->makeRequest('POST', '/programs/' . $program->id . '/items', ['type' => ProgramItem::TYPE_OTHER]),
             $this->makeResponse(),
             ['id' => (string) $program->id]
         );
 
         $this->assertSame('Bitte einen Titel angeben.', $_SESSION['error'] ?? null);
+        $this->assertSame(0, $program->items()->count());
+    }
+
+    public function testAddingAsJsonReturnsTheRenderedRowAtItsPosition(): void
+    {
+        $project = $this->makeProgramProject();
+        $song = $this->makeProgramSong('Abendlied', 210, $project);
+        $program = $this->makeProgram($this->makeProgramEvent([$project]), $project);
+        $first = $this->makeProgramItem($program, ['type' => ProgramItem::TYPE_SPEECH, 'title' => 'Begrüßung']);
+        $last = $this->makeProgramItem($program, ['type' => ProgramItem::TYPE_OTHER, 'title' => 'Dank']);
+
+        $response = $this->controller()->addItem(
+            $this->jsonRequest('/programs/' . $program->id . '/items', [
+                'type' => ProgramItem::TYPE_SONG,
+                'song_id' => (string) $song->id,
+                'position' => '2',
+            ]),
+            $this->makeResponse(),
+            ['id' => (string) $program->id]
+        );
+
+        $payload = $this->json($response, 201);
+        $this->assertStringContainsString('class="program-item', $payload['html']);
+        $this->assertStringContainsString('id="program-item-' . $payload['item_id'] . '"', $payload['html']);
+        $this->assertSame([(int) $song->id], $payload['planned_song_ids']);
+        $this->assertSame(
+            [(int) $first->id, $payload['item_id'], (int) $last->id],
+            $program->items()->pluck('id')->map('intval')->all()
+        );
+        $this->assertArrayNotHasKey('success', $_SESSION);
+    }
+
+    public function testAValidationErrorAsJsonNamesTheField(): void
+    {
+        $program = $this->makeProgram($this->makeProgramEvent(), $this->makeProgramProject());
+
+        $response = $this->controller()->addItem(
+            $this->jsonRequest('/programs/' . $program->id . '/items', ['type' => ProgramItem::TYPE_EXTERNAL_SONG]),
+            $this->makeResponse(),
+            ['id' => (string) $program->id]
+        );
+
+        $this->assertSame(['field' => 'title', 'message' => 'Bitte einen Titel angeben.'], $this->json($response, 422));
+        $this->assertArrayNotHasKey('error', $_SESSION);
+        $this->assertSame(0, $program->items()->count());
+    }
+
+    public function testUpdatingAsJsonKeepsAllFieldsTheClientSent(): void
+    {
+        $program = $this->makeProgram($this->makeProgramEvent(), $this->makeProgramProject());
+        $item = $this->makeProgramItem($program, ['type' => ProgramItem::TYPE_EXTERNAL_SONG, 'title' => 'Alt']);
+
+        $response = $this->controller()->updateItem(
+            $this->jsonRequest('/programs/' . $program->id . '/items/' . $item->id, [
+                'type' => ProgramItem::TYPE_EXTERNAL_SONG,
+                'title' => 'Northern Lights',
+                'composer' => 'Ola Gjeilo',
+                'arranger' => '',
+                'duration' => '4:30',
+                'performers' => 'Gastchor',
+                'notes' => 'Licht dimmen',
+                'show_in_booklet' => '1',
+            ]),
+            $this->makeResponse(),
+            ['id' => (string) $program->id, 'itemId' => (string) $item->id]
+        );
+
+        $payload = $this->json($response, 200);
+        $this->assertSame((int) $item->id, $payload['item_id']);
+        $this->assertStringContainsString('Northern Lights', $payload['html']);
+        $fresh = $item->fresh();
+        $this->assertSame('Ola Gjeilo', $fresh?->composer);
+        $this->assertSame(270, $fresh?->duration_seconds);
+        $this->assertSame('Licht dimmen', $fresh?->notes);
+        $this->assertArrayNotHasKey('success', $_SESSION);
+    }
+
+    public function testDeletingAsJsonReturnsEverythingToRestoreIt(): void
+    {
+        $program = $this->makeProgram($this->makeProgramEvent(), $this->makeProgramProject());
+        $this->makeProgramItem($program, ['type' => ProgramItem::TYPE_SPEECH, 'title' => 'Begrüßung']);
+        $item = $this->makeProgramItem($program, [
+            'type' => ProgramItem::TYPE_OTHER,
+            'title' => 'Blumen',
+            'notes' => 'hinter der Bühne',
+            'duration_seconds' => 90,
+            'show_in_booklet' => true,
+        ]);
+        $this->makeProgramItem($program, ['type' => ProgramItem::TYPE_OTHER, 'title' => 'Zugabe']);
+        $args = ['id' => (string) $program->id];
+
+        $deleted = $this->json($this->controller()->deleteItem(
+            $this->jsonRequest('/programs/' . $program->id . '/items/' . $item->id . '/delete', []),
+            $this->makeResponse(),
+            $args + ['itemId' => (string) $item->id]
+        ), 200);
+
+        $restore = $deleted['restore'];
+        $this->assertSame(2, $restore['position']);
+        $this->assertSame('1:30', $restore['duration']);
+        $this->assertSame(2, $program->items()->count());
+
+        $back = $this->json($this->controller()->addItem(
+            $this->jsonRequest('/programs/' . $program->id . '/items', array_map(
+                static fn ($value): string => (string) $value,
+                $restore
+            )),
+            $this->makeResponse(),
+            $args
+        ), 201);
+
+        $again = ProgramItem::find($back['item_id']);
+        $this->assertSame('Blumen', $again?->title);
+        $this->assertSame('hinter der Bühne', $again?->notes);
+        $this->assertSame(90, $again?->duration_seconds);
+        $this->assertSame(2, $again?->position);
+        $this->assertTrue((bool) $again?->show_in_booklet);
+    }
+
+    public function testRestoringASongThatLeftTheProjectExplainsWhy(): void
+    {
+        $project = $this->makeProgramProject();
+        $song = $this->makeProgramSong('Weg', 100, $project);
+        $program = $this->makeProgram($this->makeProgramEvent([$project]), $project);
+        $item = $this->makeProgramItem($program, ['type' => ProgramItem::TYPE_SONG, 'song_id' => $song->id, 'title' => 'x']);
+        $args = ['id' => (string) $program->id];
+
+        $restore = $this->json($this->controller()->deleteItem(
+            $this->jsonRequest('/programs/' . $program->id . '/items/' . $item->id . '/delete', []),
+            $this->makeResponse(),
+            $args + ['itemId' => (string) $item->id]
+        ), 200)['restore'];
+        $this->assertSame((int) $song->id, $restore['song_id']);
+        \App\Models\ProjectSongAssignment::where('song_id', $song->id)->delete();
+
+        $response = $this->controller()->addItem(
+            $this->jsonRequest('/programs/' . $program->id . '/items', array_map(
+                static fn ($value): string => (string) $value,
+                $restore
+            )),
+            $this->makeResponse(),
+            $args
+        );
+
+        $this->assertSame(
+            ['field' => 'song_id', 'message' => 'Dieses Lied ist dem Projekt nicht zugeordnet.'],
+            $this->json($response, 422)
+        );
+    }
+
+    public function testAMissingItemAsJsonAnswersNotFoundAsJson(): void
+    {
+        $program = $this->makeProgram($this->makeProgramEvent(), $this->makeProgramProject());
+
+        $response = $this->controller()->deleteItem(
+            $this->jsonRequest('/programs/' . $program->id . '/items/999999/delete', []),
+            $this->makeResponse(),
+            ['id' => (string) $program->id, 'itemId' => '999999']
+        );
+
+        $this->assertArrayHasKey('message', $this->json($response, 404));
+    }
+
+    public function testAddingToAMissingProgramAsJsonAnswersNotFoundAsJson(): void
+    {
+        $response = $this->controller()->addItem(
+            $this->jsonRequest('/programs/999999/items', ['type' => ProgramItem::TYPE_BREAK]),
+            $this->makeResponse(),
+            ['id' => '999999']
+        );
+
+        $this->assertSame(['message' => ProgramController::NOT_FOUND], $this->json($response, 404));
+    }
+
+    public function testWithoutJsonTheRoutesStillRedirect(): void
+    {
+        $program = $this->makeProgram($this->makeProgramEvent(), $this->makeProgramProject());
+        $item = $this->makeProgramItem($program, ['type' => ProgramItem::TYPE_BREAK]);
+        $args = ['id' => (string) $program->id, 'itemId' => (string) $item->id];
+
+        $update = $this->controller()->updateItem(
+            $this->makeRequest('POST', '/programs/' . $program->id . '/items/' . $item->id, [
+                'type' => ProgramItem::TYPE_BREAK,
+                'duration' => '15',
+            ]),
+            $this->makeResponse(),
+            $args
+        );
+        $this->assertRedirect($update, '/programs/' . $program->id);
+        $this->assertSame('Programmpunkt gespeichert.', $_SESSION['success'] ?? null);
+
+        $delete = $this->controller()->deleteItem(
+            $this->makeRequest('POST', '/programs/' . $program->id . '/items/' . $item->id . '/delete'),
+            $this->makeResponse(),
+            $args
+        );
+        $this->assertRedirect($delete, '/programs/' . $program->id);
         $this->assertSame(0, $program->items()->count());
     }
 
@@ -421,6 +618,100 @@ final class ProgramControllerFeatureTest extends TestCase
         $this->assertSame(404, $missing->getStatusCode());
     }
 
+    /**
+     * Die Palette bietet jede Art außer "Lied" an - Lieder kommen einzeln als
+     * Projektlieder. Ein schon geplantes Lied ist da, aber verborgen: Entfernt
+     * man es aus dem Ablauf, blendet der Planer es ohne Neuladen wieder ein.
+     */
+    public function testThePaletteListsTypesAndOnlyUnplannedProjectSongs(): void
+    {
+        $project = $this->makeProgramProject();
+        $planned = $this->makeProgramSong('Geplant', 200, $project);
+        $open = $this->makeProgramSong('Offen', 245, $project);
+        $program = $this->makeProgram($this->makeProgramEvent([$project]), $project);
+        $this->makeProgramItem($program, ['type' => ProgramItem::TYPE_SONG, 'song_id' => $planned->id, 'title' => 'x']);
+
+        $html = $this->body($this->show($program));
+
+        foreach (['external_song', 'speech', 'break', 'changeover', 'other'] as $type) {
+            $this->assertStringContainsString('data-palette-type="' . $type . '"', $html, $type);
+        }
+        $this->assertStringNotContainsString('data-palette-type="song"', $html);
+        $this->assertMatchesRegularExpression('/data-palette-song="' . $planned->id . '"[^>]*\shidden/', $html);
+        $this->assertMatchesRegularExpression('/data-palette-song="' . $open->id . '"(?![^>]*\shidden)[^>]*>/', $html);
+        $this->assertStringContainsString('4:05 min', $html);
+        $this->assertStringNotContainsString('program-missing-songs', $html);
+    }
+
+    public function testThePaletteSaysWhenEveryProjectSongIsPlanned(): void
+    {
+        $project = $this->makeProgramProject();
+        $song = $this->makeProgramSong('Einziges', 200, $project);
+        $program = $this->makeProgram($this->makeProgramEvent([$project]), $project);
+        $this->makeProgramItem($program, ['type' => ProgramItem::TYPE_SONG, 'song_id' => $song->id, 'title' => 'x']);
+
+        $html = $this->body($this->show($program));
+
+        $this->assertMatchesRegularExpression('/<p[^>]*data-palette-songs-done(?![^>]*\shidden)[^>]*>\s*Alle Projektlieder im Programm/u', $html);
+    }
+
+    public function testABreakRendersAsDividerWithThePartTotalBefore(): void
+    {
+        $program = $this->makeProgram($this->makeProgramEvent(), $this->makeProgramProject());
+        $this->makeProgramItem($program, ['type' => ProgramItem::TYPE_SPEECH, 'title' => 'Begrüßung', 'duration_seconds' => 600]);
+        $this->makeProgramItem($program, ['type' => ProgramItem::TYPE_OTHER, 'title' => 'Dank', 'duration_seconds' => 1920]);
+        $this->makeProgramItem($program, ['type' => ProgramItem::TYPE_BREAK, 'duration_seconds' => 1200]);
+        $this->makeProgramItem($program, ['type' => ProgramItem::TYPE_OTHER, 'title' => 'Zugabe', 'duration_seconds' => 300]);
+
+        $html = $this->body($this->show($program));
+        $text = (string) preg_replace('/\s+/', ' ', strip_tags($html));
+
+        $this->assertStringContainsString('program-break', $html);
+        $this->assertStringContainsString('1. Teil · 42 min', $text);
+        $this->assertStringContainsString('Pause · 20 min', $text);
+        $this->assertStringContainsString('2. Teil · 5 min', $text);
+    }
+
+    public function testTheHeaderComparesTheEndWithTheEventEnd(): void
+    {
+        $program = $this->makeProgram($this->makeProgramEvent(), $this->makeProgramProject());
+        $this->makeProgramItem($program, ['type' => ProgramItem::TYPE_OTHER, 'title' => 'Lang', 'duration_seconds' => 8100]);
+
+        $text = (string) preg_replace('/\s+/', ' ', strip_tags($this->body($this->show($program))));
+
+        $this->assertStringContainsString('Ende 21:45 · Termin bis 21:30', $text);
+        $this->assertStringContainsString('Programm endet 15 min nach Terminende', $text);
+    }
+
+    public function testDeletingTheProgramLivesAtTheBottom(): void
+    {
+        $program = $this->makeProgram($this->makeProgramEvent(), $this->makeProgramProject());
+
+        $html = $this->body($this->show($program));
+
+        $export = strpos($html, 'id="program-export-title"');
+        $delete = strpos($html, 'action="/programs/' . $program->id . '/delete"');
+        $this->assertNotFalse($export);
+        $this->assertNotFalse($delete);
+        $this->assertGreaterThan($export, $delete);
+        $this->assertMatchesRegularExpression('/<p class="text-muted mb-0">\s*Programm ·/u', $html);
+    }
+
+    public function testARowShowsTheTypeForAnUntitledSpeechAndWhoSpeaks(): void
+    {
+        $program = $this->makeProgram($this->makeProgramEvent(), $this->makeProgramProject());
+        $this->makeProgramItem($program, [
+            'type' => ProgramItem::TYPE_SPEECH,
+            'title' => null,
+            'performers' => 'Chorleitung',
+            'notes' => 'Gastchor vorstellen',
+        ]);
+
+        $text = (string) preg_replace('/\s+/', ' ', strip_tags($this->body($this->show($program))));
+
+        $this->assertMatchesRegularExpression('/Rede\/Moderation .*Chorleitung · Gastchor vorstellen/u', $text);
+    }
+
     public function testThePlanningViewOffersExportsAndTheBookletText(): void
     {
         $program = $this->makeProgram($this->makeProgramEvent(), $this->makeProgramProject());
@@ -448,6 +739,23 @@ final class ProgramControllerFeatureTest extends TestCase
             $this->makeResponse(),
             ['id' => (string) $program->id]
         );
+    }
+
+    /**
+     * @param array<string, string> $body
+     */
+    private function jsonRequest(string $uri, array $body): \Psr\Http\Message\ServerRequestInterface
+    {
+        return $this->makeRequest('POST', $uri, $body, [], ['Accept' => 'application/json']);
+    }
+
+    /** @return array<string, mixed> */
+    private function json(ResponseInterface $response, int $status): array
+    {
+        $this->assertSame($status, $response->getStatusCode(), (string) $response->getBody());
+        $this->assertStringStartsWith('application/json', $response->getHeaderLine('Content-Type'));
+
+        return json_decode((string) $response->getBody(), true, 512, JSON_THROW_ON_ERROR);
     }
 
     private function show(Program $program): ResponseInterface

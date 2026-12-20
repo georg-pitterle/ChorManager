@@ -2,8 +2,10 @@ import { expect } from '@playwright/test';
 
 // Bausteine für den Programmplaner. Selektoren aus templates/songs/create.twig und
 // templates/songs/detail.twig (Lied anlegen, Projekt zuordnen), templates/programs/create.twig
-// (Programm anlegen: #program-project, Radios name="start") und templates/programs/_item_form.twig
-// (Punktformular, Felder mit Präfix "new-item-").
+// (Programm anlegen: #program-project, Radios name="start"), templates/programs/_palette.twig
+// (Palette: data-palette-type, data-palette-song, data-palette-toggle), templates/programs/_item_row.twig
+// (Zeile: .program-item-main, Editor mit Feldern "item-{id}-…", data-move, data-item-delete) sowie
+// Einfügestellen und Rückgängig-Leiste aus public/js/program-planner.js (data-slot, data-program-undo).
 
 export async function programsModuleEnabled(page) {
     return (await page.request.get('/programs')).status() !== 404;
@@ -38,60 +40,96 @@ export async function createProgramWithAllSongs(page, eventId, projectName) {
     return Number(page.url().split('/').pop());
 }
 
-/** Klappt das Formular "Punkt hinzufügen" am Ende des Ablaufs auf (show.twig, details.program-add). */
-export async function openAddItemForm(page) {
-    const add = page.locator('details.program-add');
-    if ((await add.getAttribute('open')) === null) {
-        await add.locator('summary').click();
-    }
-    return add.locator('form');
-}
-
-/** Fügt über das Formular "Punkt hinzufügen" einen Punkt hinzu. */
-export async function addProgramItem(page, { typeLabel, title, composer, performers, duration, notes }) {
-    const form = await openAddItemForm(page);
-    await form.locator('#new-item-type').selectOption({ label: typeLabel });
-    if (title !== undefined) {
-        await form.locator('#new-item-title').fill(title);
-    }
-    if (composer !== undefined) {
-        await form.locator('#new-item-composer').fill(composer);
-    }
-    if (performers !== undefined) {
-        await form.locator('#new-item-performers').fill(performers);
-    }
-    if (duration !== undefined) {
-        await form.locator('#new-item-duration').fill(duration);
-    }
-    if (notes !== undefined) {
-        await form.locator('#new-item-notes').fill(notes);
-    }
-    await form.locator('button[type="submit"]').click();
-    await page.waitForURL(/\/programs\/\d+$/);
-}
-
 /**
  * Der Programmpunkt mit genau diesem Titel. Über den Titel, nicht über hasText auf der
  * ganzen Zeile: Die Liedauswahl im Editor jedes Punkts nennt alle Projektlieder.
  */
 export function programItem(page, title) {
-    return page.locator('.program-item', {
+    return page.locator('.program-item[data-item-id]', {
         has: page.locator('.program-item-name', { hasText: new RegExp(`^${title}$`) }),
     });
 }
 
-/** Titel der Programmpunkte in der angezeigten Reihenfolge. */
+/** Titel der gespeicherten Programmpunkte in der angezeigten Reihenfolge. */
 export async function programItemTitles(page) {
-    return page.locator('.program-item .program-item-name').allTextContents();
+    return page.locator('.program-item[data-item-id] .program-item-name').allTextContents();
+}
+
+/** Antwort einer Schreibroute des Planers (Anlegen, Speichern, Entfernen). */
+function itemWrite(page, pattern) {
+    return page.waitForResponse((response) => response.request().method() === 'POST'
+        && pattern.test(new URL(response.url()).pathname));
+}
+
+/** Am Handy liegt die Palette zugeklappt in der Leiste unten; dann erst aufklappen. */
+export async function openPalette(page) {
+    const toggle = page.locator('[data-palette-toggle]');
+    if (await toggle.isVisible()) {
+        await toggle.click();
+    }
+}
+
+/** Klappt die Palette am Handy wieder zu, damit sie den Ablauf nicht verdeckt. */
+export async function closePalette(page) {
+    const toggle = page.locator('[data-palette-toggle]');
+    if (await toggle.isVisible() && (await toggle.getAttribute('aria-expanded')) === 'true') {
+        await toggle.click();
+    }
 }
 
 /**
- * Schiebt den Punkt mit diesem Titel per Knopf eine Stelle nach oben. Die Seite lädt
- * dabei nicht neu; gewartet wird auf die Meldung "Reihenfolge gespeichert", danach
- * lädt der Baustein selbst neu, damit die folgende Prüfung den Stand des Servers sieht.
+ * Wählt einen Eintrag der Palette (Art oder Projektlied) und tippt auf die Einfügestelle
+ * (ab 1). Für Arten, die sofort gespeichert werden, wartet der Baustein auf den Server.
+ */
+export async function insertFromPalette(page, entry, position, { draft = false, wait = !draft } = {}) {
+    await openPalette(page);
+    const selector = entry.songId
+        ? `[data-palette-song="${entry.songId}"]`
+        : `[data-palette-type="${entry.type}"]`;
+    await page.locator(selector).click();
+    const slot = page.locator(`[data-slot="${position}"]`);
+    if (!wait) {
+        await slot.click();
+        return;
+    }
+    const created = itemWrite(page, /\/programs\/\d+\/items$/);
+    await slot.click();
+    expect((await created).status()).toBe(201);
+}
+
+/** Öffnet die Zeile zum Bearbeiten, falls sie zu ist. */
+export async function openItem(page, title) {
+    const item = programItem(page, title);
+    if (!(await item.locator('.program-item-editor').evaluate((editor) => editor.open))) {
+        await item.locator('.program-item-main').click();
+    }
+    await expect(item.locator('.program-item-editor-actions')).toBeVisible();
+    return item;
+}
+
+/** Füllt ein Feld der offenen Zeile und wartet, bis das automatische Speichern geantwortet hat. */
+export async function fillAndLeave(page, field, value) {
+    await field.fill(value);
+    const saved = itemWrite(page, /\/programs\/\d+\/items\/\d+$/);
+    await field.press('Tab');
+    return (await saved).status();
+}
+
+/** Entfernt den Punkt über die offene Zeile; die Seite lädt dabei nicht neu. */
+export async function removeItem(page, title) {
+    const item = await openItem(page, title);
+    const removed = itemWrite(page, /\/programs\/\d+\/items\/\d+\/delete$/);
+    await item.locator('[data-item-delete] button').click();
+    expect((await removed).status()).toBe(200);
+}
+
+/**
+ * Schiebt den Punkt mit diesem Titel per Knopf in der offenen Zeile eine Stelle nach
+ * oben. Gewartet wird auf "Reihenfolge gespeichert"; danach lädt der Baustein neu,
+ * damit die folgende Prüfung den Stand des Servers sieht.
  */
 export async function moveItemUp(page, title) {
-    const item = programItem(page, title);
+    const item = await openItem(page, title);
     await item.locator('[data-move="up"]').click();
     await expect(page.locator('[data-reorder-status]')).toHaveText('Reihenfolge gespeichert');
     await page.reload();

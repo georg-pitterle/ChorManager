@@ -1,0 +1,83 @@
+{#
+    Eine Zeile des Ablaufs: Ruhezustand und eingeklappter Editor.
+    Erwartet: item (Zeile aus ProgramController::itemRow), program, project_songs,
+    type_labels, booklet_defaults, can_edit_song_duration, has_project, shows_start_times.
+    Der Planer (program-planner.js) setzt dieselbe Zeile auch nach dem Einfügen ein,
+    deshalb rendert der Server sie für beide Wege aus dieser Datei.
+#}
+{% set _is_break = item.type == "break" %}
+{% set _shows_type = item.type != "song" and item.title != item.type_label %}
+<li class="program-item{{ _is_break ? " program-item--break" : "" }}{{ item.flag ? " program-item--flagged" : "" }}"
+    id="program-item-{{ item.id }}"
+    data-item-id="{{ item.id }}"
+    data-type="{{ item.type }}"
+    data-song-id="{{ item.type == "song" ? item.song_id : "" }}"
+    data-duration="{{ item.duration_seconds }}">
+    {% if _is_break %}
+        {{ include("programs/_break_divider.twig") }}
+    {% endif %}
+    <div class="program-item-main">
+        <span class="program-item-handle" title="Ziehen zum Umsortieren" aria-hidden="true">
+            <i class="bi bi-grip-vertical"></i>
+        </span>
+        <span class="program-item-position" data-item-position>{{ item.position }}</span>
+        {% if shows_start_times %}
+            <span class="program-item-start{{ item.start_estimated ? " is-estimated" : "" }}"
+                  data-item-start
+                  data-estimated-title="Geschätzt: Davor fehlt bei einem Punkt die Dauer."
+                  {% if item.start_estimated %}title="Geschätzt: Davor fehlt bei einem Punkt die Dauer."{% endif %}>
+                {{- item.start_estimated ? "≈ " : "" }}{{ item.start_time ?? "—" -}}
+            </span>
+        {% endif %}
+        <div class="program-item-body">
+            <div class="program-item-title">
+                {% if _shows_type %}
+                    <span class="program-item-type">{{ item.type_label }}</span>
+                {% endif %}
+                <span class="program-item-name">{{ item.title }}</span>
+                {% if _is_break %}
+                    <span class="program-item-break-duration">· {{ item.has_duration ? item.duration_label : "Dauer fehlt" }}</span>
+                {% endif %}
+                {% if not item.show_in_booklet %}
+                    <span class="program-item-booklet-off">
+                        <i class="bi bi-journal-x" aria-hidden="true"></i> nicht im Programmheft
+                    </span>
+                {% endif %}
+                {% if item.flag %}
+                    <span class="badge text-bg-warning">{{ item.flag }}</span>
+                {% endif %}
+            </div>
+            {% if item.subtitle %}
+                <div class="program-item-subtitle">{{ item.subtitle }}</div>
+            {% endif %}
+        </div>
+        {% if not _is_break %}
+            <span class="program-item-duration{{ item.has_duration ? "" : " program-item-duration--missing" }}">
+                {{- item.has_duration ? item.duration_label : "Dauer fehlt" -}}
+            </span>
+        {% endif %}
+    </div>
+    <details class="program-item-editor" id="program-item-editor-{{ item.id }}">
+        <summary>{{ item.title }} bearbeiten</summary>
+        {{ include("programs/_item_form.twig", {
+            action: "/programs/" ~ program.id ~ "/items/" ~ item.id,
+            prefix: "item-" ~ item.id,
+            item: item,
+            submit_label: "Speichern",
+        }) }}
+        <div class="program-item-editor-actions">
+            <button type="button" class="btn btn-sm btn-outline-secondary" data-move="up">
+                <i class="bi bi-arrow-up me-1" aria-hidden="true"></i>nach oben
+            </button>
+            <button type="button" class="btn btn-sm btn-outline-secondary" data-move="down">
+                <i class="bi bi-arrow-down me-1" aria-hidden="true"></i>nach unten
+            </button>
+            <form method="post" action="/programs/{{ program.id }}/items/{{ item.id }}/delete" data-item-delete>
+                <button type="submit" class="btn btn-sm btn-outline-danger">
+                    <i class="bi bi-trash me-1" aria-hidden="true"></i>Entfernen
+                </button>
+            </form>
+            <button type="button" class="btn btn-sm btn-primary ms-auto" data-editor-close hidden>Fertig</button>
+        </div>
+    </details>
+</li>

@@ -127,15 +127,25 @@ final class ProgramService
      * @param array<string, mixed> $input
      * @param bool $mayEditSongDuration Darf die Person das Repertoire pflegen? Nur dann
      *        geht die eingegebene Liedlänge ins Lied zurück.
+     * @param int|null $position Stelle ab 1, an die der Punkt kommt; die Punkte ab dort
+     *        rücken eins nach. Ohne Angabe oder hinter dem Ende hängt er hinten an.
      */
-    public function addItem(Program $program, array $input, bool $mayEditSongDuration = false): ProgramItem
-    {
+    public function addItem(
+        Program $program,
+        array $input,
+        bool $mayEditSongDuration = false,
+        ?int $position = null
+    ): ProgramItem {
         $attributes = $this->itemAttributes($program, $input, null);
         $attributes['program_id'] = $program->id;
-        $attributes['position'] = (int) $program->items()->max('position') + 1;
+        $end = (int) $program->items()->max('position') + 1;
+        $attributes['position'] = $position === null ? $end : max(1, min($position, $end));
         $songDuration = $this->songDurationInput($attributes, $input, $mayEditSongDuration);
 
-        return DB::connection()->transaction(function () use ($attributes, $songDuration): ProgramItem {
+        return DB::connection()->transaction(function () use ($program, $attributes, $songDuration): ProgramItem {
+            ProgramItem::where('program_id', $program->id)
+                ->where('position', '>=', $attributes['position'])
+                ->increment('position');
             $item = ProgramItem::create($attributes);
             $this->writeSongDuration($item, $songDuration);
 
@@ -268,6 +278,36 @@ final class ProgramService
             ->values();
     }
 
+    /**
+     * Alle Projektlieder für die Palette des Planers, mit der Angabe, ob sie schon im
+     * Ablauf stehen. Geplante bleiben in der Liste: Entfernt man ein Lied aus dem
+     * Ablauf, blendet der Planer es wieder ein, ohne die Seite neu zu laden.
+     *
+     * @return list<array{id: int, title: string, duration_label: ?string, planned: bool}>
+     */
+    public function projectSongsWithPlanned(Program $program): array
+    {
+        if ($program->project_id === null) {
+            return [];
+        }
+
+        $missing = $this->missingProjectSongs($program)
+            ->map(static fn(Song $song): int => (int) $song->id)
+            ->all();
+
+        return $this->projectSongs((int) $program->project_id)
+            ->map(static fn(Song $song): array => [
+                'id' => (int) $song->id,
+                'title' => (string) $song->title,
+                'duration_label' => $song->duration_seconds === null
+                    ? null
+                    : DurationFormat::label((int) $song->duration_seconds),
+                'planned' => !in_array((int) $song->id, $missing, true),
+            ])
+            ->values()
+            ->all();
+    }
+
     /** @return array<int, string> Item-ID => Hinweis */
     public function flaggedItemIds(Program $program): array
     {
@@ -336,7 +376,7 @@ final class ProgramService
     {
         $type = trim(InputValidator::asString($input['type'] ?? null));
         if (!in_array($type, ProgramItem::TYPES, true)) {
-            throw new ProgramValidationException('Unbekannte Art des Programmpunkts.');
+            throw new ProgramValidationException('Unbekannte Art des Programmpunkts.', 'type');
         }
 
         $attributes = [
@@ -364,8 +404,8 @@ final class ProgramService
                 $attributes['title'] = (string) $song->title;
             }
         } else {
-            if ($attributes['title'] === null) {
-                throw new ProgramValidationException('Bitte einen Titel angeben.');
+            if ($attributes['title'] === null && !in_array($type, ProgramItem::TITLE_OPTIONAL, true)) {
+                throw new ProgramValidationException('Bitte einen Titel angeben.', 'title');
             }
             $attributes['duration_seconds'] = $this->duration($input['duration'] ?? null);
         }
@@ -397,10 +437,10 @@ final class ProgramService
     private function projectSong(Program $program, int $songId): Song
     {
         if ($program->project_id === null) {
-            throw new ProgramValidationException('Bitte zuerst ein Projekt für das Programm wählen.');
+            throw new ProgramValidationException('Bitte zuerst ein Projekt für das Programm wählen.', 'song_id');
         }
         if (!in_array($songId, $this->projectSongIdList((int) $program->project_id), true)) {
-            throw new ProgramValidationException('Dieses Lied ist dem Projekt nicht zugeordnet.');
+            throw new ProgramValidationException('Dieses Lied ist dem Projekt nicht zugeordnet.', 'song_id');
         }
 
         return Song::findOrFail($songId);
@@ -473,7 +513,7 @@ final class ProgramService
         try {
             return DurationFormat::parse(InputValidator::asString($value));
         } catch (InvalidArgumentException $exception) {
-            throw new ProgramValidationException($exception->getMessage(), 0, $exception);
+            throw new ProgramValidationException($exception->getMessage(), 'duration', 0, $exception);
         }
     }
 }

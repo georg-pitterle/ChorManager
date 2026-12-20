@@ -1930,6 +1930,9 @@ class DevSeedService
         $items = array_merge($items, [
             ['type' => ProgramItem::TYPE_CHANGEOVER, 'title' => 'Umbau für den Gastchor', 'duration_seconds' => 120,
                 'notes' => 'Podest 2 raus, zwei Standmikros nach vorne.', 'show_in_booklet' => false],
+            // Eine Rede ohne Titel: Der Planer zeigt dann die Art und dahinter, wer spricht.
+            ['type' => ProgramItem::TYPE_SPEECH, 'performers' => 'Chorleitung', 'duration_seconds' => 60,
+                'notes' => 'Kurz den Gastchor vorstellen.'],
             ['type' => ProgramItem::TYPE_EXTERNAL_SONG, 'title' => 'Northern Lights', 'composer' => 'Ola Gjeilo',
                 'performers' => 'Gastchor Vokalwerk', 'duration_seconds' => 270],
             ['type' => ProgramItem::TYPE_EXTERNAL_SONG, 'title' => 'Bogoroditse Devo', 'composer' => 'S. Rachmaninow',

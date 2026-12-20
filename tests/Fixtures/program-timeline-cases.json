@@ -1,0 +1,109 @@
+[
+    {
+        "name": "ohne Pause gibt es keine Teile",
+        "start": "19:00", "end": "21:00", "allDay": false,
+        "items": [{"type": "song", "duration": 240}, {"type": "speech", "duration": 120}],
+        "parts": [],
+        "endClock": "19:06", "overrunMinutes": null
+    },
+    {
+        "name": "eine Pause teilt in zwei Teile, sie selbst zählt nur in die Gesamtzeit",
+        "start": "19:00", "end": "21:00", "allDay": false,
+        "items": [
+            {"type": "song", "duration": 600}, {"type": "speech", "duration": 120},
+            {"type": "break", "duration": 1200},
+            {"type": "song", "duration": 300}
+        ],
+        "parts": [
+            {"afterIndex": 2, "seconds": 720, "estimated": false},
+            {"afterIndex": null, "seconds": 300, "estimated": false}
+        ],
+        "endClock": "19:37", "overrunMinutes": null
+    },
+    {
+        "name": "zwei Pausen ergeben drei Teile",
+        "start": "19:00", "end": null, "allDay": false,
+        "items": [
+            {"type": "song", "duration": 300}, {"type": "break", "duration": 600},
+            {"type": "song", "duration": 240}, {"type": "break", "duration": 600},
+            {"type": "song", "duration": 180}
+        ],
+        "parts": [
+            {"afterIndex": 1, "seconds": 300, "estimated": false},
+            {"afterIndex": 3, "seconds": 240, "estimated": false},
+            {"afterIndex": null, "seconds": 180, "estimated": false}
+        ],
+        "endClock": "19:32", "overrunMinutes": null
+    },
+    {
+        "name": "Pause als erster Punkt hat keinen Teil davor",
+        "start": "19:00", "end": "21:00", "allDay": false,
+        "items": [{"type": "break", "duration": 600}, {"type": "song", "duration": 300}],
+        "parts": [{"afterIndex": null, "seconds": 300, "estimated": false}],
+        "endClock": "19:15", "overrunMinutes": null
+    },
+    {
+        "name": "Pause als letzter Punkt hat keinen Teil danach",
+        "start": "19:00", "end": "21:00", "allDay": false,
+        "items": [{"type": "song", "duration": 300}, {"type": "break", "duration": 600}],
+        "parts": [{"afterIndex": 1, "seconds": 300, "estimated": false}],
+        "endClock": "19:15", "overrunMinutes": null
+    },
+    {
+        "name": "zwei Pausen direkt hintereinander lassen keinen leeren Teil",
+        "start": "19:00", "end": "21:00", "allDay": false,
+        "items": [
+            {"type": "song", "duration": 300}, {"type": "break", "duration": 600},
+            {"type": "break", "duration": 300}, {"type": "song", "duration": 120}
+        ],
+        "parts": [
+            {"afterIndex": 1, "seconds": 300, "estimated": false},
+            {"afterIndex": null, "seconds": 120, "estimated": false}
+        ],
+        "endClock": "19:22", "overrunMinutes": null
+    },
+    {
+        "name": "fehlt im Teil eine Dauer, ist seine Summe geschätzt",
+        "start": "19:00", "end": "21:00", "allDay": false,
+        "items": [
+            {"type": "song", "duration": null}, {"type": "speech", "duration": 60},
+            {"type": "break", "duration": 600}, {"type": "song", "duration": 200}
+        ],
+        "parts": [
+            {"afterIndex": 2, "seconds": 60, "estimated": true},
+            {"afterIndex": null, "seconds": 200, "estimated": false}
+        ],
+        "endClock": "19:14", "overrunMinutes": null
+    },
+    {
+        "name": "endet das Programm 12 Minuten nach dem Termin, steht das da",
+        "start": "19:00", "end": "19:30", "allDay": false,
+        "items": [{"type": "song", "duration": 1500}, {"type": "speech", "duration": 1020}],
+        "parts": [],
+        "endClock": "19:42", "overrunMinutes": 12
+    },
+    {
+        "name": "eine angefangene Minute über dem Ende zählt als ganze",
+        "start": "19:00", "end": "19:30", "allDay": false,
+        "items": [{"type": "song", "duration": 1810}],
+        "parts": [],
+        "endClock": "19:30", "overrunMinutes": 1
+    },
+    {
+        "name": "ohne Terminende gibt es ein Ende, aber keinen Vergleich",
+        "start": "19:00", "end": null, "allDay": false,
+        "items": [{"type": "song", "duration": 3600}],
+        "parts": [],
+        "endClock": "20:00", "overrunMinutes": null
+    },
+    {
+        "name": "ganztägig gibt es weder Ende noch Vergleich",
+        "start": "00:00", "end": "23:59", "allDay": true,
+        "items": [{"type": "song", "duration": 300}, {"type": "break", "duration": 600}, {"type": "song", "duration": 300}],
+        "parts": [
+            {"afterIndex": 1, "seconds": 300, "estimated": false},
+            {"afterIndex": null, "seconds": 300, "estimated": false}
+        ],
+        "endClock": null, "overrunMinutes": null
+    }
+]

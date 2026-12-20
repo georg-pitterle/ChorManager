@@ -17,6 +17,38 @@ use PHPUnit\Framework\TestCase;
  */
 final class ProgramTimelineTest extends TestCase
 {
+    /**
+     * Teile zwischen den Pausen und das Ende gegen das Terminende. Derselbe
+     * Fallkatalog prüft program-planner.js (tests/js/program-planner.test.mjs):
+     * Der Browser rechnet nach jeder Änderung selbst und muss zum Server passen.
+     *
+     * @param array<string, mixed> $case
+     */
+    #[\PHPUnit\Framework\Attributes\DataProvider('sharedCases')]
+    public function testTheSharedCasesMatch(array $case): void
+    {
+        $day = '2027-03-14 ';
+        $timeline = ProgramTimeline::build(
+            $case['items'],
+            $case['start'] === null ? null : new DateTimeImmutable($day . $case['start'] . ':00'),
+            $case['allDay'],
+            $case['end'] === null ? null : new DateTimeImmutable($day . $case['end'] . ':00')
+        );
+
+        $this->assertSame($case['parts'], $timeline->parts(), $case['name']);
+        $this->assertSame($case['endClock'], $timeline->endClock(), $case['name']);
+        $this->assertSame($case['overrunMinutes'], $timeline->overrunMinutes(), $case['name']);
+    }
+
+    /** @return iterable<string, array{0: array<string, mixed>}> */
+    public static function sharedCases(): iterable
+    {
+        $json = (string) file_get_contents(dirname(__DIR__, 4) . '/tests/Fixtures/program-timeline-cases.json');
+        foreach (json_decode($json, true, 512, JSON_THROW_ON_ERROR) as $case) {
+            yield $case['name'] => [$case];
+        }
+    }
+
     public function testStartTimesAddUpFromTheEventStart(): void
     {
         $timeline = ProgramTimeline::build(

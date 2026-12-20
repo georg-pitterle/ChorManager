@@ -372,19 +372,82 @@ final class ProgramServiceFeatureTest extends TestCase
         $this->assertSame(0, $program->items()->count());
     }
 
-    public function testFreeItemsNeedATitle(): void
+    /** Das Programmheft braucht für ein fremdes Lied und für "Sonstiges" einen Titel. */
+    public function testExternalSongAndOtherStillNeedATitle(): void
     {
         $program = $this->makeProgram($this->makeProgramEvent(), $this->makeProgramProject());
 
-        foreach ([ProgramItem::TYPE_EXTERNAL_SONG, ProgramItem::TYPE_SPEECH] as $type) {
+        foreach ([ProgramItem::TYPE_EXTERNAL_SONG, ProgramItem::TYPE_OTHER] as $type) {
             try {
                 $this->service->addItem($program, ['type' => $type, 'title' => '  ']);
                 $this->fail('Erwartet: Abweisung ohne Titel für ' . $type);
-            } catch (ProgramValidationException) {
-                $this->addToAssertionCount(1);
+            } catch (ProgramValidationException $exception) {
+                $this->assertSame('Bitte einen Titel angeben.', $exception->getMessage());
+                $this->assertSame('title', $exception->field());
             }
         }
         $this->assertSame(0, $program->items()->count());
+    }
+
+    /**
+     * Pause, Umbau und Rede gehen ohne Titel durch: Der Planer speichert sie beim
+     * Einfügen sofort, und eine Rede ist oft nur "wer spricht, worüber".
+     */
+    public function testABreakChangeoverOrSpeechNeedsNoTitle(): void
+    {
+        $program = $this->makeProgram($this->makeProgramEvent(), $this->makeProgramProject());
+        $expected = [
+            ProgramItem::TYPE_BREAK => 'Pause',
+            ProgramItem::TYPE_CHANGEOVER => 'Umbau',
+            ProgramItem::TYPE_SPEECH => 'Rede/Moderation',
+        ];
+
+        foreach ($expected as $type => $label) {
+            $item = $this->service->addItem($program, ['type' => $type, 'title' => ' ']);
+            $this->assertNull($item->title);
+            $this->assertSame($label, $item->displayTitle());
+        }
+    }
+
+    public function testAnItemCanBeInsertedAtAPosition(): void
+    {
+        $program = $this->makeProgram($this->makeProgramEvent(), $this->makeProgramProject());
+        $a = $this->makeProgramItem($program, ['type' => ProgramItem::TYPE_SPEECH, 'title' => 'A']);
+        $b = $this->makeProgramItem($program, ['type' => ProgramItem::TYPE_SPEECH, 'title' => 'B']);
+        $c = $this->makeProgramItem($program, ['type' => ProgramItem::TYPE_SPEECH, 'title' => 'C']);
+
+        $first = $this->service->addItem($program, ['type' => ProgramItem::TYPE_BREAK], false, 1);
+        $third = $this->service->addItem($program, ['type' => ProgramItem::TYPE_BREAK], false, 3);
+        $last = $this->service->addItem($program, ['type' => ProgramItem::TYPE_BREAK], false, 99);
+        $clamped = $this->service->addItem($program, ['type' => ProgramItem::TYPE_BREAK], false, -4);
+
+        $items = $program->items()->get();
+        $this->assertSame(
+            [(int) $clamped->id, (int) $first->id, (int) $a->id, (int) $third->id, (int) $b->id, (int) $c->id, (int) $last->id],
+            $items->pluck('id')->map('intval')->all()
+        );
+        $this->assertSame([1, 2, 3, 4, 5, 6, 7], $items->pluck('position')->map('intval')->all());
+    }
+
+    public function testInsertingIntoAnEmptyProgramStartsAtOne(): void
+    {
+        $program = $this->makeProgram($this->makeProgramEvent(), $this->makeProgramProject());
+
+        $item = $this->service->addItem($program, ['type' => ProgramItem::TYPE_BREAK], false, 1);
+
+        $this->assertSame(1, (int) $item->position);
+    }
+
+    public function testABadDurationNamesTheDurationField(): void
+    {
+        $program = $this->makeProgram($this->makeProgramEvent(), $this->makeProgramProject());
+
+        try {
+            $this->service->addItem($program, ['type' => ProgramItem::TYPE_BREAK, 'duration' => 'abc']);
+            $this->fail('Erwartet: Abweisung der Dauer');
+        } catch (ProgramValidationException $exception) {
+            $this->assertSame('duration', $exception->field());
+        }
     }
 
     public function testAnUnknownTypeIsRejected(): void

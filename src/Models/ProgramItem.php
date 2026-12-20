@@ -56,6 +56,12 @@ class ProgramItem extends Model
         self::TYPE_OTHER => 'Sonstiges',
     ];
 
+    /**
+     * Arten, die ohne Titel auskommen: Der Planer speichert sie beim Einfügen sofort,
+     * und angezeigt wird dann die Art (displayTitle()).
+     */
+    public const TITLE_OPTIONAL = [self::TYPE_BREAK, self::TYPE_CHANGEOVER, self::TYPE_SPEECH];
+
     /** Typen, die nicht ins Programmheft gehören, solange niemand das Häkchen setzt. */
     private const HIDDEN_FROM_BOOKLET_BY_DEFAULT = [self::TYPE_CHANGEOVER, self::TYPE_OTHER];
 
@@ -122,7 +128,9 @@ class ProgramItem extends Model
             return (string) $this->song->title;
         }
 
-        return (string) $this->title;
+        $title = trim((string) $this->title);
+
+        return $title === '' ? $this->typeLabel() : $title;
     }
 
     public function displayComposer(): ?string

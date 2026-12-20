@@ -112,17 +112,20 @@ async function main() {
         await page.locator('[data-program-items]').waitFor({ state: 'visible' });
         await shotCapped(page, '03-planner', 1500);
 
-        // 4. Punkt bearbeiten: erster Liedpunkt, Bearbeiten-Bereich aufgeklappt
-        const songRow = page.locator('.program-item').filter({ has: page.locator('.program-item-type', { hasText: /^Lied$/ }) }).first();
-        await songRow.locator('[data-edit-toggle]').click();
-        await songRow.locator('.program-item-form').waitFor({ state: 'visible' });
+        // 4. Punkt bearbeiten: erster Liedpunkt, Zeile per Klick aufgeklappt
+        const songRow = page.locator('.program-item[data-type="song"]').first();
+        await songRow.locator('.program-item-main').click();
+        await songRow.locator('.program-item-editor-actions').waitFor({ state: 'visible' });
         await shotElement(page, '04-edit-item', songRow);
+        await songRow.locator('[data-editor-close]').click();
 
-        // 5. Punkt hinzufügen: Formular aufgeklappt
-        const add = page.locator('details.program-add');
-        await add.locator('summary').click();
-        await add.locator('.program-item-form').waitFor({ state: 'visible' });
-        await shotElement(page, '05-add-item', add);
+        // 5. Einfügen: Pause in der Palette gewählt, Einfügestellen im Ablauf sichtbar.
+        // Nur angesehen, nicht eingefügt: Abbrechen per Escape.
+        await page.locator('[data-palette-type="break"]').click();
+        await page.locator('[data-slot]').first().waitFor({ state: 'visible' });
+        await page.mouse.move(0, 0);
+        await shotCapped(page, '05-insert', 1100);
+        await page.keyboard.press('Escape');
 
         // 6. Ausgabe samt Programmheft-Text
         const output = page.locator('section.program-export');

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Services\Programs;
 
 use App\Models\Program;
+use App\Models\ProgramItem;
 use DateInterval;
 use DateTimeImmutable;
 use DateTimeInterface;
@@ -21,6 +22,7 @@ final class ProgramTimeline
     /**
      * @param list<?string> $startTimes
      * @param list<bool> $estimatedStarts
+     * @param list<array{afterIndex: ?int, seconds: int, estimated: bool}> $parts
      */
     private function __construct(
         private readonly array $startTimes,
@@ -28,27 +30,34 @@ final class ProgramTimeline
         private readonly ?int $firstItemWithoutDuration,
         private readonly int $totalSeconds,
         private readonly int $itemsWithoutDuration,
-        private readonly bool $showsStartTimes
+        private readonly bool $showsStartTimes,
+        private readonly array $parts,
+        private readonly ?string $endClock,
+        private readonly ?int $overrunMinutes
     ) {
     }
 
-    /** Die Zeitleiste eines gespeicherten Programms, mit Termin als Beginn. */
+    /** Die Zeitleiste eines gespeicherten Programms, mit Termin als Beginn und Ende. */
     public static function forProgram(Program $program): self
     {
         $items = [];
         foreach ($program->items as $item) {
-            $items[] = ['duration' => $item->effectiveDurationSeconds()];
+            $items[] = ['type' => (string) $item->type, 'duration' => $item->effectiveDurationSeconds()];
         }
         $event = $program->event;
 
-        return self::build($items, $event?->starts_at, (bool) ($event?->is_all_day ?? false));
+        return self::build($items, $event?->starts_at, (bool) ($event?->is_all_day ?? false), $event?->ends_at);
     }
 
     /**
-     * @param list<array{duration: ?int}> $items
+     * @param list<array{type?: string, duration: ?int}> $items
      */
-    public static function build(array $items, ?DateTimeInterface $start, bool $allDay): self
-    {
+    public static function build(
+        array $items,
+        ?DateTimeInterface $start,
+        bool $allDay,
+        ?DateTimeInterface $end = null
+    ): self {
         $showsStartTimes = $start !== null && !$allDay;
         $base = $start === null ? null : DateTimeImmutable::createFromInterface($start);
 
@@ -72,7 +81,85 @@ final class ProgramTimeline
             $total += $duration;
         }
 
-        return new self($startTimes, $estimated, $firstWithout, $total, $withoutDuration, $showsStartTimes);
+        $endClock = $showsStartTimes && $base !== null ? self::clock($base, $total) : null;
+        $overrun = null;
+        if ($endClock !== null && $base !== null && $end !== null) {
+            $over = $base->getTimestamp() + $total - $end->getTimestamp();
+            $overrun = $over > 0 ? intdiv($over + 59, 60) : null;
+        }
+
+        return new self(
+            $startTimes,
+            $estimated,
+            $firstWithout,
+            $total,
+            $withoutDuration,
+            $showsStartTimes,
+            self::partsOf($items),
+            $endClock,
+            $overrun
+        );
+    }
+
+    /**
+     * Jede Pause schließt den Teil davor ab; die Pause selbst zählt in keinen Teil,
+     * nur in die Gesamtzeit. Ein Teil ohne Punkte (Pause am Anfang, zwei Pausen
+     * hintereinander) entfällt. Ohne Pause gibt es keine Teile.
+     *
+     * @param list<array{type?: string, duration: ?int}> $items
+     * @return list<array{afterIndex: ?int, seconds: int, estimated: bool}>
+     */
+    private static function partsOf(array $items): array
+    {
+        $parts = [];
+        $seconds = 0;
+        $estimated = false;
+        $count = 0;
+        $hasBreak = false;
+
+        foreach ($items as $index => $item) {
+            if (($item['type'] ?? '') === ProgramItem::TYPE_BREAK) {
+                $hasBreak = true;
+                if ($count > 0) {
+                    $parts[] = ['afterIndex' => $index, 'seconds' => $seconds, 'estimated' => $estimated];
+                }
+                $seconds = 0;
+                $estimated = false;
+                $count = 0;
+                continue;
+            }
+
+            $count++;
+            if ($item['duration'] === null) {
+                $estimated = true;
+            } else {
+                $seconds += $item['duration'];
+            }
+        }
+
+        if ($hasBreak && $count > 0) {
+            $parts[] = ['afterIndex' => null, 'seconds' => $seconds, 'estimated' => $estimated];
+        }
+
+        return $parts;
+    }
+
+    /** @return list<array{afterIndex: ?int, seconds: int, estimated: bool}> */
+    public function parts(): array
+    {
+        return $this->parts;
+    }
+
+    /** Uhrzeit des Programmendes; null ohne Uhrzeiten (kein Beginn, ganztägig). */
+    public function endClock(): ?string
+    {
+        return $this->endClock;
+    }
+
+    /** Angefangene Minuten nach dem Terminende, null wenn das Programm hineinpasst. */
+    public function overrunMinutes(): ?int
+    {
+        return $this->overrunMinutes;
     }
 
     /** @return list<?string> */

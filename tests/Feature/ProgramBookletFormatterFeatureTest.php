@@ -43,6 +43,18 @@ final class ProgramBookletFormatterFeatureTest extends TestCase
         $this->assertNull(ProgramBookletFormatter::credits(' ', null));
     }
 
+    public function testASpeechWithoutTitleShowsItsType(): void
+    {
+        $program = $this->makeProgram($this->makeProgramEvent(), $this->makeProgramProject());
+        $this->makeProgramItem($program, [
+            'type' => ProgramItem::TYPE_SPEECH,
+            'title' => null,
+            'performers' => 'Obfrau',
+        ]);
+
+        $this->assertStringContainsString('Rede/Moderation', ProgramBookletFormatter::text($program->fresh()));
+    }
+
     public function testTheBookletHoldsOnlyCheckedItemsInOrder(): void
     {
         $project = $this->makeProgramProject();

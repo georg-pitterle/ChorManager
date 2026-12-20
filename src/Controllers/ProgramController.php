@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Controllers;
 
+use App\Controllers\Concerns\JsonResponses;
 use App\Models\Event;
 use App\Models\Program;
 use App\Models\ProgramItem;
@@ -15,6 +16,7 @@ use App\Services\Programs\ProgramTimeline;
 use App\Services\Programs\ProgramValidationException;
 use App\Util\DurationFormat;
 use App\Util\InputValidator;
+use App\Util\RequestFormat;
 use Psr\Http\Message\ResponseInterface as Response;
 use Psr\Http\Message\ServerRequestInterface as Request;
 use Slim\Views\Twig;
@@ -28,6 +30,8 @@ use Slim\Views\Twig;
  */
 class ProgramController
 {
+    use JsonResponses;
+
     public const NOT_FOUND = 'Programm nicht gefunden.';
 
     public function __construct(
@@ -122,41 +126,26 @@ class ProgramController
             return $this->notFound($response);
         }
 
-        $program->load(['event', 'project', 'items.song']);
-        $timeline = $this->timeline($program);
-        $startTimes = $timeline->startTimes();
-        $estimated = $timeline->estimatedStarts();
-        $flags = $this->programs->flaggedItemIds($program);
-
-        $items = [];
-        foreach ($program->items as $index => $item) {
-            $items[] = $this->itemRow(
-                $item,
-                $startTimes[$index] ?? null,
-                $estimated[$index] ?? false,
-                $flags[(int) $item->id] ?? null
-            );
-        }
+        [$timeline, $items, $parts] = $this->rows($program);
         $firstGap = $timeline->firstItemWithoutDuration();
+        $event = $program->event;
+        $showsTimes = $timeline->showsStartTimes();
 
-        $projectSongs = $this->query->projectSongsForSelect($program);
-
-        return $this->view->render($response, 'programs/show.twig', [
+        return $this->view->render($response, 'programs/show.twig', $this->rowContext($program, $timeline) + [
             'program' => $program,
             'event' => $program->event,
             'project' => $program->project,
             'items' => $items,
-            'shows_start_times' => $timeline->showsStartTimes(),
-            'start_clock' => $timeline->showsStartTimes() ? $program->event?->starts_at?->format('H:i') : null,
+            'start_clock' => $showsTimes ? $event?->starts_at?->format('H:i') : null,
+            'end_clock' => $timeline->endClock(),
+            'event_end_clock' => $showsTimes ? $event?->ends_at?->format('H:i') : null,
+            'overrun_minutes' => $timeline->overrunMinutes(),
+            'final_part' => $parts['final'],
             'first_gap_item_id' => $firstGap === null ? null : $items[$firstGap]['id'],
-            'can_edit_song_duration' => $this->mayEditSongDuration(),
             'total' => DurationFormat::total($timeline->totalSeconds()),
             'items_without_duration' => $timeline->itemsWithoutDuration(),
-            'missing_songs' => $this->programs->missingProjectSongs($program)->all(),
-            'project_songs' => $projectSongs,
+            'palette_songs' => $this->programs->projectSongsWithPlanned($program),
             'projects' => $this->query->projectsForSelect(),
-            'type_labels' => ProgramItem::TYPE_LABELS,
-            'booklet_defaults' => $this->programs->bookletDefaults(),
             'booklet_text' => ProgramBookletFormatter::text($program),
         ]);
     }
@@ -194,11 +183,24 @@ class ProgramController
     {
         $program = $this->findProgram($args);
         if ($program === null) {
-            return $this->notFound($response);
+            return $this->jsonAwareNotFound($request, $response, self::NOT_FOUND);
         }
 
-        return $this->write($response, $program, function () use ($program, $request): void {
-            $this->programs->addItem($program, (array) $request->getParsedBody(), $this->mayEditSongDuration());
+        $input = (array) $request->getParsedBody();
+        $position = InputValidator::asString($input['position'] ?? '');
+        $add = fn(): ProgramItem => $this->programs->addItem(
+            $program,
+            $input,
+            $this->mayEditSongDuration(),
+            ctype_digit($position) ? (int) $position : null
+        );
+
+        if ($this->wantsJson($request)) {
+            return $this->writeJson($response, $program, $add, 201);
+        }
+
+        return $this->write($response, $program, function () use ($add): void {
+            $add();
             $_SESSION['success'] = 'Programmpunkt hinzugefügt.';
         });
     }
@@ -207,11 +209,21 @@ class ProgramController
     {
         [$program, $item] = $this->findItem($args);
         if ($program === null || $item === null) {
-            return $this->notFound($response);
+            return $this->jsonAwareNotFound($request, $response, 'Programmpunkt nicht gefunden.');
         }
 
-        return $this->write($response, $program, function () use ($item, $request): void {
-            $this->programs->updateItem($item, (array) $request->getParsedBody(), $this->mayEditSongDuration());
+        $update = fn(): ProgramItem => $this->programs->updateItem(
+            $item,
+            (array) $request->getParsedBody(),
+            $this->mayEditSongDuration()
+        );
+
+        if ($this->wantsJson($request)) {
+            return $this->writeJson($response, $program, $update, 200);
+        }
+
+        return $this->write($response, $program, function () use ($update): void {
+            $update();
             $_SESSION['success'] = 'Programmpunkt gespeichert.';
         });
     }
@@ -220,10 +232,19 @@ class ProgramController
     {
         [$program, $item] = $this->findItem($args);
         if ($program === null || $item === null) {
-            return $this->notFound($response);
+            return $this->jsonAwareNotFound($request, $response, 'Programmpunkt nicht gefunden.');
         }
 
+        $restore = $this->restoreInput($item);
         $this->programs->deleteItem($item);
+
+        if ($this->wantsJson($request)) {
+            return $this->jsonResponse($response, [
+                'restore' => $restore,
+                'planned_song_ids' => $this->plannedSongIds($program),
+            ]);
+        }
+
         $_SESSION['success'] = 'Programmpunkt entfernt.';
 
         return $this->redirect($response, '/programs/' . $program->id);
@@ -317,6 +338,150 @@ class ProgramController
         return $this->redirect($response, '/programs/' . $program->id);
     }
 
+    /**
+     * Der Planer schickt Accept: application/json und bekommt die fertige Zeile
+     * zurück; ein Formular ohne JavaScript bekommt weiter die Weiterleitung.
+     */
+    private function wantsJson(Request $request): bool
+    {
+        return RequestFormat::expectsJson($request);
+    }
+
+    /**
+     * Antwort eines Schreibwegs für den Planer: die neu gerenderte Zeile oder der
+     * Prüffehler mit dem Feld, an dem er hängt. Keine Sitzungsmeldung - die Zeile
+     * zeigt selbst, was passiert ist.
+     *
+     * @param callable(): ProgramItem $action
+     */
+    private function writeJson(Response $response, Program $program, callable $action, int $status): Response
+    {
+        try {
+            $item = $action();
+        } catch (ProgramValidationException $exception) {
+            return $this->jsonResponse(
+                $response,
+                ['field' => $exception->field(), 'message' => $exception->getMessage()],
+                422
+            );
+        }
+
+        return $this->jsonResponse($response, [
+            'item_id' => (int) $item->id,
+            'html' => $this->renderRow($program, (int) $item->id),
+            'planned_song_ids' => $this->plannedSongIds($program),
+        ], $status);
+    }
+
+    /** 404 als JSON für den Planer, sonst die gewohnte Seite. */
+    private function jsonAwareNotFound(Request $request, Response $response, string $message): Response
+    {
+        if ($this->wantsJson($request)) {
+            return $this->jsonResponse($response, ['message' => $message], 404);
+        }
+
+        return $this->notFound($response);
+    }
+
+    /**
+     * Alles, was das Anlegen braucht, um einen entfernten Punkt an derselben Stelle
+     * wiederherzustellen ("Rückgängig").
+     *
+     * @return array<string, int|string|null>
+     */
+    private function restoreInput(ProgramItem $item): array
+    {
+        return [
+            'type' => (string) $item->type,
+            'song_id' => $item->song_id === null ? null : (int) $item->song_id,
+            'title' => (string) $item->title,
+            'composer' => (string) $item->composer,
+            'arranger' => (string) $item->arranger,
+            'duration' => $item->duration_seconds === null ? '' : DurationFormat::format((int) $item->duration_seconds),
+            'performers' => (string) $item->performers,
+            'notes' => (string) $item->notes,
+            'show_in_booklet' => $item->show_in_booklet ? '1' : '0',
+            'position' => (int) $item->position,
+        ];
+    }
+
+    /** @return list<int> */
+    private function plannedSongIds(Program $program): array
+    {
+        $planned = array_filter(
+            $this->programs->projectSongsWithPlanned($program),
+            static fn(array $song): bool => $song['planned']
+        );
+
+        return array_values(array_map(static fn(array $song): int => $song['id'], $planned));
+    }
+
+    /**
+     * Die Zeile eines Punkts, mit Beginnzeit und Teilsumme aus der Zeitleiste des
+     * ganzen Programms - dieselbe Aufbereitung wie auf der Seite.
+     */
+    private function renderRow(Program $program, int $itemId): string
+    {
+        $program = $program->fresh() ?? $program;
+        [$timeline, $items] = $this->rows($program);
+        $row = array_values(array_filter($items, static fn(array $item): bool => $item['id'] === $itemId))[0] ?? null;
+        if ($row === null) {
+            return '';
+        }
+
+        return $this->view->fetch('programs/_item_row.twig', $this->rowContext($program, $timeline) + [
+            'item' => $row,
+            'program' => $program,
+        ]);
+    }
+
+    /**
+     * Zeilen des Ablaufs samt Zeitleiste und Teilbeschriftungen.
+     *
+     * @return array{0: ProgramTimeline, 1: list<array<string, mixed>>, 2: array{before: array<int, string>, final: ?string}}
+     */
+    private function rows(Program $program): array
+    {
+        $program->load(['event', 'project', 'items.song']);
+        $timeline = $this->timeline($program);
+        $startTimes = $timeline->startTimes();
+        $estimated = $timeline->estimatedStarts();
+        $flags = $this->programs->flaggedItemIds($program);
+
+        $items = [];
+        foreach ($program->items as $index => $item) {
+            $items[] = $this->itemRow(
+                $item,
+                $startTimes[$index] ?? null,
+                $estimated[$index] ?? false,
+                $flags[(int) $item->id] ?? null
+            );
+        }
+        $parts = $this->partLabels($timeline);
+        foreach ($parts['before'] as $index => $label) {
+            $items[$index]['part_before'] = $label;
+        }
+
+        return [$timeline, $items, $parts];
+    }
+
+    /**
+     * Was _item_row.twig über die Zeile hinaus braucht.
+     *
+     * @return array<string, mixed>
+     */
+    private function rowContext(Program $program, ProgramTimeline $timeline): array
+    {
+        return [
+            'shows_start_times' => $timeline->showsStartTimes(),
+            'has_project' => $program->project_id !== null,
+            'can_edit_song_duration' => $this->mayEditSongDuration(),
+            'project_songs' => $this->query->projectSongsForSelect($program),
+            'type_labels' => ProgramItem::TYPE_LABELS,
+            'booklet_defaults' => $this->programs->bookletDefaults(),
+        ];
+    }
+
     private function findProgram(array $args): ?Program
     {
         return Program::find((int) ($args['id'] ?? 0));
@@ -347,18 +512,54 @@ class ProgramController
         return !empty($_SESSION['can_manage_song_library']);
     }
 
+    /**
+     * Beschriftung der Teile zwischen den Pausen: je Pause der Teil davor
+     * ("1. Teil · 42 min"), dazu der Teil nach der letzten Pause.
+     *
+     * @return array{before: array<int, string>, final: ?string}
+     */
+    private function partLabels(ProgramTimeline $timeline): array
+    {
+        $before = [];
+        $final = null;
+        foreach ($timeline->parts() as $number => $part) {
+            $label = ($number + 1) . '. Teil · ' . ($part['estimated'] ? '≈ ' : '')
+                . DurationFormat::total($part['seconds']);
+            if ($part['afterIndex'] === null) {
+                $final = $label;
+            } else {
+                $before[$part['afterIndex']] = $label;
+            }
+        }
+
+        return ['before' => $before, 'final' => $final];
+    }
+
     /** @return array<string, mixed> */
     private function itemRow(ProgramItem $item, ?string $startTime, bool $startEstimated, ?string $flag): array
     {
         $duration = $item->effectiveDurationSeconds();
+        $credits = ProgramBookletFormatter::credits($item->displayComposer(), $item->displayArranger());
+        $notes = trim((string) $item->notes);
+        $subtitle = array_filter(
+            [
+                $credits,
+                trim((string) $item->performers),
+                mb_strlen($notes) > 60 ? rtrim(mb_substr($notes, 0, 60)) . '…' : $notes,
+            ],
+            static fn(?string $part): bool => $part !== null && $part !== ''
+        );
 
         return [
+            'position' => (int) $item->position,
+            'subtitle' => implode(' · ', $subtitle),
+            'part_before' => null,
             'id' => (int) $item->id,
             'type' => $item->type,
             'type_label' => $item->typeLabel(),
             'is_song' => $item->isSong(),
             'title' => $item->displayTitle(),
-            'credits' => ProgramBookletFormatter::credits($item->displayComposer(), $item->displayArranger()),
+            'credits' => $credits,
             'performers' => $item->performers,
             'start_time' => $startTime,
             'start_estimated' => $startEstimated,

@@ -1,0 +1,67 @@
+{#
+    Palette des Planers: jede Art außer "Lied" und die Projektlieder einzeln.
+    Erwartet: program, project, type_labels, palette_songs.
+    Antippen (oder Ziehen am Desktop) wählt den Eintrag, danach zeigt der Planer
+    die Stellen zum Einfügen. Am Handy liegt die Palette als Leiste unten und klappt
+    als Bogen auf. Ohne JavaScript bleibt sie verborgen; dann gilt das Formular
+    "Punkt hinzufügen" unter dem Ablauf.
+#}
+{% set _open_songs = palette_songs|filter(song => not song.planned) %}
+<aside class="program-palette-panel" aria-labelledby="program-palette-title" data-program-palette-panel hidden>
+    <button type="button"
+            class="btn btn-primary program-palette-toggle"
+            data-palette-toggle
+            aria-expanded="false"
+            aria-controls="program-palette-sheet">
+        Punkt einfügen
+    </button>
+    <div class="program-palette-sheet" id="program-palette-sheet">
+        <h2 class="dashboard-section-title" id="program-palette-title">Einfügen</h2>
+        <p class="program-palette-hint" id="program-palette-hint">Antippen, dann die Stelle im Ablauf wählen.</p>
+        <ul class="program-palette list-unstyled" data-program-palette aria-describedby="program-palette-hint">
+            {% for type, label in type_labels %}
+                {% if type != "song" %}
+                    <li>
+                        <button type="button" class="program-palette-item" data-palette-type="{{ type }}">
+                            {{- label -}}
+                        </button>
+                    </li>
+                {% endif %}
+            {% endfor %}
+        </ul>
+
+        <h3 class="program-palette-subtitle">Projektlieder</h3>
+        {% if project is null %}
+            <p class="program-palette-empty">Erst ein Projekt wählen, dann stehen seine Lieder hier.</p>
+        {% elseif palette_songs is empty %}
+            <p class="program-palette-empty">Dem Projekt ist noch kein Lied zugeordnet.</p>
+        {% else %}
+            <ul class="program-palette list-unstyled" data-program-palette>
+                {% for song in palette_songs %}
+                    <li>
+                        <button type="button"
+                                class="program-palette-item program-palette-song"
+                                data-palette-song="{{ song.id }}"
+                                {{ song.planned ? "hidden" : "" }}>
+                            <span class="program-palette-song-title">{{ song.title }}</span>
+                            <span class="program-palette-song-duration">{{ song.duration_label ?? "Dauer fehlt" }}</span>
+                        </button>
+                    </li>
+                {% endfor %}
+            </ul>
+            <p class="program-palette-empty" data-palette-songs-done{{ _open_songs is empty ? "" : " hidden" }}>
+                Alle Projektlieder im Programm
+                <i class="bi bi-check-lg" aria-hidden="true"></i>
+            </p>
+            <form method="post"
+                  action="/programs/{{ program.id }}/songs"
+                  data-palette-append-all
+                  {{ _open_songs|length > 1 ? "" : "hidden" }}>
+                {% for song in _open_songs %}
+                    <input type="hidden" name="song_ids[]" value="{{ song.id }}">
+                {% endfor %}
+                <button type="submit" class="btn btn-sm btn-outline-primary">Alle Projektlieder anhängen</button>
+            </form>
+        {% endif %}
+    </div>
+</aside>

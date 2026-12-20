@@ -1,0 +1,11 @@
+{#
+    Trenner über einer Pause: schließt den Teil davor mit seiner Summe ab
+    ("1. Teil · 42 min") und nennt die Pause selbst. Erwartet: item.
+    Die Summe rechnet der Planer nach jeder Änderung neu (computeParts).
+#}
+<div class="program-break">
+    <span class="program-break-part" data-part-total{{ item.part_before ? "" : " hidden" }}>
+        {{- item.part_before -}}
+    </span>
+    <span class="program-break-rule" aria-hidden="true"></span>
+</div>
