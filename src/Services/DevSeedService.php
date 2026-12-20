@@ -291,6 +291,7 @@ class DevSeedService
                 'songs' => 0,
                 'song_attachments' => 0,
                 'song_audio_attachments' => 0,
+                'song_midi_attachments' => 0,
                 'song_link_resources' => 0,
                 'sheet_archives' => 0,
                 'sheet_archive_line_items' => 0,
@@ -417,6 +418,7 @@ class DevSeedService
             $this->seedProjectSongAssignments($songs, $projects);
             $this->seedSongAttachments($songs, 48);
             $this->seedSongAudioAttachments($songs, 12);
+            $this->seedSongMidiAttachments($songs, 6);
             $this->seedSongLinkResources($songs, 24);
             $this->seedSheetArchives($songs);
             $tasks = $this->seedTasks($projects, $users['active']);
@@ -5410,6 +5412,47 @@ class DevSeedService
             if ($attachment->wasRecentlyCreated) {
                 $created++;
                 $this->report['counts']['song_audio_attachments']++;
+            }
+        }
+    }
+
+    /**
+     * MIDI-Begleitung an den ersten Liedern - dieselben Lieder wie die
+     * Probeaufnahmen, damit eine Seite beide Abspieler nebeneinander zeigt.
+     * Der Inhalt ist eine echte, abspielbare Datei (DevSeedAttachmentFixtures::midi()).
+     */
+    private function seedSongMidiAttachments(array $songs, int $targetCount): void
+    {
+        if (count($songs) === 0 || $targetCount <= 0) {
+            return;
+        }
+
+        $fixture = DevSeedAttachmentFixtures::midi();
+        $created = 0;
+
+        foreach ($songs as $song) {
+            if ($created >= $targetCount) {
+                break;
+            }
+
+            $attachment = $this->seedAttachment(
+                [
+                    'entity_type' => Song::ENTITY_TYPE,
+                    'entity_id' => $song->id,
+                    'original_name' => sprintf('begleitung-%d.mid', $song->id),
+                ],
+                [
+                    'filename' => sprintf('seed-song-midi-%d.mid', $song->id),
+                    'mime_type' => $fixture['mime_type'],
+                    'file_size' => strlen($fixture['content']),
+                ],
+                $fixture['content'],
+                false
+            );
+
+            if ($attachment->wasRecentlyCreated) {
+                $created++;
+                $this->report['counts']['song_midi_attachments']++;
             }
         }
     }

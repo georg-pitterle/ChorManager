@@ -234,7 +234,7 @@
     width: auto;
 }
 
-[data-table-engine="true"][data-active-view="cards"] .table-responsive-cards audio,
+[data-table-engine="true"][data-active-view="cards"] .table-responsive-cards audio-player,
 [data-table-engine="true"][data-active-view="cards"] .table-responsive-cards midi-player {
     max-width: 100%;
 }

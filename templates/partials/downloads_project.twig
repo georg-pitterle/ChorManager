@@ -71,7 +71,8 @@
                             <ul class="downloads-files list-unstyled mb-0">
                                 {% for file in group.files %}
                                     {% set attachment = file.attachment %}
-                                    {% set _player_id = "downloads-player-" ~ attachment.id %}
+                                    {# Projekt im id: Dasselbe Lied steht oft in mehreren Projekten. #}
+                                    {% set _player_id = "downloads-player-" ~ project.id ~ "-" ~ attachment.id %}
                                     {% set _playable = group.kind == "audio" or group.kind == "midi" %}
                                     <li class="downloads-file">
                                         <div class="downloads-file__main">
@@ -103,23 +104,21 @@
                                         </div>
                                         {% if group.kind == "audio" %}
                                             <div class="downloads-file__player" id="{{ _player_id }}" hidden>
-                                                <audio controls
-                                                       preload="none"
-                                                       aria-label="Abspielen: {{ attachment.original_name }}">
-                                                    <source src="/attachments/{{ attachment.id }}/preview" type="audio/mpeg">
-                                                    Dein Browser unterstützt kein Audio-Playback.
-                                                </audio>
+                                                <audio-player src="/attachments/{{ attachment.id }}/preview"
+                                                              aria-label="Abspielen: {{ attachment.original_name }}"></audio-player>
+                                                <small class="text-muted d-none media-player-fallback" role="status">
+                                                    Abspielen im Browser nicht möglich. Bitte Datei herunterladen.
+                                                </small>
                                             </div>
                                         {% elseif group.kind == "midi" %}
-                                            <div class="midi-player-block downloads-file__player"
+                                            <div class="downloads-file__player"
                                                  id="{{ _player_id }}"
                                                  data-midi-id="{{ attachment.id }}"
                                                  hidden>
                                                 <midi-player src="/attachments/{{ attachment.id }}/preview"
-                                                             visualizer="#none"
                                                              aria-label="Abspielen: {{ attachment.original_name }}"></midi-player>
-                                                <small class="text-muted d-none midi-fallback">
-                                                    MIDI-Playback im Browser nicht verfügbar. Bitte Datei herunterladen.
+                                                <small class="text-muted d-none media-player-fallback" role="status">
+                                                    Abspielen im Browser nicht möglich. Bitte Datei herunterladen.
                                                 </small>
                                             </div>
                                         {% endif %}

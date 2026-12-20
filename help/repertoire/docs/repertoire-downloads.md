@@ -44,8 +44,12 @@ Jede Zeile zeigt den Namen mit Größe und rechts die Knöpfe:
   zu. Es ist immer nur ein Abspieler offen: Wer bei einer anderen Datei auf **Anhören** drückt,
   schließt den bisherigen. Ebenso beendet das Zuklappen einer Gruppe die Wiedergabe darin.
   Blockiert dein Browser das automatische Abspielen, bleibt der Abspieler offen, und du startest
-  ihn von Hand. Kann der Browser MIDI nicht abspielen, steht statt des Abspielers ein Hinweis,
-  die Datei herunterzuladen.
+  ihn von Hand. Lässt sich eine Datei im Browser nicht abspielen, steht unter dem Abspieler ein
+  Hinweis, sie herunterzuladen.
+- Der **Abspieler** sieht bei Übe-Audio und MIDI gleich aus: Abspielen/Anhalten, die Zeit, eine
+  Leiste zum Springen an eine Stelle, **Ton aus**, die **Lautstärke** (am Handy und Tablet regelst du sie
+  am Gerät) und das **Tempo** von 0,25× bis 2×. Mit 0,5× oder 0,75× übst du schwierige
+  Stellen langsamer; bei Übe-Audio bleibt die Tonhöhe dabei gleich.
 - **Vorschau** öffnet die Datei im Browser, etwa ein Notenblatt als PDF oder Bild. Lässt sich
   eine Datei im Browser nicht anzeigen, fehlt der Knopf.
 - **Download** speichert die Datei auf deinem Gerät.

@@ -1,33 +1,33 @@
 document.addEventListener('DOMContentLoaded', function () {
-    wireMidiFallback();
+    wirePlayerFallback();
     wirePlayerToggles();
     wireCopyButtons();
 });
 
 /**
- * Hinweis statt Abspieler, wenn der MIDI-Player nicht zur Verfügung steht.
+ * Hinweis statt Abspieler, wenn er nicht zur Verfügung steht oder die Datei
+ * sich nicht abspielen lässt.
  *
  * Die Skripte stehen als normale script-Tags vor dieser Datei und sind bei
  * DOMContentLoaded geladen oder gescheitert - ein Warten auf gut Glück ist
- * nicht nötig. Auf der Seite ohne MIDI-Datei werden sie gar nicht erst
- * eingebunden, dann gibt es auch keinen Abspieler, der einen Hinweis braucht.
+ * nicht nötig. Die MIDI-Skripte bindet die Seite nur ein, wenn es dort eine
+ * MIDI-Datei gibt.
  */
-function wireMidiFallback() {
-    const midiPlayers = document.querySelectorAll('midi-player');
-    if (midiPlayers.length === 0) {
+function wirePlayerFallback() {
+    const players = document.querySelectorAll('audio-player, midi-player');
+    if (players.length === 0) {
         return;
     }
 
     function showFallback(player) {
-        const fallback = player.parentElement.querySelector('.midi-fallback');
+        const fallback = player.parentElement.querySelector('.media-player-fallback');
         if (fallback) {
             fallback.classList.remove('d-none');
         }
     }
 
-    const defined = window.customElements && window.customElements.get('midi-player');
-
-    midiPlayers.forEach(function (player) {
+    players.forEach(function (player) {
+        const defined = window.customElements && window.customElements.get(player.localName);
         if (!defined) {
             showFallback(player);
             return;
@@ -149,32 +149,26 @@ function wirePlayerToggles() {
         return document.getElementById(toggle.getAttribute('aria-controls'));
     }
 
-    function stop(panel) {
-        const audio = panel.querySelector('audio');
-        if (audio) {
-            audio.pause();
-        }
+    // Übe-Audio und MIDI haben dieselbe Schnittstelle (public/js/media-player.js).
+    // Blockiert der Browser das Abspielen, bleibt der Abspieler offen und lässt
+    // sich von Hand starten.
+    function playerIn(panel) {
+        return panel.querySelector('audio-player, midi-player');
+    }
 
-        const midi = panel.querySelector('midi-player');
-        if (midi && typeof midi.stop === 'function' && midi.playing) {
-            midi.stop();
+    function stop(panel) {
+        const player = playerIn(panel);
+        // Auch ohne "playing": Ein Abspieler, der noch lädt, spielte sonst nach
+        // dem Laden im zugeklappten Bereich los.
+        if (player && typeof player.stop === 'function') {
+            player.stop();
         }
     }
 
     function start(panel) {
-        const audio = panel.querySelector('audio');
-        if (audio) {
-            const playing = audio.play();
-            if (playing && typeof playing.catch === 'function') {
-                // Blockiert der Browser das Abspielen, bleibt der Abspieler
-                // offen und lässt sich von Hand starten.
-                playing.catch(function () {});
-            }
-        }
-
-        const midi = panel.querySelector('midi-player');
-        if (midi && typeof midi.start === 'function') {
-            midi.start();
+        const player = playerIn(panel);
+        if (player && typeof player.start === 'function') {
+            player.start();
         }
     }
 

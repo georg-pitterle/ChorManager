@@ -73,16 +73,9 @@ function copyAssets(): void
         throw new RuntimeException("Failed to copy $source to $dest");
     }
 
-    $source = 'node_modules/@magenta/music/es6/core.js';
-    $dest = 'public/vendor/magenta-music/core.js';
-
-    @mkdir(dirname($dest), 0755, true);
-    if (!copy($source, $dest)) {
-        throw new RuntimeException("Failed to copy $source to $dest");
-    }
-
-    $source = 'node_modules/html-midi-player/dist/midi-player.min.js';
-    $dest = 'public/vendor/html-midi-player/dist/midi-player.min.js';
+    // MIDI-Dateien zerlegen für public/js/midi-player.js; Tone darüber liefert den Klang.
+    $source = 'node_modules/@tonejs/midi/build/Midi.js';
+    $dest = 'public/vendor/tonejs-midi/Midi.js';
 
     @mkdir(dirname($dest), 0755, true);
     if (!copy($source, $dest)) {

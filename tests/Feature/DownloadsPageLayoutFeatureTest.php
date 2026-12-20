@@ -239,7 +239,7 @@ final class DownloadsPageLayoutFeatureTest extends TestCase
 
         $html = $this->renderIndexFor($fixture['user']);
 
-        $this->assertMatchesRegularExpression('/<audio[^>]*aria-label="[^"]*Sopran\.mp3[^"]*"/', $html);
+        $this->assertMatchesRegularExpression('/<audio-player[^>]*aria-label="[^"]*Sopran\.mp3[^"]*"/', $html);
         $this->assertMatchesRegularExpression('/<midi-player[^>]*aria-label="[^"]*Begleitung\.mid[^"]*"/', $html);
     }
 
@@ -290,7 +290,7 @@ final class DownloadsPageLayoutFeatureTest extends TestCase
         $html = $this->renderIndexFor($fixture['user']);
 
         foreach ([$audio, $midi] as $attachment) {
-            $playerId = 'downloads-player-' . $attachment->id;
+            $playerId = 'downloads-player-\d+-' . $attachment->id;
             $this->assertMatchesRegularExpression(
                 '/<button[^>]*data-player-toggle[^>]*aria-controls="' . $playerId . '"[^>]*aria-expanded="false"/',
                 $html
@@ -299,8 +299,32 @@ final class DownloadsPageLayoutFeatureTest extends TestCase
         }
 
         // Noten haben nichts abzuspielen.
-        $this->assertStringNotContainsString('downloads-player-' . $pdf->id, $html);
+        $this->assertDoesNotMatchRegularExpression('/downloads-player-\d+-' . $pdf->id . '"/', $html);
         $this->assertSame(2, preg_match_all('/<button[^>]*data-player-toggle\s/', $html));
+    }
+
+    /**
+     * Ein Lied steht oft in mehreren Projekten. Trug der Abspieler nur die
+     * Anhang-Kennung im id, gab es ihn mehrfach mit demselben id - "Anhören" im
+     * zweiten Projekt öffnete dann den Abspieler im ersten, meist zugeklappten.
+     */
+    public function testPlayerIdsStayUniqueWhenASongIsInSeveralProjects(): void
+    {
+        $fixture = $this->makeMemberWithProjects([
+            'Erstes ' . bin2hex(random_bytes(3)) => ['start' => date('Y-m-d')],
+            'Zweites ' . bin2hex(random_bytes(3)) => ['start' => date('Y-m-d')],
+        ]);
+        $songId = (int) $fixture['song']->id;
+        $this->makeAttachment($songId, 'Sopran.mp3', 'audio/mpeg');
+
+        $html = $this->renderIndexFor($fixture['user']);
+
+        preg_match_all('/<div[^>]*\bid="(downloads-player-[^"]+)"/', $html, $ids);
+        preg_match_all('/data-player-toggle[^>]*aria-controls="([^"]+)"/', $html, $targets);
+
+        $this->assertCount(2, $ids[1]);
+        $this->assertSame($ids[1], array_values(array_unique($ids[1])));
+        $this->assertSame($ids[1], $targets[1]);
     }
 
     public function testMidiScriptsLoadOnlyWhenAMidiFileIsOnThePage(): void
@@ -311,9 +335,11 @@ final class DownloadsPageLayoutFeatureTest extends TestCase
 
         $withoutMidi = $this->renderIndexFor($fixture['user']);
 
+        // Übe-Audio braucht nur die gemeinsame Bedienleiste, keinen Synthesizer.
+        $this->assertStringContainsString('/js/media-player.js', $withoutMidi);
         $this->assertStringNotContainsString('/vendor/tone/Tone.js', $withoutMidi);
-        $this->assertStringNotContainsString('/vendor/magenta-music/core.js', $withoutMidi);
-        $this->assertStringNotContainsString('midi-player.min.js', $withoutMidi);
+        $this->assertStringNotContainsString('/vendor/tonejs-midi/Midi.js', $withoutMidi);
+        $this->assertStringNotContainsString('/js/midi-player.js', $withoutMidi);
         $this->assertStringContainsString('/js/downloads.js', $withoutMidi);
 
         $this->makeAttachment($songId, 'Begleitung.mid', 'audio/midi');
@@ -321,7 +347,12 @@ final class DownloadsPageLayoutFeatureTest extends TestCase
         $withMidi = $this->renderIndexFor($fixture['user']);
 
         $this->assertStringContainsString('/vendor/tone/Tone.js', $withMidi);
-        $this->assertStringContainsString('midi-player.min.js', $withMidi);
+        $this->assertStringContainsString('/vendor/tonejs-midi/Midi.js', $withMidi);
+        $this->assertStringContainsString('/js/midi-player.js', $withMidi);
+
+        // html-midi-player und @magenta/music sind abgelöst.
+        $this->assertStringNotContainsString('magenta', $withMidi);
+        $this->assertStringNotContainsString('html-midi-player', $withMidi);
     }
 
     public function testRenewingTheWebdavTokenAsksForConfirmationButFirstIssueDoesNot(): void

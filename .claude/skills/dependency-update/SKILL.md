@@ -73,10 +73,11 @@ npm:
   und die indirekten Pakete im Lockfile an, was einzelne `npm install` nicht tun.
   `package.json`-Bereiche von `^`-Paketen auf die neue Mindestversion nachziehen
   (`npm install -D @playwright/test@^1.64.0`).
-- `allowScripts` in `package.json` nennt Pakete **mit Version** (`core-js@3.50.0`). Ändert
-  sich eine davon im Lockfile (`npm ls core-js protobufjs`), mit
+- `allowScripts` in `package.json` nennt Pakete **mit Version** (früher `core-js@3.50.0`; seit
+  dem eigenen MIDI-Player im Dezember 2026 ist die Liste leer). Ändert sich eines davon im
+  Lockfile (`npm ls <paket>`), mit
   `npm install-scripts approve <paket>` neu freigeben, sonst laufen deren Install-Skripte nicht.
-- `overrides` erzwingen Versionen für Sicherheitslücken in Unterpaketen. Nicht entfernen,
+- `overrides` erzwingen Versionen für Sicherheitslücken in Unterpaketen (derzeit keine). Nicht entfernen,
   ohne mit `npm ls <paket>` belegt zu haben, dass die Lücke anders geschlossen ist.
 - `npm audit fix --force` nie ungeprüft: Es stuft gern Pakete zurück (z. B. html-midi-player
   1.6 → 1.1.1). Ist ein Befund nicht behebbar, kommt er mit Pfad und Begründung in den
@@ -127,7 +128,7 @@ mit `npm install <paket>@<neu>` (exakt gepinnte mit `--save-exact`).
 | MySQL | `dist/docker-compose.prod.yml`, `.ddev/config.yaml`, `dist/README.md`, `README.md` | Ziel ist `mysql:lts`, in ddev gedeckelt auf das angebotene `ddev-dbserver-mysql-*`-Image. ddev und Produktion **immer gemeinsam** anheben — `tests/Feature/DatabaseEngineDefinitionsTest.php` prüft genau das. ddev mit `ddev utility migrate-database mysql:<neu>`; der Befehl schreibt `.ddev/config.yaml` dabei komplett neu und wirft die Kommentare weg — danach die Datei zurücksetzen und nur `version` ändern. Ein Datenbank-Major ist ein Upgrade der Produktionsdaten — immer vorlegen, mit Hinweis für den Betrieb (Backup vorher, kein Weg zurück außer Restore). Das App-Backup läuft in Produktion mit dem MariaDB-Client aus Alpine (Plugin aus `mariadb-connector-c`) über den Unix-Socket im Volume `db_socket` (`DB_SOCKET`) — über TCP scheiterte er am selbstsignierten Zertifikat, in ddev mit dem Oracle-Client (`.ddev/web-build/Dockerfile.mysqldump`) — nach dem Anheben `MysqldumpRunnerFeatureTest` ansehen und das App-Image gegen das neue `mysql`-Image einmal sichern lassen. |
 | Tachyon (Webmail) | `dist/webmail/Dockerfile`, `.ddev/docker-compose.webmail.yaml`, `tests/Feature/WebmailContainerDefinitionsTest.php` (`TACHYON_IMAGE`), `README.md` | Alle Stellen gleich — der Test prüft genau das. Bei einem Major prüfen, ob das Plugin `chormanager-sso` (Plugin-API, Pfade unter `/var/lib/tachyon`) und `enable-plugin.sh` noch passen. |
 | Collabora | `.ddev/docker-compose.collabora.yaml` | Fester Tag; das Datum im Kommentar ("Stand …") mit anheben. Nur dev, nur mit Profil `collabora`. |
-| Frontend-Pakete | `bin/copy-assets.php` | Kopiert feste Pfade, teils versionsgebunden (`tinymce-i18n/langs8/`) und teils aus indirekten Paketen (`tone`, `@magenta/music` unter html-midi-player). Nach einem Major oder einem Sprung dieser Pakete muss `ddev composer copy-assets` fehlerfrei laufen. Kein PHP-Test prüft die Frontend-Pakete im Browser — das gehört so in den Bericht. |
+| Frontend-Pakete | `bin/copy-assets.php` | Kopiert feste Pfade, teils versionsgebunden (`tinymce-i18n/langs8/`) und teils aus festen Build-Dateien (`tone/build/Tone.js`, `@tonejs/midi/build/Midi.js` für den eigenen MIDI-Player). Nach einem Major oder einem Sprung dieser Pakete muss `ddev composer copy-assets` fehlerfrei laufen. Kein PHP-Test prüft die Frontend-Pakete im Browser — das gehört so in den Bericht. |
 | GitHub Actions | `.github/workflows/*.yml` | Auf Major gepinnt (`@v7`). Neuer Major = Release-Notes auf geänderte Eingaben prüfen; dabei auch, ob `FORCE_JAVASCRIPT_ACTIONS_TO_NODE24` noch nötig ist. `runs-on: ubuntu-latest` ist gleitend und bleibt so. |
 | Playwright | `package.json` (`@playwright/test`) | Jede Version erwartet eine eigene Browser-Revision. Nach dem Update `ddev exec npx playwright install chromium` (Zielpfad kommt aus `PLAYWRIGHT_BROWSERS_PATH`) — sonst scheitert der nächste E2E-Lauf. |
 | bleibt gleitend | `composer:latest` (Dockerfile), `composer_version: "2"` (ddev), eigene `chormanager-*:latest`-Images | Absichtlich nicht gepinnt bzw. vom Deploy gebaut. Nichts zu tun. |

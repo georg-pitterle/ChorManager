@@ -10,27 +10,19 @@
     "e2e:headed": "playwright test --config tests/e2e/playwright.config.mjs --headed --workers=1"
   },
   "dependencies": {
+    "@tonejs/midi": "2.0.28",
     "bootstrap": "5.3.9",
     "bootstrap-icons": "1.13.2",
     "fullcalendar": "7.2.0",
-    "html-midi-player": "1.6.0",
     "pdfjs-dist": "6.5.438",
     "sortablejs": "^1.15.7",
     "temporal-polyfill": "1.0.9",
     "tinymce": "8.12.0",
     "tinymce-i18n": "26.12.15",
-    "tom-select": "^2.7.0"
-  },
-  "overrides": {
-    "minimist": "0.2.4",
-    "protobufjs": "^8.8.0",
-    "static-eval": "^2.1.1"
+    "tom-select": "^2.7.0",
+    "tone": "15.1.22"
   },
   "devDependencies": {
     "@playwright/test": "^1.66.1"
-  },
-  "allowScripts": {
-    "protobufjs@8.8.1": true,
-    "core-js@3.52.0": true
   }
 }

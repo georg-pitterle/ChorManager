@@ -18,6 +18,62 @@ namespace App\Services;
 final class DevSeedAttachmentFixtures
 {
     /**
+     * Ein kurzer vierstimmiger Satz als Standard-MIDI-Datei (Format 1): acht
+     * Takte Kadenz in C-Dur, je Stimme eine Spur mit „Choir Aahs“ (Programm 52),
+     * davor eine Tempospur mit 100 Schlägen je Minute. Gut 19 Sekunden - genug,
+     * um im MIDI-Player Position, Tempo und Anhalten auszuprobieren.
+     *
+     * @return array{mime_type: string, extension: string, content: string}
+     */
+    public static function midi(): array
+    {
+        $ticksPerQuarter = 480;
+        $bar = 4 * $ticksPerQuarter;
+        // Sopran, Alt, Tenor, Bass je Takt: C F G C a d G C.
+        $voices = [
+            [72, 72, 71, 72, 72, 74, 71, 72],
+            [67, 69, 67, 67, 69, 69, 67, 67],
+            [64, 65, 62, 64, 64, 65, 62, 64],
+            [48, 53, 43, 48, 45, 50, 43, 48],
+        ];
+
+        // Tempo 600000 µs je Viertel = 100 bpm, 4/4-Takt.
+        $tracks = ["\x00\xFF\x51\x03\x09\x27\xC0" . "\x00\xFF\x58\x04\x04\x02\x18\x08"];
+        foreach ($voices as $channel => $pitches) {
+            $events = "\x00" . chr(0xC0 | $channel) . chr(52);
+            foreach ($pitches as $pitch) {
+                $events .= "\x00" . chr(0x90 | $channel) . chr($pitch) . chr(80);
+                $events .= self::midiDelta($bar) . chr(0x80 | $channel) . chr($pitch) . "\x40";
+            }
+            $tracks[] = $events;
+        }
+
+        $content = 'MThd' . pack('Nnnn', 6, 1, count($tracks), $ticksPerQuarter);
+        foreach ($tracks as $events) {
+            $events .= "\x00\xFF\x2F\x00";
+            $content .= 'MTrk' . pack('N', strlen($events)) . $events;
+        }
+
+        return ['mime_type' => 'audio/midi', 'extension' => 'mid', 'content' => $content];
+    }
+
+    /**
+     * Zeitabstand als MIDI-Zahl variabler Länge: 7 Bit je Byte, gesetztes
+     * oberstes Bit heißt „es folgt noch ein Byte“.
+     */
+    private static function midiDelta(int $ticks): string
+    {
+        $bytes = chr($ticks & 0x7F);
+        $ticks >>= 7;
+        while ($ticks > 0) {
+            $bytes = chr(($ticks & 0x7F) | 0x80) . $bytes;
+            $ticks >>= 7;
+        }
+
+        return $bytes;
+    }
+
+    /**
      * Ein von Hand gebautes, gültiges PDF. Kein Generator nötig - die Datei
      * besteht aus fünf Objekten, der Querverweistabelle mit den Byte-Abständen
      * und einem Trailer. Ohne die Tabelle bauen Betrachter den Verweisbaum

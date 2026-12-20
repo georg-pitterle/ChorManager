@@ -477,7 +477,7 @@ final class AttachmentActionsUsageFeatureTest extends TestCase
 
             // Die eingebetteten Player bleiben und ziehen ihre Quelle künftig
             // von der zentralen Vorschau-Route statt der alten Stream-Route.
-            $this->assertStringContainsString('<audio controls', $html);
+            $this->assertStringContainsString('<audio-player', $html);
             $this->assertStringContainsString('<midi-player', $html);
             $this->assertStringContainsString('src="/attachments/' . $mp3->id . '/preview"', $html);
             $this->assertStringContainsString('src="/attachments/' . $midi->id . '/preview"', $html);
@@ -493,7 +493,7 @@ final class AttachmentActionsUsageFeatureTest extends TestCase
             // die Dateiart nennt die Gruppe darüber.
             $this->assertMatchesRegularExpression('/downloads-file__meta">\d+(\.\d+)? ?(B|KB)</u', $html);
             $this->assertStringNotContainsString('Groesse', $html); // naming:ascii Vergleich gegen die frühere Transliteration
-            $this->assertStringContainsString('Dein Browser unterstützt kein Audio-Playback.', $html);
+            $this->assertStringContainsString('Abspielen im Browser nicht möglich. Bitte Datei herunterladen.', $html);
         } finally {
             $mp3->delete();
             $midi->delete();

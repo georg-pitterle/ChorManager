@@ -561,18 +561,17 @@ class SecurityHeadersMiddlewareFeatureTest extends TestCase
      *
      * Naheliegend wäre `style-src 'self'; style-src-attr 'unsafe-inline'` - die
      * dynamischen CSS-Variablen aus template-hygiene.md liefen weiter, ein
-     * eingeschleuster `<style>`-Block verlöre seine Wirkung. Zwei Bibliotheken
-     * hängen ihre Gestaltung aber zur Laufzeit als `<style>` ein und brechen
-     * dabei: TinyMCE schiebt `content_style` in den Editor-iframe, der die
-     * Richtlinie der Seite erbt (Newsletter-Editor stand danach auf 16px statt
-     * 14px, `.newsletter-lead` nicht mehr auf 600/18px), und html-midi-player
-     * baut seine Gestaltung im Shadow-DOM ohne `adoptedStyleSheets` (Player auf
-     * `display: inline` statt `inline-block`).
+     * eingeschleuster `<style>`-Block verlöre seine Wirkung. TinyMCE hängt seine
+     * Gestaltung aber zur Laufzeit als `<style>` ein und bricht dabei: Es schiebt
+     * `content_style` in den Editor-iframe, der die Richtlinie der Seite erbt
+     * (Newsletter-Editor stand danach auf 16px statt 14px, `.newsletter-lead`
+     * nicht mehr auf 600/18px). Der frühere html-midi-player brauchte die
+     * Ausnahme ebenfalls; der eigene Abspieler holt seine Gestaltung aus style.css.
      *
-     * Beides sieht diese Suite nicht: Sie prüft keinen Browser, und beide
-     * Ausfälle sind rein sichtbar. Ohne diesen Test bleibt die Verschärfung
-     * grün und der Bruch fällt erst jemandem auf, der einen Newsletter schreibt
-     * oder eine Aufnahme anhört. Gemessen wurde es in Chromium gegen die echten
+     * Das sieht diese Suite nicht: Sie prüft keinen Browser, und der Ausfall ist
+     * rein sichtbar. Ohne diesen Test bleibt die Verschärfung grün und der Bruch
+     * fällt erst jemandem auf, der einen Newsletter schreibt. Gemessen wurde es
+     * in Chromium gegen die echten
      * Dateien aus public/vendor (Review-Lauf 61); die Begründung steht
      * ausführlich an der Richtlinie selbst.
      */
@@ -583,8 +582,8 @@ class SecurityHeadersMiddlewareFeatureTest extends TestCase
         $this->assertStringContainsString(
             "style-src 'self' 'unsafe-inline'",
             $csp,
-            "TinyMCEs content_style und html-midi-player hängen <style> zur Laufzeit ein. "
-            . 'Ohne unsafe-inline verlieren der Newsletter-Editor und der MIDI-Player ihre '
+            "TinyMCEs content_style hängt <style> zur Laufzeit ein. "
+            . 'Ohne unsafe-inline verliert der Newsletter-Editor seine '
             . 'Gestaltung - siehe die Begründung an buildCsp(). Vorher umbauen, dann verschärfen.'
         );
 

@@ -145,10 +145,11 @@
 {% endblock content %}
 
 {% block scripts %}
+    <script src="{{ asset_path("/js/media-player.js") }}"></script>
     {% if has_midi %}
-        <script src="/vendor/tone/Tone.js"></script>
-        <script src="/vendor/magenta-music/core.js"></script>
-        <script src="/vendor/html-midi-player/dist/midi-player.min.js"></script>
+        <script src="{{ asset_path("/vendor/tone/Tone.js") }}"></script>
+        <script src="{{ asset_path("/vendor/tonejs-midi/Midi.js") }}"></script>
+        <script src="{{ asset_path("/js/midi-player.js") }}"></script>
     {% endif %}
     <script src="{{ asset_path("/js/downloads.js") }}"></script>
 {% endblock scripts %}

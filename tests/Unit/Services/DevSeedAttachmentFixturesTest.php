@@ -59,6 +59,48 @@ final class DevSeedAttachmentFixturesTest extends TestCase
         $this->assertSame(sha1($photo['content']), sha1(DevSeedAttachmentFixtures::receiptPhoto()['content']));
     }
 
+    /**
+     * Ohne MIDI-Datei im Seed bleibt der MIDI-Player auf der Probenmaterial-Seite
+     * in Dev unsichtbar. Die Datei muss so gebaut sein, dass ein Parser sie
+     * Chunk für Chunk lesen kann: Kopf, je Spur die genaue Länge, Spurende.
+     */
+    public function testMidiIsAFourVoiceFileAParserCanWalk(): void
+    {
+        $midi = DevSeedAttachmentFixtures::midi();
+
+        $this->assertSame('audio/midi', $midi['mime_type']);
+        $this->assertSame('mid', $midi['extension']);
+
+        $content = $midi['content'];
+        $this->assertSame('MThd', substr($content, 0, 4));
+        $header = (array) unpack('Nlength/nformat/ntracks/ndivision', substr($content, 4, 10));
+        $this->assertSame(6, $header['length']);
+        $this->assertSame(1, $header['format']);
+        $this->assertSame(480, $header['division']);
+
+        $offset = 14;
+        $tracks = [];
+        while ($offset < strlen($content)) {
+            $this->assertSame('MTrk', substr($content, $offset, 4), 'Chunk bei Byte ' . $offset);
+            $length = (int) unpack('N', substr($content, $offset + 4, 4))[1];
+            $tracks[] = substr($content, $offset + 8, $length);
+            $offset += 8 + $length;
+        }
+
+        $this->assertSame(strlen($content), $offset, 'Die Längenangaben decken die Datei genau ab.');
+        $this->assertCount($header['tracks'], $tracks);
+        $this->assertCount(5, $tracks, 'Tempospur und vier Stimmen');
+
+        foreach ($tracks as $index => $track) {
+            $this->assertStringEndsWith("\xFF\x2F\x00", $track, 'Spurende in Spur ' . $index);
+        }
+        $this->assertStringContainsString("\xFF\x51\x03", $tracks[0], 'Tempo in der ersten Spur');
+        for ($voice = 1; $voice <= 4; $voice++) {
+            $channel = $voice - 1;
+            $this->assertStringContainsString(chr(0x90 | $channel), $tracks[$voice], 'Noten in Stimme ' . $voice);
+        }
+    }
+
     public function testPdfEscapesParenthesesInTheCaption(): void
     {
         $fixture = DevSeedAttachmentFixtures::pdf('Beleg (Kopie)');

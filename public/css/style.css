@@ -3623,9 +3623,136 @@ a:hover {
     padding-bottom: 0.25rem;
 }
 
-.downloads-file__player audio {
+/* Gemeinsame Bedienleiste für Übe-Audio und MIDI (public/js/media-player.js).
+   Form wie der frühere MIDI-Player: eine flache Pille mit Knopf, Zeit und
+   Position; dazu Ton, Lautstärke und Tempo aus dem früheren Audio-Abspieler. */
+audio-player,
+midi-player {
     display: block;
     width: 100%;
+}
+
+.media-player {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    min-height: 2.75rem;
+    padding: 0.25rem 0.75rem 0.25rem 0.35rem;
+    border-radius: 999px;
+    background: var(--theme-surface-muted);
+    color: var(--theme-text);
+    font-size: var(--font-size-small);
+}
+
+.media-player__play,
+.media-player__mute {
+    display: inline-flex;
+    flex: 0 0 auto;
+    align-items: center;
+    justify-content: center;
+    width: 2rem;
+    height: 2rem;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: transparent;
+    color: inherit;
+    font-size: 1.25rem;
+    transition: background-color 0.2s ease;
+}
+
+.media-player__mute {
+    font-size: 1rem;
+}
+
+.media-player__play:not([aria-disabled="true"]):hover,
+.media-player__mute:hover {
+    background: var(--theme-border);
+}
+
+.media-player__play[aria-disabled="true"] {
+    cursor: default;
+    opacity: 0.5;
+}
+
+.media-player__time {
+    flex: 0 0 auto;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+
+.media-player__seek {
+    flex: 1 1 auto;
+    min-width: 3rem;
+}
+
+.media-player__volume {
+    flex: 0 0 5rem;
+    width: 5rem;
+}
+
+.media-player__rate {
+    flex: 0 0 auto;
+    width: auto;
+    padding-top: 0.125rem;
+    padding-bottom: 0.125rem;
+}
+
+.media-player.is-error .media-player__play {
+    color: var(--bs-danger);
+    opacity: 1;
+}
+
+/* Laden: Die Leiste pulsiert leise. Der frühere MIDI-Player schimmerte mit einem
+   Verlauf; DESIGN.md hält Flächen frei von Verläufen. */
+.media-player.is-loading {
+    animation: media-player-loading 0.9s ease-in-out infinite alternate;
+}
+
+@keyframes media-player-loading {
+    from {
+        opacity: 1;
+    }
+
+    to {
+        opacity: 0.55;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .media-player.is-loading {
+        animation: none;
+        opacity: 0.7;
+    }
+}
+
+/* Schmal oder Touch (iPad): Lautstärke regelt das Gerät, wie beim Abspieler des
+   Browsers - iOS übergeht den Regler ohnehin. */
+@media (max-width: 575.98px), (hover: none) and (pointer: coarse) {
+    .media-player__volume {
+        display: none;
+    }
+}
+
+/* Schmal: Die Position bekommt eine eigene Zeile in voller Breite - sie ist zum
+   Üben die wichtigste Bedienung. */
+@media (max-width: 575.98px) {
+    .media-player {
+        flex-wrap: wrap;
+        row-gap: 0;
+        padding-right: 0.5rem;
+        border-radius: var(--app-radius);
+    }
+
+    .media-player__time {
+        margin-right: auto;
+    }
+
+    .media-player__seek {
+        order: 10;
+        flex-basis: 100%;
+        margin: 0 0.25rem 0.35rem;
+    }
 }
 
 .downloads-song-links {
