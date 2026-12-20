@@ -85,9 +85,6 @@ WORKDIR /var/www/html
 # Copy composer files
 COPY composer.json composer.lock* ./
 
-# Copy Composer patch definitions before install so patches can be applied
-COPY patches/ ./patches/
-COPY patches.lock.json ./
 
 # Die Frontend-Abhängigkeiten kommen fertig aus der assets-Stufe. Sie werden
 # gleich von bin/copy-assets.php nach public/vendor/ ausgelesen.

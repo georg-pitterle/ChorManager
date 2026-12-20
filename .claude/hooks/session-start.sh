@@ -410,15 +410,11 @@ if [ -n "${CLAUDE_ENV_FILE:-}" ]; then
 fi
 
 # ---------------------------------------------------------------- Composer ----
-# Der Container läuft als root. Ohne dieses Flag schaltet Composer alle Plugins
-# ab ("Composer plugins have been disabled for safety in this non-interactive
-# session") - und cweagans/composer-patches ist genau so ein Plugin. Es steht in
-# `allow-plugins` und liest patches/patches.json.
-#
-# Die Liste dort ist im Moment leer, das Flag ändert also heute nichts am
-# Ergebnis. Es geht um den Tag, an dem der erste Patch dazukommt: Ohne das Flag
-# würde er im Container stillschweigend nicht angewendet, und der Unterschied zur
-# lokalen DDEV-Umgebung wäre von Hand kaum zu finden.
+# Der Container läuft als root. Ohne dieses Flag bricht Composer ab bzw. schaltet
+# alle Plugins ab ("Composer plugins have been disabled for safety in this
+# non-interactive session"). Seit cweagans/composer-patches im Dezember 2026
+# entfernt wurde, nutzt das Projekt kein Composer-Plugin mehr; kommt wieder eines
+# dazu, liefe es im Container ohne das Flag stillschweigend nicht.
 #
 # Gilt für den Rest des Skripts; in die Sitzungsumgebung geht dieselbe Variable
 # weiter oben über CLAUDE_ENV_FILE, damit `composer test`, `composer phpcs` und

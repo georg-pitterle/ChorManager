@@ -90,8 +90,9 @@ Composer:
   erlaubt, bleibt es drin und wird im Bericht genannt. Nutzt der eigene Code es direkt, ist
   es ein Major wie jeder andere — bis zur Entscheidung zurücksetzen mit
   `ddev composer update <paket> --with <paket>:<alter Bereich>`.
-- Hat `patches/patches.json` Einträge, prüfen, ob sie noch anwenden (die Ausgabe von
-  `composer update` meldet es).
+- Composer-Patches gibt es seit Dezember 2026 nicht mehr (cweagans/composer-patches
+  entfernt, die Liste war seit Juli leer). Braucht ein Paket wieder einen Patch, das
+  Plugin neu aufnehmen und im Dockerfile `patches/` vor `composer install` kopieren.
 
 Images und Actions mit Wert in **gleicher Major** direkt anheben.
 
