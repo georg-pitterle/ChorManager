@@ -74,7 +74,8 @@ class UploadFileCountGuardFeatureTest extends TestCase
     public function testPassesThroughWhenNothingWasDropped(): void
     {
         $handler = $this->recordingHandler();
-        $middleware = new UploadFileCountMiddleware(new Logger('test'), false);
+        UploadFileCountGuard::record(null);
+        $middleware = new UploadFileCountMiddleware(new Logger('test'));
 
         $result = $middleware->process($this->makeRequest('POST', '/song-library/1/attachments'), $handler);
 
@@ -86,7 +87,8 @@ class UploadFileCountGuardFeatureTest extends TestCase
     {
         $handler = $this->recordingHandler();
         $logs = new TestHandler();
-        $middleware = new UploadFileCountMiddleware(new Logger('test', [$logs]), true);
+        UploadFileCountGuard::record(self::STARTUP_WARNING);
+        $middleware = new UploadFileCountMiddleware(new Logger('test', [$logs]));
 
         $request = $this->makeRequest('POST', 'https://chor.example/song-library/7/attachments', [], [], [
             'Referer' => 'https://chor.example/song-library/7?tab=files',
@@ -126,7 +128,8 @@ class UploadFileCountGuardFeatureTest extends TestCase
         $this->discardSession();
 
         try {
-            $middleware = new UploadFileCountMiddleware(new Logger('test'), true);
+            UploadFileCountGuard::record(self::STARTUP_WARNING);
+        $middleware = new UploadFileCountMiddleware(new Logger('test'));
             $request = $this->makeRequest('POST', 'https://chor.example/tasks/3/attachments');
 
             $result = $middleware->process($request, $this->recordingHandler());
@@ -149,7 +152,8 @@ class UploadFileCountGuardFeatureTest extends TestCase
 
     public function testUnusableRefererFallsBackToStartPage(): void
     {
-        $middleware = new UploadFileCountMiddleware(new Logger('test'), true);
+        UploadFileCountGuard::record(self::STARTUP_WARNING);
+        $middleware = new UploadFileCountMiddleware(new Logger('test'));
 
         $referers = [
             '',
@@ -174,7 +178,8 @@ class UploadFileCountGuardFeatureTest extends TestCase
 
     public function testJsonCallerGetsA413WithMessage(): void
     {
-        $middleware = new UploadFileCountMiddleware(new Logger('test'), true);
+        UploadFileCountGuard::record(self::STARTUP_WARNING);
+        $middleware = new UploadFileCountMiddleware(new Logger('test'));
         $request = $this->makeRequest('POST', '/files/1/upload', [], [], ['Accept' => 'application/json']);
 
         $result = $middleware->process($request, $this->recordingHandler());

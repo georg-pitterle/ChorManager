@@ -24,15 +24,25 @@ use Slim\Psr7\Response as SlimResponse;
  */
 class UploadFileCountMiddleware implements MiddlewareInterface
 {
-    public function __construct(
-        private readonly LoggerInterface $logger,
-        private readonly ?bool $exceeded = null
-    ) {
+    public function __construct(private readonly LoggerInterface $logger)
+    {
     }
 
+    /**
+     * Gefragt wird allein der Wächter.
+     *
+     * Hier stand zusätzlich ein Konstruktor-Parameter `?bool $exceeded`, der den
+     * Wächter überstimmte. Gesetzt hat ihn nur der Test - im Betrieb war er
+     * immer `null` -, und damit trug der Produktivcode einen Weg, den niemand
+     * ging, während der Test genau die Stelle übersprang, die im Ernstfall
+     * entscheidet: `UploadFileCountGuard::record()` und die Erkennung der
+     * Startup-Warnung darin. Der Wächter kann beides, die Testklasse räumt
+     * seinen prozessweiten Zustand in `setUp()` und `tearDown()` ohnehin schon
+     * ab (`reset()`), und zwei ihrer Tests benutzten `record()` bereits.
+     */
     public function process(Request $request, RequestHandler $handler): Response
     {
-        if (!($this->exceeded ?? UploadFileCountGuard::exceeded())) {
+        if (!UploadFileCountGuard::exceeded()) {
             return $handler->handle($request);
         }
 
