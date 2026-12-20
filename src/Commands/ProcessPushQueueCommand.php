@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Commands;
 
 use App\Services\PushDeliveryService;
+use App\Util\DatabaseOutage;
 use App\Util\PushConfig;
 use Psr\Log\LoggerInterface;
 use Symfony\Component\Console\Command\Command;
@@ -26,11 +27,19 @@ class ProcessPushQueueCommand extends Command
     /** So lange bleiben zugestellte und aufgegebene Zeilen zur Fehlersuche stehen. */
     private const RETENTION_DAYS = 14;
 
+    private readonly DatabaseOutage $outage;
+
+    /**
+     * @param string|null $outageMarkerPath Beginn eines Datenbankausfalls über die Worker-Läufe hinweg;
+     *                                      eigene Datei, weil die Mail-Warteschlange ihre eigene führt.
+     */
     public function __construct(
         private readonly PushDeliveryService $deliveryService,
         private readonly PushConfig $config,
-        private readonly LoggerInterface $logger
+        private readonly LoggerInterface $logger,
+        ?string $outageMarkerPath = null
     ) {
+        $this->outage = new DatabaseOutage($outageMarkerPath ?? sys_get_temp_dir() . '/chormanager-push-queue-db-outage');
         parent::__construct();
     }
 
@@ -50,13 +59,28 @@ class ProcessPushQueueCommand extends Command
             $this->deliveryService->processDueEntries(self::BATCH_SIZE);
             $this->deliveryService->pruneFinished(self::RETENTION_DAYS);
         } catch (\Throwable $e) {
-            $this->logger->error('Push queue processing failed.', [
+            $context = [
                 'event' => 'push.queue_failed',
                 'exception' => $e,
-            ]);
+            ];
+
+            if (DatabaseOutage::causedBy($e)) {
+                $context['outage_seconds'] = $this->outage->seconds();
+
+                if ($this->outage->isTransient($context['outage_seconds'])) {
+                    $context['event'] = 'push.queue_db_unavailable';
+                    $this->logger->warning('Push queue processing skipped, database unavailable.', $context);
+
+                    return Command::FAILURE;
+                }
+            }
+
+            $this->logger->error('Push queue processing failed.', $context);
 
             return Command::FAILURE;
         }
+
+        $this->outage->end();
 
         return Command::SUCCESS;
     }
