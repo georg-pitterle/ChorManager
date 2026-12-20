@@ -6,6 +6,7 @@ namespace App\Middleware;
 
 use App\Models\UserMailAccount;
 use App\Services\MailBadgeService;
+use App\Services\UserMailAccountProvider;
 use App\Util\AfterResponse;
 use App\Util\MailBadgeRefresh;
 use App\Util\OpportunisticWork;
@@ -46,6 +47,8 @@ use Psr\Log\LoggerInterface;
 class MailBadgeRefreshMiddleware implements MiddlewareInterface
 {
     private const STALENESS_MINUTES = 5;
+
+    private readonly UserMailAccountProvider $accounts;
 
     /**
      * Untergrenze für erzwungene Abgleiche.
@@ -97,13 +100,27 @@ class MailBadgeRefreshMiddleware implements MiddlewareInterface
      * refresh path. A mail-subsystem misconfiguration must degrade the badge
      * only, never 500 every page on this global middleware.
      *
+     * Die Postfach-Zeile kommt vom gemeinsamen Anbieter: Der MailBadgeViewService
+     * braucht dieselbe Zeile beim Rendern, und beide lasen sie getrennt - zwei
+     * identische Abfragen je angemeldetem Seitenaufruf (Review-Lauf 110). Ohne
+     * Argument - in den Tests, die die Middleware selbst bauen - liest diese
+     * Instanz für sich allein; geteilt wird sie aus dem Container, dieselbe
+     * Lösung wie beim AppSettingsProvider in der AuthMiddleware.
+     *
+     * Geteilt wird dabei das Modell, nicht eine Kopie davon. Genau daran hängt
+     * der Badge-Endpunkt: Er gleicht vor dem Handler ab, und
+     * `MailBadgeService::refresh()` schreibt den neuen Zählerstand auf eben diese
+     * Instanz - die Anzeige sieht ihn deshalb ohne jedes Verwerfen.
+     *
      * @param Closure(): MailBadgeService $badgeServiceFactory
      */
     public function __construct(
         private readonly Closure $badgeServiceFactory,
         private readonly LoggerInterface $logger,
-        private readonly AfterResponse $afterResponse
+        private readonly AfterResponse $afterResponse,
+        ?UserMailAccountProvider $accounts = null
     ) {
+        $this->accounts = $accounts ?? new UserMailAccountProvider();
     }
 
     /**
@@ -171,7 +188,7 @@ class MailBadgeRefreshMiddleware implements MiddlewareInterface
                 return;
             }
 
-            $account = UserMailAccount::where('user_id', (int) $_SESSION['user_id'])->first();
+            $account = $this->accounts->forCurrentUser();
             if ($account === null || !$account->imap_enabled || !$account->mail_badge_enabled) {
                 // Es gibt nichts abzugleichen. Der Vermerk muss trotzdem weg, sonst
                 // liegt er den Rest der Sitzung nutzlos herum.

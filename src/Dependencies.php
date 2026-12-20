@@ -141,6 +141,7 @@ use App\Services\PhinxMigrationRunner;
 use App\Services\MailBadgeService;
 use App\Services\AppSettingsProvider;
 use App\Services\MailBadgeViewService;
+use App\Services\UserMailAccountProvider;
 use App\Services\Notifications\InAppNotificationStore;
 use App\Services\Notifications\NotificationBadgeViewService;
 use App\Services\MailCredentialCryptoService;
@@ -1085,7 +1086,20 @@ return function (ContainerBuilder $containerBuilder) {
         // die Twig-Global `app_settings` teilen sich damit einen Stand statt
         // zweimal zu lesen (Antwort 3B aus Review-Lauf 96).
         AppSettingsProvider::class => \DI\autowire(),
-        MailBadgeViewService::class => \DI\autowire(),
+        // Aus demselben Grund je Anfrage eine Instanz: Die MailBadgeRefreshMiddleware
+        // und die Twig-Globale `mail_badge` teilen sich damit eine Postfach-Zeile
+        // statt zweimal dieselbe zu lesen (Nacharbeit zu Review-Lauf 110).
+        UserMailAccountProvider::class => \DI\autowire(),
+        // Von Hand verdrahtet, nicht autowired: Der Anbieter ist ein Parameter mit
+        // Ersatzwert, und den überspringt die Autowiring-Reflexion - dieser Dienst
+        // läse dann wieder für sich allein, also genau die zweite Abfrage, die der
+        // Umbau abschafft. Dieselbe Falle wie beim Logger an mehreren Controllern.
+        MailBadgeViewService::class => function (ContainerInterface $c): MailBadgeViewService {
+            return new MailBadgeViewService(
+                $c->get(LoggerInterface::class),
+                $c->get(UserMailAccountProvider::class)
+            );
+        },
         MailBadgeController::class => \DI\autowire(),
         FlashMessageService::class => \DI\autowire(),
         MailBadgeRefreshMiddleware::class => function (ContainerInterface $c) {
@@ -1095,7 +1109,8 @@ return function (ContainerBuilder $containerBuilder) {
             return new MailBadgeRefreshMiddleware(
                 static fn (): MailBadgeService => $c->get(MailBadgeService::class),
                 $c->get(LoggerInterface::class),
-                $c->get(AfterResponse::class)
+                $c->get(AfterResponse::class),
+                $c->get(UserMailAccountProvider::class)
             );
         },
         RegistrationReminderMiddleware::class => function (ContainerInterface $c) {

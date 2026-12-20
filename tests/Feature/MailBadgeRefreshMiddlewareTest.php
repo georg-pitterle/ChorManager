@@ -92,6 +92,21 @@ final class MailBadgeRefreshMiddlewareTest extends TestCase
         };
     }
 
+    /**
+     * Eine Middleware für genau eine simulierte Anfrage - mit eigenem
+     * Postfach-Anbieter, so wie der Container ihn je Anfrage neu baut.
+     *
+     * @param \ArrayObject<int, string> $calls
+     */
+    private function makeBackOffMiddleware(\ArrayObject $calls): MailBadgeRefreshMiddleware
+    {
+        return new MailBadgeRefreshMiddleware(
+            fn (): MailBadgeService => $this->makeRecordingBadgeService($calls),
+            new NullLogger(),
+            $this->afterResponse
+        );
+    }
+
     private function makeBadgeService(): MailBadgeService
     {
         return new MailBadgeService(new MailCredentialCryptoService(), new NullLogger(), 1);
@@ -634,20 +649,22 @@ final class MailBadgeRefreshMiddlewareTest extends TestCase
 
         $account = $this->createAccount($user, Carbon::now()->subMinutes(40), 5);
 
+        // Je simulierter Anfrage eine eigene Middleware: Sie hält seit Lauf 110
+        // die Postfach-Zeile über den UserMailAccountProvider fest, und der gilt
+        // für genau eine Anfrage - im Betrieb baut der Container ihn je Anfrage
+        // neu. Eine Instanz über beide Runden hinweg läse die Zeile, die dieser
+        // Test zwischendurch ändert, gar nicht mehr.
         $calls = new \ArrayObject();
-        $middleware = new MailBadgeRefreshMiddleware(
-            fn (): MailBadgeService => $this->makeRecordingBadgeService($calls),
-            new NullLogger(),
-            $this->afterResponse
-        );
-        $middleware->process($this->makeRequest('GET', '/dashboard'), $this->makeHandler());
+        $this->makeBackOffMiddleware($calls)
+            ->process($this->makeRequest('GET', '/dashboard'), $this->makeHandler());
         $this->afterResponse->runPending();
         $this->assertSame([], $calls->getArrayCopy(), '40 Minuten reichen auf der letzten Stufe nicht.');
 
         $account->mail_last_checked_at = Carbon::now()->subHours(3);
         $account->save();
 
-        $middleware->process($this->makeRequest('GET', '/dashboard'), $this->makeHandler());
+        $this->makeBackOffMiddleware($calls)
+            ->process($this->makeRequest('GET', '/dashboard'), $this->makeHandler());
         $this->afterResponse->runPending();
         $this->assertSame(['refresh'], $calls->getArrayCopy(), 'Nach drei Stunden wird es wieder versucht.');
     }
@@ -692,12 +709,6 @@ final class MailBadgeRefreshMiddlewareTest extends TestCase
 
         $this->createAccount($user, Carbon::now()->subMinutes(10), 0);
 
-        $middleware = new MailBadgeRefreshMiddleware(
-            fn () => $this->makeBadgeService(),
-            new NullLogger(),
-            $this->afterResponse
-        );
-
         foreach ([1, 2, 3, 4, 5, 5, 5] as $round => $expected) {
             // Je Runde neu geladen und mit einem eigenen Zeitstempel: Ein hier
             // festgehaltenes Modell wäre nach der ersten Runde veraltet, und
@@ -708,6 +719,14 @@ final class MailBadgeRefreshMiddlewareTest extends TestCase
             $account = UserMailAccount::where('user_id', $user->id)->first();
             $account->mail_last_checked_at = Carbon::now()->subDays($round + 1);
             $account->save();
+
+            // Und aus demselben Grund je Runde eine eigene Middleware: Ihr
+            // Postfach-Anbieter gilt für eine Anfrage, nicht für sieben.
+            $middleware = new MailBadgeRefreshMiddleware(
+                fn () => $this->makeBadgeService(),
+                new NullLogger(),
+                $this->afterResponse
+            );
 
             $middleware->process($this->makeRequest('GET', '/dashboard'), $this->makeHandler());
             $this->afterResponse->runPending();
