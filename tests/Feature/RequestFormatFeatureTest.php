@@ -102,7 +102,11 @@ final class RequestFormatFeatureTest extends TestCase
     {
         $paths = [
             'src/Middleware/CsrfMiddleware.php',
-            'src/Middleware/RoleMiddleware.php',
+            // Hier stand die RoleMiddleware. Ihre Abweisung - und die der
+            // GrantItemAssignmentMiddleware - baut seit dem Review von
+            // src/Middleware inzwischen `AccessDenied`; dort steht die
+            // Entscheidung, und dort muss sie auch geprüft werden.
+            'src/Util/AccessDenied.php',
             'src/Controllers/NewsletterController.php',
             'src/Controllers/NewsletterTemplateController.php',
             'src/Controllers/RegistrationController.php',

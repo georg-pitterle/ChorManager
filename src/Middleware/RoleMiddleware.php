@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace App\Middleware;
 
+use App\Util\AccessDenied;
 use App\Util\LoginRedirect;
-use App\Util\RequestFormat;
 use InvalidArgumentException;
 use Psr\Http\Message\ResponseInterface as Response;
 use Psr\Http\Message\ServerRequestInterface as Request;
@@ -13,7 +13,6 @@ use Psr\Http\Server\MiddlewareInterface;
 use Psr\Http\Server\RequestHandlerInterface as RequestHandler;
 use Psr\Log\LoggerInterface;
 use Psr\Log\NullLogger;
-use Slim\Psr7\Response as SlimResponse;
 
 class RoleMiddleware implements MiddlewareInterface
 {
@@ -316,42 +315,15 @@ class RoleMiddleware implements MiddlewareInterface
     }
 
     /**
-     * Einziger Ausgang für alle Rechte-Abweisungen dieser Middleware: baut die
-     * 403-Antwort und protokolliert authz.denied genau einmal pro Abweisung.
-     * Benutzerkennung und IP kommen über den Request-Kontext und werden hier
-     * nicht wiederholt.
+     * Einziger Ausgang für alle Rechte-Abweisungen dieser Middleware.
+     *
+     * Die Antwort selbst - 403, JSON für `fetch`-Aufrufe, sonst text/plain mit
+     * Zeichensatz - und die eine Protokollzeile stehen in `AccessDenied`,
+     * gemeinsam mit der GrantItemAssignmentMiddleware. Hier stand eine eigene
+     * Abschrift, und die zweite dort ließ die JSON-Form weg.
      */
     private function deny(Request $request, string $message, string $permission): Response
     {
-        $response = new SlimResponse();
-
-        $this->logger->info('Access denied.', [
-            'event' => 'authz.denied',
-            'permission' => $permission,
-        ]);
-
-        // Die Oberfläche ruft rechtegeschützte Routen per fetch auf und wertet JSON aus.
-        // Als text/plain blieb der eigentliche Grund unsichtbar: newsletters.js prüfte den
-        // Inhaltstyp und fiel auf ein pauschales "Speichern fehlgeschlagen." zurück.
-        // `error` liest newsletters.js, `message` liest users.js - beide tragen denselben
-        // Text, damit kein Aufrufer angepasst werden muss.
-        if (RequestFormat::expectsJson($request)) {
-            $response->getBody()->write((string) json_encode([
-                'error' => $message,
-                'message' => $message,
-            ]));
-
-            return $response
-                ->withHeader('Content-Type', 'application/json')
-                ->withStatus(403);
-        }
-
-        $response->getBody()->write($message);
-
-        // Ohne Zeichensatzangabe zeigt der Browser die Umlaute der Meldung als
-        // Ersatzzeichen an - `X-Content-Type-Options: nosniff` verbietet ihm das Raten.
-        return $response
-            ->withHeader('Content-Type', 'text/plain; charset=utf-8')
-            ->withStatus(403);
+        return AccessDenied::respond($request, $message, $permission, $this->logger);
     }
 }

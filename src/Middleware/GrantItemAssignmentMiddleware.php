@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Middleware;
 
 use App\Policies\GrantPolicy;
+use App\Util\AccessDenied;
 use App\Util\LoginRedirect;
 use Psr\Http\Message\ResponseInterface as Response;
 use Psr\Http\Message\ServerRequestInterface as Request;
@@ -12,7 +13,6 @@ use Psr\Http\Server\MiddlewareInterface;
 use Psr\Http\Server\RequestHandlerInterface as RequestHandler;
 use Psr\Log\LoggerInterface;
 use Psr\Log\NullLogger;
-use Slim\Psr7\Response as SlimResponse;
 
 /**
  * Wer den Posten für Förderungen an Buchungen setzen darf (GrantPolicy::canAssignItem).
@@ -43,16 +43,9 @@ final class GrantItemAssignmentMiddleware implements MiddlewareInterface
             return $handler->handle($request);
         }
 
-        $this->logger->info('Access denied.', [
-            'event' => 'authz.denied',
-            'permission' => 'can_manage_grants',
-        ]);
-
-        $response = new SlimResponse();
-        $response->getBody()->write(self::MESSAGE);
-
-        return $response
-            ->withHeader('Content-Type', 'text/plain; charset=utf-8')
-            ->withStatus(403);
+        // Antwort und Protokollzeile stehen in `AccessDenied`, gemeinsam mit der
+        // RoleMiddleware: Zwei Wächter, die verschieden abweisen, fallen erst
+        // auf, wenn der zweite einmal an einer per `fetch` aufgerufenen Route hängt.
+        return AccessDenied::respond($request, self::MESSAGE, 'can_manage_grants', $this->logger);
     }
 }
