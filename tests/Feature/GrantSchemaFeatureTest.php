@@ -136,6 +136,45 @@ final class GrantSchemaFeatureTest extends TestCase
         );
     }
 
+    /**
+     * Ein Posten steht in einem Kostenplan höchstens einmal.
+     *
+     * Gesichert hat das bisher niemand: Der Controller prüfte nicht, und in der
+     * Datenbank stand nur ein gewöhnlicher Index. Zwei Zeilen desselben Postens
+     * zeigten den Posten in der Plantabelle doppelt, und beim Bearbeiten war
+     * nicht zu sehen, welche Zeile welche ist. Entschieden in der Nacharbeit zu
+     * Review-Lauf 111.
+     */
+    public function testTheSameItemCannotBeInAPlanTwice(): void
+    {
+        $group = FinanceGroup::create(['name' => 'Schema-Test-Doppelposten']);
+        $project = GrantProject::create(['name' => 'Doppelt', 'finance_group_id' => $group->id]);
+        $notes = GrantItem::query()->where('name', 'Notenkauf')->firstOrFail();
+        $project->planItems()->create(['grant_item_id' => $notes->id, 'planned_amount' => '100.00', 'sort_order' => 10]);
+
+        $this->expectException(QueryException::class);
+        $project->planItems()->create(['grant_item_id' => $notes->id, 'planned_amount' => '200.00', 'sort_order' => 20]);
+    }
+
+    /**
+     * Derselbe Posten in zwei verschiedenen Plänen bleibt erlaubt - der
+     * Schlüssel greift je Projekt, nicht je Posten.
+     */
+    public function testTheSameItemMayStandInTwoDifferentPlans(): void
+    {
+        $notes = GrantItem::query()->where('name', 'Notenkauf')->firstOrFail();
+        $firstGroup = FinanceGroup::create(['name' => 'Schema-Test-Plan-A']);
+        $secondGroup = FinanceGroup::create(['name' => 'Schema-Test-Plan-B']);
+        $first = GrantProject::create(['name' => 'Plan A', 'finance_group_id' => $firstGroup->id]);
+        $second = GrantProject::create(['name' => 'Plan B', 'finance_group_id' => $secondGroup->id]);
+
+        $first->planItems()->create(['grant_item_id' => $notes->id, 'planned_amount' => '100.00', 'sort_order' => 10]);
+        $second->planItems()->create(['grant_item_id' => $notes->id, 'planned_amount' => '200.00', 'sort_order' => 10]);
+
+        $this->assertSame(1, $first->planItems()->count());
+        $this->assertSame(1, $second->planItems()->count());
+    }
+
     public function testGrantProjectIsRegisteredAsEntityType(): void
     {
         $this->assertSame(GrantProject::class, EntityType::map()[GrantProject::ENTITY_TYPE] ?? null);

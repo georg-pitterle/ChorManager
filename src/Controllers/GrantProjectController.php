@@ -354,7 +354,8 @@ class GrantProjectController
     }
 
     /**
-     * Zeilen der Plantabelle; leere Zeilen (ohne Posten und Betrag) entfallen.
+     * Zeilen der Plantabelle; leere Zeilen (ohne Posten und Betrag) entfallen,
+     * derselbe Posten zweimal wird abgewiesen.
      *
      * @return list<array{grant_item_id: int, cents: int, note: ?string}>|string
      */
@@ -380,6 +381,14 @@ class GrantProjectController
             }
             if (mb_strlen($note) > self::NOTE_MAX) {
                 return 'Eine Notiz ist zu lang (höchstens ' . self::NOTE_MAX . ' Zeichen).';
+            }
+            // Jede Zeile bietet dieselbe volle Postenauswahl an, denselben Posten
+            // zweimal zu wählen ist also ein naheliegender Fehlgriff. Abgewiesen
+            // statt zusammengezählt: Addieren müsste eine der beiden Notizen
+            // wegwerfen. Denselben Schlüssel trägt seit 20261221030000 auch die
+            // Datenbank.
+            if (in_array($itemId, array_column($lines, 'grant_item_id'), true)) {
+                return 'Ein Posten steht zweimal im Plan.';
             }
             $lines[] = ['grant_item_id' => $itemId, 'cents' => $cents, 'note' => $note === '' ? null : $note];
         }

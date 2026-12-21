@@ -242,10 +242,12 @@ final class GrantProjectFeatureTest extends TestCase
             'sort_order' => 1,
         ]);
 
+        $hotel = $this->item('Hotel');
+
         $response = $this->post('savePlan', ['items' => [
             ['grant_item_id' => (string) $bus->id, 'planned_amount' => '1.234,50', 'note' => 'Hinfahrt'],
             ['grant_item_id' => '', 'planned_amount' => '', 'note' => ''],
-            ['grant_item_id' => (string) $bus->id, 'planned_amount' => '200', 'note' => ''],
+            ['grant_item_id' => (string) $hotel->id, 'planned_amount' => '200', 'note' => ''],
         ]], (int) $project->id);
 
         $this->assertRedirect($response, '/grants/projects/' . $project->id);
@@ -256,9 +258,44 @@ final class GrantProjectFeatureTest extends TestCase
         $this->assertSame('200.00', (string) $rows[1]->planned_amount);
         $this->assertNull($rows[1]->note);
         $this->assertSame(
-            [(int) $bus->id, (int) $bus->id],
+            [(int) $bus->id, (int) $hotel->id],
             $rows->pluck('grant_item_id')->map(static fn ($v): int => (int) $v)->all()
         );
+    }
+
+    /**
+     * Derselbe Posten zweimal im Plan wird abgewiesen, und zwar bevor
+     * irgendetwas geschrieben ist - der bestehende Plan bleibt also stehen.
+     *
+     * Die Plantabelle bietet jede Zeile mit derselben vollen Postenauswahl an;
+     * denselben Posten zweimal zu wählen ist deshalb ein naheliegender
+     * Fehlgriff, kein Angriff. Entschieden in der Nacharbeit zu Review-Lauf 111.
+     */
+    public function testDuplicateItemInThePlanIsRejected(): void
+    {
+        $project = $this->project();
+        $bus = $this->item('Bus');
+        $hall = $this->item('Halle');
+        GrantProjectPlanItem::create([
+            'grant_project_id' => $project->id,
+            'grant_item_id' => $hall->id,
+            'planned_amount' => '9.00',
+            'sort_order' => 1,
+        ]);
+
+        $response = $this->post('savePlan', ['items' => [
+            ['grant_item_id' => (string) $bus->id, 'planned_amount' => '10', 'note' => 'Hinfahrt'],
+            ['grant_item_id' => (string) $bus->id, 'planned_amount' => '20', 'note' => 'Rückfahrt'],
+        ]], (int) $project->id);
+
+        $this->assertRedirect($response, '/grants/projects/' . $project->id);
+        $this->assertSame('Ein Posten steht zweimal im Plan.', $_SESSION['error']);
+        $this->assertArrayNotHasKey('success', $_SESSION);
+
+        $rows = GrantProjectPlanItem::query()->where('grant_project_id', $project->id)->get();
+        $this->assertCount(1, $rows);
+        $this->assertSame((int) $hall->id, (int) $rows[0]->grant_item_id);
+        $this->assertSame('9.00', (string) $rows[0]->planned_amount);
     }
 
     public function testNegativeOrInvalidAmountSavesNothing(): void

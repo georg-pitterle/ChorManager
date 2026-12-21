@@ -57,12 +57,19 @@ final class GrantSettlementServiceTest extends TestCase
         parent::tearDown();
     }
 
-    public function testPlanLinesOfTheSameItemAreMergedAndActualIsCountedWithoutDateLimit(): void
+    /**
+     * Seit 20261221030000 steht ein Posten je Plan nur noch einmal, die
+     * Zusammenführung zweier Planzeilen desselben Postens ist also kein
+     * erreichbarer Zustand mehr und wird hier nicht mehr nachgestellt. Was
+     * bleibt, ist der Teil, der weiter trägt: Die Ist-Seite zählt alle
+     * Buchungen des Postens, ohne Rücksicht auf das Datum - die Buchung von
+     * 2019 und die von 2031 gehören beide dazu.
+     */
+    public function testActualIsCountedWithoutDateLimit(): void
     {
         $bus = $this->item('Bus');
         $project = $this->project();
-        $this->plan($project, $bus, '100.50');
-        $this->plan($project, $bus, '200.00');
+        $this->plan($project, $bus, '300.50');
         $this->booking('120.25', '2019-05-01', [$project->financeGroup, $this->group('Kostenart', $bus)]);
         $this->booking('30.00', '2031-05-01', [$project->financeGroup, $this->group('Kostenart', $bus)]);
 

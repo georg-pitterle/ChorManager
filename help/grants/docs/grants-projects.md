@@ -30,7 +30,7 @@ Eine Projektgruppe liefert **keinen Posten**. Buchst du eine Ausgabe in der Proj
 2. Mit **Zeile hinzufügen** kommt eine weitere Zeile dazu, mit dem **×** rechts entfernst du eine.
 3. Klicke auf **Plan speichern**.
 
-Ein Posten darf mehrfach vorkommen; die Abrechnung fasst ihn zusammen. Ausgeblendete Posten sind nur dann wählbar, wenn sie schon im Plan stehen.
+Jeder Posten steht im Plan **höchstens einmal**. Wählst du denselben Posten in zwei Zeilen, weist das Speichern mit **"Ein Posten steht zweimal im Plan"** ab und der bisherige Plan bleibt unverändert stehen – fasse die beiden Zeilen zu einer zusammen. Ausgeblendete Posten sind nur dann wählbar, wenn sie schon im Plan stehen.
 
 ## 3. Abrechnung
 
@@ -61,5 +61,6 @@ Mit **Zurück** oben rechts kommst du zur Projektliste.
 ## Häufige Stolperfallen
 
 - **Im Formular fehlt die Gruppe.** Es sind nur Gruppen wählbar, die noch kein Projekt haben und keinem Posten zugeordnet sind.
+- **Der Plan lässt sich nicht speichern.** Steht derselbe Posten in zwei Zeilen, wird das Speichern abgewiesen. Trage den Betrag in einer Zeile zusammen und entferne die zweite mit dem **×**.
 - **Die Abrechnung zeigt weniger als gebucht.** Ausgaben ohne Posten fehlen in der Summe und stehen im gelben Hinweis. Stornierte Buchungen zählen nie mit.
 - **Ein Posten fehlt in der Plan-Auswahl.** Er ist ausgeblendet. Blende ihn unter **Posten verwalten** wieder ein.
