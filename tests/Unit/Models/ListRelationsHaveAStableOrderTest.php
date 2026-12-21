@@ -48,6 +48,9 @@ use Tests\Unit\Bootstrap;
  */
 final class ListRelationsHaveAStableOrderTest extends TestCase
 {
+    /** Der Zeitstempel, den die drei Vorgänge gemeinsam tragen. */
+    private const TIED_CREATED_AT = '2026-01-02 03:04:05';
+
     private string $suffix;
 
     /** @var list<int> */
@@ -179,8 +182,12 @@ final class ListRelationsHaveAStableOrderTest extends TestCase
      * Reihenfolge wie seine Kontakthistorie, die auf derselben Seite darunter
      * steht.
      *
-     * Alle drei entstehen in derselben Sekunde, also im Gleichstand von
-     * `created_at`; die Kennung entscheidet.
+     * Der Gleichstand von `created_at` wird gesetzt, nicht erhofft: Bisher
+     * verließ sich der Test darauf, dass alle drei Zeilen in derselben Sekunde
+     * entstehen. Unter Last trafen sie auf zwei Sekunden, und der Lauf wurde
+     * rot, ohne dass an der Reihenfolge etwas falsch war (gesehen im parallelen
+     * Lauf zu Review-Lauf 111). Ein fester Zeitstempel für alle drei prüft
+     * denselben zweiten Sortierschlüssel, nur ohne die Uhr.
      */
     public function testDieVorgaengeEinesSponsorsStehenMitDemJuengstenZuerst(): void
     {
@@ -196,6 +203,10 @@ final class ListRelationsHaveAStableOrderTest extends TestCase
                 'amount' => $amount,
             ])->id;
         }
+
+        Sponsorship::query()
+            ->where('sponsor_id', $sponsor->id)
+            ->update(['created_at' => self::TIED_CREATED_AT]);
 
         $distinctCreatedAt = Sponsorship::query()
             ->where('sponsor_id', $sponsor->id)

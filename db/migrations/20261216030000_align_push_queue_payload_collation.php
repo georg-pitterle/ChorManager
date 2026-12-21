@@ -60,9 +60,11 @@ final class AlignPushQueuePayloadCollation extends AbstractMigration
         // kann. Der Name ist fest, damit der Rückbau sie wiederfindet.
         // `DROP CONSTRAINT IF EXISTS` kennt nur MariaDB; MySQL bricht daran mit
         // einem Syntaxfehler ab. Ob die Prüfung schon da ist, sagt deshalb
-        // information_schema (NoMariaDbOnlyIfExistsTest).
+        // information_schema (NoMariaDbOnlyIfExistsTest). Weggeworfen wird sie
+        // mit `DROP CONSTRAINT` - `DROP CHECK` kennt umgekehrt nur MySQL
+        // (NoMySqlOnlyDropCheckTest).
         if ($this->payloadCheckExists()) {
-            $this->execute('ALTER TABLE `push_queue` DROP CHECK `push_queue_payload_json`');
+            $this->execute('ALTER TABLE `push_queue` DROP CONSTRAINT `push_queue_payload_json`');
         }
         $this->execute(
             'ALTER TABLE `push_queue` ADD CONSTRAINT `push_queue_payload_json` CHECK (json_valid(`payload`))'
