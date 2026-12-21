@@ -175,6 +175,78 @@ final class GrantSchemaFeatureTest extends TestCase
         $this->assertSame(1, $second->planItems()->count());
     }
 
+    /**
+     * Was die Anwendung als Pflichtfeld behandelt, sagt auch die Datenbank.
+     *
+     * 20261218101000 hat die Spalten ohne `'null' => false` angelegt; Phinx
+     * macht eine Spalte dann nullbar. Betroffen war alles bis auf die
+     * Fremdschlüssel des Kostenplans, die 20261221030000 schon festgezogen hat:
+     * der Name eines Postens, obwohl ein eindeutiger Schlüssel darauf steht und
+     * der Controller ihn als Pflichtfeld prüft; Reihenfolge und Sichtbarkeit,
+     * obwohl jeder Schreibweg beide setzt; Name und Gruppe eines
+     * Förderprojekts, obwohl die Abrechnung ohne Gruppe nichts findet; und
+     * Betrag und Reihenfolge einer Planzeile. Nachgezogen von 20261221040000.
+     *
+     * Erreichbar war keine dieser Lücken - alle Schreibwege setzen die Werte.
+     * Genau das ist der Punkt: Eine Zusicherung, die allein an der Anwendung
+     * hängt, hält nur so lange, wie niemand einen zweiten Schreibweg baut.
+     *
+     * @return void
+     */
+    public function testMandatoryGrantColumnsRejectNull(): void
+    {
+        $mandatory = [
+            'grant_items' => ['name', 'sort_order', 'is_active'],
+            'grant_projects' => ['name', 'finance_group_id'],
+            'grant_project_plan_items' => ['grant_project_id', 'grant_item_id', 'planned_amount', 'sort_order'],
+        ];
+
+        foreach ($mandatory as $table => $columns) {
+            foreach ($columns as $column) {
+                $this->assertSame(
+                    'NO',
+                    $this->nullabilityOf($table, $column),
+                    $table . '.' . $column . ' muss NOT NULL sein.'
+                );
+            }
+        }
+    }
+
+    /**
+     * Wirklich freiwillige Angaben bleiben nullbar - sonst wäre ein Projekt
+     * ohne Zeitraum oder eine Planzeile ohne Notiz nicht mehr anzulegen.
+     */
+    public function testOptionalGrantColumnsStayNullable(): void
+    {
+        $optional = [
+            'grant_projects' => ['start_date', 'end_date', 'notes'],
+            'grant_project_plan_items' => ['note'],
+        ];
+
+        foreach ($optional as $table => $columns) {
+            foreach ($columns as $column) {
+                $this->assertSame(
+                    'YES',
+                    $this->nullabilityOf($table, $column),
+                    $table . '.' . $column . ' ist freiwillig und muss nullbar bleiben.'
+                );
+            }
+        }
+    }
+
+    private function nullabilityOf(string $table, string $column): ?string
+    {
+        $row = Capsule::connection()->selectOne(
+            'SELECT IS_NULLABLE FROM information_schema.COLUMNS
+             WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = ? AND COLUMN_NAME = ?',
+            [$table, $column]
+        );
+
+        $this->assertNotNull($row, $table . '.' . $column . ' gibt es nicht.');
+
+        return (string) $row->IS_NULLABLE;
+    }
+
     public function testGrantProjectIsRegisteredAsEntityType(): void
     {
         $this->assertSame(GrantProject::class, EntityType::map()[GrantProject::ENTITY_TYPE] ?? null);
