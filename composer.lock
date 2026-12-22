@@ -129,16 +129,16 @@
         },
         {
             "name": "cakephp/collection",
-            "version": "5.4.5",
+            "version": "5.4.6",
             "source": {
                 "type": "git",
                 "url": "https://github.com/cakephp/collection.git",
-                "reference": "2b5a5d149ceefcbdc9fa1ace13c1dd3eef36fbe9"
+                "reference": "16271bd17a267919c80a51e08f34205bc22cef10"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/cakephp/collection/zipball/2b5a5d149ceefcbdc9fa1ace13c1dd3eef36fbe9",
-                "reference": "2b5a5d149ceefcbdc9fa1ace13c1dd3eef36fbe9",
+                "url": "https://api.github.com/repos/cakephp/collection/zipball/16271bd17a267919c80a51e08f34205bc22cef10",
+                "reference": "16271bd17a267919c80a51e08f34205bc22cef10",
                 "shasum": ""
             },
             "require": {
@@ -182,21 +182,21 @@
                 "issues": "https://github.com/cakephp/cakephp/issues",
                 "source": "https://github.com/cakephp/collection"
             },
-            "time": "2026-10-09T16:48:13+00:00",
-            "published-time": "2026-11-22T18:53:55+00:00"
+            "time": "2026-12-18T05:28:19+00:00",
+            "published-time": "2026-12-20T22:02:14+00:00"
         },
         {
             "name": "cakephp/core",
-            "version": "5.4.5",
+            "version": "5.4.6",
             "source": {
                 "type": "git",
                 "url": "https://github.com/cakephp/core.git",
-                "reference": "55c9f6ec8a11f6c946cad5bc6e8da18d6d98ae06"
+                "reference": "869c607a6c97b2808583aa8543a01f602593c465"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/cakephp/core/zipball/55c9f6ec8a11f6c946cad5bc6e8da18d6d98ae06",
-                "reference": "55c9f6ec8a11f6c946cad5bc6e8da18d6d98ae06",
+                "url": "https://api.github.com/repos/cakephp/core/zipball/869c607a6c97b2808583aa8543a01f602593c465",
+                "reference": "869c607a6c97b2808583aa8543a01f602593c465",
                 "shasum": ""
             },
             "require": {
@@ -210,8 +210,10 @@
             },
             "suggest": {
                 "cakephp/cache": "To use Configure::store() and restore().",
+                "cakephp/console": "To use ConsoleApplicationInterface or console plugin interfaces.",
+                "cakephp/container": "To use the `cake` value of `App.container`.",
                 "cakephp/event": "To use PluginApplicationInterface or plugin applications.",
-                "league/container": "To use Container and ServiceProvider classes"
+                "cakephp/http": "To use HttpApplicationInterface or HTTP plugin interfaces."
             },
             "type": "library",
             "extra": {
@@ -250,21 +252,21 @@
                 "issues": "https://github.com/cakephp/cakephp/issues",
                 "source": "https://github.com/cakephp/core"
             },
-            "time": "2026-08-24T11:32:41+00:00",
-            "published-time": "2026-11-22T18:53:51+00:00"
+            "time": "2026-12-17T15:36:32+00:00",
+            "published-time": "2026-12-20T22:02:06+00:00"
         },
         {
             "name": "cakephp/database",
-            "version": "5.4.5",
+            "version": "5.4.6",
             "source": {
                 "type": "git",
                 "url": "https://github.com/cakephp/database.git",
-                "reference": "bdca4b2d116b00399ec71b4cba6e1fcf6a004f90"
+                "reference": "d6f092a9f7f7b16dbe9ff3ac50a78741d0868109"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/cakephp/database/zipball/bdca4b2d116b00399ec71b4cba6e1fcf6a004f90",
-                "reference": "bdca4b2d116b00399ec71b4cba6e1fcf6a004f90",
+                "url": "https://api.github.com/repos/cakephp/database/zipball/d6f092a9f7f7b16dbe9ff3ac50a78741d0868109",
+                "reference": "d6f092a9f7f7b16dbe9ff3ac50a78741d0868109",
                 "shasum": ""
             },
             "require": {
@@ -322,21 +324,21 @@
                 "issues": "https://github.com/cakephp/cakephp/issues",
                 "source": "https://github.com/cakephp/database"
             },
-            "time": "2026-11-17T07:37:48+00:00",
-            "published-time": "2026-11-22T18:54:11+00:00"
+            "time": "2026-12-20T08:44:30+00:00",
+            "published-time": "2026-12-20T22:02:31+00:00"
         },
         {
             "name": "cakephp/datasource",
-            "version": "5.4.5",
+            "version": "5.4.6",
             "source": {
                 "type": "git",
                 "url": "https://github.com/cakephp/datasource.git",
-                "reference": "2489db4370823600e49dbad5c553472c7c407c2d"
+                "reference": "7d24c40b8665df8411c3667cf3c7fc19c2df8512"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/cakephp/datasource/zipball/2489db4370823600e49dbad5c553472c7c407c2d",
-                "reference": "2489db4370823600e49dbad5c553472c7c407c2d",
+                "url": "https://api.github.com/repos/cakephp/datasource/zipball/7d24c40b8665df8411c3667cf3c7fc19c2df8512",
+                "reference": "7d24c40b8665df8411c3667cf3c7fc19c2df8512",
                 "shasum": ""
             },
             "require": {
@@ -350,7 +352,8 @@
                 "cakephp/cache": "^5.4.0"
             },
             "suggest": {
-                "cakephp/cache": "If you decide to use Query caching."
+                "cakephp/cache": "If you decide to use Query caching.",
+                "cakephp/database": "To use the ConnectionManager default className or database-backed datasources."
             },
             "type": "library",
             "extra": {
@@ -388,21 +391,21 @@
                 "issues": "https://github.com/cakephp/cakephp/issues",
                 "source": "https://github.com/cakephp/datasource"
             },
-            "time": "2026-11-13T15:47:30+00:00",
-            "published-time": "2026-11-22T18:54:20+00:00"
+            "time": "2026-12-20T08:44:30+00:00",
+            "published-time": "2026-12-20T22:02:40+00:00"
         },
         {
             "name": "cakephp/event",
-            "version": "5.4.5",
+            "version": "5.4.6",
             "source": {
                 "type": "git",
                 "url": "https://github.com/cakephp/event.git",
-                "reference": "6dc5fa98e26408cce41ccd7cc19c753754cc11af"
+                "reference": "0747e1e05da70a77b1459da4feb12a0122a8c874"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/cakephp/event/zipball/6dc5fa98e26408cce41ccd7cc19c753754cc11af",
-                "reference": "6dc5fa98e26408cce41ccd7cc19c753754cc11af",
+                "url": "https://api.github.com/repos/cakephp/event/zipball/0747e1e05da70a77b1459da4feb12a0122a8c874",
+                "reference": "0747e1e05da70a77b1459da4feb12a0122a8c874",
                 "shasum": ""
             },
             "require": {
@@ -444,21 +447,21 @@
                 "issues": "https://github.com/cakephp/cakephp/issues",
                 "source": "https://github.com/cakephp/event"
             },
-            "time": "2026-10-09T16:48:13+00:00",
-            "published-time": "2026-11-22T18:54:27+00:00"
+            "time": "2026-12-18T18:27:49+00:00",
+            "published-time": "2026-12-20T22:02:47+00:00"
         },
         {
             "name": "cakephp/utility",
-            "version": "5.4.5",
+            "version": "5.4.6",
             "source": {
                 "type": "git",
                 "url": "https://github.com/cakephp/utility.git",
-                "reference": "bc60a49daac4fdf05bcd3203873055b4669ac364"
+                "reference": "78d67049760695ce021120178a8da057b4f5749c"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/cakephp/utility/zipball/bc60a49daac4fdf05bcd3203873055b4669ac364",
-                "reference": "bc60a49daac4fdf05bcd3203873055b4669ac364",
+                "url": "https://api.github.com/repos/cakephp/utility/zipball/78d67049760695ce021120178a8da057b4f5749c",
+                "reference": "78d67049760695ce021120178a8da057b4f5749c",
                 "shasum": ""
             },
             "require": {
@@ -510,8 +513,8 @@
                 "issues": "https://github.com/cakephp/cakephp/issues",
                 "source": "https://github.com/cakephp/utility"
             },
-            "time": "2026-11-13T15:48:05+00:00",
-            "published-time": "2026-11-22T18:55:21+00:00"
+            "time": "2026-12-18T18:27:49+00:00",
+            "published-time": "2026-12-20T22:03:42+00:00"
         },
         {
             "name": "carbonphp/carbon-doctrine-types",
@@ -1255,16 +1258,16 @@
         },
         {
             "name": "illuminate/bus",
-            "version": "v13.48.0",
+            "version": "v13.49.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/illuminate/bus.git",
-                "reference": "85dc791ea9e63bcedc1319aff17921de7f90b8c2"
+                "reference": "75692065c25b54d15be9cd0863ec038fb8a0706d"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/illuminate/bus/zipball/85dc791ea9e63bcedc1319aff17921de7f90b8c2",
-                "reference": "85dc791ea9e63bcedc1319aff17921de7f90b8c2",
+                "url": "https://api.github.com/repos/illuminate/bus/zipball/75692065c25b54d15be9cd0863ec038fb8a0706d",
+                "reference": "75692065c25b54d15be9cd0863ec038fb8a0706d",
                 "shasum": ""
             },
             "require": {
@@ -1305,21 +1308,21 @@
                 "issues": "https://github.com/laravel/framework/issues",
                 "source": "https://github.com/laravel/framework"
             },
-            "time": "2026-12-14T15:38:21+00:00",
-            "published-time": "2026-12-16T15:02:46+00:00"
+            "time": "2026-12-21T15:29:46+00:00",
+            "published-time": "2026-12-22T15:23:59+00:00"
         },
         {
             "name": "illuminate/collections",
-            "version": "v13.48.0",
+            "version": "v13.49.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/illuminate/collections.git",
-                "reference": "9b4e8bfafbaca7a9628d176c3867e3a7fe893122"
+                "reference": "9be90792ef3ca47d16780c4e85bc900632fd48dd"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/illuminate/collections/zipball/9b4e8bfafbaca7a9628d176c3867e3a7fe893122",
-                "reference": "9b4e8bfafbaca7a9628d176c3867e3a7fe893122",
+                "url": "https://api.github.com/repos/illuminate/collections/zipball/9be90792ef3ca47d16780c4e85bc900632fd48dd",
+                "reference": "9be90792ef3ca47d16780c4e85bc900632fd48dd",
                 "shasum": ""
             },
             "require": {
@@ -1366,12 +1369,12 @@
                 "issues": "https://github.com/laravel/framework/issues",
                 "source": "https://github.com/laravel/framework"
             },
-            "time": "2026-12-15T09:28:26+00:00",
-            "published-time": "2026-12-16T15:02:50+00:00"
+            "time": "2026-12-21T15:29:46+00:00",
+            "published-time": "2026-12-22T15:24:04+00:00"
         },
         {
             "name": "illuminate/conditionable",
-            "version": "v13.48.0",
+            "version": "v13.49.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/illuminate/conditionable.git",
@@ -1414,20 +1417,20 @@
                 "source": "https://github.com/laravel/framework"
             },
             "time": "2026-12-14T15:38:21+00:00",
-            "published-time": "2026-12-16T15:02:53+00:00"
+            "published-time": "2026-12-22T15:24:06+00:00"
         },
         {
             "name": "illuminate/container",
-            "version": "v13.48.0",
+            "version": "v13.49.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/illuminate/container.git",
-                "reference": "ad1434f4b9de8b2af542fc1bd8bc45e01399555e"
+                "reference": "96cd9ba66d06d417141d5b9481852e826f04f228"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/illuminate/container/zipball/ad1434f4b9de8b2af542fc1bd8bc45e01399555e",
-                "reference": "ad1434f4b9de8b2af542fc1bd8bc45e01399555e",
+                "url": "https://api.github.com/repos/illuminate/container/zipball/96cd9ba66d06d417141d5b9481852e826f04f228",
+                "reference": "96cd9ba66d06d417141d5b9481852e826f04f228",
                 "shasum": ""
             },
             "require": {
@@ -1476,12 +1479,12 @@
                 "issues": "https://github.com/laravel/framework/issues",
                 "source": "https://github.com/laravel/framework"
             },
-            "time": "2026-12-14T15:38:21+00:00",
-            "published-time": "2026-12-16T15:03:03+00:00"
+            "time": "2026-12-21T15:12:47+00:00",
+            "published-time": "2026-12-22T15:24:16+00:00"
         },
         {
             "name": "illuminate/contracts",
-            "version": "v13.48.0",
+            "version": "v13.49.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/illuminate/contracts.git",
@@ -1526,20 +1529,20 @@
                 "source": "https://github.com/laravel/framework"
             },
             "time": "2026-12-14T15:36:58+00:00",
-            "published-time": "2026-12-16T15:03:04+00:00"
+            "published-time": "2026-12-22T15:24:17+00:00"
         },
         {
             "name": "illuminate/database",
-            "version": "v13.48.0",
+            "version": "v13.49.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/illuminate/database.git",
-                "reference": "d684b2e08f29b0fb5957cbc99423eaf23dc96e43"
+                "reference": "6c468923d78ff4aefc9288e931e5e2f7da5e7a34"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/illuminate/database/zipball/d684b2e08f29b0fb5957cbc99423eaf23dc96e43",
-                "reference": "d684b2e08f29b0fb5957cbc99423eaf23dc96e43",
+                "url": "https://api.github.com/repos/illuminate/database/zipball/6c468923d78ff4aefc9288e931e5e2f7da5e7a34",
+                "reference": "6c468923d78ff4aefc9288e931e5e2f7da5e7a34",
                 "shasum": ""
             },
             "require": {
@@ -1600,21 +1603,21 @@
                 "issues": "https://github.com/laravel/framework/issues",
                 "source": "https://github.com/laravel/framework"
             },
-            "time": "2026-12-16T14:36:11+00:00",
-            "published-time": "2026-12-16T15:03:10+00:00"
+            "time": "2026-12-22T14:49:12+00:00",
+            "published-time": "2026-12-22T15:24:24+00:00"
         },
         {
             "name": "illuminate/events",
-            "version": "v13.48.0",
+            "version": "v13.49.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/illuminate/events.git",
-                "reference": "7dba4582651a82862ca5d3dda261be64e8c5f1c9"
+                "reference": "3ab8453e0f5cb4922a20c3f6bfef0c67f98aac83"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/illuminate/events/zipball/7dba4582651a82862ca5d3dda261be64e8c5f1c9",
-                "reference": "7dba4582651a82862ca5d3dda261be64e8c5f1c9",
+                "url": "https://api.github.com/repos/illuminate/events/zipball/3ab8453e0f5cb4922a20c3f6bfef0c67f98aac83",
+                "reference": "3ab8453e0f5cb4922a20c3f6bfef0c67f98aac83",
                 "shasum": ""
             },
             "require": {
@@ -1657,12 +1660,12 @@
                 "issues": "https://github.com/laravel/framework/issues",
                 "source": "https://github.com/laravel/framework"
             },
-            "time": "2026-12-14T15:38:21+00:00",
-            "published-time": "2026-12-16T15:03:15+00:00"
+            "time": "2026-12-18T15:30:36+00:00",
+            "published-time": "2026-12-22T15:24:30+00:00"
         },
         {
             "name": "illuminate/macroable",
-            "version": "v13.48.0",
+            "version": "v13.49.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/illuminate/macroable.git",
@@ -1705,11 +1708,11 @@
                 "source": "https://github.com/laravel/framework"
             },
             "time": "2026-12-14T15:38:21+00:00",
-            "published-time": "2026-12-16T15:03:29+00:00"
+            "published-time": "2026-12-22T15:24:43+00:00"
         },
         {
             "name": "illuminate/pipeline",
-            "version": "v13.48.0",
+            "version": "v13.49.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/illuminate/pipeline.git",
@@ -1759,20 +1762,20 @@
                 "source": "https://github.com/laravel/framework"
             },
             "time": "2026-12-14T15:38:21+00:00",
-            "published-time": "2026-12-16T15:03:40+00:00"
+            "published-time": "2026-12-22T15:24:54+00:00"
         },
         {
             "name": "illuminate/reflection",
-            "version": "v13.48.0",
+            "version": "v13.49.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/illuminate/reflection.git",
-                "reference": "06f53a2c72397c6421169401ebdfa883e6f6613e"
+                "reference": "64ad175d5ecc33d413c10869f76b68315c4e8cf3"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/illuminate/reflection/zipball/06f53a2c72397c6421169401ebdfa883e6f6613e",
-                "reference": "06f53a2c72397c6421169401ebdfa883e6f6613e",
+                "url": "https://api.github.com/repos/illuminate/reflection/zipball/64ad175d5ecc33d413c10869f76b68315c4e8cf3",
+                "reference": "64ad175d5ecc33d413c10869f76b68315c4e8cf3",
                 "shasum": ""
             },
             "require": {
@@ -1810,21 +1813,21 @@
                 "issues": "https://github.com/laravel/framework/issues",
                 "source": "https://github.com/laravel/framework"
             },
-            "time": "2026-12-14T15:38:21+00:00",
-            "published-time": "2026-12-16T15:03:44+00:00"
+            "time": "2026-12-18T15:30:36+00:00",
+            "published-time": "2026-12-22T15:25:00+00:00"
         },
         {
             "name": "illuminate/support",
-            "version": "v13.48.0",
+            "version": "v13.49.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/illuminate/support.git",
-                "reference": "4aa03f90381e7f1bb8d86a4237a8f41729857858"
+                "reference": "e5eced58f1b7c1f63e80bd675e6525aaa5f79d31"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/illuminate/support/zipball/4aa03f90381e7f1bb8d86a4237a8f41729857858",
-                "reference": "4aa03f90381e7f1bb8d86a4237a8f41729857858",
+                "url": "https://api.github.com/repos/illuminate/support/zipball/e5eced58f1b7c1f63e80bd675e6525aaa5f79d31",
+                "reference": "e5eced58f1b7c1f63e80bd675e6525aaa5f79d31",
                 "shasum": ""
             },
             "require": {
@@ -1890,8 +1893,8 @@
                 "issues": "https://github.com/laravel/framework/issues",
                 "source": "https://github.com/laravel/framework"
             },
-            "time": "2026-12-14T15:51:44+00:00",
-            "published-time": "2026-12-16T15:03:58+00:00"
+            "time": "2026-12-22T15:07:00+00:00",
+            "published-time": "2026-12-22T15:25:12+00:00"
         },
         {
             "name": "laravel/serializable-closure",
@@ -2227,16 +2230,16 @@
         },
         {
             "name": "nesbot/carbon",
-            "version": "3.16.0",
+            "version": "3.16.1",
             "source": {
                 "type": "git",
                 "url": "https://github.com/CarbonPHP/carbon.git",
-                "reference": "17cc63d03fd9ccef4e72e5c6f9bfe884f3d3467c"
+                "reference": "c4507bf22f272f3d632e77322a5e17a86f1de766"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/CarbonPHP/carbon/zipball/17cc63d03fd9ccef4e72e5c6f9bfe884f3d3467c",
-                "reference": "17cc63d03fd9ccef4e72e5c6f9bfe884f3d3467c",
+                "url": "https://api.github.com/repos/CarbonPHP/carbon/zipball/c4507bf22f272f3d632e77322a5e17a86f1de766",
+                "reference": "c4507bf22f272f3d632e77322a5e17a86f1de766",
                 "shasum": ""
             },
             "require": {
@@ -2325,8 +2328,8 @@
                     "type": "opencollective"
                 }
             ],
-            "time": "2026-12-17T21:43:21+00:00",
-            "published-time": "2026-12-17T21:57:37+00:00"
+            "time": "2026-12-21T21:25:25+00:00",
+            "published-time": "2026-12-21T21:38:54+00:00"
         },
         {
             "name": "nikic/fast-route",
@@ -2507,20 +2510,20 @@
         },
         {
             "name": "php-http/discovery",
-            "version": "1.21.0",
+            "version": "1.22.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/php-http/discovery.git",
-                "reference": "ada129ac8a187eadcd9ebaaa48ff6f989bd179f6"
+                "reference": "8fdd81fe05de32d28b33391771124a6080f6b8ce"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/php-http/discovery/zipball/ada129ac8a187eadcd9ebaaa48ff6f989bd179f6",
-                "reference": "ada129ac8a187eadcd9ebaaa48ff6f989bd179f6",
+                "url": "https://api.github.com/repos/php-http/discovery/zipball/8fdd81fe05de32d28b33391771124a6080f6b8ce",
+                "reference": "8fdd81fe05de32d28b33391771124a6080f6b8ce",
                 "shasum": ""
             },
             "require": {
-                "composer-plugin-api": "^1.0|^2.0",
+                "composer-plugin-api": "^1.0 || ^2.2",
                 "php": "^7.1 || ^8.0"
             },
             "conflict": {
@@ -2535,11 +2538,9 @@
                 "psr/http-message-implementation": "*"
             },
             "require-dev": {
-                "composer/composer": "^1.0.2|^2.0",
+                "composer/composer": "^2.2.27",
                 "php-http/httplug": "^1.0 || ^2.0",
                 "php-http/message-factory": "^1.0",
-                "phpspec/phpspec": "^5.1 || ^6.1 || ^7.3 || ^8.0",
-                "sebastian/comparator": "^3.0.5 || ^4.0.8",
                 "symfony/phpunit-bridge": "^6.4.4 || ^7.0.1 || ^8.0"
             },
             "type": "composer-plugin",
@@ -2579,10 +2580,10 @@
             ],
             "support": {
                 "issues": "https://github.com/php-http/discovery/issues",
-                "source": "https://github.com/php-http/discovery/tree/1.21.0"
+                "source": "https://github.com/php-http/discovery/tree/1.22.0"
             },
-            "time": "2026-11-29T13:21:59+00:00",
-            "published-time": "2026-11-29T13:22:22+00:00"
+            "time": "2026-12-22T15:19:57+00:00",
+            "published-time": "2026-12-22T15:21:17+00:00"
         },
         {
             "name": "php-http/httplug",
@@ -3604,16 +3605,16 @@
         },
         {
             "name": "slim/slim",
-            "version": "4.16.2",
+            "version": "4.16.3",
             "source": {
                 "type": "git",
                 "url": "https://github.com/slimphp/Slim.git",
-                "reference": "08606f7b0892a232ab199f302961799a5f637bb7"
+                "reference": "781bc67c6f96df7290d66f56d0ed60f9b4c3cc6c"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/slimphp/Slim/zipball/08606f7b0892a232ab199f302961799a5f637bb7",
-                "reference": "08606f7b0892a232ab199f302961799a5f637bb7",
+                "url": "https://api.github.com/repos/slimphp/Slim/zipball/781bc67c6f96df7290d66f56d0ed60f9b4c3cc6c",
+                "reference": "781bc67c6f96df7290d66f56d0ed60f9b4c3cc6c",
                 "shasum": ""
             },
             "require": {
@@ -3716,8 +3717,8 @@
                     "type": "tidelift"
                 }
             ],
-            "time": "2026-12-19T10:29:27+00:00",
-            "published-time": "2026-12-19T10:37:23+00:00"
+            "time": "2026-12-21T20:35:33+00:00",
+            "published-time": "2026-12-21T21:09:38+00:00"
         },
         {
             "name": "slim/twig-view",
@@ -5711,29 +5712,29 @@
         },
         {
             "name": "tecnickcom/tc-lib-barcode",
-            "version": "2.17.11",
+            "version": "2.18.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/tecnickcom/tc-lib-barcode.git",
-                "reference": "77cc977be81fa17ba5946a362a389279bce0dd34"
+                "reference": "6cd09a5a46d3bf7aaffdd4ac89e108e4d9360cd1"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/tecnickcom/tc-lib-barcode/zipball/77cc977be81fa17ba5946a362a389279bce0dd34",
-                "reference": "77cc977be81fa17ba5946a362a389279bce0dd34",
+                "url": "https://api.github.com/repos/tecnickcom/tc-lib-barcode/zipball/6cd09a5a46d3bf7aaffdd4ac89e108e4d9360cd1",
+                "reference": "6cd09a5a46d3bf7aaffdd4ac89e108e4d9360cd1",
                 "shasum": ""
             },
             "require": {
                 "ext-ctype": "*",
                 "ext-pcre": "*",
-                "php": "^8.2",
-                "tecnickcom/tc-lib-color": "~3.2.5"
+                "php": "^8.3",
+                "tecnickcom/tc-lib-color": "~3.3.0"
             },
             "require-dev": {
-                "carthage-software/mago": "1.67.0",
+                "carthage-software/mago": "1.68.0",
                 "ext-gd": "*",
                 "pdepend/pdepend": "~3.1.0",
-                "phpunit/phpunit": "~11.5.58 || ~12.5.50 || ~13.5.4"
+                "phpunit/phpunit": "~12.5.50 || ~13.5.4"
             },
             "suggest": {
                 "ext-bcmath": "Speeds up the arbitrary precision arithmetic used by the IMB and PDF417 barcode types (a pure-PHP implementation is used when missing)",
@@ -5843,31 +5844,31 @@
                     "type": "github"
                 }
             ],
-            "time": "2026-12-19T10:21:49+00:00",
-            "published-time": "2026-12-19T10:21:59+00:00"
+            "time": "2026-12-22T12:20:29+00:00",
+            "published-time": "2026-12-22T12:20:40+00:00"
         },
         {
             "name": "tecnickcom/tc-lib-color",
-            "version": "3.2.5",
+            "version": "3.3.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/tecnickcom/tc-lib-color.git",
-                "reference": "d1ae0c30541ca461c400a96f1431f782da21b46b"
+                "reference": "381ca85fe3d4bc9751fa75d01b25e82b4daf3ac5"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/tecnickcom/tc-lib-color/zipball/d1ae0c30541ca461c400a96f1431f782da21b46b",
-                "reference": "d1ae0c30541ca461c400a96f1431f782da21b46b",
+                "url": "https://api.github.com/repos/tecnickcom/tc-lib-color/zipball/381ca85fe3d4bc9751fa75d01b25e82b4daf3ac5",
+                "reference": "381ca85fe3d4bc9751fa75d01b25e82b4daf3ac5",
                 "shasum": ""
             },
             "require": {
                 "ext-pcre": "*",
-                "php": "^8.2"
+                "php": "^8.3"
             },
             "require-dev": {
-                "carthage-software/mago": "1.67.0",
+                "carthage-software/mago": "1.68.0",
                 "pdepend/pdepend": "~3.1.0",
-                "phpunit/phpunit": "~11.5.58 || ~12.5.50 || ~13.5.4"
+                "phpunit/phpunit": "~12.5.50 || ~13.5.4"
             },
             "type": "library",
             "autoload": {
@@ -5920,32 +5921,32 @@
                     "type": "github"
                 }
             ],
-            "time": "2026-12-19T10:18:30+00:00",
-            "published-time": "2026-12-19T10:18:41+00:00"
+            "time": "2026-12-22T12:12:51+00:00",
+            "published-time": "2026-12-22T12:16:18+00:00"
         },
         {
             "name": "tecnickcom/tc-lib-file",
-            "version": "3.9.18",
+            "version": "3.10.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/tecnickcom/tc-lib-file.git",
-                "reference": "3e72bd062994c899795d830b39e01849650cf9cd"
+                "reference": "6c366dc1c9262bd53a4329d768e05ebd016cf994"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/tecnickcom/tc-lib-file/zipball/3e72bd062994c899795d830b39e01849650cf9cd",
-                "reference": "3e72bd062994c899795d830b39e01849650cf9cd",
+                "url": "https://api.github.com/repos/tecnickcom/tc-lib-file/zipball/6c366dc1c9262bd53a4329d768e05ebd016cf994",
+                "reference": "6c366dc1c9262bd53a4329d768e05ebd016cf994",
                 "shasum": ""
             },
             "require": {
                 "ext-curl": "*",
                 "ext-pcre": "*",
-                "php": "^8.2"
+                "php": "^8.3"
             },
             "require-dev": {
-                "carthage-software/mago": "1.67.0",
+                "carthage-software/mago": "1.68.0",
                 "pdepend/pdepend": "~3.1.0",
-                "phpunit/phpunit": "~11.5.58 || ~12.5.50 || ~13.5.4"
+                "phpunit/phpunit": "~12.5.50 || ~13.5.4"
             },
             "suggest": {
                 "ext-intl": "Enables Unicode NFC normalization when matching paths against the allowlist"
@@ -5989,21 +5990,21 @@
                     "type": "github"
                 }
             ],
-            "time": "2026-12-19T10:18:49+00:00",
-            "published-time": "2026-12-19T10:18:59+00:00"
+            "time": "2026-12-22T12:17:17+00:00",
+            "published-time": "2026-12-22T12:17:28+00:00"
         },
         {
             "name": "tecnickcom/tc-lib-pdf",
-            "version": "8.93.3",
+            "version": "8.95.1",
             "source": {
                 "type": "git",
                 "url": "https://github.com/tecnickcom/tc-lib-pdf.git",
-                "reference": "999dcccd175a03470f82c87caa776fd3a8ed5a24"
+                "reference": "4c2065f58fed879550d2e4e82b78a81895685e0f"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/tecnickcom/tc-lib-pdf/zipball/999dcccd175a03470f82c87caa776fd3a8ed5a24",
-                "reference": "999dcccd175a03470f82c87caa776fd3a8ed5a24",
+                "url": "https://api.github.com/repos/tecnickcom/tc-lib-pdf/zipball/4c2065f58fed879550d2e4e82b78a81895685e0f",
+                "reference": "4c2065f58fed879550d2e4e82b78a81895685e0f",
                 "shasum": ""
             },
             "require": {
@@ -6016,25 +6017,25 @@
                 "ext-pcre": "*",
                 "ext-xml": "*",
                 "ext-zlib": "*",
-                "php": "^8.2",
-                "tecnickcom/tc-lib-barcode": "~2.17.11",
-                "tecnickcom/tc-lib-color": "~3.2.5",
-                "tecnickcom/tc-lib-file": "~3.9.18",
-                "tecnickcom/tc-lib-pdf-encrypt": "~2.12.9",
-                "tecnickcom/tc-lib-pdf-font": "~4.14.0",
-                "tecnickcom/tc-lib-pdf-graph": "~2.20.2",
-                "tecnickcom/tc-lib-pdf-image": "~3.16.2",
-                "tecnickcom/tc-lib-pdf-page": "~4.20.2",
-                "tecnickcom/tc-lib-pdf-parser": "~3.16.15",
-                "tecnickcom/tc-lib-pdf-sign": "~2.0.18",
-                "tecnickcom/tc-lib-unicode": "~3.4.2",
-                "tecnickcom/tc-lib-unicode-data": "~3.1.10"
+                "php": "^8.3",
+                "tecnickcom/tc-lib-barcode": "~2.18.0",
+                "tecnickcom/tc-lib-color": "~3.3.0",
+                "tecnickcom/tc-lib-file": "~3.10.0",
+                "tecnickcom/tc-lib-pdf-encrypt": "~2.13.0",
+                "tecnickcom/tc-lib-pdf-font": "~4.15.0",
+                "tecnickcom/tc-lib-pdf-graph": "~2.21.0",
+                "tecnickcom/tc-lib-pdf-image": "~3.17.0",
+                "tecnickcom/tc-lib-pdf-page": "~4.21.0",
+                "tecnickcom/tc-lib-pdf-parser": "~3.17.0",
+                "tecnickcom/tc-lib-pdf-sign": "~2.1.0",
+                "tecnickcom/tc-lib-unicode": "~3.5.0",
+                "tecnickcom/tc-lib-unicode-data": "~3.2.0"
             },
             "require-dev": {
-                "carthage-software/mago": "1.67.0",
+                "carthage-software/mago": "1.68.0",
                 "ext-gd": "*",
                 "pdepend/pdepend": "~3.1.0",
-                "phpunit/phpunit": "~11.5.58 || ~12.5.50 || ~13.5.4"
+                "phpunit/phpunit": "~12.5.50 || ~13.5.4"
             },
             "suggest": {
                 "ext-curl": "Required to contact a Timestamp Authority (RFC 3161) when timestamping signatures",
@@ -6076,21 +6077,21 @@
                     "type": "github"
                 }
             ],
-            "time": "2026-12-19T10:44:26+00:00",
-            "published-time": "2026-12-19T10:50:50+00:00"
+            "time": "2026-12-22T18:21:01+00:00",
+            "published-time": "2026-12-22T18:25:34+00:00"
         },
         {
             "name": "tecnickcom/tc-lib-pdf-encrypt",
-            "version": "2.12.9",
+            "version": "2.13.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/tecnickcom/tc-lib-pdf-encrypt.git",
-                "reference": "77e6120e65959217330d7b12fc1a3944cb1e203b"
+                "reference": "ce1b5a8e8535066197389efbc78f3d007c8f1cfe"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/tecnickcom/tc-lib-pdf-encrypt/zipball/77e6120e65959217330d7b12fc1a3944cb1e203b",
-                "reference": "77e6120e65959217330d7b12fc1a3944cb1e203b",
+                "url": "https://api.github.com/repos/tecnickcom/tc-lib-pdf-encrypt/zipball/ce1b5a8e8535066197389efbc78f3d007c8f1cfe",
+                "reference": "ce1b5a8e8535066197389efbc78f3d007c8f1cfe",
                 "shasum": ""
             },
             "require": {
@@ -6098,12 +6099,12 @@
                 "ext-hash": "*",
                 "ext-openssl": "*",
                 "ext-pcre": "*",
-                "php": "^8.2"
+                "php": "^8.3"
             },
             "require-dev": {
-                "carthage-software/mago": "1.67.0",
+                "carthage-software/mago": "1.68.0",
                 "pdepend/pdepend": "~3.1.0",
-                "phpunit/phpunit": "~11.5.58 || ~12.5.50 || ~13.5.4"
+                "phpunit/phpunit": "~12.5.50 || ~13.5.4"
             },
             "type": "library",
             "autoload": {
@@ -6142,32 +6143,32 @@
                     "type": "github"
                 }
             ],
-            "time": "2026-12-19T10:19:08+00:00",
-            "published-time": "2026-12-19T10:19:19+00:00"
+            "time": "2026-12-22T12:17:36+00:00",
+            "published-time": "2026-12-22T12:17:47+00:00"
         },
         {
             "name": "tecnickcom/tc-lib-pdf-filter",
-            "version": "2.11.17",
+            "version": "2.12.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/tecnickcom/tc-lib-pdf-filter.git",
-                "reference": "f3b808f68fb692c4ef3bc6a54b37d64c73fd6c87"
+                "reference": "06df118a841beb66a800633393abac0b1da1a3e3"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/tecnickcom/tc-lib-pdf-filter/zipball/f3b808f68fb692c4ef3bc6a54b37d64c73fd6c87",
-                "reference": "f3b808f68fb692c4ef3bc6a54b37d64c73fd6c87",
+                "url": "https://api.github.com/repos/tecnickcom/tc-lib-pdf-filter/zipball/06df118a841beb66a800633393abac0b1da1a3e3",
+                "reference": "06df118a841beb66a800633393abac0b1da1a3e3",
                 "shasum": ""
             },
             "require": {
                 "ext-pcre": "*",
                 "ext-zlib": "*",
-                "php": "^8.2"
+                "php": "^8.3"
             },
             "require-dev": {
-                "carthage-software/mago": "1.67.0",
+                "carthage-software/mago": "1.68.0",
                 "pdepend/pdepend": "~3.1.0",
-                "phpunit/phpunit": "~11.5.58 || ~12.5.50 || ~13.5.4"
+                "phpunit/phpunit": "~12.5.50 || ~13.5.4"
             },
             "suggest": {
                 "ext-imagick": "Required for the JPXDecode (JPEG 2000) and CCITTFaxDecode filters",
@@ -6209,21 +6210,21 @@
                     "type": "github"
                 }
             ],
-            "time": "2026-12-19T10:19:27+00:00",
-            "published-time": "2026-12-19T10:19:37+00:00"
+            "time": "2026-12-22T12:17:55+00:00",
+            "published-time": "2026-12-22T12:18:06+00:00"
         },
         {
             "name": "tecnickcom/tc-lib-pdf-font",
-            "version": "4.14.0",
+            "version": "4.15.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/tecnickcom/tc-lib-pdf-font.git",
-                "reference": "17d72d4b22b7a85d7d390c6e6d3af8c00204cc68"
+                "reference": "3a36707830a9dd658acbb6895e49e0767dee9a77"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/tecnickcom/tc-lib-pdf-font/zipball/17d72d4b22b7a85d7d390c6e6d3af8c00204cc68",
-                "reference": "17d72d4b22b7a85d7d390c6e6d3af8c00204cc68",
+                "url": "https://api.github.com/repos/tecnickcom/tc-lib-pdf-font/zipball/3a36707830a9dd658acbb6895e49e0767dee9a77",
+                "reference": "3a36707830a9dd658acbb6895e49e0767dee9a77",
                 "shasum": ""
             },
             "require": {
@@ -6231,15 +6232,15 @@
                 "ext-json": "*",
                 "ext-pcre": "*",
                 "ext-zlib": "*",
-                "php": "^8.2",
-                "tecnickcom/tc-lib-file": "~3.9.18",
-                "tecnickcom/tc-lib-pdf-encrypt": "~2.12.9",
-                "tecnickcom/tc-lib-unicode-data": "~3.1.10"
+                "php": "^8.3",
+                "tecnickcom/tc-lib-file": "~3.10.0",
+                "tecnickcom/tc-lib-pdf-encrypt": "~2.13.0",
+                "tecnickcom/tc-lib-unicode-data": "~3.2.0"
             },
             "require-dev": {
-                "carthage-software/mago": "1.67.0",
+                "carthage-software/mago": "1.68.0",
                 "pdepend/pdepend": "~3.1.0",
-                "phpunit/phpunit": "~11.5.58 || ~12.5.50 || ~13.5.4"
+                "phpunit/phpunit": "~12.5.50 || ~13.5.4"
             },
             "suggest": {
                 "ext-iconv": "Decodes legacy Macintosh (MacRoman) TrueType name strings",
@@ -6283,33 +6284,33 @@
                     "type": "github"
                 }
             ],
-            "time": "2026-12-19T10:42:44+00:00",
-            "published-time": "2026-12-19T10:45:00+00:00"
+            "time": "2026-12-22T12:24:32+00:00",
+            "published-time": "2026-12-22T12:24:42+00:00"
         },
         {
             "name": "tecnickcom/tc-lib-pdf-graph",
-            "version": "2.20.2",
+            "version": "2.21.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/tecnickcom/tc-lib-pdf-graph.git",
-                "reference": "9d86f691bfb7c14a667e9882a9e48276977098c5"
+                "reference": "851d021b7b3c842e6896f903d35f16ca10d3fb07"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/tecnickcom/tc-lib-pdf-graph/zipball/9d86f691bfb7c14a667e9882a9e48276977098c5",
-                "reference": "9d86f691bfb7c14a667e9882a9e48276977098c5",
+                "url": "https://api.github.com/repos/tecnickcom/tc-lib-pdf-graph/zipball/851d021b7b3c842e6896f903d35f16ca10d3fb07",
+                "reference": "851d021b7b3c842e6896f903d35f16ca10d3fb07",
                 "shasum": ""
             },
             "require": {
                 "ext-zlib": "*",
-                "php": "^8.2",
-                "tecnickcom/tc-lib-color": "~3.2.5",
-                "tecnickcom/tc-lib-pdf-encrypt": "~2.12.9"
+                "php": "^8.3",
+                "tecnickcom/tc-lib-color": "~3.3.0",
+                "tecnickcom/tc-lib-pdf-encrypt": "~2.13.0"
             },
             "require-dev": {
-                "carthage-software/mago": "1.67.0",
+                "carthage-software/mago": "1.68.0",
                 "pdepend/pdepend": "~3.1.0",
-                "phpunit/phpunit": "~11.5.58 || ~12.5.50 || ~13.5.4"
+                "phpunit/phpunit": "~12.5.50 || ~13.5.4"
             },
             "type": "library",
             "autoload": {
@@ -6347,34 +6348,34 @@
                     "type": "github"
                 }
             ],
-            "time": "2026-12-19T10:24:38+00:00",
-            "published-time": "2026-12-19T10:24:49+00:00"
+            "time": "2026-12-22T12:23:16+00:00",
+            "published-time": "2026-12-22T12:23:27+00:00"
         },
         {
             "name": "tecnickcom/tc-lib-pdf-image",
-            "version": "3.16.2",
+            "version": "3.17.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/tecnickcom/tc-lib-pdf-image.git",
-                "reference": "721905f3a30abd2d8030712f76cd97a6e4cb1691"
+                "reference": "acd298efca128cf008553febc7b1c39f0a0a1140"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/tecnickcom/tc-lib-pdf-image/zipball/721905f3a30abd2d8030712f76cd97a6e4cb1691",
-                "reference": "721905f3a30abd2d8030712f76cd97a6e4cb1691",
+                "url": "https://api.github.com/repos/tecnickcom/tc-lib-pdf-image/zipball/acd298efca128cf008553febc7b1c39f0a0a1140",
+                "reference": "acd298efca128cf008553febc7b1c39f0a0a1140",
                 "shasum": ""
             },
             "require": {
                 "ext-zlib": "*",
-                "php": "^8.2",
-                "tecnickcom/tc-lib-file": "~3.9.18",
-                "tecnickcom/tc-lib-pdf-encrypt": "~2.12.9"
+                "php": "^8.3",
+                "tecnickcom/tc-lib-file": "~3.10.0",
+                "tecnickcom/tc-lib-pdf-encrypt": "~2.13.0"
             },
             "require-dev": {
-                "carthage-software/mago": "1.67.0",
+                "carthage-software/mago": "1.68.0",
                 "ext-gd": "*",
                 "pdepend/pdepend": "~3.1.0",
-                "phpunit/phpunit": "~11.5.58 || ~12.5.50 || ~13.5.4"
+                "phpunit/phpunit": "~12.5.50 || ~13.5.4"
             },
             "suggest": {
                 "ext-gd": "Required to import the images that need a conversion: resizing, interlaced PNG images, and the formats other than JPEG and PNG; also splits the alpha channel",
@@ -6417,33 +6418,33 @@
                     "type": "github"
                 }
             ],
-            "time": "2026-12-19T10:24:58+00:00",
-            "published-time": "2026-12-19T10:25:08+00:00"
+            "time": "2026-12-22T12:23:35+00:00",
+            "published-time": "2026-12-22T12:23:46+00:00"
         },
         {
             "name": "tecnickcom/tc-lib-pdf-page",
-            "version": "4.20.2",
+            "version": "4.21.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/tecnickcom/tc-lib-pdf-page.git",
-                "reference": "d64fca53a877aaa4375ddc35a9786d221cf247b5"
+                "reference": "983c99e18ab266dc719a23f5271eaa885d5840f3"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/tecnickcom/tc-lib-pdf-page/zipball/d64fca53a877aaa4375ddc35a9786d221cf247b5",
-                "reference": "d64fca53a877aaa4375ddc35a9786d221cf247b5",
+                "url": "https://api.github.com/repos/tecnickcom/tc-lib-pdf-page/zipball/983c99e18ab266dc719a23f5271eaa885d5840f3",
+                "reference": "983c99e18ab266dc719a23f5271eaa885d5840f3",
                 "shasum": ""
             },
             "require": {
                 "ext-zlib": "*",
-                "php": "^8.2",
-                "tecnickcom/tc-lib-color": "~3.2.5",
-                "tecnickcom/tc-lib-pdf-encrypt": "~2.12.9"
+                "php": "^8.3",
+                "tecnickcom/tc-lib-color": "~3.3.0",
+                "tecnickcom/tc-lib-pdf-encrypt": "~2.13.0"
             },
             "require-dev": {
-                "carthage-software/mago": "1.67.0",
+                "carthage-software/mago": "1.68.0",
                 "pdepend/pdepend": "~3.1.0",
-                "phpunit/phpunit": "~11.5.58 || ~12.5.50 || ~13.5.4"
+                "phpunit/phpunit": "~12.5.50 || ~13.5.4"
             },
             "type": "library",
             "autoload": {
@@ -6480,32 +6481,32 @@
                     "type": "github"
                 }
             ],
-            "time": "2026-12-19T10:24:19+00:00",
-            "published-time": "2026-12-19T10:24:30+00:00"
+            "time": "2026-12-22T12:22:58+00:00",
+            "published-time": "2026-12-22T12:23:09+00:00"
         },
         {
             "name": "tecnickcom/tc-lib-pdf-parser",
-            "version": "3.16.15",
+            "version": "3.17.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/tecnickcom/tc-lib-pdf-parser.git",
-                "reference": "ccd7aea190ea22c9e52e6dc75dfdc0b3861c1ddf"
+                "reference": "1904caf20ce094aafcfc236a1bf30feb66ec080d"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/tecnickcom/tc-lib-pdf-parser/zipball/ccd7aea190ea22c9e52e6dc75dfdc0b3861c1ddf",
-                "reference": "ccd7aea190ea22c9e52e6dc75dfdc0b3861c1ddf",
+                "url": "https://api.github.com/repos/tecnickcom/tc-lib-pdf-parser/zipball/1904caf20ce094aafcfc236a1bf30feb66ec080d",
+                "reference": "1904caf20ce094aafcfc236a1bf30feb66ec080d",
                 "shasum": ""
             },
             "require": {
                 "ext-pcre": "*",
-                "php": "^8.2",
-                "tecnickcom/tc-lib-pdf-filter": "~2.11.17"
+                "php": "^8.3",
+                "tecnickcom/tc-lib-pdf-filter": "~2.12.0"
             },
             "require-dev": {
-                "carthage-software/mago": "1.67.0",
+                "carthage-software/mago": "1.68.0",
                 "pdepend/pdepend": "~3.1.0",
-                "phpunit/phpunit": "~11.5.58 || ~12.5.50 || ~13.5.4"
+                "phpunit/phpunit": "~12.5.50 || ~13.5.4"
             },
             "type": "library",
             "autoload": {
@@ -6542,21 +6543,21 @@
                     "type": "github"
                 }
             ],
-            "time": "2026-12-19T10:24:01+00:00",
-            "published-time": "2026-12-19T10:24:12+00:00"
+            "time": "2026-12-22T12:22:39+00:00",
+            "published-time": "2026-12-22T12:22:49+00:00"
         },
         {
             "name": "tecnickcom/tc-lib-pdf-sign",
-            "version": "2.0.18",
+            "version": "2.1.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/tecnickcom/tc-lib-pdf-sign.git",
-                "reference": "74d445d4413116a58670c90b8fea0a6dad532a8d"
+                "reference": "cd307babf64e0de9c57e55ebe9d3650652ab27de"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/tecnickcom/tc-lib-pdf-sign/zipball/74d445d4413116a58670c90b8fea0a6dad532a8d",
-                "reference": "74d445d4413116a58670c90b8fea0a6dad532a8d",
+                "url": "https://api.github.com/repos/tecnickcom/tc-lib-pdf-sign/zipball/cd307babf64e0de9c57e55ebe9d3650652ab27de",
+                "reference": "cd307babf64e0de9c57e55ebe9d3650652ab27de",
                 "shasum": ""
             },
             "require": {
@@ -6564,12 +6565,12 @@
                 "ext-json": "*",
                 "ext-openssl": "*",
                 "ext-pcre": "*",
-                "php": "^8.2"
+                "php": "^8.3"
             },
             "require-dev": {
-                "carthage-software/mago": "1.67.0",
+                "carthage-software/mago": "1.68.0",
                 "pdepend/pdepend": "~3.1.0",
-                "phpunit/phpunit": "~11.5.58 || ~12.5.50 || ~13.5.4"
+                "phpunit/phpunit": "~12.5.50 || ~13.5.4"
             },
             "type": "library",
             "autoload": {
@@ -6611,34 +6612,34 @@
                     "type": "github"
                 }
             ],
-            "time": "2026-12-19T10:19:47+00:00",
-            "published-time": "2026-12-19T10:19:57+00:00"
+            "time": "2026-12-22T12:18:15+00:00",
+            "published-time": "2026-12-22T12:18:32+00:00"
         },
         {
             "name": "tecnickcom/tc-lib-unicode",
-            "version": "3.4.2",
+            "version": "3.5.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/tecnickcom/tc-lib-unicode.git",
-                "reference": "680b85b37d831873d8d054dcec777759151b3e1f"
+                "reference": "5d9c4e17a4af3f1b12f48de2ff6552fd4827731a"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/tecnickcom/tc-lib-unicode/zipball/680b85b37d831873d8d054dcec777759151b3e1f",
-                "reference": "680b85b37d831873d8d054dcec777759151b3e1f",
+                "url": "https://api.github.com/repos/tecnickcom/tc-lib-unicode/zipball/5d9c4e17a4af3f1b12f48de2ff6552fd4827731a",
+                "reference": "5d9c4e17a4af3f1b12f48de2ff6552fd4827731a",
                 "shasum": ""
             },
             "require": {
                 "ext-ctype": "*",
                 "ext-mbstring": "*",
                 "ext-pcre": "*",
-                "php": "^8.2",
-                "tecnickcom/tc-lib-unicode-data": "~3.1.10"
+                "php": "^8.3",
+                "tecnickcom/tc-lib-unicode-data": "~3.2.0"
             },
             "require-dev": {
-                "carthage-software/mago": "1.67.0",
+                "carthage-software/mago": "1.68.0",
                 "pdepend/pdepend": "~3.1.0",
-                "phpunit/phpunit": "~11.5.58 || ~12.5.50 || ~13.5.4"
+                "phpunit/phpunit": "~12.5.50 || ~13.5.4"
             },
             "type": "library",
             "autoload": {
@@ -6676,30 +6677,30 @@
                     "type": "github"
                 }
             ],
-            "time": "2026-12-19T10:23:41+00:00",
-            "published-time": "2026-12-19T10:23:51+00:00"
+            "time": "2026-12-22T12:22:19+00:00",
+            "published-time": "2026-12-22T12:22:30+00:00"
         },
         {
             "name": "tecnickcom/tc-lib-unicode-data",
-            "version": "3.1.10",
+            "version": "3.2.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/tecnickcom/tc-lib-unicode-data.git",
-                "reference": "9a660dde70475a8e3999d4dc30faf05084c2290e"
+                "reference": "39b1b334d9b48160a8cc24dc3f4ff2b092ff92b3"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/tecnickcom/tc-lib-unicode-data/zipball/9a660dde70475a8e3999d4dc30faf05084c2290e",
-                "reference": "9a660dde70475a8e3999d4dc30faf05084c2290e",
+                "url": "https://api.github.com/repos/tecnickcom/tc-lib-unicode-data/zipball/39b1b334d9b48160a8cc24dc3f4ff2b092ff92b3",
+                "reference": "39b1b334d9b48160a8cc24dc3f4ff2b092ff92b3",
                 "shasum": ""
             },
             "require": {
-                "php": "^8.2"
+                "php": "^8.3"
             },
             "require-dev": {
-                "carthage-software/mago": "1.67.0",
+                "carthage-software/mago": "1.68.0",
                 "pdepend/pdepend": "~3.1.0",
-                "phpunit/phpunit": "~11.5.58 || ~12.5.50 || ~13.5.4"
+                "phpunit/phpunit": "~12.5.50 || ~13.5.4"
             },
             "type": "library",
             "autoload": {
@@ -6737,21 +6738,21 @@
                     "type": "github"
                 }
             ],
-            "time": "2026-12-19T10:20:04+00:00",
-            "published-time": "2026-12-19T10:20:15+00:00"
+            "time": "2026-12-22T12:18:34+00:00",
+            "published-time": "2026-12-22T12:18:45+00:00"
         },
         {
             "name": "twig/twig",
-            "version": "v3.32.0",
+            "version": "v3.32.1",
             "source": {
                 "type": "git",
                 "url": "https://github.com/twigphp/Twig.git",
-                "reference": "2b7fbfe19db684d368a8543aa6c36cca915a1c65"
+                "reference": "8e37d923b298a6a82023b741ec49db46bf443689"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/twigphp/Twig/zipball/2b7fbfe19db684d368a8543aa6c36cca915a1c65",
-                "reference": "2b7fbfe19db684d368a8543aa6c36cca915a1c65",
+                "url": "https://api.github.com/repos/twigphp/Twig/zipball/8e37d923b298a6a82023b741ec49db46bf443689",
+                "reference": "8e37d923b298a6a82023b741ec49db46bf443689",
                 "shasum": ""
             },
             "require": {
@@ -6806,7 +6807,7 @@
             ],
             "support": {
                 "issues": "https://github.com/twigphp/Twig/issues",
-                "source": "https://github.com/twigphp/Twig/tree/v3.32.0"
+                "source": "https://github.com/twigphp/Twig/tree/v3.32.1"
             },
             "funding": [
                 {
@@ -6818,8 +6819,8 @@
                     "type": "tidelift"
                 }
             ],
-            "time": "2026-12-19T18:43:43+00:00",
-            "published-time": "2026-12-19T18:43:57+00:00"
+            "time": "2026-12-21T07:59:46+00:00",
+            "published-time": "2026-12-21T08:00:16+00:00"
         },
         {
             "name": "vlucas/phpdotenv",
@@ -7601,16 +7602,16 @@
         },
         {
             "name": "phpunit/php-code-coverage",
-            "version": "14.6.4",
+            "version": "14.7.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/sebastianbergmann/php-code-coverage.git",
-                "reference": "76fdb2b43a41ddef1ed7cb99383a987b3088ebe0"
+                "reference": "230cfdb723b368f9447e52d923ca5b87d5b8540e"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/sebastianbergmann/php-code-coverage/zipball/76fdb2b43a41ddef1ed7cb99383a987b3088ebe0",
-                "reference": "76fdb2b43a41ddef1ed7cb99383a987b3088ebe0",
+                "url": "https://api.github.com/repos/sebastianbergmann/php-code-coverage/zipball/230cfdb723b368f9447e52d923ca5b87d5b8540e",
+                "reference": "230cfdb723b368f9447e52d923ca5b87d5b8540e",
                 "shasum": ""
             },
             "require": {
@@ -7637,7 +7638,7 @@
             "type": "library",
             "extra": {
                 "branch-alias": {
-                    "dev-main": "14.6.x-dev"
+                    "dev-main": "14.7.x-dev"
                 }
             },
             "autoload": {
@@ -7666,7 +7667,7 @@
             "support": {
                 "issues": "https://github.com/sebastianbergmann/php-code-coverage/issues",
                 "security": "https://github.com/sebastianbergmann/php-code-coverage/security/policy",
-                "source": "https://github.com/sebastianbergmann/php-code-coverage/tree/14.6.4"
+                "source": "https://github.com/sebastianbergmann/php-code-coverage/tree/14.7.0"
             },
             "funding": [
                 {
@@ -7682,8 +7683,8 @@
                     "type": "thanks_dev"
                 }
             ],
-            "time": "2026-12-17T15:01:45+00:00",
-            "published-time": "2026-12-17T15:02:40+00:00"
+            "time": "2026-12-22T12:25:22+00:00",
+            "published-time": "2026-12-22T12:28:51+00:00"
         },
         {
             "name": "phpunit/php-file-iterator",
@@ -7984,16 +7985,16 @@
         },
         {
             "name": "phpunit/phpunit",
-            "version": "13.5.4",
+            "version": "13.5.5",
             "source": {
                 "type": "git",
                 "url": "https://github.com/sebastianbergmann/phpunit.git",
-                "reference": "d46a7351358d328dc47c56555ff4c3a9bb03e692"
+                "reference": "a2cdcf8075540c754c30e74dfa1bb0d42713dca5"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/sebastianbergmann/phpunit/zipball/d46a7351358d328dc47c56555ff4c3a9bb03e692",
-                "reference": "d46a7351358d328dc47c56555ff4c3a9bb03e692",
+                "url": "https://api.github.com/repos/sebastianbergmann/phpunit/zipball/a2cdcf8075540c754c30e74dfa1bb0d42713dca5",
+                "reference": "a2cdcf8075540c754c30e74dfa1bb0d42713dca5",
                 "shasum": ""
             },
             "require": {
@@ -8006,14 +8007,14 @@
                 "phar-io/manifest": "^2.0.4",
                 "phar-io/version": "^3.2.1",
                 "php": ">=8.4.1",
-                "phpunit/php-code-coverage": "^14.6.3",
+                "phpunit/php-code-coverage": "^14.7.0",
                 "phpunit/php-file-iterator": "^7.0.2",
                 "phpunit/php-invoker": "^7.0.0",
                 "phpunit/php-text-template": "^6.0.1",
                 "phpunit/php-timer": "^9.0.0",
                 "sebastian/cli-parser": "^5.0.1",
                 "sebastian/comparator": "^8.4.1",
-                "sebastian/diff": "^9.0.1",
+                "sebastian/diff": "^9.0.2",
                 "sebastian/environment": "^9.3.3",
                 "sebastian/exporter": "^8.2.1",
                 "sebastian/file-filter": "^1.0",
@@ -8064,7 +8065,7 @@
             "support": {
                 "issues": "https://github.com/sebastianbergmann/phpunit/issues",
                 "security": "https://github.com/sebastianbergmann/phpunit/security/policy",
-                "source": "https://github.com/sebastianbergmann/phpunit/tree/13.5.4"
+                "source": "https://github.com/sebastianbergmann/phpunit/tree/13.5.5"
             },
             "funding": [
                 {
@@ -8072,8 +8073,8 @@
                     "type": "other"
                 }
             ],
-            "time": "2026-12-16T08:55:50+00:00",
-            "published-time": "2026-12-16T08:57:31+00:00"
+            "time": "2026-12-22T13:21:38+00:00",
+            "published-time": "2026-12-22T13:25:06+00:00"
         },
         {
             "name": "sebastian/cli-parser",
@@ -9341,16 +9342,16 @@
         },
         {
             "name": "staabm/side-effects-detector",
-            "version": "1.0.5",
+            "version": "1.0.6",
             "source": {
                 "type": "git",
                 "url": "https://github.com/staabm/side-effects-detector.git",
-                "reference": "d8334211a140ce329c13726d4a715adbddd0a163"
+                "reference": "8436dff88fffa0ad10c9cb00adc79d2ce258032f"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/staabm/side-effects-detector/zipball/d8334211a140ce329c13726d4a715adbddd0a163",
-                "reference": "d8334211a140ce329c13726d4a715adbddd0a163",
+                "url": "https://api.github.com/repos/staabm/side-effects-detector/zipball/8436dff88fffa0ad10c9cb00adc79d2ce258032f",
+                "reference": "8436dff88fffa0ad10c9cb00adc79d2ce258032f",
                 "shasum": ""
             },
             "require": {
@@ -9359,11 +9360,10 @@
             },
             "require-dev": {
                 "phpstan/extension-installer": "^1.4.3",
-                "phpstan/phpstan": "^1.12.6",
+                "phpstan/phpstan": "^2",
                 "phpunit/phpunit": "^9.6.21",
-                "symfony/var-dumper": "^5.4.43",
-                "tomasvotruba/type-coverage": "1.0.0",
-                "tomasvotruba/unused-public": "1.0.0"
+                "symfony/var-dumper": "^5.4.43|| ^6.0 || ^7.0 || ^8.0",
+                "tomasvotruba/unused-public": "^2"
             },
             "type": "library",
             "autoload": {
@@ -9381,7 +9381,7 @@
             ],
             "support": {
                 "issues": "https://github.com/staabm/side-effects-detector/issues",
-                "source": "https://github.com/staabm/side-effects-detector/tree/1.0.5"
+                "source": "https://github.com/staabm/side-effects-detector/tree/1.0.6"
             },
             "funding": [
                 {
@@ -9389,8 +9389,8 @@
                     "type": "github"
                 }
             ],
-            "time": "2024-10-20T05:08:20+00:00",
-            "published-time": "2024-10-20T05:09:39+00:00"
+            "time": "2026-12-21T06:49:43+00:00",
+            "published-time": "2026-12-21T06:50:45+00:00"
         },
         {
             "name": "symfony/finder",
