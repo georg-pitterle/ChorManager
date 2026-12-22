@@ -50,6 +50,14 @@ class UserinfoController
     public function claims(Request $request, Response $response): Response
     {
         $token = $this->readBearerToken($request);
+
+        // Eigener Grund im Protokoll: Ein Aufruf ohne Token (Scanner, oder ein
+        // Proxy, der den Authorization-Kopf entfernt) ist ein anderer Fall als
+        // eine Anwendung, deren Token abgelaufen ist.
+        if ($token === '') {
+            return $this->unauthorized($response, 'Kein Bearer-Token in der Anfrage');
+        }
+
         $stored = $this->accessTokenService->resolve($token);
 
         if ($stored === null) {

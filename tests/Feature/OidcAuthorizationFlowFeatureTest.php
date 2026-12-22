@@ -31,6 +31,7 @@ use Illuminate\Database\Capsule\Manager as Capsule;
 use Monolog\Handler\TestHandler;
 use PHPUnit\Framework\TestCase;
 use Psr\Http\Message\ResponseInterface;
+use Psr\Log\LoggerInterface;
 
 /**
  * Der ganze Weg: anmelden, Code holen, Code eintauschen, Ansprüche abrufen.
@@ -51,6 +52,7 @@ final class OidcAuthorizationFlowFeatureTest extends TestCase
     private string $clientSecret;
     private string $codeVerifier;
     private RateLimiterService $rateLimiter;
+    private LoggerInterface $testLogger;
     private TestHandler $logHandler;
 
     protected function setUp(): void
@@ -97,7 +99,7 @@ final class OidcAuthorizationFlowFeatureTest extends TestCase
             sys_get_temp_dir() . '/oidc-rate-' . bin2hex(random_bytes(6))
         );
 
-        [, $this->logHandler] = $this->logger();
+        [$this->testLogger, $this->logHandler] = $this->logger();
     }
 
     protected function tearDown(): void
@@ -314,6 +316,24 @@ final class OidcAuthorizationFlowFeatureTest extends TestCase
         $this->assertSame(401, $this->userinfo($tokens['access_token'])->getStatusCode());
     }
 
+    /**
+     * Die Protokollzeile muss einen Aufruf ganz ohne Token (Scanner, oder ein
+     * Proxy, der den Authorization-Kopf entfernt) von einem ungültigen Token
+     * einer angeschlossenen Anwendung unterscheiden.
+     */
+    public function testUserinfoLogsAMissingTokenApartFromAnInvalidOne(): void
+    {
+        $this->userinfo('');
+        $missing = $this->recordFor($this->logHandler, 'oidc.userinfo.rejected');
+        $this->assertSame('Kein Bearer-Token in der Anfrage', $missing?->context['reason']);
+
+        $this->logHandler->clear();
+
+        $this->userinfo('unknown-token');
+        $invalid = $this->recordFor($this->logHandler, 'oidc.userinfo.rejected');
+        $this->assertSame('Token unbekannt, abgelaufen oder widerrufen', $invalid?->context['reason']);
+    }
+
     public function testRevokingForAUserInvalidatesCodesAndTokens(): void
     {
         $_SESSION['user_id'] = (int) $this->user->id;
@@ -462,7 +482,8 @@ final class OidcAuthorizationFlowFeatureTest extends TestCase
             new OidcClientService(),
             $this->userQuery(),
             new SessionAuthService(new NameFormatterService(), new RequestContext()),
-            new RememberLoginService()
+            new RememberLoginService(),
+            $this->testLogger
         );
     }
 
