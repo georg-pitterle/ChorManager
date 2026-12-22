@@ -1003,19 +1003,9 @@ class EventController
 
     public function addNote(Request $request, Response $response, array $args): Response
     {
-        $event = Event::find((int) $args['id']);
-        if (!$event) {
-            $_SESSION['error'] = 'Termin nicht gefunden.';
-            return $response->withHeader('Location', '/events')->withStatus(302);
-        }
-
-        if (!$this->canAccessEvent($event)) {
-            return $this->denyEventAccess(
-                $response,
-                'Du gehörst nicht zur Zielgruppe dieses Termins.',
-                'event.note.event_forbidden',
-                (int) $event->id
-            );
+        $event = $this->noteEvent($response, $args);
+        if ($event instanceof Response) {
+            return $event;
         }
 
         $data = (array) $request->getParsedBody();
@@ -1060,34 +1050,14 @@ class EventController
 
     public function updateNote(Request $request, Response $response, array $args): Response
     {
-        $event = Event::find((int) $args['id']);
-        if (!$event) {
-            $_SESSION['error'] = 'Termin nicht gefunden.';
-            return $response->withHeader('Location', '/events')->withStatus(302);
+        $event = $this->noteEvent($response, $args);
+        if ($event instanceof Response) {
+            return $event;
         }
 
-        if (!$this->canAccessEvent($event)) {
-            return $this->denyEventAccess(
-                $response,
-                'Du gehörst nicht zur Zielgruppe dieses Termins.',
-                'event.note.event_forbidden',
-                (int) $event->id
-            );
-        }
-
-        $note = $this->findEventNote($event->id, (int) $args['note_id']);
-        if (!$note) {
-            $_SESSION['error'] = 'Bemerkung nicht gefunden.';
-            return $response->withHeader('Location', '/events/' . $event->id)->withStatus(302);
-        }
-
-        if (!$this->canManageEventNote($note, $event)) {
-            return $this->denyEventAccess(
-                $response,
-                'Diese Bemerkung darfst du nicht bearbeiten.',
-                'event.note.note_forbidden',
-                (int) $event->id
-            );
+        $note = $this->manageableNote($response, $event, $args);
+        if ($note instanceof Response) {
+            return $note;
         }
 
         $data = (array) $request->getParsedBody();
@@ -1111,34 +1081,14 @@ class EventController
 
     public function deleteNote(Request $request, Response $response, array $args): Response
     {
-        $event = Event::find((int) $args['id']);
-        if (!$event) {
-            $_SESSION['error'] = 'Termin nicht gefunden.';
-            return $response->withHeader('Location', '/events')->withStatus(302);
+        $event = $this->noteEvent($response, $args);
+        if ($event instanceof Response) {
+            return $event;
         }
 
-        if (!$this->canAccessEvent($event)) {
-            return $this->denyEventAccess(
-                $response,
-                'Du gehörst nicht zur Zielgruppe dieses Termins.',
-                'event.note.event_forbidden',
-                (int) $event->id
-            );
-        }
-
-        $note = $this->findEventNote($event->id, (int) $args['note_id']);
-        if (!$note) {
-            $_SESSION['error'] = 'Bemerkung nicht gefunden.';
-            return $response->withHeader('Location', '/events/' . $event->id)->withStatus(302);
-        }
-
-        if (!$this->canManageEventNote($note, $event)) {
-            return $this->denyEventAccess(
-                $response,
-                'Diese Bemerkung darfst du nicht bearbeiten.',
-                'event.note.note_forbidden',
-                (int) $event->id
-            );
+        $note = $this->manageableNote($response, $event, $args);
+        if ($note instanceof Response) {
+            return $note;
         }
 
         $noteId = (int) $note->id;
@@ -1753,6 +1703,68 @@ class EventController
             ->where('entity_type', 'event')
             ->where('entity_id', $eventId)
             ->first();
+    }
+
+    /**
+     * Der Termin einer Bemerkungs-Route - oder die fertige Abweisung.
+     *
+     * Die drei Wege addNote(), updateNote() und deleteNote() trugen diesen
+     * Vorspann Wort für Wort dreimal, updateNote() und deleteNote() zusätzlich
+     * den von manageableNote() (Antwort 2A aus Review-Lauf 112). Die
+     * Rückgabe als Vereinigungstyp statt eines zweiten Rückgabewerts hält die
+     * Aufrufstelle bei zwei Zeilen und folgt GrantProjectController::masterData()
+     * - entweder das Ergebnis oder das, was stattdessen hinausgeht.
+     *
+     * @param array<string, mixed> $args
+     */
+    private function noteEvent(Response $response, array $args): Event|Response
+    {
+        $event = Event::find((int) $args['id']);
+        if (!$event) {
+            $_SESSION['error'] = 'Termin nicht gefunden.';
+
+            return $response->withHeader('Location', '/events')->withStatus(302);
+        }
+
+        if (!$this->canAccessEvent($event)) {
+            return $this->denyEventAccess(
+                $response,
+                'Du gehörst nicht zur Zielgruppe dieses Termins.',
+                'event.note.event_forbidden',
+                (int) $event->id
+            );
+        }
+
+        return $event;
+    }
+
+    /**
+     * Die Bemerkung dieses Termins, wenn die Sitzung sie anfassen darf - sonst
+     * die fertige Abweisung. Eine Bemerkung, die es nicht gibt oder die zu einem
+     * anderen Termin gehört, führt auf dieselbe Meldung (findEventNote() grenzt
+     * auf `entity_id` ein).
+     *
+     * @param array<string, mixed> $args
+     */
+    private function manageableNote(Response $response, Event $event, array $args): Comment|Response
+    {
+        $note = $this->findEventNote((int) $event->id, (int) $args['note_id']);
+        if (!$note) {
+            $_SESSION['error'] = 'Bemerkung nicht gefunden.';
+
+            return $response->withHeader('Location', '/events/' . $event->id)->withStatus(302);
+        }
+
+        if (!$this->canManageEventNote($note, $event)) {
+            return $this->denyEventAccess(
+                $response,
+                'Diese Bemerkung darfst du nicht bearbeiten.',
+                'event.note.note_forbidden',
+                (int) $event->id
+            );
+        }
+
+        return $note;
     }
 
     /**

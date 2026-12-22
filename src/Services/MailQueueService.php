@@ -120,6 +120,42 @@ class MailQueueService
     }
 
     /**
+     * Sicherheitsmeldung an ein Konto: ein Vorgang, über den die betroffene
+     * Person Bescheid wissen muss, auch wenn sie ihn nicht ausgelöst hat.
+     *
+     * Eigene Mailart und nicht `notification`: Die Anlässe der Glocke sind je
+     * Mitglied abschaltbar und an ihr Modul gebunden (NotificationService), und
+     * beides darf für eine Sicherheitsmeldung nicht gelten. Welcher Anlass es
+     * war, steht in der Nutzlast unter `security_event` - dieselbe Aufteilung
+     * wie bei `notification`, damit ein weiterer Anlass die Spalte nicht erneut
+     * umbaut.
+     *
+     * Die Empfängeradresse kommt als Parameter und nicht aus dem Mitglied: Der
+     * erste Anlass meldet genau den Wechsel der Adresse, und die Meldung geht an
+     * die bisherige - die am Mitglied dann schon nicht mehr steht.
+     *
+     * @throws Exception
+     */
+    public function enqueueSecurityNoticeMail(
+        string $recipientEmail,
+        string $subject,
+        string $bodyHtml,
+        string $securityEvent,
+        int $userId
+    ): MailQueue {
+        return $this->enqueueGenericMail(
+            mailType: MailQueue::MAIL_TYPE_SECURITY_NOTICE,
+            recipientEmail: $recipientEmail,
+            subject: $subject,
+            bodyHtml: $bodyHtml,
+            payload: [
+                'security_event' => $securityEvent,
+                'user_id' => $userId,
+            ]
+        );
+    }
+
+    /**
      * Enqueue a notification mail.
      *
      * Alle Anlässe teilen sich den Mail-Typ `notification`; welcher es war,

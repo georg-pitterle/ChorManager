@@ -102,7 +102,8 @@ class MailQueue extends Model
 
     /**
      * Die Mailarten, die die Warteschlange führt. Die Werte spiegeln das ENUM
-     * aus den Migrationen 20260419130000, 20260719180000 und 20260830142000.
+     * aus den Migrationen 20260419130000, 20260719180000, 20260830142000 und
+     * 20261222040000.
      *
      * Wie bei `status` und `delivery_status` auch: Vorher standen die fünf
      * Werte nur als Zeichenketten in MailQueueService, MailDeliveryService, im
@@ -115,6 +116,7 @@ class MailQueue extends Model
     public const MAIL_TYPE_PASSWORD_RESET = 'password_reset';
     public const MAIL_TYPE_REGISTRATION_REMINDER = 'registration_reminder';
     public const MAIL_TYPE_NOTIFICATION = 'notification';
+    public const MAIL_TYPE_SECURITY_NOTICE = 'security_notice';
 
     /** @var list<string> */
     public const SUPPORTED_MAIL_TYPES = [
@@ -123,6 +125,7 @@ class MailQueue extends Model
         self::MAIL_TYPE_PASSWORD_RESET,
         self::MAIL_TYPE_REGISTRATION_REMINDER,
         self::MAIL_TYPE_NOTIFICATION,
+        self::MAIL_TYPE_SECURITY_NOTICE,
     ];
 
     /**
@@ -142,6 +145,7 @@ class MailQueue extends Model
         self::MAIL_TYPE_PASSWORD_RESET => 'Passwort zurücksetzen',
         self::MAIL_TYPE_REGISTRATION_REMINDER => 'Anmelde-Erinnerung',
         self::MAIL_TYPE_NOTIFICATION => 'Benachrichtigung',
+        self::MAIL_TYPE_SECURITY_NOTICE => 'Sicherheitsmeldung',
     ];
 
     /**

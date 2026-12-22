@@ -3949,6 +3949,30 @@ class DevSeedService
             'is_retryable' => false,
         ];
 
+        // Sicherheitsmeldung: der Hinweis an die bisherige Adresse, nachdem ein
+        // Mitglied seine E-Mail-Adresse geändert hat. Ohne diesen Eintrag käme
+        // die Mailart `security_notice` in Dev nirgends vor, und die
+        // Warteschlangen-Verwaltung zeigte ihre Beschriftung nie.
+        $entries[] = [
+            'mail_type' => MailQueue::MAIL_TYPE_SECURITY_NOTICE,
+            'recipient_email' => 'alte.adresse@example.test',
+            'subject' => 'E-Mail-Adresse geändert - Chor-Manager',
+            'body_html' => '<p>Seeded notice about a changed e-mail address.</p>',
+            'payload_json' => [
+                'security_event' => 'email_changed',
+                'user_id' => $sampleUser->id,
+            ],
+            'status' => MailQueue::STATUS_SENT,
+            'attempts' => 1,
+            'max_attempts' => 3,
+            'next_attempt_at' => null,
+            'last_attempt_at' => (new DateTimeImmutable('-4 hours'))->format('Y-m-d H:i:s'),
+            'sent_at' => (new DateTimeImmutable('-4 hours'))->format('Y-m-d H:i:s'),
+            'error_code' => null,
+            'error_message' => null,
+            'is_retryable' => false,
+        ];
+
         $reminderEvent = Event::query()->orderByDesc('id')->first();
         if ($reminderEvent !== null) {
             $entries[] = [

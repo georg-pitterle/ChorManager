@@ -1203,6 +1203,92 @@ class EventFeatureTest extends TestCase
         $this->assertSame('Bemerkung gelöscht.', $_SESSION['success'] ?? null);
     }
 
+    /**
+     * Die drei Abweisungen, die alle Bemerkungs-Wege teilen.
+     *
+     * Der Vorspann dieser Wege lag dreimal wortgleich in addNote(), updateNote()
+     * und deleteNote() und ist zu noteEvent() und manageableNote()
+     * zusammengefasst (Antwort 2A aus Review-Lauf 112). Abgedeckt war davon nur
+     * die verbotene Bemerkung; fehlender Termin, fremde Zielgruppe und die
+     * Bemerkung eines anderen Termins hingen an keinem Test und hätten sich beim
+     * Zusammenfassen still verschieben können.
+     */
+    public function testNoteRoutesRejectMissingEventForeignAudienceAndForeignNote(): void
+    {
+        $user = $this->createUser('note-guards');
+        $_SESSION['user_id'] = (int) $user->id;
+        $_SESSION['can_manage_users'] = false;
+        $_SESSION['can_manage_events'] = false;
+
+        $controller = $this->eventController(['view' => $this->createTwig()]);
+
+        // 1) Termin gibt es nicht: zurück auf die Liste, mit Meldung.
+        $missing = $controller->addNote(
+            $this->makeRequest('POST', '/events/999999/notes', ['content' => 'Egal']),
+            $this->makeResponse(),
+            ['id' => '999999']
+        );
+        $this->assertRedirect($missing, '/events');
+        $this->assertSame('Termin nicht gefunden.', $_SESSION['error'] ?? null);
+        unset($_SESSION['error']);
+
+        // 2) Termin ohne Zielgruppen-Zeile trifft niemanden: 403 statt Eintrag.
+        $foreign = Event::create([
+            'title' => 'Ohne Zielgruppe',
+            'starts_at' => '2026-07-01 19:00:00',
+            'ends_at' => '2026-07-01 21:00:00',
+        ]);
+
+        $denied = $controller->addNote(
+            $this->makeRequest('POST', '/events/' . $foreign->id . '/notes', ['content' => 'Egal']),
+            $this->makeResponse(),
+            ['id' => (string) $foreign->id]
+        );
+        $this->assertSame(403, $denied->getStatusCode());
+        $this->assertSame(0, Comment::query()
+            ->where('entity_type', 'event')
+            ->where('entity_id', $foreign->id)
+            ->count());
+
+        // 3) Bemerkung eines anderen Termins: nicht gefunden, nichts geändert.
+        $own = $this->openToEveryone(Event::create([
+            'title' => 'Mit Zielgruppe',
+            'starts_at' => '2026-07-02 19:00:00',
+            'ends_at' => '2026-07-02 21:00:00',
+        ]));
+        $other = $this->openToEveryone(Event::create([
+            'title' => 'Anderer Termin',
+            'starts_at' => '2026-07-03 19:00:00',
+            'ends_at' => '2026-07-03 21:00:00',
+        ]));
+        $noteOfOther = Comment::create([
+            'entity_type' => 'event',
+            'entity_id' => $other->id,
+            'user_id' => $user->id,
+            'comment' => 'Gehört woandershin',
+            'is_private' => false,
+        ]);
+
+        foreach (['updateNote', 'deleteNote'] as $action) {
+            $result = $controller->{$action}(
+                $this->makeRequest(
+                    'POST',
+                    '/events/' . $own->id . '/notes/' . $noteOfOther->id . '/' . $action,
+                    ['content' => 'Manipulationsversuch']
+                ),
+                $this->makeResponse(),
+                ['id' => (string) $own->id, 'note_id' => (string) $noteOfOther->id]
+            );
+
+            $this->assertRedirect($result, '/events/' . $own->id);
+            $this->assertSame('Bemerkung nicht gefunden.', $_SESSION['error'] ?? null);
+            unset($_SESSION['error']);
+        }
+
+        $noteOfOther->refresh();
+        $this->assertSame('Gehört woandershin', $noteOfOther->comment);
+    }
+
     private function createTwig(): Twig
     {
         return $this->createAppTwig('/events');

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature;
 
+use App\Models\MailQueue;
 use App\Models\Project;
 use App\Models\User;
 use App\Services\NameFormatterService;
@@ -20,6 +21,7 @@ use Tests\Unit\Bootstrap;
 class ProfileFeatureTest extends TestCase
 {
     use BuildsControllers;
+    use TwigViewStubs;
 
     public function testProfileStructureExists(): void
     {
@@ -304,6 +306,126 @@ class ProfileFeatureTest extends TestCase
 
         $this->assertArrayHasKey('success', $_SESSION);
         $this->assertSame('Nachnamensneu, Neu', $_SESSION['user_name']);
+
+        $user->delete();
+        $_SESSION = [];
+    }
+
+    /**
+     * Wird die eigene Adresse geändert, erfährt die ALTE Adresse davon.
+     *
+     * Ohne diese Mail war die Übernahme eines Kontos von außen nicht zu
+     * bemerken: Wer kurz an ein offenes Gerät kommt, trägt eine eigene Adresse
+     * ein und setzt sich anschließend über "Passwort vergessen" ein Passwort -
+     * das Mitglied merkte davon nichts. Die Mail geht bewusst an die alte
+     * Adresse; die neue kennt der Vorgang ohnehin (Antwort 1B aus
+     * Review-Lauf 112).
+     */
+    public function testChangingTheOwnEmailNotifiesTheFormerAddress(): void
+    {
+        Bootstrap::setupTestDatabase();
+
+        $oldEmail = 'former.address.' . bin2hex(random_bytes(4)) . '@example.test';
+        $newEmail = 'new.address.' . bin2hex(random_bytes(4)) . '@example.test';
+
+        $user = User::create([
+            'first_name' => 'Adress',
+            'last_name' => 'Wechsler',
+            'email' => $oldEmail,
+            'password' => PasswordHasher::hash('Old-Password-1'),
+            'is_active' => 1,
+        ]);
+
+        $controller = $this->profileController([
+            'view' => $this->createAppTwig('/profile'),
+            'logger' => new Logger('test'),
+            'notificationService' => null,
+            'mailboxAllowlist' => TestMailboxAllowlist::standard(),
+        ]);
+
+        $_SESSION = ['user_id' => $user->id];
+
+        $controller->updateProfile(
+            (new ServerRequestFactory())
+                ->createServerRequest('POST', '/profile')
+                ->withParsedBody([
+                    'first_name' => 'Adress',
+                    'last_name' => 'Wechsler',
+                    'email' => $newEmail,
+                ]),
+            new SlimResponse()
+        );
+
+        $this->assertSame($newEmail, User::find($user->id)->email);
+
+        $notice = MailQueue::query()
+            ->where('mail_type', MailQueue::MAIL_TYPE_SECURITY_NOTICE)
+            ->where('recipient_email', $oldEmail)
+            ->first();
+
+        $this->assertNotNull($notice, 'Die alte Adresse bekommt eine Hinweismail.');
+        $this->assertSame(MailQueue::STATUS_QUEUED, $notice->status);
+        $this->assertSame((int) $user->id, (int) ($notice->payload_json['user_id'] ?? 0));
+        // Die neue Adresse steht im Text, damit erkennbar ist, wohin das Konto
+        // gewandert ist - und wonach der Administrator suchen muss.
+        $this->assertStringContainsString($newEmail, (string) $notice->body_html);
+
+        // Keine zweite Mail an die neue Adresse: Die kennt den Vorgang, und ein
+        // Angreifer soll keine Bestätigung seiner Übernahme bekommen.
+        $this->assertSame(0, MailQueue::query()
+            ->where('mail_type', MailQueue::MAIL_TYPE_SECURITY_NOTICE)
+            ->where('recipient_email', $newEmail)
+            ->count());
+
+        MailQueue::query()->where('recipient_email', $oldEmail)->delete();
+        $user->delete();
+        $_SESSION = [];
+    }
+
+    /**
+     * Bleibt die Adresse gleich, geht keine Mail hinaus - sonst bekäme jedes
+     * Speichern von Vorname oder Nachname eine Sicherheitsmeldung hinterher.
+     */
+    public function testSavingTheProfileWithoutChangingTheEmailSendsNoNotice(): void
+    {
+        Bootstrap::setupTestDatabase();
+
+        $email = 'unchanged.address.' . bin2hex(random_bytes(4)) . '@example.test';
+        $user = User::create([
+            'first_name' => 'Gleiche',
+            'last_name' => 'Adresse',
+            'email' => $email,
+            'password' => PasswordHasher::hash('Old-Password-1'),
+            'is_active' => 1,
+        ]);
+
+        $controller = $this->profileController([
+            'view' => $this->createAppTwig('/profile'),
+            'logger' => new Logger('test'),
+            'notificationService' => null,
+            'mailboxAllowlist' => TestMailboxAllowlist::standard(),
+        ]);
+
+        $_SESSION = ['user_id' => $user->id];
+
+        $controller->updateProfile(
+            (new ServerRequestFactory())
+                ->createServerRequest('POST', '/profile')
+                ->withParsedBody([
+                    'first_name' => 'Anderer',
+                    'last_name' => 'Nachname',
+                    // Dieselbe Adresse, nur anders geschrieben: Gespeichert wird
+                    // sie kleingeschrieben, ein Wechsel ist das nicht.
+                    'email' => strtoupper($email),
+                ]),
+            new SlimResponse()
+        );
+
+        $this->assertSame($email, User::find($user->id)->email);
+        $this->assertSame(0, MailQueue::query()
+            ->where('mail_type', MailQueue::MAIL_TYPE_SECURITY_NOTICE)
+            ->where('recipient_email', $email)
+            ->count());
 
         $user->delete();
         $_SESSION = [];

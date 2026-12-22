@@ -18,6 +18,7 @@ use App\Models\SubVoice;
 use App\Services\AccountLoginRevocationService;
 use App\Services\ImapConnectionProbe;
 use App\Services\MailCredentialCryptoService;
+use App\Services\MailQueueService;
 use App\Services\NameFormatterService;
 use App\Services\NotificationService;
 use App\Services\PasswordPolicyService;
@@ -26,6 +27,7 @@ use App\Util\Csrf;
 use App\Util\NotificationType;
 use App\Util\RequestFormat;
 use App\Util\InputValidator;
+use App\Util\MailBranding;
 use App\Util\MailboxAllowlist;
 use Psr\Log\LoggerInterface;
 
@@ -82,6 +84,14 @@ class ProfileController
      */
     private NameFormatterService $nameFormatter;
 
+    /**
+     * Für die Hinweismail an die bisherige Adresse, wenn jemand seine
+     * E-Mail-Adresse ändert. Eingereiht statt direkt verschickt, wie jede
+     * andere Mail der Anwendung: Der Versand darf das Speichern nicht aufhalten
+     * und nicht mit ihm scheitern.
+     */
+    private MailQueueService $mailQueue;
+
     public function __construct(
         Twig $view,
         UserQuery $userQuery,
@@ -93,7 +103,8 @@ class ProfileController
         ?NotificationService $notificationService = null,
         ?MailboxAllowlist $mailboxAllowlist = null,
         ?PushSubscriptionService $pushSubscriptions = null,
-        ?NameFormatterService $nameFormatter = null
+        ?NameFormatterService $nameFormatter = null,
+        ?MailQueueService $mailQueue = null
     ) {
         $this->view = $view;
         $this->userQuery = $userQuery;
@@ -106,6 +117,7 @@ class ProfileController
         $this->mailboxAllowlist = $mailboxAllowlist ?? MailboxAllowlist::fromEnv();
         $this->pushSubscriptions = $pushSubscriptions ?? new PushSubscriptionService();
         $this->nameFormatter = $nameFormatter ?? new NameFormatterService();
+        $this->mailQueue = $mailQueue ?? new MailQueueService();
     }
 
     public function index(Request $request, Response $response): Response
@@ -252,10 +264,15 @@ class ProfileController
         try {
             $user = User::find($userId);
             if ($user) {
+                $formerEmail = (string) $user->email;
                 $user->first_name = $firstName;
                 $user->last_name = $lastName;
                 $user->email = $email;
                 $user->save();
+
+                if ($formerEmail !== $email) {
+                    $this->notifyFormerAddress($user, $formerEmail, $email);
+                }
 
                 $_SESSION['success'] = 'Dein Profil wurde erfolgreich aktualisiert.';
                 // Über denselben Namensbauer wie beim Anmelden. Der blanke
@@ -278,6 +295,54 @@ class ProfileController
         }
 
         return $response->withHeader('Location', '/profile')->withStatus(302);
+    }
+
+    /**
+     * Sagt der bisherigen Adresse, dass das Konto jetzt an einer anderen hängt.
+     *
+     * Ohne diese Mail war die Übernahme eines Kontos von außen nicht zu
+     * bemerken: Wer kurz an ein offenes Gerät kommt, trägt hier eine eigene
+     * Adresse ein und setzt sich anschließend über "Passwort vergessen" ein
+     * Passwort - und das Mitglied merkte davon nichts, weil ab dem Speichern
+     * jede Nachricht an die neue Adresse ging (Antwort 1B aus Review-Lauf 112).
+     *
+     * An die alte Adresse und nur an sie. Die neue kennt den Vorgang ohnehin,
+     * und eine Bestätigung dorthin wäre im Ernstfall die Empfangsbestätigung des
+     * Angreifers.
+     *
+     * Ein Fehlschlag beim Einreihen bleibt beim Protokoll: Die Adresse ist
+     * gespeichert, und daran ändert eine nicht eingereihte Mail nichts mehr. Die
+     * Änderung deswegen zurückzudrehen hieße, ein erfolgreiches Speichern wegen
+     * einer Nebenwirkung zu verwerfen.
+     */
+    private function notifyFormerAddress(User $user, string $formerEmail, string $newEmail): void
+    {
+        try {
+            $branding = MailBranding::resolve();
+
+            $this->mailQueue->enqueueSecurityNoticeMail(
+                recipientEmail: $formerEmail,
+                subject: 'E-Mail-Adresse geändert - ' . $branding['app_name'],
+                bodyHtml: $this->view->fetch('emails/security_email_changed.twig', array_merge($branding, [
+                    'former_email' => $formerEmail,
+                    'new_email' => $newEmail,
+                    'changed_at' => date('d.m.Y, H:i') . ' Uhr',
+                ])),
+                securityEvent: 'email_changed',
+                userId: (int) $user->id
+            );
+
+            $this->logger->info('Address change notice queued for the former address.', [
+                'event' => 'profile.email_changed.notice_queued',
+                'user_id' => (int) $user->id,
+            ]);
+        } catch (\Throwable $e) {
+            $this->logger->error('Address change notice could not be queued.', [
+                'event' => 'profile.email_changed.notice_failed',
+                'user_id' => (int) $user->id,
+                'exception' => $e,
+            ]);
+        }
     }
 
     /**

@@ -513,7 +513,8 @@ return function (ContainerBuilder $containerBuilder) {
                 $c->get(NotificationService::class),
                 null,
                 $c->get(PushSubscriptionService::class),
-                $c->get(NameFormatterService::class)
+                $c->get(NameFormatterService::class),
+                $c->get(MailQueueService::class)
             );
         },
         EventController::class => function (ContainerInterface $c): EventController {

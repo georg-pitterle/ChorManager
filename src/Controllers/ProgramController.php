@@ -14,6 +14,7 @@ use App\Services\Programs\ProgramPdfService;
 use App\Services\Programs\ProgramService;
 use App\Services\Programs\ProgramTimeline;
 use App\Services\Programs\ProgramValidationException;
+use App\Util\DownloadFileName;
 use App\Util\DurationFormat;
 use App\Util\InputValidator;
 use App\Util\RequestFormat;
@@ -173,9 +174,21 @@ class ProgramController
         $filename = $this->pdf->filename($program, $kind);
         $response->getBody()->write($bytes);
 
+        // Über DownloadFileName und mit der RFC-5987-Fassung daneben, wie jeder
+        // andere Download der Anwendung. Der Name war hier von Hand in den Kopf
+        // gesetzt - heute unbedenklich, weil ProgramPdfService::slug() nur a-z,
+        // 0-9 und Bindestrich durchlässt. Genau darauf beruhte der Schutz aber:
+        // auf der Form des Namens, nicht auf einer Grenze an der Stelle, die ihn
+        // ausliefert (Antwort 3A aus Review-Lauf 112).
+        $safeName = DownloadFileName::sanitize($filename);
+
         return $response
             ->withHeader('Content-Type', 'application/pdf')
-            ->withHeader('Content-Disposition', 'attachment; filename="' . $filename . '"')
+            ->withHeader(
+                'Content-Disposition',
+                'attachment; filename="' . $safeName . '"'
+                    . '; filename*=UTF-8\'\'' . rawurlencode($safeName)
+            )
             ->withHeader('Cache-Control', 'no-store');
     }
 

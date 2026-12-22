@@ -608,6 +608,13 @@ final class ProgramControllerFeatureTest extends TestCase
             $disposition = $response->getHeaderLine('Content-Disposition');
             $this->assertStringStartsWith('attachment; filename="programm-2027-03-14-', $disposition);
             $this->assertStringContainsString('-' . $kind . '.pdf"', $disposition);
+
+            // Wie jeder andere Download der Anwendung: der bereinigte Name im
+            // quoted-string und daneben die RFC-5987-Fassung. Heute trägt der
+            // Name nur a-z, 0-9 und Bindestrich - die Grenze soll aber an dieser
+            // Stelle stehen und nicht an der Form des Namens hängen.
+            $this->assertStringContainsString('; filename*=UTF-8\'\'programm-2027-03-14-', $disposition);
+            $this->assertStringEndsWith('-' . $kind . '.pdf', $disposition);
         }
 
         $missing = $this->controller()->bookletPdf(

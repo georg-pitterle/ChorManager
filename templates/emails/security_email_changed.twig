@@ -1,0 +1,35 @@
+{% extends "emails/_layout.twig" %}
+{% import "emails/_components.twig" as ui %}
+
+{% block mail_title %}E-Mail-Adresse geändert{% endblock %}
+
+{% block preheader %}Die Adresse deines Kontos wurde geändert.{% endblock %}
+
+{% block eyebrow %}Sicherheit{% endblock %}
+
+{% block heading %}E-Mail-Adresse geändert{% endblock %}
+
+{% block content %}
+    <p class="cm-text" style="margin:0 0 26px 0; color:#1f2937">
+        die Adresse deines Kontos bei <strong class="cm-strong">{{ app_name|default("Chor-Manager") }}</strong>
+        wurde geändert. Diese Nachricht geht an die bisherige Adresse, damit du davon erfährst.
+    </p>
+
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 26px 0">
+        {{ ui.detail_row("Bisher", former_email, false) }}
+        {{ ui.detail_row("Neu", new_email, true) }}
+        {{ ui.detail_row("Geändert am", changed_at, false) }}
+    </table>
+
+    {# Neutrale Toenung wie bei der Passwort-Zuruecksetzung: Der Vorgang ist in
+       aller Regel gewollt, und eine Alarmfarbe erschreckt den Normalfall. #}
+    {% embed "emails/_hint_box.twig" with {tone: "neutral"} %}
+        {% block body %}
+            Warst du das, ist nichts weiter zu tun — ab sofort gilt die neue Adresse für die Anmeldung
+            und für alle Nachrichten.
+            <br>
+            <strong class="cm-strong">Warst du das nicht</strong>, wende dich bitte umgehend an den
+            Administrator deines Chores. Das Konto ist über diese Adresse nicht mehr erreichbar.
+        {% endblock body %}
+    {% endembed %}
+{% endblock %}
