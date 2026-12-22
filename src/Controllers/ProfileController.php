@@ -18,6 +18,7 @@ use App\Models\SubVoice;
 use App\Services\AccountLoginRevocationService;
 use App\Services\ImapConnectionProbe;
 use App\Services\MailCredentialCryptoService;
+use App\Services\NameFormatterService;
 use App\Services\NotificationService;
 use App\Services\PasswordPolicyService;
 use App\Services\PushSubscriptionService;
@@ -74,6 +75,13 @@ class ProfileController
     /** Zählt die eigenen Push-Geräte für den Profilabschnitt. */
     private PushSubscriptionService $pushSubscriptions;
 
+    /**
+     * Derselbe Namensbauer, den SessionAuthService beim Anmelden benutzt. Der
+     * Anzeigename der Sitzung entsteht nur an diesen beiden Stellen und muss an
+     * beiden dem eingestellten Format folgen.
+     */
+    private NameFormatterService $nameFormatter;
+
     public function __construct(
         Twig $view,
         UserQuery $userQuery,
@@ -84,7 +92,8 @@ class ProfileController
         ImapConnectionProbe $imapProbe,
         ?NotificationService $notificationService = null,
         ?MailboxAllowlist $mailboxAllowlist = null,
-        ?PushSubscriptionService $pushSubscriptions = null
+        ?PushSubscriptionService $pushSubscriptions = null,
+        ?NameFormatterService $nameFormatter = null
     ) {
         $this->view = $view;
         $this->userQuery = $userQuery;
@@ -96,6 +105,7 @@ class ProfileController
         $this->notificationService = $notificationService;
         $this->mailboxAllowlist = $mailboxAllowlist ?? MailboxAllowlist::fromEnv();
         $this->pushSubscriptions = $pushSubscriptions ?? new PushSubscriptionService();
+        $this->nameFormatter = $nameFormatter ?? new NameFormatterService();
     }
 
     public function index(Request $request, Response $response): Response
@@ -248,7 +258,12 @@ class ProfileController
                 $user->save();
 
                 $_SESSION['success'] = 'Dein Profil wurde erfolgreich aktualisiert.';
-                $_SESSION['user_name'] = $firstName;
+                // Über denselben Namensbauer wie beim Anmelden. Der blanke
+                // Vorname stand hier, solange es nur ein Format gab; seit der
+                // Einstellung "Nachname, Vorname" zeigte die Begrüßung auf dem
+                // Dashboard nach jedem Speichern wieder das falsche Format - und
+                // einen geänderten Nachnamen bis zur nächsten Anmeldung gar nicht.
+                $_SESSION['user_name'] = $this->nameFormatter->formatPerson($user);
             }
         } catch (\Exception $e) {
             $this->logger->error(

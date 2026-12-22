@@ -34,7 +34,7 @@ class AttachmentController
     {
         $metadata = $this->authorize($args);
         if ($metadata === null) {
-            return $this->notFound($response, (int) ($args['id'] ?? 0), 'unknown');
+            return $this->notFound($response, (int) ($args['id'] ?? 0));
         }
 
         return $this->delivery->download($response, $metadata);
@@ -44,7 +44,7 @@ class AttachmentController
     {
         $metadata = $this->authorize($args);
         if ($metadata === null) {
-            return $this->notFound($response, (int) ($args['id'] ?? 0), 'unknown');
+            return $this->notFound($response, (int) ($args['id'] ?? 0));
         }
 
         return $this->delivery->preview($request, $response, $metadata);
@@ -89,13 +89,20 @@ class AttachmentController
      * hochladenden Person und hat in einem Protokoll nichts verloren. Neben
      * dieser Stelle lehnt nur GrantController::invoice() Anhänge ab, mit eigenem
      * Event.
+     *
+     * `entity_type` steht fest auf "unknown" und kommt nicht als Parameter
+     * herein: Hier ist der Typ nicht bekannt und soll es auch nicht werden -
+     * authorize() gibt für den fehlenden und den verbotenen Anhang dasselbe null
+     * zurück, und den Typ eines verbotenen zu nennen verriete, dass es ihn gibt.
+     * Den echten Typ trägt nur AttachmentDelivery::vanished(), wo der Anhang zum
+     * Zeitpunkt der Prüfung noch zugänglich war.
      */
-    private function notFound(Response $response, int $attachmentId, string $entityType): Response
+    private function notFound(Response $response, int $attachmentId): Response
     {
         $this->logger->info('Attachment access denied.', [
             'event' => 'attachment.access.denied',
             'attachment_id' => $attachmentId,
-            'entity_type' => $entityType,
+            'entity_type' => 'unknown',
         ]);
 
         return $this->delivery->notFound($response);

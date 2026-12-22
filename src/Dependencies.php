@@ -512,7 +512,8 @@ return function (ContainerBuilder $containerBuilder) {
                 $c->get(ImapConnectionProbe::class),
                 $c->get(NotificationService::class),
                 null,
-                $c->get(PushSubscriptionService::class)
+                $c->get(PushSubscriptionService::class),
+                $c->get(NameFormatterService::class)
             );
         },
         EventController::class => function (ContainerInterface $c): EventController {

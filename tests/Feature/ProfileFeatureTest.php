@@ -6,6 +6,7 @@ namespace Tests\Feature;
 
 use App\Models\Project;
 use App\Models\User;
+use App\Services\NameFormatterService;
 use App\Util\PasswordHasher;
 use Monolog\Handler\TestHandler;
 use Monolog\Logger;
@@ -254,6 +255,55 @@ class ProfileFeatureTest extends TestCase
         // A validation error is surfaced and the stored email stays untouched.
         $this->assertArrayHasKey('error', $_SESSION);
         $this->assertSame($originalEmail, User::find($user->id)->email);
+
+        $user->delete();
+        $_SESSION = [];
+    }
+
+    /**
+     * Der Anzeigename der Sitzung folgt dem eingestellten Namensformat - auch
+     * nachdem das Profil gespeichert wurde.
+     *
+     * Zuvor schrieb updateProfile() den blanken Vornamen in die Sitzung. Die
+     * Begrüßung auf dem Dashboard zeigte danach "Willkommen, Georg" statt des
+     * formatierten Namens, und ein geänderter Nachname kam dort bis zur
+     * nächsten Anmeldung gar nicht an.
+     */
+    public function testUpdateProfileKeepsTheConfiguredNameFormatInTheSession(): void
+    {
+        Bootstrap::setupTestDatabase();
+
+        $user = User::create([
+            'first_name' => 'Alt',
+            'last_name' => 'Nachname',
+            'email' => 'name.format.' . bin2hex(random_bytes(4)) . '@example.test',
+            'password' => PasswordHasher::hash('Old-Password-1'),
+            'is_active' => 1,
+        ]);
+
+        $formatter = new NameFormatterService(NameFormatterService::FORMAT_LAST_FIRST);
+        $controller = $this->profileController([
+            'view' => $this->createStub(Twig::class),
+            'logger' => new Logger('test'),
+            'notificationService' => null,
+            'mailboxAllowlist' => TestMailboxAllowlist::standard(),
+            'nameFormatter' => $formatter,
+        ]);
+
+        $_SESSION = ['user_id' => $user->id, 'user_name' => $formatter->formatPerson($user)];
+
+        $request = (new ServerRequestFactory())
+            ->createServerRequest('POST', '/profile')
+            ->withParsedBody([
+                'first_name' => 'Neu',
+                'last_name' => 'Nachnamensneu',
+                'email' => (string) $user->email,
+            ]);
+
+        $controller->updateProfile($request, new SlimResponse());
+
+        $this->assertArrayHasKey('success', $_SESSION);
+        $this->assertSame('Nachnamensneu, Neu', $_SESSION['user_name']);
 
         $user->delete();
         $_SESSION = [];
