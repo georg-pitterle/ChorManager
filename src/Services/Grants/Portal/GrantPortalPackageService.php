@@ -87,6 +87,7 @@ final class GrantPortalPackageService
                 ]);
                 $plan = $this->planner->plan($rows, $split);
                 $this->prepare($plan, $prepared, $buildHints, $workDir);
+                self::discard($written);
                 $attempt = 2;
                 $written = $this->writePdfs($plan, $rows, $withShare, $title, $buildHints, $prepared, $officeNames, $workDir);
                 $tooLarge = self::unplannedOversize($written);
@@ -98,6 +99,7 @@ final class GrantPortalPackageService
                             PortalPackagePlanner::megabytes($file['bytes'])
                         ));
                     }
+                    self::discard($written);
                     $attempt = 3;
                     $written = $this->writePdfs($plan, $rows, $withShare, $title, $buildHints, $prepared, $officeNames, $workDir);
                 }
@@ -347,6 +349,21 @@ final class GrantPortalPackageService
         }
 
         return $zipPath;
+    }
+
+    /**
+     * Die Teile eines verworfenen Bauversuchs. Sie liegen im Arbeitsverzeichnis, das erst
+     * am Ende des Baus fällt - bis dahin trügen drei Versuche mit je sechs Teilen bis zu
+     * 180 MB statt 60 MB. Der Neubau schreibt unter neuen Namen, diese hier liest niemand
+     * mehr.
+     *
+     * @param list<array{number: int, path: string, bytes: int, oversize: bool, estimated: int}> $written
+     */
+    private static function discard(array $written): void
+    {
+        foreach ($written as $file) {
+            @unlink($file['path']);
+        }
     }
 
     /**

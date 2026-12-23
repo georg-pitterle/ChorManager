@@ -484,13 +484,35 @@ final class ProgramService
     }
 
     /**
+     * Schreibt die neuen Positionen in einer einzigen Anweisung.
+     *
+     * Vorher lief je Punkt ein eigenes UPDATE; ein Verschieben per Drag-and-drop in
+     * einem Programm mit zwanzig Punkten kostete damit zwanzig Abfragen, obwohl es
+     * ein Vorgang ist. Ein `CASE` über die Kennungen macht daraus eine.
+     *
+     * Die Werte im `CASE` stehen roh im SQL - anders lässt sich ein `CASE` nicht
+     * binden. Unbedenklich ist das nur, weil beides selbst gebildete Ganzzahlen sind:
+     * die Kennungen durch `(int)` der Aufrufer, die Positionen durch den Zähler dieser
+     * Schleife. Welche Zeilen getroffen werden, entscheidet weiterhin eine gebundene
+     * Abfrage, und `program_id` grenzt sie auf dieses Programm ein.
+     *
      * @param list<int> $orderedIds
      */
     private function renumber(Program $program, array $orderedIds): void
     {
-        foreach ($orderedIds as $index => $id) {
-            ProgramItem::where('program_id', $program->id)->where('id', $id)->update(['position' => $index + 1]);
+        if ($orderedIds === []) {
+            return;
         }
+
+        $cases = [];
+        foreach ($orderedIds as $index => $id) {
+            $cases[] = 'WHEN ' . (int) $id . ' THEN ' . ($index + 1);
+        }
+
+        ProgramItem::query()
+            ->where('program_id', $program->id)
+            ->whereIn('id', $orderedIds)
+            ->update(['position' => DB::raw('CASE id ' . implode(' ', $cases) . ' END')]);
     }
 
     private function text(mixed $value): ?string

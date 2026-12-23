@@ -167,6 +167,27 @@ final class GrantPortalPackageServiceTest extends TestCase
         self::assertStringContainsString('größer als 10 MB', $this->summaryText());
     }
 
+    /**
+     * Ein verworfener Bauversuch lässt seine PDF-Teile nicht liegen: Sie werden vor dem
+     * nächsten Versuch gelöscht, statt erst am Ende des Baus mit dem Arbeitsverzeichnis.
+     * Sonst lagen bei drei Versuchen und sechs Teilen bis zu 180 MB statt 60 MB auf der
+     * Platte (Antwort 2 aus Review-Lauf 113).
+     */
+    public function testPartsOfADiscardedAttemptAreRemovedBeforeTheRebuild(): void
+    {
+        $this->assemblers = new RecordingAssemblerFactory(oversizeWrites: 1000);
+        $finance = $this->finance('Honorar Februar');
+        $this->attachment($finance, 'Rechnung.pdf', $this->pdf('plain.pdf'));
+
+        $this->zipFiles($this->service()->build([$this->row('Chorleitung', [$finance])], true, 'Förderübersicht'));
+
+        self::assertSame(
+            [0, 0, 0],
+            $this->assemblers->partsBeforeWrite,
+            'Jeder der drei Versuche beginnt mit einem leeren Arbeitsverzeichnis.'
+        );
+    }
+
     public function testUnreadablePdfIsSkippedAndReported(): void
     {
         $broken = $this->finance('Verschlüsselte Rechnung');

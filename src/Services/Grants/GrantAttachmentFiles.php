@@ -87,8 +87,16 @@ final class GrantAttachmentFiles
     }
 
     /**
-     * Name als ein Pfadteil im ZIP: keine Pfadtrenner, kein `..`, keine Steuerzeichen und
-     * nichts, was Windows beim Entpacken ablehnt.
+     * Die Namen, die Windows für Geräte reserviert. Sie lassen sich dort bis heute nicht
+     * als Datei anlegen - auch nicht mit Endung (`NUL.pdf`) und unabhängig von der
+     * Schreibweise. Ein einziger so benannter Beleg blockierte sonst das Entpacken des
+     * ganzen Archivs.
+     */
+    private const RESERVED_STEMS = '/^(con|prn|aux|nul|com[1-9]|lpt[1-9])$/i';
+
+    /**
+     * Name als ein Pfadteil im ZIP: keine Pfadtrenner, kein `..`, keine Steuerzeichen,
+     * kein Gerätename und nichts, was Windows beim Entpacken ablehnt.
      */
     public static function safeName(string $name, string $fallback): string
     {
@@ -97,8 +105,27 @@ final class GrantAttachmentFiles
         $name = trim($name);
         // Windows verwirft Punkte und Leerzeichen am Ende eines Namens.
         $name = (string) preg_replace('/[. ]+$/', '_', $name);
+        $name = self::withoutReservedStem($name);
 
         return $name !== '' ? $name : $fallback;
+    }
+
+    /**
+     * Hängt einen Unterstrich an einen Gerätenamen (`NUL.pdf` wird zu `NUL_.pdf`).
+     *
+     * Verglichen wird der Teil vor dem **ersten** Punkt - genau den sieht Windows als
+     * Gerätenamen an, weshalb auch `prn.tar.gz` betroffen ist. Umbenannt wird nur bei
+     * voller Übereinstimmung: `CONTRACT.pdf` und `COM10.pdf` bleiben, wie sie sind.
+     */
+    private static function withoutReservedStem(string $name): string
+    {
+        $dot = strpos($name, '.');
+        $stem = $dot === false ? $name : substr($name, 0, $dot);
+        if (preg_match(self::RESERVED_STEMS, $stem) !== 1) {
+            return $name;
+        }
+
+        return $stem . '_' . ($dot === false ? '' : substr($name, $dot));
     }
 
     /**

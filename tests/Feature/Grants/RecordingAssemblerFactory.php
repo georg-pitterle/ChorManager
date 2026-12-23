@@ -19,6 +19,8 @@ final class RecordingAssemblerFactory implements PdfAssemblerFactory
     /** @var list<PdfAssembler> */
     public array $created = [];
     public int $writes = 0;
+    /** @var list<int> Teile, die beim jeweiligen Schreibvorgang schon im Arbeitsverzeichnis lagen. */
+    public array $partsBeforeWrite = [];
 
     public function __construct(
         public int $oversizeWrites = 0,
@@ -67,6 +69,7 @@ final class RecordingAssemblerFactory implements PdfAssemblerFactory
                 if ($this->factory->failOnWrite) {
                     throw new \RuntimeException('Schreiben absichtlich gescheitert.');
                 }
+                $this->factory->partsBeforeWrite[] = \count(glob(\dirname($path) . '/part-*.pdf') ?: []);
                 $bytes = $this->inner->writeTo($path);
                 $this->factory->writes++;
 

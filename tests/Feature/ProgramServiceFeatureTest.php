@@ -564,6 +564,44 @@ final class ProgramServiceFeatureTest extends TestCase
         $this->assertSame([1, 2, 3], $items->pluck('position')->map('intval')->all());
     }
 
+    /**
+     * Umsortieren schreibt alle Positionen in einer einzigen Anweisung.
+     *
+     * Vorher lief je Punkt ein eigenes UPDATE - bei einem Programm mit zwanzig Punkten
+     * also zwanzig Abfragen für ein Verschieben per Drag-and-drop (Antwort 3 aus
+     * Review-Lauf 113). Die Werte im CASE sind durchweg selbst gebildete Ganzzahlen;
+     * die Auswahl der Zeilen bleibt gebunden.
+     */
+    public function testReorderWritesEveryPositionInOneStatement(): void
+    {
+        $program = $this->makeProgram($this->makeProgramEvent(), $this->makeProgramProject());
+        $ids = [];
+        foreach (['A', 'B', 'C', 'D', 'E'] as $title) {
+            $ids[] = (int) $this->makeProgramItem($program, [
+                'type' => ProgramItem::TYPE_SPEECH,
+                'title' => $title,
+            ])->id;
+        }
+        $connection = Capsule::connection();
+        $connection->flushQueryLog();
+        $connection->enableQueryLog();
+
+        $this->service->reorder($program, array_reverse($ids));
+
+        $updates = array_filter(
+            $connection->getQueryLog(),
+            static fn (array $entry): bool => str_starts_with(strtolower(trim($entry['query'])), 'update')
+        );
+        $connection->disableQueryLog();
+
+        $this->assertCount(1, $updates);
+        $this->assertSame(
+            array_reverse($ids),
+            $program->items()->get()->pluck('id')->map('intval')->all()
+        );
+        $this->assertSame([1, 2, 3, 4, 5], $program->items()->get()->pluck('position')->map('intval')->all());
+    }
+
     public function testDeletingAnItemRenumbersTheRest(): void
     {
         $program = $this->makeProgram($this->makeProgramEvent(), $this->makeProgramProject());
