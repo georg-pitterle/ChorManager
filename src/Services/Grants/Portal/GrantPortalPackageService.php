@@ -161,7 +161,12 @@ final class GrantPortalPackageService
                         }
                         continue;
                     }
-                    $image = $this->images->normalize($path, (string) $attachment->mime_type);
+                    // Gleich ins Arbeitsverzeichnis: Lag das verkleinerte Bild erst im
+                    // Temp-Verzeichnis des Systems, musste es von dort hierher verschoben
+                    // werden - und ein rename() über Dateisystemgrenzen hinweg scheitert,
+                    // worauf der Pfad ins Leere zeigte und der ganze Download abbrach,
+                    // statt nur diesen einen Beleg zu überspringen.
+                    $image = $this->images->normalize($path, (string) $attachment->mime_type, $workDir);
                     if ($image === null) {
                         $this->skipped($attachment, 'unreadable_image');
                         $buildHints['unreadable_' . $id] = self::partHint(
@@ -171,10 +176,7 @@ final class GrantPortalPackageService
                         );
                         continue;
                     }
-                    $local = $workDir . '/image-' . $id . '.jpg';
-                    rename($image->path, $local);
-                    $image = new NormalizedImage($local, $image->widthPx, $image->heightPx, $image->bytes);
-                    $prepared[$id] = ['kind' => 'image', 'path' => $local, 'pages' => 1, 'image' => $image];
+                    $prepared[$id] = ['kind' => 'image', 'path' => $image->path, 'pages' => 1, 'image' => $image];
                 }
             }
         }

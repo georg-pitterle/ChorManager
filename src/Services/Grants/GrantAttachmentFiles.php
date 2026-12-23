@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Services\Grants;
 
 use App\Models\Attachment;
+use App\Models\Finance;
 use App\Services\AttachmentContentMissingException;
 use App\Services\AttachmentStore;
 use Psr\Log\LoggerInterface;
@@ -68,6 +69,21 @@ final class GrantAttachmentFiles
         }
 
         return $path;
+    }
+
+    /**
+     * Die Anhänge einer Buchung in Hochlade-Reihenfolge, nur Metadaten (die Beziehung
+     * lädt `file_content` nie mit, siehe `Concerns\HasEntityAttachments`).
+     *
+     * Dieselbe Zeile stand im ZIP der Rechnungen und im Paket fürs Förderportal, und
+     * die Reihenfolge ist in beiden dieselbe Zusage: Die Nummerierung der Dateien und
+     * die Fundstelle in der Aufstellung müssen zu derselben Abfolge gehören.
+     *
+     * @return list<Attachment>
+     */
+    public static function ofFinance(Finance $finance): array
+    {
+        return $finance->attachments->sortBy('id')->values()->all();
     }
 
     /**

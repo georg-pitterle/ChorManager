@@ -95,6 +95,35 @@ final class PortalImageNormalizerTest extends TestCase
         self::assertNull((new PortalImageNormalizer())->normalize($source, 'image/png'));
     }
 
+    /**
+     * Das Paket legt seine Arbeitsdateien in einem eigenen Verzeichnis ab und räumt
+     * dieses am Ende weg. Schrieb das verkleinerte Bild weiterhin ins Temp-Verzeichnis
+     * des Systems, musste es der Aufrufer von dort erst herüberschieben - und genau
+     * dieses Verschieben scheiterte still, wenn beide auf verschiedenen Dateisystemen
+     * liegen.
+     */
+    public function testWritesIntoTheGivenDirectory(): void
+    {
+        $directory = sys_get_temp_dir() . '/normalizer-dir-' . bin2hex(random_bytes(4));
+        mkdir($directory, 0700);
+        $source = $this->temp();
+        imagejpeg(self::noise(200, 100), $source, 95);
+
+        try {
+            $image = (new PortalImageNormalizer())->normalize($source, 'image/jpeg', $directory);
+
+            self::assertNotNull($image);
+            $this->tempFiles[] = $image->path;
+            self::assertSame($directory, dirname($image->path));
+            self::assertFileExists($image->path);
+        } finally {
+            foreach (glob($directory . '/*') ?: [] as $file) {
+                @unlink($file);
+            }
+            @rmdir($directory);
+        }
+    }
+
     public function testCanReadFollowsTheGdBuild(): void
     {
         $normalizer = new PortalImageNormalizer();

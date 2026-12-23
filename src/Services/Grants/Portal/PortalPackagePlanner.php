@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace App\Services\Grants\Portal;
 
-use App\Models\Attachment;
 use App\Models\Finance;
+use App\Services\Grants\GrantAttachmentFiles;
 use App\Services\Grants\GrantOverviewRow;
 use App\Services\Grants\GrantSettlementRow;
 
@@ -43,7 +43,7 @@ final class PortalPackagePlanner
             foreach ($row->finances as $finance) {
                 $parts = [];
                 $estimate = 0;
-                $attachments = $this->attachmentsOf($finance);
+                $attachments = GrantAttachmentFiles::ofFinance($finance);
                 if ($attachments === []) {
                     $withoutAttachment[] = (int) $finance->running_number;
                 }
@@ -138,12 +138,6 @@ final class PortalPackagePlanner
     public static function megabytes(int $bytes): string
     {
         return number_format($bytes / (1024 * 1024), 1, ',', '.') . ' MB';
-    }
-
-    /** @return list<Attachment> Anhänge in Hochlade-Reihenfolge */
-    private function attachmentsOf(Finance $finance): array
-    {
-        return $finance->attachments->sortBy('id')->values()->all();
     }
 
     private static function hint(string $code, Finance $finance, string $text): PortalHint

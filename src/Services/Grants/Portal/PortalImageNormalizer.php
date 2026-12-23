@@ -35,8 +35,16 @@ final class PortalImageNormalizer
         return $bit !== null && (imagetypes() & $bit) !== 0;
     }
 
-    /** Null, wenn GD das Bild nicht lesen kann. Die Temp-Datei löscht der Aufrufer. */
-    public function normalize(string $path, string $mimeType): ?NormalizedImage
+    /**
+     * Null, wenn GD das Bild nicht lesen kann. Die Temp-Datei löscht der Aufrufer.
+     *
+     * @param string|null $directory Zielverzeichnis des verkleinerten Bildes; ohne Angabe
+     *                               das Temp-Verzeichnis des Systems. Gleiche Rolle wie bei
+     *                               `GrantAttachmentFiles::copyToTemp()`: Der Paketbau legt
+     *                               alle Arbeitsdateien in sein eigenes Verzeichnis, statt
+     *                               sie nachträglich dorthin zu verschieben.
+     */
+    public function normalize(string $path, string $mimeType, ?string $directory = null): ?NormalizedImage
     {
         if (!$this->canRead($mimeType)) {
             return null;
@@ -68,7 +76,7 @@ final class PortalImageNormalizer
         $targetWidth = imagesx($target);
         $targetHeight = imagesy($target);
 
-        $output = tempnam(sys_get_temp_dir(), 'grant-image');
+        $output = tempnam($directory ?? sys_get_temp_dir(), 'grant-image');
         if ($output === false || !imagejpeg($target, $output, self::JPEG_QUALITY)) {
             if ($output !== false) {
                 @unlink($output);

@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Services\Grants;
 
-use App\Models\Attachment;
 use App\Models\Finance;
 use App\Util\DecimalCents;
 
@@ -79,7 +78,7 @@ final class GrantInvoiceArchiveService
 
                 foreach ($finances as $position => $finance) {
                     $entries = [];
-                    foreach ($this->attachmentsOf($finance) as $metadata) {
+                    foreach (GrantAttachmentFiles::ofFinance($finance) as $metadata) {
                         $fileName = GrantAttachmentFiles::safeName((string) $metadata->original_name, 'Datei');
                         $baseName = $finance->running_number . '_' . $fileName;
                         $entry = $folder . '/' . GrantAttachmentFiles::uniqueName($usedNames, $baseName);
@@ -132,16 +131,6 @@ final class GrantInvoiceArchiveService
         }
 
         return $zipPath;
-    }
-
-    /**
-     * Anhänge der Buchung in Hochlade-Reihenfolge (nur Metadaten).
-     *
-     * @return list<Attachment>
-     */
-    private function attachmentsOf(Finance $finance): array
-    {
-        return $finance->attachments->sortBy('id')->values()->all();
     }
 
     /**
