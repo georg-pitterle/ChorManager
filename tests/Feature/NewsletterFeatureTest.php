@@ -350,7 +350,7 @@ class NewsletterFeatureTest extends TestCase
             $controllerContent
         );
         $this->assertStringNotContainsString(
-            "if (!\$newsletter->isLocked()) {",
+            "if (!\$newsletter->hasLockMarker()) {",
             $controllerContent,
             'Der Versand entscheidet über den Dienst, nicht über die beiden Spalten.'
         );

@@ -8,7 +8,7 @@ use App\Models\Newsletter;
 use PHPUnit\Framework\TestCase;
 
 /**
- * `Newsletter::isLocked()` liest zwei Spalten und weiß nichts von der halben
+ * `Newsletter::hasLockMarker()` liest zwei Spalten und weiß nichts von der halben
  * Stunde, nach der eine Sperre verfällt (`NewsletterLockingService::LOCK_TIMEOUT_MINUTES`).
  * Wer wissen will, ob gerade wirklich jemand an einem Entwurf sitzt, fragt den
  * Dienst - das sagt dessen `hasActiveLock()` ausdrücklich, und der
@@ -29,22 +29,38 @@ use PHPUnit\Framework\TestCase;
  * geht `public/js/newsletters-edit.js` über `/check-lock`, und dieser Endpunkt
  * fragt `hasActiveLock()`.
  *
+ * Der Name war die eigentliche Ursache: `isLocked()` versprach eine Antwort,
+ * die die Methode gar nicht geben kann, und lud die nächste Aufrufstelle zum
+ * selben Fehlgriff ein. Seit der Antwort auf Lauf 114 heißt sie
+ * `hasLockMarker()` - "trägt einen Sperrvermerk" ist genau das, was sie prüft.
+ *
  * Diese Prüfung hält beides fest: Das Modell behält seine schlichte Auskunft,
- * und außerhalb des Dienstes fragt sie niemand mehr.
+ * und außerhalb des Dienstes fragt sie niemand mehr. Der alte Name bleibt
+ * mitbewacht, damit eine zurückkopierte Vorlage oder ein wiederbelebter
+ * Controller nicht unbemerkt an ihm hängt.
  */
 final class NewsletterLockPredicateStaysInTheServiceTest extends TestCase
 {
+    /**
+     * Der heutige Name und der, unter dem die Methode den Fehlgriff auslöste.
+     * Beide werden gesucht - der alte, weil eine zurückkopierte Stelle sonst
+     * nur an einem Fatal Error auffiele statt an dieser Prüfung.
+     *
+     * @var list<string>
+     */
+    private const MODEL_LOCK_CALLS = ['hasLockMarker()', 'isLocked()'];
+
     public function testDasModellBehaeltSeineSchlichteAuskunft(): void
     {
         $newsletter = new Newsletter();
 
-        self::assertFalse($newsletter->isLocked(), 'Ohne Vermerk ist nichts gesperrt.');
+        self::assertFalse($newsletter->hasLockMarker(), 'Ohne Vermerk ist nichts gesperrt.');
 
         $newsletter->locked_by = 7;
-        self::assertFalse($newsletter->isLocked(), 'Ein halber Vermerk zählt nicht.');
+        self::assertFalse($newsletter->hasLockMarker(), 'Ein halber Vermerk zählt nicht.');
 
         $newsletter->locked_at = '2026-03-01 10:00:00';
-        self::assertTrue($newsletter->isLocked(), 'Beide Spalten gesetzt heißt: Vermerk liegt.');
+        self::assertTrue($newsletter->hasLockMarker(), 'Beide Spalten gesetzt heißt: Vermerk liegt.');
     }
 
     public function testKeineVorlageFragtDasModellNachDerSperre(): void
@@ -54,8 +70,12 @@ final class NewsletterLockPredicateStaysInTheServiceTest extends TestCase
 
         $offenders = [];
         foreach ($templates as $template) {
-            if (str_contains((string) file_get_contents($template), 'isLocked()')) {
-                $offenders[] = basename($template);
+            $source = (string) file_get_contents($template);
+            foreach (self::MODEL_LOCK_CALLS as $call) {
+                if (str_contains($source, $call)) {
+                    $offenders[] = basename($template);
+                    break;
+                }
             }
         }
 
@@ -82,8 +102,12 @@ final class NewsletterLockPredicateStaysInTheServiceTest extends TestCase
                 continue;
             }
 
-            if (str_contains((string) file_get_contents($source), '$newsletter->isLocked()')) {
-                $offenders[] = $name;
+            $content = (string) file_get_contents($source);
+            foreach (self::MODEL_LOCK_CALLS as $call) {
+                if (str_contains($content, '$newsletter->' . $call)) {
+                    $offenders[] = $name;
+                    break;
+                }
             }
         }
 

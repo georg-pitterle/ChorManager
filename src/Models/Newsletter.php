@@ -172,8 +172,14 @@ class Newsletter extends Model
      *
      * Genau diese Verwechslung hielt einen liegengebliebenen Entwurf dauerhaft
      * fest: bearbeiten durfte ihn jeder, löschen niemand mehr.
+     *
+     * Bis zur Antwort auf Lauf 114 hieß die Methode `isLocked()` und versprach
+     * damit genau die Auskunft, die sie nicht geben kann. Die Vorlage
+     * `newsletters/edit.twig` hatte sie prompt dafür genommen. Der Name sagt
+     * jetzt, was geprüft wird - ob ein Sperrvermerk dasteht -, und nicht mehr,
+     * was daraus folgt.
      */
-    public function isLocked(): bool
+    public function hasLockMarker(): bool
     {
         return $this->locked_by !== null && $this->locked_at !== null;
     }

@@ -83,7 +83,7 @@ class NewsletterLockingService
     /**
      * Trägt der Entwurf gerade eine Sperre, die noch gilt?
      *
-     * `Newsletter::isLocked()` liest nur die beiden Spalten und weiß nichts von
+     * `Newsletter::hasLockMarker()` liest nur die beiden Spalten und weiß nichts von
      * LOCK_TIMEOUT_MINUTES. Ein Vermerk, den jemand vor Stunden liegen gelassen
      * hat, sieht dort deshalb aus wie eine laufende Bearbeitung, obwohl
      * acquireLock() ihn längst überschreiben würde. Wer wissen will, ob gerade
@@ -95,7 +95,7 @@ class NewsletterLockingService
      */
     public function hasActiveLock(Newsletter $newsletter): bool
     {
-        return $newsletter->isLocked() && !$this->isLockExpired($newsletter);
+        return $newsletter->hasLockMarker() && !$this->isLockExpired($newsletter);
     }
 
     /**
