@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature;
 
 use App\Util\Timezone;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -69,6 +70,43 @@ final class CliBootstrapTimezoneFeatureTest extends TestCase
             'new ContainerBuilder()',
             $worker,
             'Ein eigener ContainerBuilder umgeht das Einlesen der .env.'
+        );
+    }
+
+    /**
+     * Skripte, die den Autoloader selbst laden dürfen, weil sie keine Zeitstempel der App
+     * lesen oder schreiben.
+     */
+    private const SCRIPTS_WITHOUT_APPLICATION_TIME = [
+        'bootstrap_cli.php',
+        'generate_vapid_keys.php',
+        'prepare_test_database.php',
+    ];
+
+    /**
+     * @return iterable<string, array{string}>
+     */
+    public static function applicationScripts(): iterable
+    {
+        foreach (glob(dirname(__DIR__, 2) . '/bin/*.php') ?: [] as $path) {
+            if (!in_array(basename($path), self::SCRIPTS_WITHOUT_APPLICATION_TIME, true)) {
+                yield basename($path) => [$path];
+            }
+        }
+    }
+
+    /**
+     * Papierkorb- und Erinnerungs-Worker luden den Autoloader direkt und liefen deshalb in UTC:
+     * Zwischen Mitternacht und ein bzw. zwei Uhr Ortszeit war "heute" für sie noch gestern. Ein
+     * Aufruf der Skripte hätte Nebenwirkungen (Versand, Löschen), daher der Blick in die Quelle.
+     */
+    #[DataProvider('applicationScripts')]
+    public function testScriptsDoNotBypassTheSharedCliBootstrap(string $path): void
+    {
+        $this->assertStringNotContainsString(
+            '/../vendor/autoload.php',
+            (string) file_get_contents($path),
+            basename($path) . ' muss über bin/bootstrap_cli.php starten, sonst läuft das Skript in UTC.'
         );
     }
 }

@@ -8,7 +8,8 @@ use DI\ContainerBuilder;
 use Illuminate\Database\Capsule\Manager as Capsule;
 use Symfony\Component\Console\Application;
 
-require __DIR__ . '/../vendor/autoload.php';
+// Lädt den Autoloader und setzt die App-Zeitzone; ohne das liefe das Skript in UTC.
+require __DIR__ . '/bootstrap_cli.php';
 
 // Als root (docker exec ohne -u) gehörte alles, was der Befehl anlegt, root - die
 // Web-App konnte den Datei-Pool danach nicht mehr lesen. Deshalb vor allem anderen
