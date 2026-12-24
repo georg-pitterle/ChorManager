@@ -79,7 +79,7 @@
         running_number: item.running_number,
         attachments: _atts,
         grant_item_id: item.grant_item_id,
-        grant_item_locked: item.is_reversal or item.is_reversed,
+        grant_item_locked: item.isPartOfReversalPair(),
     } -%}
     {{- _payload|json_encode|e("html_attr") -}}
 {%- endmacro %}
@@ -502,7 +502,7 @@
                                                     </button>
                                                     <ul class="dropdown-menu dropdown-menu-end">
                                                         <li>
-                                                            {% set _reversible = not item.is_reversal and not item.is_reversed %}
+                                                            {% set _reversible = not item.isPartOfReversalPair() %}
                                                             {% if _reversible %}
                                                                 {% set _signed = (_income ? "+" : "−") ~ item.amount|number_format(2, ",", ".") ~ " €" %}
                                                                 <form action="/finances/{{ item.id }}/reverse"

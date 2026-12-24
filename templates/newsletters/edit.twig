@@ -26,18 +26,6 @@
 
 {% block content %}
     <div class="container-fluid px-0">
-        <!-- Lock Warning -->
-        {% if newsletter.isLocked() and newsletter.locked_by != session.user_id %}
-            <div class="alert alert-warning alert-dismissible fade show" role="alert">
-                <i class="bi bi-exclamation-triangle"></i>
-                <strong>Newsletter wird bearbeitet!</strong>
-                Dieser Newsletter wird gerade von
-                <strong>{{ newsletter.lockedBy|person_name }}</strong>
-                bearbeitet. Aktualisierung alle 30 Sekunden.
-                <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
-            </div>
-        {% endif %}
-
         <form id="edit-newsletter-form"
               method="post"
               action="/newsletters/{{ newsletter.id }}"

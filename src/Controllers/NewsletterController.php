@@ -602,7 +602,11 @@ class NewsletterController
 
         if (!$hasLock) {
             $newsletter->refresh();
-            $lockedByUser = User::find($newsletter->locked_by);
+            // Über die Beziehung statt über User::find($newsletter->locked_by):
+            // Die Person, die den Vermerk hält, hängt am Entwurf, und genau
+            // dafür ist lockedBy() da. Ohne Vermerk kommt null zurück, ganz
+            // ohne Abfrage.
+            $lockedByUser = $newsletter->lockedBy;
             return $this->view->render($response->withStatus(423), 'newsletters/locked.twig', [
                 'newsletter' => $newsletter,
                 'locked_by_user' => $lockedByUser,
@@ -1197,7 +1201,7 @@ class NewsletterController
             ]);
         }
 
-        $lockedByUser = User::find($newsletter->locked_by);
+        $lockedByUser = $newsletter->lockedBy;
 
         return $this->jsonResponse($response, [
             'locked' => true,

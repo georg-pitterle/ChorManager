@@ -153,12 +153,52 @@ class Finance extends Model
         return $this->reversal_of_id !== null;
     }
 
+    /**
+     * Ob diese Buchung ein Storno getragen hat.
+     *
+     * Drei Wege stehen zur Antwort, in dieser Reihenfolge: die geladene
+     * Beziehung, die Spalte aus `withExists('reversedBy')` - und erst zuletzt
+     * eine eigene Abfrage.
+     *
+     * Die mittlere Stufe kam in Lauf 114 dazu. `FinanceBookingService` lädt
+     * seine gesperrten Zeilen mit `withExists('reversedBy')` und bekam die
+     * Antwort damit schon aus der Datenbank; dieser Zugriff kannte sie nicht
+     * und fragte je Zeile noch einmal nach. Ein Sammelvorgang über fünfzig
+     * Belege kostete damit fünfzig vermeidbare Abfragen - und zwar genau dann,
+     * wenn die Zeilen ohnehin unter `lockForUpdate()` liegen.
+     */
     public function getIsReversedAttribute(): bool
     {
         if ($this->relationLoaded('reversedBy')) {
             return $this->getRelation('reversedBy') !== null;
         }
 
+        $withExists = $this->getAttributeValue('reversed_by_exists');
+        if ($withExists !== null) {
+            return (bool) $withExists;
+        }
+
         return $this->reversedBy()->exists();
+    }
+
+    /**
+     * Gehört diese Buchung zu einem Storno-Paar - als stornierte Buchung oder
+     * als das Storno selbst?
+     *
+     * Das ist die Frage hinter jeder Sperre, die an einem Storno hängt: Weder
+     * die Buchung noch ihre Gegenbuchung darf nachträglich umgewidmet oder ein
+     * zweites Mal storniert werden.
+     *
+     * Sie stand an vier Stellen in drei Schreibweisen: zweimal im
+     * `FinanceBookingService` - einmal über `reversed_by_exists`, einmal über
+     * `reversedBy()->exists()` - und zweimal in `finances/index.twig` als
+     * `item.is_reversal or item.is_reversed`. Die beiden Einzelfragen bleiben,
+     * weil die Vorlage für das Abzeichen auseinanderhalten muss, ob eine
+     * Buchung storniert wurde oder selbst das Storno ist; zusammengesetzt wird
+     * sie jetzt nur noch hier.
+     */
+    public function isPartOfReversalPair(): bool
+    {
+        return $this->is_reversal || $this->is_reversed;
     }
 }

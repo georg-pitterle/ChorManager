@@ -331,7 +331,7 @@ class FinanceBookingService
                         $locked[] = $number;
                         continue;
                     }
-                    if ($finance->reversal_of_id !== null || $finance->reversed_by_exists) {
+                    if ($finance->isPartOfReversalPair()) {
                         $reversal[] = $number;
                         continue;
                     }
@@ -419,7 +419,7 @@ class FinanceBookingService
                         $income[] = $number;
                         continue;
                     }
-                    if ($finance->reversal_of_id !== null || $finance->reversed_by_exists) {
+                    if ($finance->isPartOfReversalPair()) {
                         $reversal[] = $number;
                         continue;
                     }
@@ -456,9 +456,7 @@ class FinanceBookingService
             return $recordData;
         }
 
-        $isReversalPair = $finance !== null
-            && ($finance->reversal_of_id !== null || $finance->reversedBy()->exists());
-        if ($isReversalPair) {
+        if ($finance !== null && $finance->isPartOfReversalPair()) {
             unset($recordData['grant_item_id']);
             return $recordData;
         }
