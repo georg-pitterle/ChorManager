@@ -161,6 +161,49 @@ final class RoleAssignmentPolicyTest extends TestCase
         $this->assertFalse($policy->canAssign($withoutOneColumn));
     }
 
+    /**
+     * Dieselbe sichere Richtung für die Stufe selbst. Sie war die einzige
+     * Angabe, die die Prüfung noch über `$role->hierarchy_level ?? 0` las, also
+     * "im Zweifel Stufe 0" - und damit genau andersherum als die beiden übrigen
+     * Spalten. Eine Rolle, deren Stufe eine engere Spaltenauswahl nicht
+     * mitgeladen hätte, kam damit als unterste Stufe durch die Hierarchie-
+     * Schranke, obwohl sie in Wahrheit darüber liegen kann. Jetzt gilt eine
+     * nicht geladene Stufe als über der eigenen.
+     */
+    public function testRoleWithoutTheLoadedLevelColumnIsRefused(): void
+    {
+        $policy = new RoleAssignmentPolicy(['role_level' => 50]);
+
+        $role = $this->role(10, []);
+        $attributes = $role->getAttributes();
+        unset($attributes['hierarchy_level']);
+
+        $withoutLevel = new Role();
+        $withoutLevel->forceFill($attributes);
+
+        $this->assertFalse($policy->canAssign($withoutLevel));
+        $this->assertSame([], $policy->assignableIds([$withoutLevel]));
+    }
+
+    /**
+     * Eine geladene, aber leere Stufe bleibt Stufe 0 und damit vergebbar - der
+     * Fall unterscheidet sich von der gar nicht geladenen Spalte, und nur
+     * array_key_exists() hält die beiden auseinander.
+     */
+    public function testRoleWithLoadedButEmptyLevelStaysAssignable(): void
+    {
+        $policy = new RoleAssignmentPolicy(['role_level' => 50]);
+
+        $role = $this->role(10, []);
+        $attributes = $role->getAttributes();
+        $attributes['hierarchy_level'] = null;
+
+        $withNullLevel = new Role();
+        $withNullLevel->forceFill($attributes);
+
+        $this->assertTrue($policy->canAssign($withNullLevel));
+    }
+
     public function testAssignableIdsFilterAList(): void
     {
         $policy = new RoleAssignmentPolicy(['role_level' => 50, 'can_manage_events' => true]);

@@ -24,7 +24,8 @@ use App\Models\Role;
  *
  * Was die Rolle trägt, wird durchgehend aus den geladenen Spalten gelesen, und
  * eine fehlende Spalte zählt als gesetzt - abgewiesen wird, was nicht belegt ist.
- * Siehe carriesPermission().
+ * Das gilt für alle drei Prüfungen, die Stufe eingeschlossen: siehe
+ * outranksActor(), carriesExternalGroup() und carriesPermission().
  */
 final class RoleAssignmentPolicy
 {
@@ -44,16 +45,16 @@ final class RoleAssignmentPolicy
 
     public function canAssign(Role $role): bool
     {
-        if ((int) ($role->hierarchy_level ?? 0) > $this->actorLevel) {
-            return false;
-        }
-
-        // Einmal gelesen und an beide Prüfungen weitergereicht: Was die Zeile
+        // Einmal gelesen und an alle Prüfungen weitergereicht: Was die Zeile
         // trägt, beantwortet nur getAttributes(). Ein Zugriff über $role->spalte
         // kann eine nicht geladene Spalte nicht von einer leeren unterscheiden -
         // beide kommen als null zurück -, und genau das entschied hier über ein
         // Recht, siehe carriesPermission().
         $attributes = $role->getAttributes();
+
+        if ($this->outranksActor($attributes)) {
+            return false;
+        }
 
         // Die Gruppe der angeschlossenen Anwendung ist nicht in
         // Role::PERMISSIONS und fiel deshalb durch die Prüfung unten.
@@ -68,6 +69,33 @@ final class RoleAssignmentPolicy
         }
 
         return true;
+    }
+
+    /**
+     * Liegt diese Rolle über der eigenen Stufe?
+     *
+     * Die Stufe war die letzte Angabe, die noch über `$role->hierarchy_level ??
+     * 0` gelesen wurde - also "im Zweifel unterste Stufe" und damit genau
+     * andersherum als carriesPermission() und carriesExternalGroup(), obwohl der
+     * Klassenkommentar die sichere Richtung für die ganze Prüfung beschreibt.
+     * Eine Rolle, deren Stufe eine engere Spaltenauswahl nicht mitgeladen hätte,
+     * kam so als Stufe 0 durch diese Schranke, während dieselbe Abfrage bei den
+     * Rechte-Spalten abweist. Eine nicht geladene Stufe gilt deshalb als über der
+     * eigenen.
+     *
+     * Eine geladene, aber leere Stufe bleibt Stufe 0 - die Spalte steht in der
+     * Datenbank auf `NOT NULL DEFAULT 0`, und nur array_key_exists() hält den
+     * fehlenden Wert vom nicht geladenen auseinander.
+     *
+     * @param array<string, mixed> $attributes
+     */
+    private function outranksActor(array $attributes): bool
+    {
+        if (!array_key_exists('hierarchy_level', $attributes)) {
+            return true;
+        }
+
+        return (int) $attributes['hierarchy_level'] > $this->actorLevel;
     }
 
     /**
