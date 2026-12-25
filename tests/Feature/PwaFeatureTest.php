@@ -58,6 +58,8 @@ class PwaFeatureTest extends TestCase
         $this->assertStringContainsString('"src": "/icons/icon-192.png"', $manifestContent);
         $this->assertStringContainsString('"src": "/icons/maskable-icon-512.png"', $manifestContent);
         $this->assertStringContainsString("self.addEventListener('install'", $serviceWorkerContent);
+        // Der Service Worker legt selbst nichts ab: Gespeichert wird nur auf Knopfdruck
+        // von der Seite aus (public/js/offline-store.js).
         $this->assertStringNotContainsString('caches.open(', $serviceWorkerContent);
     }
 }

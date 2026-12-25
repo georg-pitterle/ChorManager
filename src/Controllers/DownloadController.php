@@ -6,7 +6,7 @@ namespace App\Controllers;
 
 use App\Models\Project;
 use App\Models\User;
-use App\Models\VoiceGroup;
+use App\Queries\RehearsalMaterialQuery;
 use App\Services\WebdavAccessService;
 use App\Util\RehearsalFileGroups;
 use Psr\Http\Message\ResponseInterface as Response;
@@ -33,12 +33,18 @@ class DownloadController
 
     private Twig $view;
     private WebdavAccessService $webdav;
+    private RehearsalMaterialQuery $material;
     private LoggerInterface $logger;
 
-    public function __construct(Twig $view, WebdavAccessService $webdav, LoggerInterface $logger)
-    {
+    public function __construct(
+        Twig $view,
+        WebdavAccessService $webdav,
+        RehearsalMaterialQuery $material,
+        LoggerInterface $logger
+    ) {
         $this->view = $view;
         $this->webdav = $webdav;
+        $this->material = $material;
         $this->logger = $logger;
     }
 
@@ -96,25 +102,7 @@ class DownloadController
             ]);
         }
 
-        $projects = Project::query()
-            ->select('projects.*')
-            ->join('project_users', 'project_users.project_id', '=', 'projects.id')
-            ->where('project_users.user_id', $userId)
-            ->with([
-                'assignedSongs' => function ($query) {
-                    $query->orderBy('title', 'asc');
-                },
-                'assignedSongs.attachments' => function ($query) {
-                    $query->orderBy('original_name', 'asc');
-                },
-                // Ohne eigenen Verschluss: Filter und Sortierung stehen in
-                // Song::linkResources(). Hier wiederholten sie sich wortgleich
-                // und hätten eine Änderung an der Beziehung still überstimmt.
-                'assignedSongs.linkResources',
-            ])
-            ->distinct()
-            ->chronological()
-            ->get();
+        $projects = $this->material->projectsForUser($userId);
 
         $groups = self::splitByEnd($projects, date('Y-m-d'));
 
@@ -138,7 +126,7 @@ class DownloadController
      */
     private function fileGroups(iterable $projects): array
     {
-        $voiceNames = VoiceGroup::orderBy('id')->pluck('name')->map(fn ($name) => (string) $name)->all();
+        $voiceNames = $this->material->voiceGroupNames();
         $groups = [];
 
         foreach ($projects as $project) {

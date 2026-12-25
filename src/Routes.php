@@ -52,6 +52,8 @@ use App\Controllers\BudgetController;
 use App\Controllers\BackupController;
 use App\Controllers\StorageController;
 use App\Controllers\DownloadController;
+use App\Controllers\OfflineController;
+use App\Services\OfflineShellAssets;
 use App\Controllers\WebdavController;
 use App\Controllers\FileBrowserController;
 use App\Controllers\FileController;
@@ -137,6 +139,10 @@ return function (App $app) {
         $response->getBody()->write('OK');
         return $response->withHeader('Content-Type', 'text/plain');
     });
+
+    // Seite für "Offline üben". Ohne Anmeldung: Sie enthält selbst keine Daten, die Liste
+    // kommt aus dem Speicher des Geräts.
+    $app->get(OfflineShellAssets::PAGE_PATH, [OfflineController::class, 'page']);
 
     // Public calendar subscription feeds - beide über denselben Abo-Token
     $app->get('/events/export/{token:[a-f0-9]{64}}.ics', [EventController::class, 'exportCalendar']);
@@ -412,6 +418,8 @@ return function (App $app) {
 
             // Download section for project members
             $group->get('/downloads', [DownloadController::class, 'index']);
+            // Dateiliste für "Offline üben" (public/js/offline-panel.js)
+            $group->get('/downloads/offline-manifest', [OfflineController::class, 'manifest']);
             $group->post('/downloads/webdav-token', [DownloadController::class, 'rotateWebdavToken']);
 
             // Dateiverwaltung (Teamordner). Ohne RoleMiddleware: Wer was darf, hängt

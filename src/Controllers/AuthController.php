@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Controllers;
 
+use App\Util\OfflinePurgeSignal;
 use App\Util\PasswordHasher;
 use Psr\Http\Message\ResponseInterface as Response;
 use Psr\Http\Message\ServerRequestInterface as Request;
@@ -327,6 +328,10 @@ class AuthController
         $this->logger->info('User signed out.', [
             'event' => 'auth.logout',
         ]);
+
+        if ($userId > 0) {
+            $response = OfflinePurgeSignal::attach($request, $response);
+        }
 
         return $response->withHeader('Location', '/login')->withStatus(302);
     }

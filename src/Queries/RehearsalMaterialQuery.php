@@ -1,0 +1,57 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Queries;
+
+use App\Models\Project;
+use App\Models\VoiceGroup;
+use Illuminate\Database\Eloquent\Collection;
+
+/**
+ * Das Probenmaterial einer Person: die Projekte, in denen sie mitsingt, mit Liedern,
+ * Dateien und Links.
+ *
+ * Die Abfrage stand im DownloadController. Seit "Offline üben" braucht sie auch die
+ * Dateiliste für das Gerät, und beide müssen dasselbe zeigen. Alles ist read-only.
+ */
+class RehearsalMaterialQuery
+{
+    /**
+     * @return Collection<int, Project>
+     */
+    public function projectsForUser(int $userId): Collection
+    {
+        return Project::query()
+            ->select('projects.*')
+            ->join('project_users', 'project_users.project_id', '=', 'projects.id')
+            ->where('project_users.user_id', $userId)
+            ->with([
+                'assignedSongs' => function ($query) {
+                    $query->orderBy('title', 'asc');
+                },
+                'assignedSongs.attachments' => function ($query) {
+                    $query->orderBy('original_name', 'asc');
+                },
+                // Ohne eigenen Verschluss: Filter und Sortierung stehen in
+                // Song::linkResources(). Hier wiederholten sie sich wortgleich
+                // und hätten eine Änderung an der Beziehung still überstimmt.
+                'assignedSongs.linkResources',
+            ])
+            ->distinct()
+            ->chronological()
+            ->get();
+    }
+
+    /**
+     * Stimmgruppen in Anzeigereihenfolge, für RehearsalFileGroups::build().
+     *
+     * @return list<string>
+     */
+    public function voiceGroupNames(): array
+    {
+        return array_values(
+            VoiceGroup::orderBy('id')->pluck('name')->map(fn ($name) => (string) $name)->all()
+        );
+    }
+}

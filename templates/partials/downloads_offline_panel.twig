@@ -1,0 +1,59 @@
+{# "Offline verfügbar machen" für ein Projekt der Probenmaterial-Seite.
+
+   Parameter:
+     project_id  Kennung des Projekts
+
+   Verborgen ausgeliefert: public/js/offline-panel.js zeigt den Bereich, wenn der
+   Browser speichern kann, und blendet Knöpfe je nach Zustand ein. #}
+<section class="offline-panel"
+         data-offline-panel
+         data-project-id="{{ project_id }}"
+         aria-label="Offline üben"
+         hidden>
+    <div class="offline-panel__row">
+        <p class="offline-panel__label" role="status" data-offline-label></p>
+        <div class="offline-panel__actions">
+            <button type="button"
+                    class="btn btn-sm btn-outline-primary"
+                    data-offline-action="choose"
+                    aria-expanded="false"
+                    hidden>
+                <i class="bi bi-cloud-download" aria-hidden="true"></i>
+                Offline verfügbar machen
+            </button>
+            <button type="button" class="btn btn-sm btn-primary" data-offline-action="resume" hidden>Fortsetzen</button>
+            <button type="button"
+                    class="btn btn-sm btn-primary"
+                    data-offline-action="update"
+                    aria-expanded="false"
+                    hidden>
+                Aktualisieren
+            </button>
+            <button type="button" class="btn btn-sm btn-outline-secondary" data-offline-action="cancel" hidden>
+                Abbrechen
+            </button>
+            <a class="btn btn-sm btn-outline-secondary" href="/offline" data-offline-action="open" hidden>
+                Offline-Seite öffnen
+            </a>
+            <button type="button" class="btn btn-sm btn-outline-secondary" data-offline-action="remove" hidden>
+                Entfernen
+            </button>
+        </div>
+    </div>
+    <div class="progress upload-progress"
+         role="progressbar"
+         aria-label="Ladefortschritt"
+         aria-valuemin="0"
+         aria-valuemax="100"
+         aria-valuenow="0"
+         data-offline-progress
+         hidden>
+        <div class="progress-bar"></div>
+    </div>
+    <p class="offline-panel__message" role="status" data-offline-message hidden></p>
+    <fieldset class="offline-panel__choice" data-offline-choice hidden>
+        <legend class="group-label">Was soll aufs Gerät?</legend>
+        <div data-offline-options></div>
+        <button type="button" class="btn btn-sm btn-primary" data-offline-confirm>Speichern</button>
+    </fieldset>
+</section>

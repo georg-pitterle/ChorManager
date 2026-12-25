@@ -179,6 +179,23 @@ final class AuthLoggingTest extends TestCase
         $this->assertTrue($this->hasEvent($handler, 'auth.logout'));
     }
 
+    /** Gespeichertes Probenmaterial gehört nach der Abmeldung nicht mehr aufs Gerät. */
+    public function testLogoutTellsTheDeviceToClearOfflineMaterial(): void
+    {
+        [$logger] = $this->logger();
+        $controller = $this->makeAuthController($logger);
+        $request = (new ServerRequestFactory())->createServerRequest('POST', '/logout');
+
+        $_SESSION = [];
+        $this->assertSame('', $controller->logout($request, new SlimResponse())->getHeaderLine('Set-Cookie'));
+
+        $_SESSION['user_id'] = 4711;
+        $cookie = $controller->logout($request, new SlimResponse())->getHeaderLine('Set-Cookie');
+        $this->assertStringStartsWith('offline_purge=1;', $cookie);
+        // Das Skript muss es lesen können.
+        $this->assertStringNotContainsStringIgnoringCase('httponly', $cookie);
+    }
+
     public function testRateLimitedLoginIsLogged(): void
     {
         [$logger, $handler] = $this->logger();

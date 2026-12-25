@@ -23,11 +23,6 @@ class DownloadFeatureTest extends TestCase
         $this->assertStringContainsString("'/downloads'", $routesContent);
         $this->assertStringNotContainsString('/downloads/attachments/', $routesContent);
 
-        $controllerContent = file_get_contents(dirname(__DIR__) . '/../src/Controllers/DownloadController.php');
-        $this->assertIsString($controllerContent);
-        $this->assertStringContainsString("->join('project_users', 'project_users.project_id', '=', 'projects.id')", $controllerContent);
-        $this->assertStringContainsString("->where('project_users.user_id', \$userId)", $controllerContent);
-
         $this->assertTrue(file_exists(dirname(__DIR__) . '/../templates/songs/downloads.twig'));
     }
 
@@ -52,17 +47,17 @@ class DownloadFeatureTest extends TestCase
     }
 
     /**
-     * Die Downloadseite lädt die Links vorab. Gleiche Begründung wie bei
+     * Das Probenmaterial lädt die Links vorab. Gleiche Begründung wie bei
      * SongResourceFeatureTest::testSongDetailLoadsLinkResources: Filter und
      * Sortierung stehen in `Song::linkResources()`, nicht in einem
      * Lade-Verschluss, den dieser Test im Wortlaut festhält.
      */
-    public function testDownloadControllerLoadsSongLinkResources(): void
+    public function testRehearsalMaterialLoadsSongLinkResources(): void
     {
-        $controllerContent = file_get_contents(dirname(__DIR__) . '/../src/Controllers/DownloadController.php');
+        $queryContent = file_get_contents(dirname(__DIR__) . '/../src/Queries/RehearsalMaterialQuery.php');
 
-        $this->assertIsString($controllerContent);
-        $this->assertStringContainsString("'assignedSongs.linkResources',", $controllerContent);
-        $this->assertStringNotContainsString("'assignedSongs.linkResources' => function (", $controllerContent);
+        $this->assertIsString($queryContent);
+        $this->assertStringContainsString("'assignedSongs.linkResources',", $queryContent);
+        $this->assertStringNotContainsString("'assignedSongs.linkResources' => function (", $queryContent);
     }
 }

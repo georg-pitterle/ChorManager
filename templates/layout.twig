@@ -37,7 +37,7 @@
         {% endblock styles %}
     </head>
     {% set _sidebar_class = session.user_id ? " app-shell--with-sidebar" : "" %}
-    <body class="app-shell{{ _sidebar_class }}">
+    <body class="app-shell{{ _sidebar_class }}"{% if session.user_id %} data-user-id="{{ session.user_id }}"{% endif %}>
         <a class="skip-link" href="#main-content">Zum Inhalt springen</a>
         {% if session.user_id %}
             {% set navigation = navigation(active_nav|default("")) %}
@@ -116,6 +116,9 @@
             <script src="{{ asset_path("/js/push-subscription.js") }}"></script>
             <script src="{{ asset_path("/js/install-banner.js") }}"></script>
         {% endif %}
+        {# Auch ohne Anmeldung: Eine Abmeldung endet auf der Anmeldeseite und räumt dort das Gerät. #}
+        <script src="{{ asset_path("/js/offline-store.js") }}"></script>
+        <script src="{{ asset_path("/js/offline-session.js") }}"></script>
         {# TinyMCE (rund 480 KB) lädt nur, wer den Block füllt; sonst holt tinymce-init.js ihn bei Bedarf nach. #}
         {% block editor_scripts %}
         {% endblock editor_scripts %}

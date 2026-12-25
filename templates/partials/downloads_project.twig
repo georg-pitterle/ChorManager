@@ -38,6 +38,10 @@
          aria-labelledby="download-heading-{{ project.id }}"
          data-bs-parent="#{{ accordion_id }}">
         <div class="accordion-body downloads-project__body">
+            {% set _has_files = project.assignedSongs|filter(song => file_groups[song.id]|default([])|length > 0)|length > 0 %}
+            {% if _has_files %}
+                {{ include("partials/downloads_offline_panel.twig", {project_id: project.id}, false) }}
+            {% endif %}
             {% for song in project.assignedSongs %}
                 {% set _credits = [] %}
                 {% if song.composer %}

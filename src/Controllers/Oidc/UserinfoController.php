@@ -13,6 +13,7 @@ use App\Services\RememberLoginService;
 use App\Services\SessionAuthService;
 use App\Util\AppUrlResolver;
 use App\Util\InputValidator;
+use App\Util\OfflinePurgeSignal;
 use Psr\Http\Message\ResponseInterface as Response;
 use Psr\Http\Message\ServerRequestInterface as Request;
 use Psr\Log\LoggerInterface;
@@ -89,21 +90,25 @@ class UserinfoController
         // Ein einfacher Aufruf dieser Adresse meldete früher sofort ab - ein Bild
         // oder Link auf einer fremden Seite genügte. Ohne Nachweis, dass die
         // angeschlossene Anwendung fragt, kommt deshalb erst eine Rückfrage. Wer
-        // nicht angemeldet ist, verliert nichts und bekommt sie nicht.
+        // nicht angemeldet ist, verliert nichts und bekommt sie nicht. Angemeldet ist
+        // auch, wessen Sitzung abgelaufen ist, solange "Angemeldet bleiben" gilt.
         $hint = InputValidator::asString($params['id_token_hint'] ?? null);
-        $signedIn = isset($_SESSION['user_id']);
-        if (!$isConfirmed && $signedIn && !$this->isHintForCurrentMember($request, $hint, $clientId)) {
+        $rememberCookie = $_COOKIE[RememberLoginService::COOKIE_NAME] ?? '';
+        $rememberCookie = is_string($rememberCookie) ? $rememberCookie : '';
+        $memberId = (int) ($_SESSION['user_id'] ?? 0);
+        if ($memberId === 0 && $rememberCookie !== '') {
+            $memberId = (int) $this->rememberLoginService->validateCookieValue($rememberCookie)?->user_id;
+        }
+        if (!$isConfirmed && $memberId > 0 && !$this->isHintForMember($request, $memberId, $hint, $clientId)) {
             return $this->askForConfirmation($response, $clientId, $target, $state);
         }
 
         // Dasselbe Aufräumen wie in AuthController::logout(). Ohne das Entwerten
         // des Remember-Me-Cookies hätte die nächste Anfrage die Sitzung sofort
         // wiederhergestellt - abgemeldet wäre dann niemand.
-        $rememberCookie = $_COOKIE[RememberLoginService::COOKIE_NAME] ?? '';
-        if (is_string($rememberCookie) && $rememberCookie !== '') {
+        if ($rememberCookie !== '') {
             $this->rememberLoginService->invalidateByCookieValue($rememberCookie);
         }
-
         $this->rememberLoginService->clearRememberCookie();
         $this->sessionAuthService->clearSession();
 
@@ -126,14 +131,20 @@ class UserinfoController
             'redirected_to_client' => $allowed,
         ]);
 
+        // Nur nach einer wirklichen Abmeldung. Wer nicht angemeldet war, kam womöglich
+        // über einen fremden Link hierher und behält sein gespeichertes Probenmaterial.
+        if ($memberId > 0) {
+            $response = OfflinePurgeSignal::attach($request, $response);
+        }
+
         return $response->withHeader('Location', $location)->withStatus(302);
     }
 
     /**
-     * Ist der `id_token_hint` ein hier ausgestelltes Zeugnis der angemeldeten
+     * Ist der `id_token_hint` ein hier ausgestelltes Zeugnis dieser
      * Person - und, falls die Anwendung sich nennt, für genau diese Anwendung?
      */
-    private function isHintForCurrentMember(Request $request, string $hint, string $clientId): bool
+    private function isHintForMember(Request $request, int $memberId, string $hint, string $clientId): bool
     {
         if ($hint === '' || $this->signer === null) {
             return false;
@@ -144,7 +155,7 @@ class UserinfoController
             return false;
         }
 
-        $user = $this->userQuery->findForOidc((int) ($_SESSION['user_id'] ?? 0));
+        $user = $this->userQuery->findForOidc($memberId);
         if ($user === null) {
             return false;
         }

@@ -77,7 +77,7 @@ final class ControllerDataAccessTest extends TestCase
         'BudgetController' => 1,
         'CategoryController' => 2,
         'DashboardController' => 6,
-        'DownloadController' => 3,
+        'DownloadController' => 1,
         'EvaluationController' => 3,
         'EventController' => 10,
         'EventSeriesController' => 1,

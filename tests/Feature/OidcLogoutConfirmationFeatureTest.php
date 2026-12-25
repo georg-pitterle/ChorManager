@@ -8,6 +8,7 @@ use App\Controllers\Oidc\UserinfoController;
 use App\Logging\RequestContext;
 use App\Middleware\SecurityHeadersMiddleware;
 use App\Models\OidcClient;
+use App\Models\RememberLogin;
 use App\Models\User;
 use App\Queries\UserQuery;
 use App\Services\NameFormatterService;
@@ -103,6 +104,7 @@ final class OidcLogoutConfirmationFeatureTest extends TestCase
 
         $this->assertSame(200, $response->getStatusCode());
         $this->assertSame((int) $this->user->id, $_SESSION['user_id'] ?? null, 'Noch angemeldet');
+        $this->assertSame('', $response->getHeaderLine('Set-Cookie'), 'Das Gerät behält sein Material');
         [$template, $data] = end($this->renderCalls);
         $this->assertSame('auth/oidc_logout_confirm.twig', $template);
         $this->assertSame((string) $this->client->client_id, $data['client_id']);
@@ -117,6 +119,45 @@ final class OidcLogoutConfirmationFeatureTest extends TestCase
         $this->assertSame(302, $response->getStatusCode());
         $this->assertSame(self::POST_LOGOUT_URI . '?state=abc', $response->getHeaderLine('Location'));
         $this->assertArrayNotHasKey('user_id', $_SESSION);
+        $this->assertStringStartsWith('offline_purge=1;', $response->getHeaderLine('Set-Cookie'));
+    }
+
+    /**
+     * Die Sitzung ist abgelaufen, "Angemeldet bleiben" gilt aber noch: Die Person ist aus
+     * ihrer Sicht angemeldet. Ein fremder Link darf ihr weder die gemerkte Anmeldung noch
+     * das gespeicherte Probenmaterial nehmen.
+     */
+    public function testPlainLinkAsksWhenOnlyTheRememberedLoginIsLeft(): void
+    {
+        $response = $this->logoutWithRememberedLoginOnly('GET', $this->query());
+
+        $this->assertSame(200, $response->getStatusCode());
+        $this->assertSame('auth/oidc_logout_confirm.twig', end($this->renderCalls)[0]);
+        $this->assertSame('', $response->getHeaderLine('Set-Cookie'));
+        $this->assertSame(1, RememberLogin::where('user_id', $this->user->id)->count());
+    }
+
+    public function testRememberedLoginEndsWithValidHint(): void
+    {
+        $response = $this->logoutWithRememberedLoginOnly('GET', $this->query(['id_token_hint' => $this->idToken()]));
+
+        $this->assertRememberedLoginEnded($response);
+    }
+
+    public function testRememberedLoginEndsAfterConfirmation(): void
+    {
+        $this->assertRememberedLoginEnded($this->logoutWithRememberedLoginOnly('POST', [], $this->query()));
+    }
+
+    /** Sonst löschte ein Link auf einer fremden Seite das Material nach einer abgelaufenen Sitzung. */
+    public function testLinkWithoutSessionDoesNotClearTheDevice(): void
+    {
+        $_SESSION = [];
+
+        $response = $this->logout('GET', $this->query());
+
+        $this->assertSame(302, $response->getStatusCode());
+        $this->assertSame('', $response->getHeaderLine('Set-Cookie'));
     }
 
     /**
@@ -222,6 +263,34 @@ final class OidcLogoutConfirmationFeatureTest extends TestCase
             "form-action 'self' https://cloud.example.org",
             $response->getHeaderLine('Content-Security-Policy')
         );
+    }
+
+    private function assertRememberedLoginEnded(ResponseInterface $response): void
+    {
+        $this->assertSame(302, $response->getStatusCode());
+        $this->assertStringStartsWith('offline_purge=1;', $response->getHeaderLine('Set-Cookie'));
+        $this->assertSame(0, RememberLogin::where('user_id', $this->user->id)->count());
+    }
+
+    /**
+     * @param array<string, string> $query
+     * @param array<string, string> $body
+     */
+    private function logoutWithRememberedLoginOnly(string $method, array $query, array $body = []): ResponseInterface
+    {
+        $value = (new RememberLoginService())->issueForUser(
+            (int) $this->user->id,
+            $this->makeRequest('GET', '/login')
+        );
+        $_SESSION = [];
+        $previous = $_COOKIE;
+        $_COOKIE[RememberLoginService::COOKIE_NAME] = $value;
+
+        try {
+            return $this->logout($method, $query, $body);
+        } finally {
+            $_COOKIE = $previous;
+        }
     }
 
     /**

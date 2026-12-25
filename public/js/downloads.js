@@ -1,8 +1,16 @@
 document.addEventListener('DOMContentLoaded', function () {
-    wirePlayerFallback();
-    wirePlayerToggles();
+    window.ChorDownloads.wirePlayers(document);
     wireCopyButtons();
 });
+
+// Die Offline-Seite baut ihre Liste erst nach dem Laden auf (offline-page.js) und schließt
+// die Abspieler danach selbst an.
+window.ChorDownloads = {
+    wirePlayers: function (container) {
+        wirePlayerFallback(container);
+        wirePlayerToggles(container);
+    },
+};
 
 /**
  * Hinweis statt Abspieler, wenn er nicht zur Verfügung steht oder die Datei
@@ -13,8 +21,8 @@ document.addEventListener('DOMContentLoaded', function () {
  * nicht nötig. Die MIDI-Skripte bindet die Seite nur ein, wenn es dort eine
  * MIDI-Datei gibt.
  */
-function wirePlayerFallback() {
-    const players = document.querySelectorAll('audio-player, midi-player');
+function wirePlayerFallback(container) {
+    const players = container.querySelectorAll('audio-player, midi-player');
     if (players.length === 0) {
         return;
     }
@@ -139,8 +147,8 @@ function wireCopyButtons() {
  * hören, nicht noch einmal auf Play tippen. Ein zweiter Druck hält an und
  * klappt zu, ein anderer Knopf schließt den bisherigen zuerst.
  */
-function wirePlayerToggles() {
-    const toggles = Array.prototype.slice.call(document.querySelectorAll('[data-player-toggle]'));
+function wirePlayerToggles(container) {
+    const toggles = Array.prototype.slice.call(container.querySelectorAll('[data-player-toggle]'));
     if (toggles.length === 0) {
         return;
     }
@@ -215,7 +223,7 @@ function wirePlayerToggles() {
     });
 
     // Wer eine Gruppe zuklappt, will dort nichts mehr hören.
-    document.querySelectorAll('.downloads-group').forEach(function (group) {
+    container.querySelectorAll('.downloads-group').forEach(function (group) {
         group.addEventListener('toggle', function () {
             if (group.open) {
                 return;

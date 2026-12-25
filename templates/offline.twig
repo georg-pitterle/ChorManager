@@ -1,0 +1,47 @@
+{# Die Seite, die ohne Netz erscheint. Sie liegt dauerhaft auf dem Gerät und erweitert
+   layout.twig deshalb bewusst nicht: kein Name, keine Navigation, kein Sitzungstoken.
+   Inhalt baut public/js/offline-page.js aus dem Gerätespeicher. Styles und Skripte
+   kommen aus OfflineShellAssets, damit alles Eingebundene auch gespeichert wird. #}
+<!DOCTYPE html>
+<html lang="de" data-bs-theme="light">
+    <head>
+        <meta charset="UTF-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        <meta name="theme-color" content="#18212b">
+        <meta name="mobile-web-app-capable" content="yes">
+        <meta name="apple-mobile-web-app-capable" content="yes">
+        <meta name="apple-mobile-web-app-status-bar-style" content="default">
+        <title>Offline üben - {{ app_settings.app_name|default("Chor-Manager") }}</title>
+        <link rel="manifest" href="/manifest.webmanifest">
+        <link rel="icon" href="/favicon.ico" sizes="any">
+        {% for style in styles %}
+            <link rel="stylesheet" href="{{ style }}">
+        {% endfor %}
+    </head>
+    <body class="offline-page">
+        <main class="container-xl offline-page__main">
+            <section class="page-header">
+                <div>
+                    <h1 class="h2 mb-1">Offline üben</h1>
+                    <p class="text-muted mb-0">Dein Probenmaterial auf diesem Gerät, auch ohne Internet.</p>
+                </div>
+                <div class="page-actions">
+                    <a class="btn btn-outline-secondary" href="/dashboard">
+                        <i class="bi bi-arrow-clockwise" aria-hidden="true"></i>
+                        Erneut verbinden
+                    </a>
+                </div>
+            </section>
+            <p class="text-muted" role="status" data-offline-status>Gespeichertes wird geladen …</p>
+            <p class="surface-card offline-page__empty" data-offline-empty hidden>
+                Auf diesem Gerät ist noch nichts gespeichert. Öffne mit Internet das Probenmaterial
+                und mach dort ein Projekt offline verfügbar.
+            </p>
+            <div class="downloads-shell" data-offline-projects></div>
+        </main>
+        {{ include("partials/attachment_preview_modal.twig", [], false) }}
+        {% for script in scripts %}
+            <script src="{{ script }}"></script>
+        {% endfor %}
+    </body>
+</html>

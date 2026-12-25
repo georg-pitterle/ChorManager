@@ -279,6 +279,26 @@ final class DownloadsPageLayoutFeatureTest extends TestCase
         $this->assertStringContainsString('title="' . $title . '_Alt1.mp3"', $html);
     }
 
+    /**
+     * Verborgen, weil erst das Skript weiß, ob der Browser speichern kann. Ohne Dateien
+     * gibt es nichts zu speichern.
+     */
+    public function testOfflinePanelIsHiddenAndOnlyOnProjectsWithFiles(): void
+    {
+        $data = $this->makeMemberWithProjects(['Mit Dateien' => []]);
+        $projectId = $data['projects']['Mit Dateien']->id;
+        $this->assertStringNotContainsString('data-offline-panel', $this->renderIndexFor($data['user']));
+
+        $this->makeAttachment($data['song']->id, 'noten.pdf', 'application/pdf');
+        $html = $this->renderIndexFor($data['user']);
+
+        $this->assertMatchesRegularExpression(
+            '/<section[^>]*data-offline-panel[^>]*data-project-id="' . $projectId . '"[^>]*\shidden/',
+            $html
+        );
+        $this->assertStringContainsString('/js/offline-panel.js', $html);
+    }
+
     public function testPlayersOpenFromAToggleInsteadOfStandingInEveryRow(): void
     {
         $fixture = $this->makeMemberWithProjects(['Knopf ' . bin2hex(random_bytes(3)) => ['start' => date('Y-m-d')]]);

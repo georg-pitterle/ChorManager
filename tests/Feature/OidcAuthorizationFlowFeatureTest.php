@@ -357,7 +357,7 @@ final class OidcAuthorizationFlowFeatureTest extends TestCase
 
         try {
             $this->userinfoController()->logout(
-                $this->makeRequest('GET', '/oidc/logout'),
+                $this->makeRequest('POST', '/oidc/logout'),
                 $this->makeResponse()
             );
 

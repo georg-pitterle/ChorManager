@@ -58,6 +58,9 @@
         };
     }
 
+    // offline-panel.js braucht dieselbe Erkennung, auch wenn die Leiste ausgeblendet ist.
+    root.ChorInstallBanner = { isIos: isIos };
+
     if (typeof document === 'undefined') {
         return;
     }

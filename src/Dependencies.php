@@ -44,6 +44,7 @@ use App\Services\FinanceAccountService;
 use App\Services\FinanceCsvExportService;
 use App\Services\FinanceAccountWriteService;
 use App\Services\FinanceBookingService;
+use App\Services\OfflineShellAssets;
 use App\Services\TaskWriteService;
 use App\Services\FinanceJournalService;
 use App\Services\BudgetService;
@@ -164,6 +165,7 @@ use App\Services\Storage\FileStorageUsageProvider;
 use App\Services\Storage\StorageUsageService;
 use App\Services\Storage\WriteAccessCheck;
 use App\Services\Storage\VarDirectoryUsageProvider;
+use App\Util\AssetPath;
 use App\Util\AttachmentPreview;
 use App\Util\ByteFormatter;
 use App\Util\EnvHelper;
@@ -313,6 +315,12 @@ return function (ContainerBuilder $containerBuilder) {
             );
         },
         ProjectQuery::class => \DI\autowire(),
+        AssetPath::class => static fn (): AssetPath => new AssetPath(dirname(__DIR__) . '/public'),
+        OfflineShellAssets::class => static fn (ContainerInterface $c): OfflineShellAssets => new OfflineShellAssets(
+            $c->get(AssetPath::class),
+            dirname(__DIR__) . '/public',
+            dirname(__DIR__) . '/templates/offline.twig'
+        ),
         ProjectPersistence::class => \DI\autowire(),
         SponsoringQuery::class => \DI\autowire(),
         NewsletterTemplatePersistence::class => \DI\autowire(),
@@ -1284,28 +1292,7 @@ return function (ContainerBuilder $containerBuilder) {
             // statt an einer unbekannten Funktion zu scheitern.
             $environment->addGlobal('flash', $c->get(FlashMessageService::class));
 
-            $publicRoot = dirname(__DIR__) . DIRECTORY_SEPARATOR . 'public';
-
-            $environment->addFunction(new TwigFunction(
-                'asset_path',
-                static function (string $path) use ($publicRoot): string {
-                    if ($path === '') {
-                        return $path;
-                    }
-
-                    $normalizedPath = str_starts_with($path, '/') ? $path : '/' . $path;
-                    $filePath = $publicRoot . DIRECTORY_SEPARATOR
-                        . str_replace('/', DIRECTORY_SEPARATOR, ltrim($normalizedPath, '/'));
-
-                    if (!is_file($filePath)) {
-                        return $normalizedPath;
-                    }
-
-                    $separator = str_contains($normalizedPath, '?') ? '&' : '?';
-
-                    return $normalizedPath . $separator . 'v=' . (string) filemtime($filePath);
-                }
-            ));
+            $environment->addFunction(new TwigFunction('asset_path', $c->get(AssetPath::class)->versioned(...)));
 
             $environment->addFunction(new TwigFunction(
                 'navigation',
