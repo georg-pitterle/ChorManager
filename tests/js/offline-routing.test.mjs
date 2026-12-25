@@ -66,9 +66,10 @@ function startWorker({ network, saved = {}, clientPath = '/dashboard', cookies }
 
     return {
         calls,
-        async request(url, { method = 'GET', mode = 'no-cors' } = {}) {
+        async request(url, { method = 'GET', mode = 'no-cors', clientId = 'c1', resultingClientId = '' } = {}) {
             const event = {
-                clientId: 'c1',
+                clientId,
+                resultingClientId,
                 request: { url: ORIGIN + url, method, mode, headers: new Headers() },
                 waitUntil(promise) { event.waiting = promise; },
                 respondWith(promise) { event.answer = promise; },
@@ -132,6 +133,31 @@ test('Styles kommen für die Offline-Seite vom Gerät, für andere Seiten zuerst
     assert.equal(await elsewhere.request('/css/style.css'), 'gerät');
     const normalPage = startWorker({ network: online, saved: saved() });
     assert.equal(await normalPage.request('/css/style.css'), 'netz /css/style.css');
+});
+
+test('Die Offline-Seite als Ersatz für eine andere wartet bei schwachem Netz nicht auf jede Datei', async () => {
+    let connected = false;
+    const worker = startWorker({
+        network: (request) => (connected ? online(request) : offline()),
+        saved: { '/offline': new Response('offline-seite'), '/css/style.css': new Response('gerät') },
+    });
+    await worker.request('/dashboard', { ...navigate, resultingClientId: 'ersatz' });
+    connected = true;
+    assert.equal(await worker.request('/js/a.js', { clientId: 'ersatz' }), 'netz /js/a.js');
+    assert.equal(await worker.request('/css/style.css', { clientId: 'ersatz' }), 'gerät');
+    // Eine gewöhnliche Seite bekommt weiterhin die Fassung des Servers.
+    assert.equal(await worker.request('/css/style.css', { clientId: 'c1' }), 'netz /css/style.css');
+});
+
+test('Eine Anfrage ohne Seitenkennung gilt nie als Offline-Seite', async () => {
+    let connected = false;
+    const worker = startWorker({
+        network: (request) => (connected ? online(request) : offline()),
+        saved: { '/offline': new Response('offline-seite'), '/css/style.css': new Response('gerät') },
+    });
+    await worker.request('/dashboard', { ...navigate, resultingClientId: '' });
+    connected = true;
+    assert.equal(await worker.request('/css/style.css', { clientId: '' }), 'netz /css/style.css');
 });
 
 test('Eine Abmelde-Anfrage allein löscht nichts', async () => {

@@ -7,6 +7,10 @@ importScripts('/js/push-target.js', '/js/offline-store.js');
 
 const offlineStore = self.ChorOffline.openOfflineStore();
 
+// Seiten, die unter ihrer eigenen Adresse die Offline-Seite bekommen haben. Beendet der
+// Browser den Service Worker, geht das verloren; dann gilt wieder: erst das Netz.
+const replacedClients = new Set();
+
 self.addEventListener('install', event => {
     event.waitUntil(self.skipWaiting());
 });
@@ -17,12 +21,15 @@ self.addEventListener('activate', event => {
 
 // Seitenaufruf: immer der Server, auch dessen Fehlerseiten. Nur wenn gar keine Antwort
 // kommt, erscheint die gespeicherte Offline-Seite - ohne sie der Fehler des Browsers.
-async function answerNavigation(request) {
+async function answerNavigation(request, resultingClientId) {
     try {
         return await fetch(request);
     } catch (error) {
         const page = await offlineStore.shellResponse('/offline').catch(() => null);
         if (page) {
+            if (resultingClientId) {
+                replacedClients.add(resultingClientId);
+            }
             return page;
         }
         throw error;
@@ -62,7 +69,8 @@ async function answerAttachment(request) {
 // Seite die des Servers.
 async function answerShell(request, clientId) {
     const client = clientId ? await self.clients.get(clientId) : null;
-    const forOfflinePage = Boolean(client) && new URL(client.url).pathname === '/offline';
+    const forOfflinePage = replacedClients.has(clientId)
+        || (Boolean(client) && new URL(client.url).pathname === '/offline');
     const saved = () => offlineStore.shellResponse(request.url).catch(() => null);
 
     if (forOfflinePage) {
@@ -95,7 +103,7 @@ self.addEventListener('fetch', event => {
     if (kind === 'attachment') {
         event.respondWith(answerAttachment(request));
     } else if (kind === 'navigation') {
-        event.respondWith(answerNavigation(request));
+        event.respondWith(answerNavigation(request, event.resultingClientId));
     } else if (kind === 'offline-page') {
         event.respondWith(answerOfflinePage(request));
     } else if (kind === 'shell') {

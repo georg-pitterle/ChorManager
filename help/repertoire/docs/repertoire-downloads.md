@@ -1,7 +1,8 @@
 # Probenmaterial
 
 Unter **Probenmaterial** findest du als Mitglied die Noten, Aufnahmen und Links zu den Liedern
-deiner Projekte — zum Anhören direkt im Browser oder zum Herunterladen fürs Üben zu Hause.
+deiner Projekte — zum Anhören direkt im Browser, zum Herunterladen fürs Üben zu Hause oder zum
+Speichern fürs Üben ohne Internet.
 
 > **Berechtigung:** Der Menüpunkt **Noten & Dateien → Probenmaterial** braucht kein besonderes Recht,
 > jedes angemeldete Mitglied sieht ihn. Angezeigt werden allerdings nur die Projekte, in
@@ -59,7 +60,42 @@ Jede Zeile zeigt den Namen mit Größe und rechts die Knöpfe:
 Unter den Dateien stehen die **Links** des Lieds: Aufführungsvideos, MIDI-Referenzen oder
 Übe-Tracks, die außerhalb des Chor-Managers liegen. Sie öffnen sich in einem neuen Tab.
 
-## 3. Noten aufs Tablet
+## 3. Ohne Internet üben
+
+Du kannst das Material eines Projekts auf dein Gerät laden und dann auch ohne Netz Noten ansehen
+und Übe-Audio oder MIDI abspielen, etwa im Zug oder in einem Probenraum mit schlechtem Empfang.
+
+1. Klappe das Projekt auf und drücke **Offline verfügbar machen**. Den Knopf gibt es nur bei
+   Projekten mit Dateien.
+2. Wähle, was aufs Gerät soll. Hinter jeder Dateiart steht ihre Größe. **Weitere Dateien** sind
+   nicht vorausgewählt.
+3. Drücke **Speichern** und lass die Seite offen, bis alles geladen ist. Mit **Abbrechen** hörst
+   du auf, mit **Fortsetzen** lädst du später nur den Rest.
+
+![Auswahl der Dateiarten mit ihren Größen](images/repertoire/10-offline-choice.png)
+
+Liegt alles auf dem Gerät, steht dort **Offline** mit der Größe. Öffnest du den Chor-Manager ohne
+Netz, erscheint die Seite **Offline üben** mit deinen gespeicherten Projekten. Die **Links** der
+Lieder fehlen dort. Mit **Erneut verbinden** kommst du zurück, sobald du wieder Netz hast.
+
+Ist der Empfang nur schwach, wartet der Chor-Manager weiter auf das Netz. Schalte dann den
+Flugmodus ein und öffne ihn neu. Oder drücke schon vorher, bei gutem Empfang, im Projekt unter
+**Probenmaterial** auf **Offline-Seite öffnen**.
+
+![Die Seite Offline üben am Handy](images/repertoire/11-offline-page.png)
+
+- **Dateien geändert:** Kommen Dateien dazu oder werden sie ersetzt, steht das beim nächsten
+  Öffnen von Probenmaterial mit Internet am Projekt. Geladen wird erst, wenn du **Aktualisieren**
+  drückst; bis dahin übst du mit dem bisherigen Stand. Ist eine neue Dateiart dabei, wählst du
+  vorher aus, was aufs Gerät soll.
+- **Entfernen** löscht das Projekt von deinem Gerät. Im Chor-Manager bleibt es.
+- **Abmelden** löscht alles Gespeicherte von diesem Gerät. Bist du nicht mehr im Projekt,
+  verschwinden seine Dateien, sobald du Probenmaterial das nächste Mal mit Internet öffnest.
+
+Am iPhone und iPad installierst du den Chor-Manager am besten zuerst als App und speicherst dort:
+Was du in Safari speicherst, ist in der App nicht verfügbar.
+
+## 4. Noten aufs Tablet
 
 Wer vom Tablet singt, muss nicht jede Datei einzeln herunterladen: Der aufklappbare Abschnitt
 **Noten aufs Tablet** ganz unten auf der Seite gibt dir eine Adresse, unter der deine Projekte
@@ -76,4 +112,9 @@ Die Einrichtung steht Schritt für Schritt unter [Noten aufs Tablet](repertoire-
   siehe [Lied bearbeiten](repertoire-songs).
 - **„Noch keine Dateien oder Links.“** Zu diesem Titel wurden noch keine Noten, Aufnahmen
   oder Links hinterlegt.
+- **„Nicht vollständig geladen“.** Das Laden wurde unterbrochen, oder das Gerät hat bei
+  Platzmangel Dateien gelöscht. Drücke mit Internet unter **Probenmaterial** auf **Fortsetzen**.
+  Was schon da ist, kannst du trotzdem benutzen.
+- **„Auf dem Gerät ist zu wenig Platz.“** Wähle weniger Dateiarten oder entferne ein anderes
+  Projekt. Steht dort **Fortsetzen**, drücke zuerst **Entfernen**, dann kannst du neu auswählen.
 - **Projekt fehlt oben.** Ist sein Enddatum vorbei, steht es unter **Frühere Projekte**.

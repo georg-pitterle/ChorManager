@@ -27,7 +27,7 @@
             case 'session':
                 return 'Du bist nicht mehr angemeldet. Melde dich neu an und setze das Laden fort.';
             case 'busy':
-                return 'Es wird gerade schon ein Projekt geladen.';
+                return 'Es wird gerade schon etwas geladen. Versuch es gleich noch einmal.';
             case 'files':
                 return 'Diese Dateien ließen sich nicht laden: ' + state.failedFiles.join(', ')
                     + '. Alle übrigen sind auf dem Gerät.';
@@ -153,8 +153,13 @@
             const focused = document.activeElement;
             const hadFocus = focused !== document.body && section.contains(focused);
 
+            // Der Zähler springt mit jeder Datei; vorgelesen werden nur Beginn, Ende und Fehler.
+            label.setAttribute('aria-live', state.loading ? 'off' : 'polite');
             label.textContent = view.label;
-            message.textContent = view.message;
+            // Nur bei neuem Text, sonst läse ein Screenreader ihn je Datei noch einmal vor.
+            if (message.textContent !== view.message) {
+                message.textContent = view.message;
+            }
             message.hidden = view.message === '';
             buttons.forEach(function (button) {
                 button.hidden = !view.actions.includes(button.dataset.offlineAction);
@@ -298,8 +303,13 @@
                 controller.abort();
             },
             remove: async function () {
-                await store.removeProject(projectId);
-                await refresh();
+                try {
+                    await store.removeProject(projectId);
+                    await refresh();
+                } catch (failure) {
+                    state.error = failure.code || 'unknown';
+                    render();
+                }
             },
         };
 

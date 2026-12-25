@@ -33,7 +33,11 @@ class PwaFeatureTest extends TestCase
 
         $this->assertIsString($content);
         $this->assertStringContainsString("'serviceWorker' in navigator", $content);
-        $this->assertStringContainsString("navigator.serviceWorker.register('/sw.js')", $content);
+        // Ohne updateViaCache könnte ein neuer Service Worker eine alte offline-store.js einbinden.
+        $this->assertStringContainsString(
+            "navigator.serviceWorker.register('/sw.js', { updateViaCache: 'none' })",
+            $content
+        );
     }
 
     public function testManifestAndServiceWorkerFilesExistWithInstallabilityMarkers(): void

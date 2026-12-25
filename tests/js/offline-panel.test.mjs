@@ -40,7 +40,7 @@ test('Jeder Fehler sagt, was man tun kann', () => {
         quota: 'Auf dem Gerät ist zu wenig Platz. Wähle weniger Dateiarten oder entferne ein anderes Projekt.',
         network: 'Das Laden wurde unterbrochen. Du kannst es fortsetzen.',
         session: 'Du bist nicht mehr angemeldet. Melde dich neu an und setze das Laden fort.',
-        busy: 'Es wird gerade schon ein Projekt geladen.',
+        busy: 'Es wird gerade schon etwas geladen. Versuch es gleich noch einmal.',
         aborted: '',
     };
     for (const [error, message] of Object.entries(texts)) {

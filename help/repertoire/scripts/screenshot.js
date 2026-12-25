@@ -245,6 +245,27 @@ async function main() {
             await shotElement(page, '09-downloads-player', song);
         }
 
+        // 10. Offline verfügbar machen: die Auswahl mit Größen.
+        await page.goto(`${BASE_URL}/downloads`, { waitUntil: 'networkidle' });
+        const project = page.locator('.downloads-project').first();
+        const projectHeader = project.locator('.accordion-button');
+        if (await projectHeader.getAttribute('aria-expanded') !== 'true') {
+            await expandCollapse(page, projectHeader, await projectHeader.getAttribute('data-bs-target'));
+        }
+        const offlinePanel = project.locator('[data-offline-panel]');
+        await offlinePanel.locator('[data-offline-action="choose"]').click();
+        await offlinePanel.locator('[data-offline-choice]').waitFor({ state: 'visible' });
+        await shotElement(page, '10-offline-choice', offlinePanel);
+
+        // 11. Die Offline-Seite, am Handy: Dort wird sie gebraucht.
+        await offlinePanel.locator('[data-offline-confirm]').click();
+        await offlinePanel.getByText(/^Offline ·/).waitFor({ timeout: 60000 });
+        await page.setViewportSize({ width: 390, height: 844 });
+        await page.goto(`${BASE_URL}/offline`, { waitUntil: 'networkidle' });
+        await page.locator('.offline-project').first().waitFor({ state: 'visible' });
+        await shotModal(page, '11-offline-page');
+        await page.setViewportSize(VIEWPORT);
+
         console.log('Fertig: alle Repertoire-Screenshots erstellt.');
     } finally {
         await browser.close();

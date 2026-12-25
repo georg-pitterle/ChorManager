@@ -173,6 +173,14 @@
         const store = offline.openOfflineStore();
         let projects = [];
 
+        // downloads.js schließt bei DOMContentLoaded an, was dann schon dasteht. Stünde die
+        // Liste vorher, reagierte jeder Abspielknopf doppelt.
+        if (document.readyState === 'loading') {
+            await new Promise(function (resolve) {
+                document.addEventListener('DOMContentLoaded', resolve, { once: true });
+            });
+        }
+
         try {
             await root.ChorOfflineSession.ready;
             if (store) {
