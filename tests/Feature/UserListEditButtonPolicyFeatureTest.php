@@ -238,6 +238,11 @@ final class UserListEditButtonPolicyFeatureTest extends TestCase
             $template,
             'Das rohe Sitzungsflag entscheidet nicht mehr über die Knöpfe einer Zeile.'
         );
+        $this->assertStringNotContainsString(
+            'can_manage_project_members',
+            $template,
+            'Und das zweite rohe Flag entscheidet nicht mehr über die Projektspalte.'
+        );
     }
 
     /**
@@ -286,5 +291,37 @@ final class UserListEditButtonPolicyFeatureTest extends TestCase
         $data = $this->renderData([$this->makeMember(500004, [0])]);
 
         $this->assertArrayNotHasKey('can_edit_users', $data);
+    }
+
+    /**
+     * Dasselbe für das zweite rohe Flag. `can_manage_project_members` ging bis
+     * hierher ebenfalls aus der Sitzung an die Vorlage und entschied dort
+     * zusammen mit `can_edit_member`, ob die Spalte "Laufendes Projekt" steht.
+     *
+     * Gegenüber der Antwort je Zeile war es redundant: Wer das Recht hält, bei
+     * dem ist canEditProjects() für jede aktive Zeile wahr, also auch canEdit(),
+     * also ist `can_edit_member` nicht leer. Jede Zeile der aktiven Liste ist
+     * aktiv, und `is_active` steht in User::LIST_COLUMNS - die Prüfung greift
+     * dort also wirklich. Damit steht die Regel wie beim Bearbeiten-Knopf an
+     * genau einer Stelle, statt daneben noch einmal roh aus der Sitzung.
+     */
+    public function testControllerNoLongerShipsTheRawProjectMemberFlag(): void
+    {
+        $_SESSION['user_id'] = 4711;
+        $_SESSION['can_manage_users'] = true;
+        $_SESSION['can_edit_users'] = false;
+        $_SESSION['can_manage_project_members'] = true;
+        $_SESSION['can_manage_own_voice_group'] = false;
+        $_SESSION['role_level'] = 80;
+        $_SESSION['voice_group_ids'] = [];
+
+        $data = $this->renderData([$this->makeMember(500005, [0])]);
+
+        $this->assertArrayNotHasKey('can_manage_project_members', $data);
+        $this->assertSame(
+            [500005 => true],
+            $data['can_edit_member'] ?? null,
+            'Die Spalte "Laufendes Projekt" hängt jetzt allein an dieser Antwort.'
+        );
     }
 }

@@ -84,7 +84,7 @@
     {% set _today = "now"|date("Y-m-d") %}
     {% set _running_total = projects|filter(p => not p.end_date or p.end_date|date("Y-m-d") >= _today)|length %}
     {% set _any_editable = can_edit_member is not empty %}
-    {% set show_projects = (can_manage_project_members or _any_editable) and not show_archived and _running_total > 0 %}
+    {% set show_projects = _any_editable and not show_archived and _running_total > 0 %}
     {% set column_count = 3 + (show_archived ? 0 : 1) + (show_projects ? 1 : 0) + 1 %}
 
     <section aria-label="Mitgliederliste">

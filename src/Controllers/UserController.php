@@ -131,8 +131,6 @@ class UserController
             $voiceGroups = $voiceGroups->filter(fn($vg) => in_array($vg->id, $myVgs));
         }
 
-        $canManageProjectMembers = $_SESSION['can_manage_project_members'] ?? false;
-
         ['success' => $success, 'error' => $error] = $this->takeFlash();
 
         // Get create form state
@@ -176,13 +174,16 @@ class UserController
             'voice_groups' => $voiceGroups,
             'sub_voices' => $subVoices,
             'projects' => $projects,
-            // Kein globales `can_edit_users` mehr: Ob eine Zeile bearbeitbar ist,
-            // steht in `can_edit_member` und kommt aus derselben Policy, die
-            // editForm() und update() vor dem Schreiben befragen. Das Flag hier
-            // war weder das eine noch das andere - für jede Sitzung ohne
-            // can_manage_users stand es hart auf `true`, und die Vorlage hing die
-            // Knöpfe jeder Zeile daran.
-            'can_manage_project_members' => $canManageProjectMembers,
+            // Kein rohes Sitzungsflag mehr: Ob eine Zeile bearbeitbar ist, steht in
+            // `can_edit_member` und kommt aus derselben Policy, die editForm() und
+            // update() vor dem Schreiben befragen. `can_edit_users` war weder das
+            // eine noch das andere - für jede Sitzung ohne can_manage_users stand
+            // es hart auf `true`, und die Vorlage hing die Knöpfe jeder Zeile
+            // daran. `can_manage_project_members` ging danach als einziges noch
+            // roh mit und entschied über die Spalte "Laufendes Projekt"; es war
+            // gegenüber `can_edit_member` redundant, denn wer das Recht hält, bei
+            // dem ist canEditProjects() für jede aktive Zeile wahr und damit auch
+            // canEdit(). Die Spalte hängt deshalb allein an dieser Antwort.
             // Die Freigabe des Projektfelds im Anlegen-Dialog kommt aus derselben
             // Policy wie die Schreibprüfung in create(). Die Vorlage setzte sie
             // zuvor selbst aus zwei Sitzungsschlüsseln zusammen.
