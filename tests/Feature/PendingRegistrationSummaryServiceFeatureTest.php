@@ -11,52 +11,40 @@ use App\Models\VoiceGroup;
 use App\Services\PendingRegistrationSummaryService;
 use App\Util\PasswordHasher;
 use Carbon\Carbon;
-use Dotenv\Dotenv;
-use Illuminate\Database\Capsule\Manager as Capsule;
 use PHPUnit\Framework\TestCase;
+use Tests\Unit\Bootstrap;
 
+/**
+ * Die Kennzahl "offene Anmeldungen" auf dem Dashboard.
+ *
+ * Die Klasse baute sich bis zur Antwort auf Lauf 116 ihre eigene Capsule - eine
+ * zweite PDO-Verbindung auf dieselbe Testdatenbank, neben der von
+ * Tests\Unit\Bootstrap. Ihre Fremdschlüssel-Prüfung beim Einfügen in
+ * `user_voice_groups` wartete damit auf Sperren, die die andere Verbindung in
+ * ihrer offenen Transaktion hielt, und lief nach 50 Sekunden in "Lock wait
+ * timeout exceeded". Rot wurde sie nur im parallelen Lauf und nur manchmal: Es
+ * hängt daran, welche Testklassen paratest in denselben Prozess legt, und das
+ * verschiebt sich mit jeder neuen Testdatei.
+ *
+ * Sie nimmt deshalb dieselbe Verbindung wie jede andere Feature-Testklasse. Die
+ * eigene Capsule brachte nichts, was Bootstrap nicht auch liefert - im
+ * Gegenteil: Ihr fehlten dessen Verbindungsoptionen, die MySQL-Sitzung stand
+ * damit auf der Systemzeitzone statt auf der App-Zeitzone.
+ */
 class PendingRegistrationSummaryServiceFeatureTest extends TestCase
 {
     use AudienceFixtures;
-    private static ?Capsule $capsule = null;
-
-    public static function setUpBeforeClass(): void
-    {
-        parent::setUpBeforeClass();
-        if (self::$capsule !== null) {
-            return;
-        }
-
-        $envPath = dirname(__DIR__, 2) . '/.env';
-        if (file_exists($envPath)) {
-            Dotenv::createImmutable(dirname(__DIR__, 2))->safeLoad();
-        }
-
-        $capsule = new Capsule();
-        $capsule->addConnection([
-            'driver' => 'mysql',
-            'host' => $_ENV['DB_HOST'] ?? $_SERVER['DB_HOST'] ?? 'db',
-            'database' => $_ENV['DB_DATABASE'] ?? $_SERVER['DB_DATABASE'] ?? 'db',
-            'username' => $_ENV['DB_USERNAME'] ?? $_SERVER['DB_USERNAME'] ?? 'db',
-            'password' => $_ENV['DB_PASSWORD'] ?? $_SERVER['DB_PASSWORD'] ?? 'db',
-            'charset' => 'utf8mb4',
-            'collation' => 'utf8mb4_unicode_ci',
-            'prefix' => '',
-        ]);
-        $capsule->setAsGlobal();
-        $capsule->bootEloquent();
-        self::$capsule = $capsule;
-    }
 
     protected function setUp(): void
     {
         parent::setUp();
-        self::$capsule?->connection()->beginTransaction();
+        Bootstrap::setupTestDatabase();
+        Bootstrap::getCapsule()?->connection()->beginTransaction();
     }
 
     protected function tearDown(): void
     {
-        $connection = self::$capsule?->connection();
+        $connection = Bootstrap::getCapsule()?->connection();
         if ($connection !== null && $connection->transactionLevel() > 0) {
             $connection->rollBack();
         }
@@ -73,7 +61,7 @@ class PendingRegistrationSummaryServiceFeatureTest extends TestCase
             'password' => PasswordHasher::hash('test123'),
             'is_active' => true,
         ]);
-        self::$capsule?->table('user_voice_groups')->insert([
+        Bootstrap::getCapsule()?->table('user_voice_groups')->insert([
             'user_id' => $user->id,
             'voice_group_id' => $group->id,
         ]);
