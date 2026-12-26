@@ -11,6 +11,7 @@ use App\Models\VoiceGroup;
 use App\Queries\ProjectQuery;
 use App\Services\NameFormatterService;
 use App\Util\PasswordHasher;
+use App\Util\ProjectCastingGroups;
 use Illuminate\Database\Capsule\Manager as Capsule;
 use PHPUnit\Framework\TestCase;
 use Tests\Unit\Bootstrap;
@@ -128,7 +129,7 @@ class ProjectMembersGroupedByVoiceFeatureTest extends TestCase
             ->getProjectMembersGroupedByVoice($this->projectId);
 
         $this->assertSame(
-            ['Sopran', 'Alt', ProjectQuery::NO_VOICE_GROUP_KEY],
+            ['Sopran', 'Alt', ProjectCastingGroups::NO_VOICE_GROUP_KEY],
             array_keys($grouped),
             'Stimmgruppen folgen der kanonischen Reihenfolge, "ohne Stimmgruppe" steht zuletzt.'
         );
@@ -176,10 +177,10 @@ class ProjectMembersGroupedByVoiceFeatureTest extends TestCase
         $grouped = (new ProjectQuery(new NameFormatterService()))
             ->getProjectMembersGroupedByVoice($this->projectId);
 
-        $this->assertSame([$this->id('claraAlt')], array_column($grouped['Alt'][ProjectQuery::NO_SUB_VOICE_KEY], 'id'));
-        $this->assertNull($grouped['Alt'][ProjectQuery::NO_SUB_VOICE_KEY][0]['sub_voice_name']);
+        $this->assertSame([$this->id('claraAlt')], array_column($grouped['Alt'][ProjectCastingGroups::NO_SUB_VOICE_KEY], 'id'));
+        $this->assertNull($grouped['Alt'][ProjectCastingGroups::NO_SUB_VOICE_KEY][0]['sub_voice_name']);
 
-        $ungrouped = $grouped[ProjectQuery::NO_VOICE_GROUP_KEY][ProjectQuery::NO_SUB_VOICE_KEY];
+        $ungrouped = $grouped[ProjectCastingGroups::NO_VOICE_GROUP_KEY][ProjectCastingGroups::NO_SUB_VOICE_KEY];
         $this->assertSame([$this->id('doraOhne')], array_column($ungrouped, 'id'));
         $this->assertNull($ungrouped[0]['voice_group_name']);
         $this->assertNull($ungrouped[0]['sub_voice_name']);

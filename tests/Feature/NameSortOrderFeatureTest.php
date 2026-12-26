@@ -4,11 +4,59 @@ declare(strict_types=1);
 
 namespace Tests\Feature;
 
+use App\Queries\ProjectQuery;
+use App\Queries\UserQuery;
+use App\Services\NameFormatterService;
+use Illuminate\Database\Capsule\Manager as Capsule;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
+use Tests\Unit\Bootstrap;
 
 final class NameSortOrderFeatureTest extends TestCase
 {
+    protected function setUp(): void
+    {
+        parent::setUp();
+        // Nur die Verbindung, keine Transaktion: Die Tests hier schreiben nichts.
+        // Die drei Abfrage-Tests lesen allein das SQL aus dem Protokoll, und die
+        // Sammlungs-Sortierung läuft auf einer Liste aus dem Arbeitsspeicher.
+        Bootstrap::setupTestDatabase();
+    }
+
+    /**
+     * Die ORDER BY-Klausel der Abfrage, die `users` liest.
+     *
+     * Beobachtet wird am Abfrage-Protokoll und nicht an einem Mitschnitt des
+     * Builders: Hier soll belegt sein, dass die Kennung bis in das SQL
+     * durchkommt, das die Datenbank wirklich bekommt.
+     */
+    private function orderClauseOfUserQuery(callable $run): string
+    {
+        $connection = Capsule::connection();
+        $connection->flushQueryLog();
+        $connection->enableQueryLog();
+
+        try {
+            $run();
+
+            $userQueries = array_values(array_filter(
+                $connection->getQueryLog(),
+                static fn (array $entry): bool => str_contains($entry['query'], 'from `users`')
+                    && str_contains($entry['query'], 'order by')
+            ));
+        } finally {
+            $connection->disableQueryLog();
+            $connection->flushQueryLog();
+        }
+
+        $this->assertNotSame([], $userQueries, 'Keine sortierte Abfrage auf `users` im Protokoll.');
+
+        $query = (string) $userQueries[0]['query'];
+        $position = strrpos($query, 'order by');
+
+        return $position === false ? '' : substr($query, $position);
+    }
+
     /**
      * @return array<int, array{0: string}>
      */
@@ -137,6 +185,93 @@ final class NameSortOrderFeatureTest extends TestCase
             'Statt einer eigenen Schleife über orderColumns() gehört hier '
                 . 'NameFormatterService::applyNameOrder() aufgerufen: '
                 . implode(', ', $offenders)
+        );
+    }
+
+    /**
+     * Namensvettern stehen in jeder Personenliste in derselben Reihenfolge.
+     *
+     * Die Namensreihenfolge war bis zur Antwort auf Lauf 116 die einzige Reihenfolge
+     * im Projekt ohne Gleichstandsbrecher: Zwei Mitglieder mit gleichem Vor- und
+     * Nachnamen - in einem Chor keine Seltenheit - überließen die Reihenfolge dem
+     * Treiber, und dieselbe Liste konnte zwischen zwei Aufrufen verschieden herum
+     * stehen. Für jede andere Liste haben frühere Läufe genau dafür die Kennung
+     * nachgezogen (SongQuery::forIndex(), ProgramQuery::forOverview(),
+     * VoiceGroupListQuery::listsForVoiceGroups(), ProjectQuery::findCurrentProjectId()).
+     *
+     * Geprüft werden beide Wege, die NameFormatterService anbietet: die Abfrage über
+     * applyNameOrder() und die Sammlungs-Sortierung über orderColumns(). Dass die
+     * Kennung in der Abfrage wirklich ankommt, zeigt das Abfrage-Protokoll - die
+     * Reihenfolge der Zeilen allein belegt es nicht, weil der Treiber die
+     * Namensvettern auch ohne Gleichstandsbrecher zufällig in Kennungsfolge liefern
+     * kann.
+     *
+     * Die Tests stehen hier und nicht in einer eigenen Datei: Das Thema ist dasselbe,
+     * und jede zusätzliche Testdatei verschiebt die Verteilung der Dateien auf die
+     * vier paratest-Prozesse. Diese Verteilung ist derzeit nicht gleichgültig - siehe
+     * den Befund zu den Testklassen mit eigener Datenbankverbindung.
+     */
+    public function testTheMemberListQueryCarriesTheTiebreaker(): void
+    {
+        $query = new UserQuery(new NameFormatterService());
+
+        $this->assertStringContainsString(
+            '`first_name` asc, `last_name` asc, `id` asc',
+            $this->orderClauseOfUserQuery(static fn () => $query->getActiveUsers()),
+            'Die Mitgliederliste braucht die Kennung als letzten Schlüssel.'
+        );
+    }
+
+    /**
+     * Derselbe Gleichstandsbrecher, auch wenn "Nachname Vorname" eingestellt ist:
+     * Er hängt an der Spaltenliste, nicht am Format.
+     */
+    public function testTheTiebreakerHoldsInTheOtherNameFormat(): void
+    {
+        $query = new UserQuery(new NameFormatterService('last_first'));
+
+        $this->assertStringContainsString(
+            '`last_name` asc, `first_name` asc, `id` asc',
+            $this->orderClauseOfUserQuery(static fn () => $query->getActiveUsers())
+        );
+    }
+
+    public function testTheProjectCastingQueryCarriesTheTiebreaker(): void
+    {
+        $query = new ProjectQuery(new NameFormatterService());
+        // Irgendein Projekt: Geprüft wird das SQL, nicht das Ergebnis.
+        $projectId = 1;
+
+        $this->assertStringContainsString(
+            '`first_name` asc, `last_name` asc, `id` asc',
+            $this->orderClauseOfUserQuery(static fn () => $query->getProjectMembers($projectId))
+        );
+    }
+
+    /**
+     * Die beiden Sammlungs-Sortierungen (AttendanceController,
+     * RegistrationController) gehen nicht über applyNameOrder(), sondern über
+     * orderColumns(). Sie brauchen denselben Gleichstandsbrecher, sonst sortiert
+     * dieselbe Personenliste je nach Seite anders.
+     */
+    public function testTheCollectionSortUsesTheSameTiebreaker(): void
+    {
+        $formatter = new NameFormatterService();
+
+        // Absteigend aufgereiht: Ohne Gleichstandsbrecher lässt die stabile Sortierung
+        // von PHP genau diese Reihenfolge stehen, und der Test läuft rot.
+        $namesakes = collect([
+            ['id' => 3, 'first_name' => 'Maria', 'last_name' => 'Zwilling'],
+            ['id' => 2, 'first_name' => 'Maria', 'last_name' => 'Zwilling'],
+            ['id' => 1, 'first_name' => 'Maria', 'last_name' => 'Zwilling'],
+        ]);
+
+        $sorted = $namesakes->sortBy($formatter->orderColumns())->values();
+
+        $this->assertSame(
+            [1, 2, 3],
+            $sorted->pluck('id')->all(),
+            'Die Sammlungs-Sortierung muss dieselbe Reihenfolge liefern wie die Abfrage.'
         );
     }
 

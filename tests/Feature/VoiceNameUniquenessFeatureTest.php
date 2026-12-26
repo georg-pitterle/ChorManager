@@ -19,7 +19,7 @@ use Twig\Loader\ArrayLoader;
  * Stimmgruppen- und Teilstimmennamen sind eindeutig.
  *
  * Die Besetzungsansicht der Auswertungen gruppiert nach dem Namen der Stimmgruppe
- * (ProjectQuery::getProjectMembersGroupedByVoice() nimmt ihn als Array-Schlüssel).
+ * (ProjectCastingGroups::build() nimmt ihn als Array-Schlüssel).
  * Gäbe es "Sopran" zweimal, stünden die Mitglieder beider Gruppen unter einer
  * Überschrift und die zweite Gruppe verschwände aus der Anzeige - ohne Fehler,
  * ohne Hinweis. Dasselbe gilt für zwei gleichnamige Teilstimmen einer Gruppe.

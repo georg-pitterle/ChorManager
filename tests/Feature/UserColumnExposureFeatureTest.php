@@ -332,4 +332,142 @@ class UserColumnExposureFeatureTest extends TestCase
         $this->assertSame($this->userIds['mitglied'], (int) $members->first()->id);
         $this->assertSame('Sopran', $members->first()->voiceGroups->first()->name);
     }
+
+    /**
+     * Der Wächter über die Aufzählung in listResults().
+     *
+     * Die Aufzählung oben nennt die geprüften Abfragen beim Namen, und genau das
+     * war dreimal die Lücke: Die Personenauswahl des Sponsorings, die
+     * Empfängervorschau des Newsletters und VoiceGroupListRows standen erst nicht
+     * darin und luden bis dahin die ganze Zeile samt Passwort-Hash. Jedes Mal fiel
+     * es erst in einem Review-Lauf auf, nicht in einem Testlauf.
+     *
+     * Dieselbe Begründung wie beim Wächter über DETAIL_COLUMNS weiter unten: Ohne
+     * ihn wäre die Aufzählung eine Momentaufnahme. Wer eine Mitglieder-Abfrage
+     * ergänzt, läuft hier auf und muss sie eintragen.
+     *
+     * Erkannt wird an zwei Merkmalen, weil eines allein jeweils eine Lücke lässt:
+     * am Docblock `@return Collection<int, User>` - der sagt die Absicht - und
+     * daran, dass der Rumpf überhaupt über `User::` lädt. Eine neue Methode ohne
+     * Docblock fällt damit nicht durch, und eine, die ihre Mitglieder über eine
+     * Beziehung statt über das Modell holt, ebenso wenig.
+     */
+    public function testEveryUserListQueryIsNamedInTheEnumeration(): void
+    {
+        $covered = array_keys($this->listResults());
+        $missing = [];
+
+        foreach (self::userListQueryMethods() as $method) {
+            if (!in_array($method, $covered, true)) {
+                $missing[] = $method;
+            }
+        }
+
+        $this->assertSame(
+            [],
+            $missing,
+            'Diese Abfragen reichen User-Modelle an die View-Schicht, stehen aber nicht '
+                . 'in listResults() und werden damit von keinem Wächter geprüft: '
+                . implode(', ', $missing)
+        );
+    }
+
+    /**
+     * Die Gegenrichtung: Die Aufzählung nennt keine Abfrage, die es nicht mehr gibt.
+     *
+     * Eine gestrichene Methode führt sonst zu einem Fehler, der nach einem kaputten
+     * Test aussieht statt nach einer erledigten Aufräumarbeit. Dienste außerhalb von
+     * src/Queries bleiben außen vor - VoiceGroupListRows steht bewusst mit in der
+     * Aufzählung.
+     *
+     * @return void
+     */
+    public function testTheEnumerationNamesNoQueryThatIsGone(): void
+    {
+        $known = self::userListQueryMethods();
+        $stale = [];
+
+        foreach (array_keys($this->listResults()) as $label) {
+            if (!str_starts_with($label, 'UserQuery::')
+                && !str_starts_with($label, 'ProjectQuery::')
+                && !str_starts_with($label, 'SponsoringQuery::')
+            ) {
+                continue;
+            }
+            if (!in_array($label, $known, true)) {
+                $stale[] = $label;
+            }
+        }
+
+        $this->assertSame(
+            [],
+            $stale,
+            'listResults() nennt Abfragen, die keine Mitgliederliste mehr liefern: '
+                . implode(', ', $stale)
+        );
+    }
+
+    /**
+     * Alle öffentlichen Methoden in src/Queries, die eine Sammlung von
+     * User-Modellen liefern, als `Klasse::methode`.
+     *
+     * @return list<string>
+     */
+    private static function userListQueryMethods(): array
+    {
+        $found = [];
+
+        foreach (glob(dirname(__DIR__, 2) . '/src/Queries/*.php') ?: [] as $file) {
+            $class = 'App\\Queries\\' . basename($file, '.php');
+            if (!class_exists($class)) {
+                continue;
+            }
+
+            $reflection = new \ReflectionClass($class);
+            foreach ($reflection->getMethods(\ReflectionMethod::IS_PUBLIC) as $method) {
+                if ($method->getDeclaringClass()->getName() !== $class || $method->isStatic()) {
+                    continue;
+                }
+
+                $returnType = $method->getReturnType();
+                if (!$returnType instanceof \ReflectionNamedType) {
+                    continue;
+                }
+                if (!str_ends_with($returnType->getName(), '\\Collection')) {
+                    continue;
+                }
+
+                if (!self::returnsUsers($method)) {
+                    continue;
+                }
+
+                $found[] = $reflection->getShortName() . '::' . $method->getName();
+            }
+        }
+
+        sort($found);
+
+        return $found;
+    }
+
+    /**
+     * Ob diese Methode Mitglieder liefert - am Docblock oder am Rumpf erkannt.
+     */
+    private static function returnsUsers(\ReflectionMethod $method): bool
+    {
+        $doc = (string) $method->getDocComment();
+        if (preg_match('/@return\\s+\\\\?(?:[A-Za-z\\\\]+\\\\)?Collection<[^,>]+,\\s*\\\\?(?:App\\\\Models\\\\)?User>/', $doc) === 1) {
+            return true;
+        }
+
+        $file = (string) $method->getFileName();
+        $lines = file($file) ?: [];
+        $body = implode('', array_slice(
+            $lines,
+            $method->getStartLine() - 1,
+            $method->getEndLine() - $method->getStartLine() + 1
+        ));
+
+        return str_contains($body, 'User::');
+    }
 }

@@ -11,6 +11,7 @@ use App\Models\VoiceGroup;
 use App\Queries\ProjectQuery;
 use App\Services\NameFormatterService;
 use App\Util\PasswordHasher;
+use App\Util\ProjectCastingGroups;
 use Illuminate\Database\Capsule\Manager as Capsule;
 use PHPUnit\Framework\TestCase;
 use Tests\Unit\Bootstrap;
@@ -113,7 +114,7 @@ class SubVoiceOrderingFeatureTest extends TestCase
             ->getProjectMembersGroupedByVoice($this->projectId);
 
         $actual = array_keys($grouped['Tenor']);
-        $this->assertSame(ProjectQuery::NO_SUB_VOICE_KEY, array_pop($actual), 'Ohne Teilstimme steht zuletzt.');
+        $this->assertSame(ProjectCastingGroups::NO_SUB_VOICE_KEY, array_pop($actual), 'Ohne Teilstimme steht zuletzt.');
 
         $this->assertSame($this->databaseOrder(), $actual);
     }

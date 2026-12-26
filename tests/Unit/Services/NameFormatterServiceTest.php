@@ -57,14 +57,20 @@ final class NameFormatterServiceTest extends TestCase
         $this->assertSame('', $service->formatPerson('Anna Müller'));
     }
 
-    public function testOrderColumnsFollowFormat(): void
+    /**
+     * Die Kennung steht als letzter Schlüssel dabei und bricht damit den
+     * Gleichstand zweier Namensvettern; welche Reihenfolge davor steht, entscheidet
+     * das eingestellte Format. Was daran hängt, hält
+     * NameOrderTiebreakerFeatureTest fest.
+     */
+    public function testOrderColumnsFollowFormatAndEndWithTheIdTiebreaker(): void
     {
         $this->assertSame(
-            ['first_name', 'last_name'],
+            ['first_name', 'last_name', 'id'],
             (new NameFormatterService('first_last'))->orderColumns()
         );
         $this->assertSame(
-            ['last_name', 'first_name'],
+            ['last_name', 'first_name', 'id'],
             (new NameFormatterService('last_first'))->orderColumns()
         );
     }
@@ -93,7 +99,7 @@ final class NameFormatterServiceTest extends TestCase
 
         $returned = (new NameFormatterService('last_first'))->applyNameOrder($recorder);
 
-        $this->assertSame(['last_name', 'first_name'], $recorder->ordered);
+        $this->assertSame(['last_name', 'first_name', 'id'], $recorder->ordered);
         $this->assertSame($recorder, $returned);
     }
 
@@ -113,6 +119,6 @@ final class NameFormatterServiceTest extends TestCase
 
         (new NameFormatterService('first_last'))->applyNameOrder($recorder);
 
-        $this->assertSame(['first_name', 'last_name'], $recorder->ordered);
+        $this->assertSame(['first_name', 'last_name', 'id'], $recorder->ordered);
     }
 }

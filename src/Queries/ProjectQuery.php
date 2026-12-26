@@ -8,22 +8,12 @@ use App\Models\Project;
 use App\Models\User;
 use App\Models\VoiceGroup;
 use App\Services\NameFormatterService;
-use App\Util\SubVoiceOrder;
-use App\Util\VoiceGroupOrder;
+use App\Util\ProjectCastingGroups;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Collection;
 
 class ProjectQuery
 {
-    /**
-     * Sammelschlüssel der Besetzungs-Gruppierung für Mitglieder ohne Stimmgruppe
-     * bzw. ohne Teilstimme. Der führende Unterstrich hält sie von echten
-     * Stimmgruppennamen getrennt; die deutschen Überschriften dazu setzt das
-     * Template, der Schlüssel selbst ist ein Bezeichner und bleibt englisch.
-     */
-    public const NO_VOICE_GROUP_KEY = '_no_voice_group';
-    public const NO_SUB_VOICE_KEY = '_no_sub_voice';
-
     private NameFormatterService $nameFormatter;
 
     public function __construct(NameFormatterService $nameFormatter)
@@ -165,6 +155,8 @@ class ProjectQuery
      * ohne die Zuordnung zu lösen: als Kandidat erscheint es ebenfalls nicht, weil
      * getUsersNotInProject() bereits Zugeordnete ausblendet. Es hinge damit still
      * am Projekt und ließe sich über die Oberfläche nicht mehr entfernen.
+     *
+     * @return Collection<int, User>
      */
     public function getProjectMembers(int $projectId): Collection
     {
@@ -265,6 +257,8 @@ class ProjectQuery
      * Alle Mitglieder, die dem Projekt noch nicht zugeordnet sind - archivierte
      * (deaktivierte) eingeschlossen. Ein archiviertes Mitglied darf einem Projekt
      * zugeordnet werden und wird mit der Zuordnung reaktiviert.
+     *
+     * @return Collection<int, User>
      */
     public function getUsersNotInProject(int $projectId): Collection
     {
@@ -283,6 +277,7 @@ class ProjectQuery
      * und das ist auch für dieses eingeschränkte Recht so gewollt.
      *
      * @param array<int> $voiceGroupIds
+     * @return Collection<int, User>
      */
     public function getUsersNotInProjectForVoiceGroups(int $projectId, array $voiceGroupIds): Collection
     {
@@ -390,66 +385,16 @@ class ProjectQuery
      * Die Projektbesetzung, nach Stimmgruppe und Teilstimme gruppiert, wie die
      * Besetzungsansicht der Auswertungen sie anzeigt.
      *
-     * Jedes Mitglied erscheint genau einmal: unter seiner ersten Stimmgruppe.
-     *
-     * Archivierte Mitglieder stehen mit in der Besetzung, gekennzeichnet über
-     * `is_active` je Zeile. Sie herauszufiltern hieß, dass die Mitgliederpflege
-     * des Projekts jemanden zeigte, den die Besetzung derselben Zuordnung
-     * verschwieg - zwei Seiten, zwei Antworten auf dieselbe Frage.
+     * Geladen wird hier, geformt in ProjectCastingGroups::build() - dort stehen
+     * auch die Sammelschlüssel und die beiden Sortierungen, und dort ist
+     * festgehalten, warum. Die Gliederung stand bis zur Antwort auf Lauf 116 in
+     * dieser Methode, also mitten in der Abfrageschicht, obwohl sie mit dem Laden
+     * nichts zu tun hat.
      *
      * @return array<string, array<string, list<array<string, mixed>>>>
      */
     public function getProjectMembersGroupedByVoice(int $projectId): array
     {
-        $users = $this->projectMembersQuery($projectId)->get();
-
-        $grouped = [];
-        foreach ($users as $user) {
-            // Die erste Stimmgruppe entscheidet über die Einordnung; ohne Stimmgruppe
-            // bzw. ohne Teilstimme greifen die Sammelschlüssel von oben.
-            $vgName = self::NO_VOICE_GROUP_KEY;
-            $svName = self::NO_SUB_VOICE_KEY;
-
-            // Die Relation sortiert nach voice_groups.id, "erste" ist damit eindeutig.
-            $voiceGroup = $user->voiceGroups->first();
-            if ($voiceGroup) {
-                $vgName = $voiceGroup->name;
-                // sub_voice_id steht in der Pivot-Tabelle user_voice_groups
-                $subVoiceId = $voiceGroup->pivot->sub_voice_id;
-                if ($subVoiceId) {
-                    $subVoice = $user->subVoices->firstWhere('id', $subVoiceId);
-                    if ($subVoice) {
-                        $svName = $subVoice->name;
-                    }
-                }
-            }
-
-            if (!isset($grouped[$vgName])) {
-                $grouped[$vgName] = [];
-            }
-            if (!isset($grouped[$vgName][$svName])) {
-                $grouped[$vgName][$svName] = [];
-            }
-            // Die Vorlage liest ein flaches Array, kein Modell - deshalb wird hier nur
-            // übernommen, was die Besetzungsansicht tatsächlich anzeigt.
-            $grouped[$vgName][$svName][] = [
-                'id' => $user->id,
-                'first_name' => $user->first_name,
-                'last_name' => $user->last_name,
-                'voice_group_name' => $vgName !== self::NO_VOICE_GROUP_KEY ? $vgName : null,
-                'sub_voice_name' => $svName !== self::NO_SUB_VOICE_KEY ? $svName : null,
-                // Die Vorlage kennzeichnet archivierte Mitglieder damit.
-                'is_active' => (bool) $user->is_active,
-            ];
-        }
-
-        // Stimmgruppen in die übliche SATB-Reihenfolge, "ohne Stimmgruppe" zuletzt
-        $grouped = VoiceGroupOrder::sortNameKeyedMap($grouped, [self::NO_VOICE_GROUP_KEY]);
-
-        // Teilstimmen in derselben Reihenfolge wie überall sonst, der Sammelschlüssel
-        // zuletzt. Vorher sortierte ksort() nach Bytefolge: Großbuchstaben vor
-        // Kleinbuchstaben, Umlaute hinter dem Z - anders als jede Auflistung, die aus
-        // der Datenbank kommt.
-        return SubVoiceOrder::sortNestedSubVoiceLevel($grouped, [self::NO_SUB_VOICE_KEY]);
+        return ProjectCastingGroups::build($this->projectMembersQuery($projectId)->get());
     }
 }

@@ -158,6 +158,8 @@ class UserQuery
      * Archiv hat mit getArchivedUsers() seine eigene Abfrage, beide sind
      * Hälften desselben Bestands. Wer "alle" las und die archivierten
      * Mitglieder miterwartete, bekam sie nie - ohne Fehler, ohne Hinweis.
+     *
+     * @return Collection<int, User>
      */
     public function getActiveUsers(): Collection
     {
@@ -166,6 +168,8 @@ class UserQuery
 
     /**
      * Die andere Hälfte: die archivierten (deaktivierten) Mitglieder.
+     *
+     * @return Collection<int, User>
      */
     public function getArchivedUsers(): Collection
     {
@@ -184,6 +188,7 @@ class UserQuery
      * der Liste.
      *
      * @param array<int> $voiceGroupIds
+     * @return Collection<int, User>
      */
     public function getUsersForVoiceGroups(array $voiceGroupIds): Collection
     {
@@ -228,6 +233,7 @@ class UserQuery
      * steht. Ein Schalter am Aufruf wäre an dieser Stelle leicht zu überlesen.
      *
      * @param array<int> $userIds
+     * @return Collection<int, User>
      */
     public function getUsersByIds(array $userIds): Collection
     {
@@ -259,6 +265,7 @@ class UserQuery
      * vollständig, siehe findIncludingArchived().
      *
      * @param array<int>|null $voiceGroupIds null = keine Einschränkung auf Stimmgruppen
+     * @return Collection<int, User>
      */
     private function orderedListQuery(int $isActive, ?array $voiceGroupIds = null): Collection
     {

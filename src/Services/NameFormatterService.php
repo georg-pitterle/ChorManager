@@ -70,13 +70,34 @@ class NameFormatterService
     /**
      * Column order for ORDER BY chains and collection sorts.
      *
+     * Die Kennung bricht den Gleichstand und steht deshalb als letzter Schlüssel
+     * dabei: Zwei Mitglieder mit gleichem Vor- und Nachnamen - in einem Chor keine
+     * Seltenheit - überließen die Reihenfolge sonst dem Treiber, und dieselbe
+     * Liste stand zwischen zwei Aufrufen verschieden herum. Dieselbe Entscheidung
+     * wie bei SongQuery::forIndex(), ProgramQuery::forOverview() und
+     * VoiceGroupListQuery::listsForVoiceGroups(); die Namensreihenfolge war die
+     * letzte im Projekt ohne Gleichstandsbrecher.
+     *
+     * Hier und nicht in applyNameOrder(): Die beiden Sammlungs-Sortierungen
+     * (AttendanceController, RegistrationController) gehen allein über diese
+     * Liste. Ergänzte die Abfrage-Methode die Kennung für sich, sortierte
+     * dieselbe Personenliste je nach Seite anders - also genau zwei Antworten auf
+     * eine Frage, und die zweite außerhalb jeder Prüfung.
+     *
+     * Die Spalte ist unqualifiziert wie die beiden Namensspalten. Das trägt auch
+     * über Relationen (TaskController sortiert `$project->users()`): Die
+     * Pivot-Tabellen `project_users`, `user_voice_groups` und `user_roles` führen
+     * keine Spalte `id`, der Name bleibt damit eindeutig.
+     *
      * @return array<int, string>
      */
     public function orderColumns(): array
     {
-        return $this->format === self::FORMAT_LAST_FIRST
+        $names = $this->format === self::FORMAT_LAST_FIRST
             ? ['last_name', 'first_name']
             : ['first_name', 'last_name'];
+
+        return [...$names, 'id'];
     }
 
     /**
