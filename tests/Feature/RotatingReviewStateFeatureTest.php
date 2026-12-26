@@ -18,6 +18,7 @@ use PHPUnit\Framework\TestCase;
 final class RotatingReviewStateFeatureTest extends TestCase
 {
     private string $statePath;
+    private string $repositoryPath = '';
 
     protected function setUp(): void
     {
@@ -30,6 +31,9 @@ final class RotatingReviewStateFeatureTest extends TestCase
     {
         if (is_file($this->statePath)) {
             unlink($this->statePath);
+        }
+        if ($this->repositoryPath !== '') {
+            exec('rm -rf ' . escapeshellarg($this->repositoryPath));
         }
 
         parent::tearDown();
@@ -117,12 +121,112 @@ final class RotatingReviewStateFeatureTest extends TestCase
     }
 
     /**
+     * Der Lauf prüft zuerst, was seit dem letzten Mal dazukam. Sein eigener Commit
+     * trägt die Zustandsdatei und darf nicht darunter sein.
+     */
+    public function testCommitsListsOnlyForeignCommitsSinceTheLastRun(): void
+    {
+        $this->createRepository();
+        $base = $this->commit('alt.txt', 'Alter Stand');
+        $this->commit('.claude/rotating-review-state.json', 'Code-Review');
+        $first = $this->commit('a.txt', 'Erstes Feature');
+        $second = $this->commit('b.txt', 'Zweites Feature');
+        $this->writeState(5, ['src/Models'], $base);
+
+        $this->assertSame(
+            $first . " Erstes Feature\n" . $second . ' Zweites Feature',
+            $this->invoke('commits')
+        );
+    }
+
+    /**
+     * Der Bezugspunkt fehlt in Dateien von früher, oder ein Commit ist nach einem
+     * Umschreiben der Historie weg. Dann zählt der letzte Lauf-Commit.
+     */
+    public function testCommitsFallsBackToTheLastCommitOfTheStateFile(): void
+    {
+        $this->createRepository();
+        $this->commit('alt.txt', 'Alter Stand');
+        $this->commit('.claude/rotating-review-state.json', 'Code-Review');
+        $new = $this->commit('a.txt', 'Neues Feature');
+
+        foreach ([null, str_repeat('0', 40)] as $recorded) {
+            $this->writeState(5, ['src/Models'], $recorded);
+            $this->assertSame($new . ' Neues Feature', $this->invoke('commits'));
+        }
+    }
+
+    /**
+     * Ein Klon mit --depth 1 kennt die neuen Commits nicht. Eine leere Liste hieße
+     * dort "nichts Neues" - genau so liefen die Läufe monatelang daran vorbei.
+     */
+    public function testCommitsRefusesAShallowClone(): void
+    {
+        $this->createRepository();
+        $this->commit('.claude/rotating-review-state.json', 'Code-Review');
+        $this->commit('a.txt', 'Neues Feature');
+        $shallow = $this->repositoryPath . '/shallow';
+        $this->git('clone -q --depth 1 ' . escapeshellarg('file://' . $this->repositoryPath) . ' ' . escapeshellarg($shallow));
+        $this->writeState(5, ['src/Models']);
+
+        $exitCode = 0;
+        $this->invoke('commits', $exitCode, $shallow);
+
+        $this->assertSame(1, $exitCode);
+    }
+
+    /**
+     * Verbucht wird der veröffentlichte Stand, nicht der eigene Arbeitscommit:
+     * Der wird vor dem Push zusammengefasst und ist danach unauffindbar.
+     */
+    public function testAdvanceRecordsThePublishedCommit(): void
+    {
+        $this->createRepository();
+        $published = $this->commit('a.txt', 'Neues Feature');
+        $this->git('update-ref refs/remotes/origin/main ' . $published);
+        $this->commit('b.txt', 'Zwischenstand des Laufs');
+        $this->writeState(5, ['src/Models']);
+
+        $this->invoke('advance');
+
+        $this->assertSame($published, $this->readState()['lastRun']['commit']);
+    }
+
+    private function createRepository(): void
+    {
+        $this->repositoryPath = sys_get_temp_dir() . '/rotating-review-repository-' . bin2hex(random_bytes(6));
+        mkdir($this->repositoryPath . '/.claude', 0755, true);
+        $this->git('init -q');
+    }
+
+    private function commit(string $file, string $subject): string
+    {
+        file_put_contents($this->repositoryPath . '/' . $file, $subject . bin2hex(random_bytes(4)));
+        $this->git('add ' . escapeshellarg($file));
+        $this->git('-c user.name=Test -c user.email=test@example.org -c commit.gpgsign=false commit -q -m '
+            . escapeshellarg($subject));
+
+        return $this->git('rev-parse HEAD');
+    }
+
+    private function git(string $arguments): string
+    {
+        $output = [];
+        $status = 1;
+        exec('git -C ' . escapeshellarg($this->repositoryPath) . ' ' . $arguments . ' 2>&1', $output, $status);
+        $this->assertSame(0, $status, implode("\n", $output));
+
+        return implode("\n", $output);
+    }
+
+    /**
      * @param list<string> $sections
      */
-    private function writeState(int $runNumber, array $sections): void
+    private function writeState(int $runNumber, array $sections, ?string $commit = null): void
     {
         file_put_contents($this->statePath, (string) json_encode([
             'runNumber' => $runNumber,
+            'lastRun' => ['commit' => $commit],
             'sections' => $sections,
         ]));
     }
@@ -138,12 +242,13 @@ final class RotatingReviewStateFeatureTest extends TestCase
         return $decoded;
     }
 
-    private function invoke(string $command, ?int &$exitCode = null): string
+    private function invoke(string $command, ?int &$exitCode = null, ?string $repositoryPath = null): string
     {
         $script = dirname(__DIR__, 2) . '/bin/rotating_review_state.php';
         $invocation = sprintf(
-            'ROTATING_REVIEW_STATE_PATH=%s %s %s %s 2>/dev/null',
+            'ROTATING_REVIEW_STATE_PATH=%s ROTATING_REVIEW_REPOSITORY_PATH=%s %s %s %s 2>/dev/null',
             escapeshellarg($this->statePath),
+            escapeshellarg($repositoryPath ?? $this->repositoryPath),
             escapeshellarg(PHP_BINARY),
             escapeshellarg($script),
             escapeshellarg($command)
