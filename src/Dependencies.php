@@ -1051,6 +1051,7 @@ return function (ContainerBuilder $containerBuilder) {
         OfficeDocumentCreator::class => function (ContainerInterface $c): OfficeDocumentCreator {
             return new OfficeDocumentCreator(
                 $c->get(FileService::class),
+                $c->get(FileFolderService::class),
                 $c->get(OfficeDiscovery::class),
                 dirname(__DIR__) . '/assets/office-templates',
                 $c->get(LoggerInterface::class)

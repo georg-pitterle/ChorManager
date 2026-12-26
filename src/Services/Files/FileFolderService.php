@@ -103,10 +103,10 @@ final class FileFolderService
 
     public function move(FileActor $actor, FileFolder $folder, FileFolder $target): FileFolder
     {
+        $this->requireLevel($actor, $folder, FileFolderShare::LEVEL_EDIT);
         if ($folder->isRoot()) {
             throw new FileManagementException('Teamordner lassen sich nicht verschieben.', 422);
         }
-        $this->requireLevel($actor, $folder, FileFolderShare::LEVEL_EDIT);
         $this->requireLevel($actor, $target, FileFolderShare::LEVEL_EDIT);
 
         if (in_array((int) $folder->id, $this->access->ancestry($target), true)) {

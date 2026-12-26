@@ -216,7 +216,8 @@ final class RouteAccessFeatureTest extends TestCase
         return $this->statusFor($name, ['user_id' => 1] + array_fill_keys($permissions, true)) === 204;
     }
 
-    private function isPublic(string $name): bool
+    /** Auch von ForeignRecordAccessFeatureTest gefragt. */
+    public static function isPublic(string $name): bool
     {
         return preg_match('#^(?:' . implode('|', self::PUBLIC_ROUTES) . ')$#', $name) === 1;
     }
@@ -225,7 +226,7 @@ final class RouteAccessFeatureTest extends TestCase
     {
         $wrong = [];
         foreach (array_keys(self::$routes) as $name) {
-            if (($this->statusFor($name, []) === 204) !== $this->isPublic($name)) {
+            if (($this->statusFor($name, []) === 204) !== self::isPublic($name)) {
                 $wrong[] = $name;
             }
         }
@@ -237,7 +238,7 @@ final class RouteAccessFeatureTest extends TestCase
     {
         $wrong = [];
         foreach (array_keys(self::$routes) as $name) {
-            if ($this->isPublic($name) || in_array($name, self::NEEDS_BOTH, true)) {
+            if (self::isPublic($name) || in_array($name, self::NEEDS_BOTH, true)) {
                 continue;
             }
 

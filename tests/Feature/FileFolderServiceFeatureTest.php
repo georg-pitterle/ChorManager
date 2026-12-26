@@ -141,6 +141,18 @@ class FileFolderServiceFeatureTest extends TestCase
         $this->assertSame((int) $roomy->id, $child->fresh()->parent_id);
     }
 
+    public function testStrangerDoesNotLearnThatFolderIsATeamFolder(): void
+    {
+        $stranger = $this->actor($this->createMember());
+
+        try {
+            $this->folders->move($stranger, $this->createFolder('Vorstand'), $this->createFolder('Ziel'));
+            $this->fail('Fremde verschieben einen Teamordner.');
+        } catch (FileManagementException $exception) {
+            $this->assertSame(404, $exception->status);
+        }
+    }
+
     public function testMoveNeedsEditOnSourceAndTargetAndRejectsCycles(): void
     {
         $editor = $this->createMember();

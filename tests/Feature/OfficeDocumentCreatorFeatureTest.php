@@ -41,26 +41,25 @@ class OfficeDocumentCreatorFeatureTest extends TestCase
         $this->tearDownFileFixtures();
     }
 
-    private function files(): FileService
+    private function creator(?\Closure $fetch = null): OfficeDocumentCreator
     {
         $access = new FileAccessService();
         $quota = new FileQuotaService($access, 0);
+        $folders = new FileFolderService($access, $quota, new NullLogger());
 
-        return new FileService(
+        $files = new FileService(
             $access,
-            new FileFolderService($access, $quota, new NullLogger()),
+            $folders,
             $quota,
             new FileStorageRegistry($this->storage()),
             new NullLogger(),
             1024 * 1024,
             10
         );
-    }
 
-    private function creator(?\Closure $fetch = null): OfficeDocumentCreator
-    {
         return new OfficeDocumentCreator(
-            $this->files(),
+            $files,
+            $folders,
             $this->discovery($fetch, null, $fetch !== null),
             self::TEMPLATE_DIR,
             new NullLogger()
@@ -129,6 +128,22 @@ class OfficeDocumentCreatorFeatureTest extends TestCase
             $this->assertSame(409, $exception->status);
         }
         $this->assertSame(1, FileVersion::query()->where('file_id', $first->id)->count());
+    }
+
+    public function testStrangerLearnsNothingAboutExistingNames(): void
+    {
+        [$owner, $folder] = $this->folderWithLevel(Share::LEVEL_EDIT);
+        $this->creator()->create($owner, $folder, 'text', 'Protokoll');
+        $stranger = $this->actor($this->createMember('Fremd'));
+
+        foreach (['Protokoll', 'Gibt es nicht'] as $name) {
+            try {
+                $this->creator()->create($stranger, $folder, 'text', $name);
+                $this->fail('Ohne Freigabe kein neues Dokument.');
+            } catch (FileManagementException $exception) {
+                $this->assertSame(404, $exception->status, $name);
+            }
+        }
     }
 
     public function testUnknownTypeAndEmptyNameAreRejected(): void

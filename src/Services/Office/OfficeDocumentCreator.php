@@ -5,8 +5,10 @@ declare(strict_types=1);
 namespace App\Services\Office;
 
 use App\Models\FileFolder;
+use App\Models\FileFolderShare;
 use App\Models\StoredFile;
 use App\Services\Files\FileActor;
+use App\Services\Files\FileFolderService;
 use App\Services\Files\FileManagementException;
 use App\Services\Files\FileNameCleaner;
 use App\Services\Files\FileService;
@@ -36,6 +38,7 @@ final class OfficeDocumentCreator
 
     public function __construct(
         private readonly FileService $files,
+        private readonly FileFolderService $folders,
         private readonly OfficeDiscovery $discovery,
         private readonly string $templateDir,
         private readonly LoggerInterface $logger
@@ -62,6 +65,10 @@ final class OfficeDocumentCreator
 
     public function create(FileActor $actor, FileFolder $folder, string $type, string $name): StoredFile
     {
+        // Vor allem anderen: Die Meldung zu einem vergebenen Namen verriete sonst auch
+        // Fremden, welche Dateien im Ordner liegen.
+        $this->folders->requireLevel($actor, $folder, FileFolderShare::LEVEL_UPLOAD);
+
         $definition = $this->availableTypes()[$type] ?? null;
         if ($definition === null) {
             throw new FileManagementException('Diesen Dokumenttyp gibt es nicht.', 422);
