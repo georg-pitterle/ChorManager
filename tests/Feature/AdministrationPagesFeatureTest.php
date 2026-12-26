@@ -100,8 +100,8 @@ final class AdministrationPagesFeatureTest extends TestCase
         $this->assertSame(2, $this->matchCount($page, '//input[@type="checkbox"][@name="can_manage_users"]'));
     }
 
-    /** Nach dem Einrichten muss die erste Person alles verwalten können. */
-    public function testTheFirstAdministratorHoldsTheManagementRights(): void
+    /** Nach dem Einrichten hält die erste Person jedes Recht, auch jedes künftige. */
+    public function testTheFirstAdministratorHoldsEveryPermission(): void
     {
         // Das Einrichten läuft nur ohne Mitglieder; die Transaktion nimmt das Löschen zurück.
         User::query()->delete();
@@ -121,11 +121,7 @@ final class AdministrationPagesFeatureTest extends TestCase
         $this->assertRedirect($response, '/dashboard');
         $role = User::where('email', $email)->firstOrFail()->roles()->firstOrFail();
         $missing = array_filter(Role::PERMISSIONS, static fn (string $permission): bool => !$role->{$permission});
-        // Beide gelten der eigenen Stimmgruppe und fehlen der Rolle seit ihrer Einführung.
-        $this->assertSame(
-            ['can_assign_own_voice_group_to_project', 'can_keep_voice_group_lists'],
-            array_values($missing)
-        );
+        $this->assertSame([], array_values($missing));
     }
 
     /** Sonst sperrte ein Klick in der Rollenmaske alle aus der Mitgliederverwaltung aus. */

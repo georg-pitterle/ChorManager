@@ -15,9 +15,10 @@ use Tests\Unit\Bootstrap;
  * Das Recht "Stimmgruppen-Listen führen" (can_keep_voice_group_lists).
  *
  * Es ist bewusst ein eigenes Recht und nicht "Eigene Stimmgruppe verwalten":
- * Jenes halten auch Admin, Vorstand, Kassier und Chorleitung, und die Listen
- * sollen nur die Stimmvertretungen sehen. Deshalb bekommt es auch keine
- * bestehende Rolle von selbst - weder per Migration noch bei der Einrichtung.
+ * Jenes halten auch Vorstand, Kassier und Chorleitung, und die Listen sollen
+ * nur die Stimmvertretungen sehen. Deshalb bekommt es keine bestehende Rolle
+ * per Migration. Ausgenommen ist die Admin-Rolle einer neuen Installation: Sie
+ * hält seit dem 26.12.2026 jedes Recht (AdministrationPagesFeatureTest).
  */
 final class RoleKeepVoiceGroupListsFeatureTest extends TestCase
 {
@@ -71,12 +72,5 @@ final class RoleKeepVoiceGroupListsFeatureTest extends TestCase
         $role = Role::create(['name' => 'Ohne Listenrecht ' . bin2hex(random_bytes(4)), 'hierarchy_level' => 10]);
 
         $this->assertFalse((bool) $role->fresh()?->can_keep_voice_group_lists);
-    }
-
-    public function testSetupDoesNotGrantTheRightToTheFirstAdmin(): void
-    {
-        $source = file_get_contents(dirname(__DIR__) . '/../src/Controllers/AuthController.php');
-        $this->assertIsString($source);
-        $this->assertStringNotContainsString('can_keep_voice_group_lists', $source);
     }
 }
