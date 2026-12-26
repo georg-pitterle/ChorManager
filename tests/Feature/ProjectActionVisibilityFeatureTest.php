@@ -147,15 +147,6 @@ class ProjectActionVisibilityFeatureTest extends TestCase
         $this->assertSame([], $data['memberManagedProjectIds'] ?? null);
     }
 
-    public function testProjectListGatesTheMemberLinkOnTheProjectItself(): void
-    {
-        $template = file_get_contents(dirname(__DIR__) . '/../templates/projects/index.twig');
-
-        // Das blosse Recht reicht nicht mehr aus: der Link haengt am konkreten Projekt.
-        $this->assertStringContainsString('project.id in memberManagedProjectIds', $template);
-        $this->assertStringNotContainsString('{% if session.can_manage_project_members %}', $template);
-    }
-
     /**
      * @return array<string,mixed>
      */
@@ -207,13 +198,5 @@ class ProjectActionVisibilityFeatureTest extends TestCase
 
         $this->assertTrue($this->evaluationRenderData($this->ownProjectId)['can_manage_members'] ?? null);
         $this->assertFalse($this->evaluationRenderData($this->foreignProjectId)['can_manage_members'] ?? null);
-    }
-
-    public function testEvaluationTemplateUsesThePolicyFlagInsteadOfTheBareRight(): void
-    {
-        $template = file_get_contents(dirname(__DIR__) . '/../templates/evaluations/project_members.twig');
-
-        $this->assertStringContainsString('{% if can_manage_members %}', $template);
-        $this->assertStringNotContainsString('{% if session.can_manage_project_members %}', $template);
     }
 }

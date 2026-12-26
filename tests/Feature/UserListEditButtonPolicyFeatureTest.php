@@ -216,64 +216,6 @@ final class UserListEditButtonPolicyFeatureTest extends TestCase
     }
 
     /**
-     * Die Vorlage selbst: Die Knöpfe je Zeile hängen an der Antwort der Policy,
-     * nicht am rohen Sitzungsflag. Ohne diesen Wächter wandert der Knopf beim
-     * nächsten Eingriff zurück auf `can_edit_users`, und beide Sackgassen oben
-     * sind wieder da - die Policy berechnet die Antwort dann weiterhin, nur
-     * sieht sie niemand.
-     */
-    public function testTemplateGatesRowActionsOnThePolicyAnswer(): void
-    {
-        $template = (string) file_get_contents(
-            dirname(__DIR__, 2) . '/templates/users/manage.twig'
-        );
-
-        $this->assertStringContainsString(
-            '{% set _may_edit = can_edit_member[user.id]|default(false) %}',
-            $template
-        );
-        $this->assertStringContainsString('{% elseif not _may_edit %}', $template);
-        $this->assertStringNotContainsString(
-            'can_edit_users',
-            $template,
-            'Das rohe Sitzungsflag entscheidet nicht mehr über die Knöpfe einer Zeile.'
-        );
-        $this->assertStringNotContainsString(
-            'can_manage_project_members',
-            $template,
-            'Und das zweite rohe Flag entscheidet nicht mehr über die Projektspalte.'
-        );
-    }
-
-    /**
-     * Eine nicht bearbeitbare Zeile zeigt nur den Grund, keinen Knopf.
-     *
-     * In der aktiven Liste folgt das Archivieren dem Bearbeiten: canDeactivate()
-     * verlangt canArchive(), das verlangt holdsProfileRight() und eine nicht
-     * ranghöhere Zielperson - also genau canEditProfile(), weil jede Zeile der
-     * Liste aktiv ist. Wer eine Zeile nicht bearbeiten darf, darf sie damit auch
-     * nicht archivieren. Der zweite Zweig trug dort trotzdem einen
-     * Archivieren-Knopf, der nur noch `disabled` sein konnte.
-     */
-    public function testANonEditableRowShowsOnlyTheReason(): void
-    {
-        $template = (string) file_get_contents(
-            dirname(__DIR__, 2) . '/templates/users/manage.twig'
-        );
-
-        $this->assertStringContainsString(
-            '<span class="d-block small text-muted user-archive-hint">{{ _archive_block_reason }}</span>',
-            $template,
-            'Statt des stets gesperrten Knopfes steht dort der Grund.'
-        );
-        $this->assertStringNotContainsString(
-            'class="btn btn-sm btn-outline-danger"',
-            $template,
-            'Kein Archivieren-Knopf je Zeile, der nur noch gesperrt sein kann.'
-        );
-    }
-
-    /**
      * Und der Controller schickt es nicht mehr mit. Zuvor stand `can_edit_users`
      * für jede Sitzung ohne can_manage_users auf hart `true` - ein Flag, das
      * genau dort log, wo die Policy längst zeilenweise antwortet.

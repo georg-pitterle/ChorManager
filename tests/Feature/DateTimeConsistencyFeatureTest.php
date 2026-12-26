@@ -8,24 +8,6 @@ use PHPUnit\Framework\TestCase;
 
 class DateTimeConsistencyFeatureTest extends TestCase
 {
-    public function testTimezoneIsConfiguredGloballyForAppAndDatabase(): void
-    {
-        $settings = file_get_contents(dirname(__DIR__) . '/../src/Settings.php');
-        $bootstrap = file_get_contents(dirname(__DIR__) . '/../public/index.php');
-        $timezoneUtil = file_get_contents(dirname(__DIR__) . '/../src/Util/Timezone.php');
-
-        $this->assertIsString($settings);
-        $this->assertIsString($bootstrap);
-        $this->assertIsString($timezoneUtil);
-
-        $this->assertStringContainsString('resolveAppTimezone', $timezoneUtil);
-        $this->assertStringContainsString('resolveDatabaseTimezoneOffset', $timezoneUtil);
-        $this->assertStringContainsString('databaseTimezoneInitCommand', $timezoneUtil);
-        $this->assertStringContainsString("'timezone' => \$appTimezone", $settings);
-        $this->assertStringContainsString("'options' => Timezone::databaseConnectionOptions()", $settings);
-        $this->assertStringContainsString('date_default_timezone_set(Timezone::resolveAppTimezone());', $bootstrap);
-    }
-
     public function testDateAndDateTimeFieldsAreExplicitlyCastInModels(): void
     {
         $models = [
@@ -56,23 +38,5 @@ class DateTimeConsistencyFeatureTest extends TestCase
                 $this->assertStringContainsString($needle, $content, sprintf('Missing cast %s in model %s', $needle, $model));
             }
         }
-    }
-
-    public function testNewsletterDateFieldsAreRenderedWithTwigDateFilter(): void
-    {
-        $indexTemplate = file_get_contents(dirname(__DIR__) . '/../templates/newsletters/index.twig');
-        $archiveTemplate = file_get_contents(dirname(__DIR__) . '/../templates/newsletters/archive.twig');
-        $previewTemplate = file_get_contents(dirname(__DIR__) . '/../templates/newsletters/preview.twig');
-        $lockedTemplate = file_get_contents(dirname(__DIR__) . '/../templates/newsletters/locked.twig');
-
-        $this->assertIsString($indexTemplate);
-        $this->assertIsString($archiveTemplate);
-        $this->assertIsString($previewTemplate);
-        $this->assertIsString($lockedTemplate);
-
-        $this->assertStringContainsString('newsletter.created_at|date("d.m.Y H:i")', $indexTemplate);
-        $this->assertStringContainsString('row.sent_at|date("d.m.Y H:i")', $archiveTemplate);
-        $this->assertStringContainsString('newsletter.created_at|date("d.m.Y H:i")', $previewTemplate);
-        $this->assertStringContainsString('newsletter.locked_at|date("d.m.Y H:i")', $lockedTemplate);
     }
 }

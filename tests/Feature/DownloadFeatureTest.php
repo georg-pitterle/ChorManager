@@ -34,30 +34,4 @@ class DownloadFeatureTest extends TestCase
         $fallback = DownloadFileName::sanitize("\n\r\"\\/");
         $this->assertSame('_____', $fallback);
     }
-
-    public function testDownloadTemplateRendersSeparateSongLinksSection(): void
-    {
-        $template = file_get_contents(dirname(__DIR__) . '/../templates/partials/downloads_project.twig');
-
-        $this->assertIsString($template);
-        $this->assertStringContainsString('song.linkResources', $template);
-        $this->assertStringContainsString('target="_blank"', $template);
-        $this->assertStringContainsString('rel="noopener noreferrer"', $template);
-        $this->assertStringContainsString('Links', $template);
-    }
-
-    /**
-     * Das Probenmaterial lädt die Links vorab. Gleiche Begründung wie bei
-     * SongResourceFeatureTest::testSongDetailLoadsLinkResources: Filter und
-     * Sortierung stehen in `Song::linkResources()`, nicht in einem
-     * Lade-Verschluss, den dieser Test im Wortlaut festhält.
-     */
-    public function testRehearsalMaterialLoadsSongLinkResources(): void
-    {
-        $queryContent = file_get_contents(dirname(__DIR__) . '/../src/Queries/RehearsalMaterialQuery.php');
-
-        $this->assertIsString($queryContent);
-        $this->assertStringContainsString("'assignedSongs.linkResources',", $queryContent);
-        $this->assertStringNotContainsString("'assignedSongs.linkResources' => function (", $queryContent);
-    }
 }

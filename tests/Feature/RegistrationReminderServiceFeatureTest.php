@@ -427,18 +427,4 @@ class RegistrationReminderServiceFeatureTest extends TestCase
             'Ein abgeschalteter Anlass darf den Termin nicht als erinnert markieren.'
         );
     }
-
-    public function testTriggerWiringExists(): void
-    {
-        $middlewarePipeline = file_get_contents(dirname(__DIR__) . '/../src/Middleware.php');
-        $this->assertIsString($middlewarePipeline);
-        $this->assertStringContainsString('RegistrationReminderMiddleware', $middlewarePipeline);
-
-        $this->assertFileExists(dirname(__DIR__) . '/../bin/send_registration_reminders.php');
-        $this->assertFileExists(dirname(__DIR__) . '/../src/Commands/SendRegistrationRemindersCommand.php');
-
-        $appSettings = file_get_contents(dirname(__DIR__) . '/../src/Controllers/AppSettingController.php');
-        $this->assertIsString($appSettings);
-        $this->assertStringContainsString('registration_reminder_days_before', $appSettings);
-    }
 }

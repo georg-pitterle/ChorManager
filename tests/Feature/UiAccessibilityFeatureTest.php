@@ -68,29 +68,6 @@ class UiAccessibilityFeatureTest extends TestCase
         $this->assertMatchesRegularExpression('/delay:\s*\d{3,}/', $script);
     }
 
-    public function testLayoutOffersSkipLinkToMainContent(): void
-    {
-        $layout = self::read('templates/layout.twig');
-
-        $this->assertStringContainsString('class="skip-link" href="#main-content"', $layout);
-        $this->assertStringContainsString('<main id="main-content"', $layout);
-        $this->assertStringContainsString('.skip-link', self::read('public/css/style.css'));
-    }
-
-    public function testTopbarLogoIsDecorativeBesideTheAppName(): void
-    {
-        $layout = self::read('templates/layout.twig');
-
-        $this->assertMatchesRegularExpression('/<img src="\/logo"\s+alt=""/', $layout);
-    }
-
-    public function testUserMenuTriggerHasAccessibleName(): void
-    {
-        $menu = self::read('templates/partials/navigation/user_menu.twig');
-
-        $this->assertMatchesRegularExpression('/id="userDropdown"\s+role="button"\s+aria-label="Benutzermenü"/', $menu);
-    }
-
     public function testIconOnlyControlsHaveAnAccessibleName(): void
     {
         $offenders = [];

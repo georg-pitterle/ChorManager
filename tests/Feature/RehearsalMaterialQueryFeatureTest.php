@@ -18,8 +18,7 @@ use Tests\Unit\Bootstrap;
  * Das Probenmaterial einer Person: die Abfrage hinter der Download-Seite und hinter
  * der Dateiliste von "Offline üben".
  *
- * Geprüft wurde sie bis hierher nur über ihren Quelltext
- * (DownloadFeatureTest::testRehearsalMaterialLoadsSongLinkResources). Dass sie
+ * Geprüft wurde sie bis hierher nur als Textsuche in ihrem Quelltext. Dass sie
  * genau die eigenen Projekte liefert, jedes einmal, und in derselben Reihenfolge
  * wie jede andere Projektliste, stand damit in keinem Test - obwohl beide
  * Aufrufer dasselbe Ergebnis zeigen müssen und der eine davon es an ein Gerät

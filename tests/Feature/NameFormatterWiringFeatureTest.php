@@ -12,16 +12,6 @@ use Twig\TwigFilter;
 
 final class NameFormatterWiringFeatureTest extends TestCase
 {
-    public function testDependenciesRegisterServiceAndTwigFilter(): void
-    {
-        $dependencies = file_get_contents(dirname(__DIR__) . '/../src/Dependencies.php');
-
-        $this->assertIsString($dependencies);
-        $this->assertStringContainsString('NameFormatterService::class', $dependencies);
-        $this->assertStringContainsString("'name_display_format'", $dependencies);
-        $this->assertStringContainsString("'person_name'", $dependencies);
-    }
-
     public function testPersonNameFilterRendersConfiguredOrder(): void
     {
         $formatter = new NameFormatterService(NameFormatterService::FORMAT_LAST_FIRST);
@@ -36,16 +26,5 @@ final class NameFormatterWiringFeatureTest extends TestCase
         ]);
 
         $this->assertSame('Müller, Anna', $rendered);
-    }
-
-    public function testSeedProvidesNameDisplayFormat(): void
-    {
-        $seed = file_get_contents(dirname(__DIR__) . '/../src/Services/DevSeedService.php');
-
-        $this->assertIsString($seed);
-        // Benannt, nicht ausgeschrieben: Seit der Nacharbeit zu Lauf 100 heißt
-        // der Schlüssel AppSetting::KEY_NAME_DISPLAY_FORMAT, und darauf prüft
-        // dieser Wächter - ein Vertipper im Seed wäre sonst wieder unsichtbar.
-        $this->assertStringContainsString('AppSetting::KEY_NAME_DISPLAY_FORMAT', $seed);
     }
 }

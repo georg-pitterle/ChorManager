@@ -126,13 +126,4 @@ class VoiceGroupDeleteImpactFeatureTest extends TestCase
         $this->assertSame(0, $data['group_member_counts'][(int) $this->group->id] ?? null);
         $this->assertSame(0, $data['sub_voice_member_counts'][(int) $this->subVoice->id] ?? null);
     }
-
-    public function testDeleteConfirmationTemplateShowsTheCount(): void
-    {
-        $template = file_get_contents(dirname(__DIR__, 2) . '/templates/voice_groups/index.twig');
-
-        $this->assertIsString($template);
-        $this->assertStringContainsString('group_member_counts', $template);
-        $this->assertStringContainsString('sub_voice_member_counts', $template);
-    }
 }

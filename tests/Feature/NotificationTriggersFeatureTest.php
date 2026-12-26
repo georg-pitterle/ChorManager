@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace Tests\Feature;
 
 use App\Controllers\TaskController;
+use App\Models\Activity;
+use App\Models\Comment;
 use App\Models\MailQueue;
 use App\Models\Project;
 use App\Models\Task;
@@ -140,6 +142,27 @@ final class NotificationTriggersFeatureTest extends TestCase
         $this->assertSame('task', $first->entity_type);
         $this->assertSame((int) $task->id, $first->entity_id);
         $this->assertSame((int) $this->anna->id, $first->actor_user_id);
+    }
+
+    /** Benachrichtigt wurde schon geprüft - gespeichert sein muss der Kommentar auch. */
+    public function testACommentIsStoredWithItsActivity(): void
+    {
+        $task = $this->makeTask('Programmheft', [$this->bernd->id]);
+
+        $this->controller()->addComment(
+            $this->makeRequest('POST', '/tasks/' . $task->id . '/comments', [
+                'content' => '<p>Der Saal ist reserviert.</p>',
+            ]),
+            $this->makeResponse(),
+            ['id' => (string) $task->id]
+        );
+
+        $onTask = ['entity_type' => 'task', 'entity_id' => $task->id, 'user_id' => $this->anna->id];
+        $this->assertSame(
+            ['<p>Der Saal ist reserviert.</p>'],
+            Comment::where($onTask)->pluck('comment')->all()
+        );
+        $this->assertSame(1, Activity::where($onTask + ['action' => 'commented'])->count());
     }
 
     /**

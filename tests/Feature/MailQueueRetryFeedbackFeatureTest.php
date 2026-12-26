@@ -33,12 +33,19 @@ class MailQueueRetryFeedbackFeatureTest extends TestCase
         parent::tearDown();
     }
 
-    public function testControllerDeclaresStrictTypes(): void
+    /** Die Übersicht erfährt über die Adresse, wie viele Mails neu eingereiht wurden. */
+    public function testRetryingAllDeadEntriesReportsTheirNumber(): void
     {
-        $source = file_get_contents(dirname(__DIR__, 2) . '/src/Controllers/MailQueueController.php');
+        $adminService = $this->createStub(MailQueueAdminService::class);
+        $adminService->method('retryAllDead')->willReturn(4);
+        [$logger] = $this->logger();
 
-        $this->assertIsString($source);
-        $this->assertStringContainsString('declare(strict_types=1);', $source);
+        $result = (new MailQueueController(new Twig(new ArrayLoader([])), $adminService, $logger))->retryAllDead(
+            $this->makeRequest('POST', '/admin/mail-queue/retry-all-dead'),
+            $this->makeResponse()
+        );
+
+        $this->assertRedirect($result, '/admin/mail-queue?retried=4');
     }
 
     public function testFailedRetryRedirectsWithAFlashMessageAndIsLogged(): void

@@ -230,16 +230,6 @@ final class OidcLogoutConfirmationFeatureTest extends TestCase
         $this->assertSame(self::POST_LOGOUT_URI . '?state=abc', $response->getHeaderLine('Location'));
     }
 
-    public function testThePostRouteIsRegistered(): void
-    {
-        $routes = (string) file_get_contents(dirname(__DIR__, 2) . '/src/Routes.php');
-
-        $this->assertStringContainsString(
-            "\$app->post(OidcEndpoints::LOGOUT, [UserinfoController::class, 'logout']);",
-            $routes
-        );
-    }
-
     /**
      * Der Knopf der Rückfrage schickt das Formular ab und landet per Weiterleitung
      * bei der Anwendung. Chrome prüft `form-action` auch auf diese Weiterleitung -

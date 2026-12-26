@@ -178,15 +178,4 @@ final class StoragePageFeatureTest extends TestCase
         $this->assertStringNotContainsString('kein Schreibzugriff', $body);
         $this->assertStringNotContainsString('alert-danger', $body);
     }
-
-    public function testRouteIsGatedByTheStorageRight(): void
-    {
-        $routes = (string) file_get_contents(dirname(__DIR__, 2) . '/src/Routes.php');
-
-        $this->assertMatchesRegularExpression(
-            "~get\\('/storage', \\[StorageController::class, 'index'\\]\\)\\s*"
-                . "->add\\(new RoleMiddleware\\(gates: \\['requiresStorageManagement'\\]\\)\\)~",
-            $routes
-        );
-    }
 }

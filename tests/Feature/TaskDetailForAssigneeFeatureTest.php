@@ -217,26 +217,6 @@ final class TaskDetailForAssigneeFeatureTest extends TestCase
     }
 
     /**
-     * Die Detailseite liegt nicht mehr in der Gruppe mit dem Rollen-Gate - die
-     * Entscheidung fällt im Controller, weil sie an der einzelnen Aufgabe
-     * hängt. Die schreibenden Wege bleiben dort, wo sie waren.
-     */
-    public function testOnlyTheWritingTaskRoutesCarryTheRoleGate(): void
-    {
-        $routes = (string) file_get_contents(dirname(__DIR__, 2) . '/src/Routes.php');
-
-        $this->assertStringContainsString(
-            "\$group->get('/tasks/{id:[0-9]+}', [TaskController::class, 'detail']);",
-            $routes
-        );
-        $this->assertStringNotContainsString(
-            "\$taskGroup->get('/{id:[0-9]+}', [TaskController::class, 'detail']);",
-            $routes
-        );
-        $this->assertStringContainsString("new RoleMiddleware(gates: ['requiresTaskManagement'])", $routes);
-    }
-
-    /**
      * @param array<string, bool> $modules
      */
     private function registry(array $modules = []): AttachmentAccessRegistry

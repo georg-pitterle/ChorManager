@@ -287,4 +287,19 @@ final class EventAllDayMultiDayFeatureTest extends TestCase
             ->index($this->makeRequest('GET', '/events', [], $query), $this->makeResponse())
             ->getBody();
     }
+
+    public function testCreatingAnEventStoresWhetherAttendanceIsTaken(): void
+    {
+        foreach (['Mit Liste' => ['attendance_required' => '1'], 'Ohne Liste' => []] as $title => $field) {
+            $title .= ' ' . bin2hex(random_bytes(3));
+            $this->create($field + [
+                'title' => $title,
+                'starts_at' => '2027-03-01',
+                'start_time' => '19:00',
+                'end_time' => '21:00',
+            ]);
+
+            $this->assertSame($field !== [], Event::where('title', $title)->firstOrFail()->attendance_required);
+        }
+    }
 }

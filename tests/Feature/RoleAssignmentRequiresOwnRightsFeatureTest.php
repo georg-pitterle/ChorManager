@@ -173,20 +173,6 @@ final class RoleAssignmentRequiresOwnRightsFeatureTest extends TestCase
         $this->assertNotContains($this->financeRole->id, $data['assignable_role_ids']);
     }
 
-    public function testTemplatesUseTheAssignableAndLockedRoles(): void
-    {
-        $root = dirname(__DIR__, 2);
-
-        $this->assertStringContainsString(
-            'locked_role_ids',
-            (string) file_get_contents($root . '/templates/partials/user_edit_form.twig')
-        );
-        $this->assertStringContainsString(
-            'assignable_role_ids',
-            (string) file_get_contents($root . '/templates/users/manage.twig')
-        );
-    }
-
     /**
      * @param list<int> $roleIds
      */

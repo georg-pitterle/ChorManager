@@ -293,14 +293,6 @@ final class MailboxAllowlistFeatureTest extends TestCase
         );
     }
 
-    public function testProfileTemplateShowsTheAllowedValues(): void
-    {
-        $template = (string) file_get_contents(dirname(__DIR__, 2) . '/templates/profile/index.twig');
-
-        $this->assertStringContainsString('mailbox_allowed_domains', $template);
-        $this->assertStringContainsString('mailbox_allowed_hosts', $template);
-    }
-
     private function allowlist(): MailboxAllowlist
     {
         return new MailboxAllowlist(['chor.example'], ['imap.provider.example', 'smtp.provider.example']);

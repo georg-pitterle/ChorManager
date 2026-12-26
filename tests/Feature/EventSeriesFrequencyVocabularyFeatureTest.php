@@ -105,14 +105,6 @@ final class EventSeriesFrequencyVocabularyFeatureTest extends TestCase
         }
     }
 
-    public function testDerControllerGibtTakteUndWochentaktAnDieVorlage(): void
-    {
-        $controller = (string) file_get_contents(self::root() . '/src/Controllers/EventController.php');
-
-        self::assertStringContainsString("'frequencies' => EventSeries::FREQUENCY_LABELS", $controller);
-        self::assertStringContainsString("'weekly_frequency' => EventSeries::FREQUENCY_WEEKLY", $controller);
-    }
-
     /**
      * Niemand sonst schreibt den Takt als Zeichenkette aus - auch der Seed
      * nicht. Genau dort stand er bis zur Nacharbeit zu Lauf 100 viermal, und

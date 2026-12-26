@@ -23,16 +23,4 @@ final class PollVoteExceptionNamesTheRealLimitTest extends TestCase
             (new PollVoteException(PollVoteException::ANSWER_TOO_LONG))->getMessage()
         );
     }
-
-    /**
-     * Gegenprobe zur Verankerung: Wäre die Zahl weiterhin fest eingetippt,
-     * bestünde der Test oben nur deshalb, weil beide Werte heute 500 lauten.
-     */
-    public function testTheMessageDoesNotRepeatTheNumberLiterally(): void
-    {
-        $source = file_get_contents(dirname(__DIR__, 3) . '/src/Services/PollVoteException.php');
-
-        $this->assertIsString($source);
-        $this->assertStringContainsString('PollTextAnswer::MAX_LENGTH', $source);
-    }
 }

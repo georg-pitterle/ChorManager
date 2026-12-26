@@ -24,7 +24,7 @@ use Tests\Unit\Bootstrap;
  *
  * Beide Controller öffneten die Transaktion selbst (`beginTransaction`, `commit`,
  * `rollBack` von Hand). Die Regeln bewachen weiter AttendanceSaveRobustnessFeatureTest,
- * AttendanceFeatureTest und RegistrationProxyFeatureTest über den Controller; dieser
+ * AttendanceAccessRulesFeatureTest und RegistrationProxyFeatureTest über den Controller; dieser
  * Test hält nur den Fehlerweg fest: Wirft der Dienst, kommt "Fehler beim Speichern"
  * zurück, und nichts steht in der Datenbank.
  */

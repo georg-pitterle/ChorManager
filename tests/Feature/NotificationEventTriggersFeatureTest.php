@@ -303,6 +303,35 @@ final class NotificationEventTriggersFeatureTest extends TestCase
         );
     }
 
+    /** Auch die Absage einer ganzen Serie ist eine Mail je Person, nicht eine je Termin. */
+    public function testADeletedSeriesNotifiesItsAudienceOnce(): void
+    {
+        $anchor = $this->createSeriesViaController();
+        $this->clearQueue();
+
+        $this->eventSeriesController([
+            'view' => $this->createStub(Twig::class),
+            'notificationService' => new NotificationService(
+                new MailQueueService(),
+                Twig::create(dirname(__DIR__, 2) . '/templates'),
+                new NullLogger(),
+                []
+            ),
+        ])->delete(
+            $this->makeRequest('POST', '/events/' . $anchor->id . '/delete-series'),
+            $this->makeResponse(),
+            ['id' => (string) $anchor->id]
+        );
+
+        $this->assertSame(0, Event::where('series_id', $anchor->series_id)->count());
+        $this->assertSame(1, $this->queuedCount());
+        $this->assertSame(
+            NotificationType::EVENT_CANCELLED,
+            $this->firstQueued()->payload_json['notification_type']
+        );
+        $this->assertSame('Abgesagt: ' . $anchor->title, $this->firstQueued()->subject);
+    }
+
     public function testAPrivateNoteIsNotSentAround(): void
     {
         $event = $this->createEventViaController();

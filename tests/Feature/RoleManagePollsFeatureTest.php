@@ -50,16 +50,6 @@ final class RoleManagePollsFeatureTest extends TestCase
         $this->assertSame(1, $flags['can_manage_polls']);
     }
 
-    public function testRolesTemplateOffersCheckboxInBothModals(): void
-    {
-        $template = file_get_contents(dirname(__DIR__) . '/../templates/roles/index.twig')
-            . file_get_contents(dirname(__DIR__) . '/../templates/roles/_overview.twig');
-        $this->assertStringContainsString('id="can_manage_polls"', $template);
-        $this->assertStringContainsString('id="edit_can_manage_polls"', $template);
-        $this->assertStringContainsString('name="can_manage_polls"', $template);
-        $this->assertStringContainsString('data-polls="', $template);
-    }
-
     public function testCatalogListsTheRightOnlyWithTheModule(): void
     {
         $entry = ['key' => 'can_manage_polls', 'label' => 'Umfragen verwalten'];
@@ -95,11 +85,5 @@ final class RoleManagePollsFeatureTest extends TestCase
         $role = Role::create(['name' => 'Ohne Umfragerecht ' . bin2hex(random_bytes(4)), 'hierarchy_level' => 10]);
 
         $this->assertFalse((bool) $role->fresh()?->can_manage_polls);
-    }
-
-    public function testSetupGrantsTheRightToTheFirstAdmin(): void
-    {
-        $source = (string) file_get_contents(dirname(__DIR__) . '/../src/Controllers/AuthController.php');
-        $this->assertStringContainsString("'can_manage_polls' => 1", $source);
     }
 }

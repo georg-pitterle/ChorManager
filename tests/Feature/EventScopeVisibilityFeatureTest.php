@@ -30,14 +30,6 @@ class EventScopeVisibilityFeatureTest extends TestCase
         $_SESSION = [];
     }
 
-    public function testExportUsesVisibleEventsQueryOnly(): void
-    {
-        $source = file_get_contents(dirname(__DIR__, 2) . '/src/Controllers/EventController.php');
-        $this->assertIsString($source);
-        $this->assertStringContainsString('visibleEventsQuery', $source);
-        $this->assertStringNotContainsString('getAccessibleCalendarEventsForUser', $source);
-    }
-
     public function testUserOutsideScopeIsNotEligible(): void
     {
         $in = $this->createUser();

@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace Tests\Unit\Services;
 
 use App\Services\MailCredentialCryptoService;
+use Monolog\Handler\TestHandler;
+use Monolog\Logger;
 use PHPUnit\Framework\TestCase;
 use RuntimeException;
 
@@ -266,6 +268,29 @@ class MailCredentialCryptoServiceTest extends TestCase
 
         $this->expectException(RuntimeException::class);
         $newService->decrypt($encryptedWithOldKey);
+    }
+
+    /** Ohne den Eintrag wüsste niemand, dass ein Schlüsselwechsel Postfächer ausgesperrt hat. */
+    public function testAFailedDecryptionIsLoggedWithoutTheSecret(): void
+    {
+        $encrypted = (new MailCredentialCryptoService())->encrypt('unreachable');
+        $this->setEnv(self::ENV_KEY, self::randomKey());
+        $handler = new TestHandler();
+
+        try {
+            (new MailCredentialCryptoService(new Logger('test', [$handler])))->decrypt($encrypted);
+            $this->fail('Mit fremdem Schlüssel entschlüsselt.');
+        } catch (RuntimeException) {
+            // erwartet
+        }
+
+        $this->assertCount(1, $handler->getRecords());
+        $this->assertSame([
+            'event' => 'mail_credential.decrypt.failed',
+            'key_env' => self::ENV_KEY,
+            'key_id' => explode(':', $encrypted)[1],
+            'has_previous_key' => false,
+        ], $handler->getRecords()[0]->context);
     }
 
     public function testConstructorThrowsWhenPreviousKeyIsMalformed(): void

@@ -77,19 +77,6 @@ class TaskFeatureTest extends TestCase
     }
 
     /**
-     * Test routes are properly defined in Routes.php
-     */
-    public function testTaskRoutesExist(): void
-    {
-        $routesContent = file_get_contents(dirname(__DIR__) . '/../src/Routes.php');
-        $this->assertIsString($routesContent);
-        $this->assertStringContainsString("'/{project_id:[0-9]+}/tasks'", $routesContent);
-        $this->assertStringContainsString("'/tasks'", $routesContent);
-        $this->assertStringContainsString("'/{id:[0-9]+}/comments'", $routesContent);
-        $this->assertStringContainsString("'/{id:[0-9]+}/attachments'", $routesContent);
-    }
-
-    /**
      * Test task routes have proper middleware protection
      */
     public function testTaskRoutesHaveMiddleware(): void
@@ -100,20 +87,6 @@ class TaskFeatureTest extends TestCase
         $taskMiddlewareSignature = "new RoleMiddleware(gates: ['requiresTaskManagement'])";
         $this->assertStringContainsString($taskMiddlewareSignature, $routesContent);
         $this->assertGreaterThanOrEqual(2, substr_count($routesContent, $taskMiddlewareSignature));
-    }
-
-    public function testTaskControllerDoesNotGrantAccessByProjectMembershipAlone(): void
-    {
-        $controllerContent = file_get_contents(dirname(__DIR__) . '/../src/Controllers/TaskController.php');
-
-        // Die Prüfung gilt der Zugriffsentscheidung, nicht dem ganzen Controller: Die
-        // Zuweisungsprüfung in resolveAssignedUserId() fragt die Projektmitglieder
-        // ebenfalls ab, entscheidet damit aber über das Ziel einer Zuweisung und nie
-        // über Zugriff. Deshalb wird hier gezielt hasTaskAccess() isoliert.
-        $this->assertStringNotContainsString('users()', $this->methodBody('hasTaskAccess'));
-        $this->assertStringContainsString('return $canManageTasks;', $controllerContent);
-        $this->assertStringNotContainsString('can_manage_master_data', $controllerContent);
-        $this->assertStringNotContainsString('can_manage_users', $controllerContent);
     }
 
     /**
@@ -160,20 +133,6 @@ class TaskFeatureTest extends TestCase
             $member->delete();
             $_SESSION = [];
         }
-    }
-
-    /**
-     * Quelltext genau einer Methode des TaskControllers, damit sich eine Prüfung auf
-     * die Zugriffsentscheidung beschränken lässt statt auf die ganze Datei.
-     */
-    private function methodBody(string $method): string
-    {
-        $reflection = new \ReflectionMethod(TaskController::class, $method);
-        $lines = (array) file((string) $reflection->getFileName());
-        $start = (int) $reflection->getStartLine() - 1;
-        $length = (int) $reflection->getEndLine() - $start;
-
-        return implode('', array_slice($lines, $start, $length));
     }
 
     public function testTaskControllerSanitizesHtmlDescriptions(): void
@@ -430,19 +389,6 @@ class TaskFeatureTest extends TestCase
         ]);
     }
 
-    public function testProjectsTemplateShowsPlanningLinkOnlyWithTaskRelatedPermissions(): void
-    {
-        $templateContent = file_get_contents(dirname(__DIR__) . '/../templates/projects/index.twig');
-
-        $this->assertStringContainsString(
-            '{% set can_plan = settings.modules.tasks and session.can_manage_tasks %}',
-            $templateContent
-        );
-        $this->assertStringNotContainsString('session.can_manage_master_data', $templateContent);
-        $this->assertStringNotContainsString('session.can_manage_users', $templateContent);
-        $this->assertStringNotContainsString('project.id in userProjectIds', $templateContent);
-    }
-
     /**
      * Die Aufgabenverwaltung hat kein Ersatzrecht: Weder Mitglieder- noch
      * Stammdatenverwaltung öffnen sie. Die Verhaltenstests darunter prüfen
@@ -549,22 +495,6 @@ class TaskFeatureTest extends TestCase
             RoleMiddleware::class,
             new RoleMiddleware(gates: ['requiresTaskManagement'])
         );
-    }
-
-    public function testTaskTemplatesUseTinymceAndHtmlRenderingForDescription(): void
-    {
-        $tasksTemplate = file_get_contents(dirname(__DIR__) . '/../templates/projects/tasks.twig');
-        $detailTemplate = file_get_contents(dirname(__DIR__) . '/../templates/projects/task_detail.twig');
-
-        $this->assertIsString($tasksTemplate);
-        $this->assertIsString($detailTemplate);
-        $this->assertStringContainsString('tinymce-editor', $tasksTemplate);
-        $this->assertStringContainsString('id="description"', $tasksTemplate);
-        $this->assertStringContainsString('tinymce-editor', $detailTemplate);
-        $this->assertStringContainsString('id="editTaskDescription"', $detailTemplate);
-        $this->assertStringContainsString('{{ task.description|raw }}', $detailTemplate);
-        $this->assertStringContainsString('task-description-html', $detailTemplate);
-        $this->assertStringNotContainsString('{{ task.description|nl2br }}', $detailTemplate);
     }
 
     /**
@@ -775,57 +705,6 @@ class TaskFeatureTest extends TestCase
         foreach (['Hoch', 'Mittel', 'dringend', ''] as $unknown) {
             $this->assertSame(Task::PRIORITY_MEDIUM, $validatePriority->invoke($instance, $unknown));
         }
-    }
-
-    /**
-     * Test task index loads comment counts
-     */
-    public function testTaskIndexLoadsCommentCounts(): void
-    {
-        $controllerContent = file_get_contents(dirname(__DIR__) . '/../src/Controllers/TaskController.php');
-
-        // Check withCount for comments
-        $this->assertStringContainsString("withCount('comments')", $controllerContent);
-    }
-
-    /**
-     * Test dev seed includes task-related tables
-     */
-    public function testDevSeedServiceHandlesTaskTables(): void
-    {
-        $seedContent = file_get_contents(dirname(__DIR__) . '/../src/Services/DevSeedService.php');
-
-        // Dass der Reset die Aufgaben-Tabellen leert, prüft DevSeedResetCoverageFeatureTest für alle Tabellen.
-
-        // Check task seed methods are wired in run flow
-        $this->assertStringContainsString("'task_activities' => 0", $seedContent);
-        $this->assertStringContainsString("'task_comments' => 0", $seedContent);
-        $this->assertStringContainsString("'task_attachments' => 0", $seedContent);
-        $this->assertStringContainsString('$tasks = $this->seedTasks($projects, $users[\'active\']);', $seedContent);
-        $this->assertStringContainsString('$this->seedTaskActivities($tasks, $users[\'active\']);', $seedContent);
-        $this->assertStringContainsString('$this->seedTaskComments($tasks, $users[\'active\']);', $seedContent);
-        $this->assertStringContainsString('$this->seedTaskAttachments($tasks, 40);', $seedContent);
-    }
-
-    /**
-     * Test updateStatus method validates status input and returns JSON
-     */
-    public function testUpdateStatusMethodValidatesAndReturnsJson(): void
-    {
-        $controllerContent = file_get_contents(dirname(__DIR__) . '/../src/Controllers/TaskController.php');
-
-        $this->assertStringContainsString('updateStatus', $controllerContent);
-        $this->assertStringContainsString("'Content-Type', 'application/json'", $controllerContent);
-        $this->assertStringContainsString("'success' => true", $controllerContent);
-        $this->assertStringContainsString("'success' => false", $controllerContent);
-        $this->assertStringContainsString('validateStatus', $controllerContent);
-
-        // Must NOT use DB facade (no facade application set in this app)
-        $this->assertStringNotContainsString('Illuminate\\Support\\Facades\\DB', $controllerContent);
-        // Must use Capsule::connection()->transaction() pattern - seit dem Umzug im TaskWriteService
-        $serviceContent = file_get_contents(dirname(__DIR__) . '/../src/Services/TaskWriteService.php');
-        $this->assertIsString($serviceContent);
-        $this->assertStringContainsString('Capsule::connection()->transaction(', $serviceContent);
     }
 
     /**

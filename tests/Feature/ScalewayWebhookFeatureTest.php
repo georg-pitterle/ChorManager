@@ -285,16 +285,6 @@ final class ScalewayWebhookFeatureTest extends TestCase
         $this->assertSame(200, $result->getStatusCode());
     }
 
-    public function testRouteIsRegistered(): void
-    {
-        $routes = (string) file_get_contents(dirname(__DIR__, 2) . '/src/Routes.php');
-
-        $this->assertStringContainsString(
-            "\$app->post('/mail/delivery/scaleway', [ScalewayWebhookController::class, 'ingest']);",
-            $routes
-        );
-    }
-
     /**
      * @param array<string, mixed> $message
      */

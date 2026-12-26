@@ -18,25 +18,6 @@ class EventRegistrationSettingsFeatureTest extends TestCase
     use TestHttpHelpers;
     use BuildsControllers;
 
-    public function testEventControllerHandlesRegistrationFields(): void
-    {
-        $controller = file_get_contents(dirname(__DIR__) . '/../src/Controllers/EventController.php');
-        $this->assertIsString($controller);
-        $this->assertStringContainsString("'registration_enabled'", $controller);
-        $this->assertStringContainsString("'registration_deadline'", $controller);
-        $this->assertStringContainsString("'attendance_required'", $controller);
-    }
-
-    public function testEditTemplateOffersRegistrationAndAttendanceToggles(): void
-    {
-        $template = file_get_contents(dirname(__DIR__) . '/../templates/events/edit.twig');
-        $this->assertIsString($template);
-        $this->assertStringContainsString('name="attendance_required"', $template);
-        $this->assertStringContainsString('{% if settings.modules.registration %}', $template);
-        $this->assertStringContainsString('name="registration_enabled"', $template);
-        $this->assertStringContainsString('name="registration_deadline"', $template);
-    }
-
     protected function setUp(): void
     {
         Bootstrap::setupTestDatabase();

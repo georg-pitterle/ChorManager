@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Tests\Feature;
 
-use App\Controllers\UserController;
 use App\Models\AppSetting;
 use App\Models\InvitationToken;
 use App\Models\MailQueue;
@@ -180,16 +179,6 @@ final class UserBulkInviteFeatureTest extends TestCase
         $this->assertStringContainsString('width="200"', $this->enqueuedBodies[0]);
         $this->assertStringContainsString('height="50"', $this->enqueuedBodies[0]);
         $this->assertStringNotContainsString('height:56px', $this->enqueuedBodies[0]);
-    }
-
-    public function testTheRouteIsRegisteredInsideTheUserGroup(): void
-    {
-        $routes = (string) file_get_contents(dirname(__DIR__, 2) . '/src/Routes.php');
-
-        $this->assertStringContainsString(
-            "\$userGroup->post('/bulk-invite', [UserController::class, 'bulkInvite']);",
-            $routes
-        );
     }
 
     private function createMember(int $isActive = 1): User

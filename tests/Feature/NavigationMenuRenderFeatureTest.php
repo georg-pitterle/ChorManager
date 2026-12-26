@@ -94,21 +94,6 @@ class NavigationMenuRenderFeatureTest extends TestCase
         );
     }
 
-    public function testWiringAndLayoutUseBuilder(): void
-    {
-        $deps = file_get_contents(dirname(__DIR__) . '/../src/Dependencies.php');
-        $this->assertIsString($deps);
-        $this->assertStringContainsString("'navigation'", $deps);
-        $this->assertStringContainsString('NavigationBuilder', $deps);
-
-        $layout = file_get_contents(dirname(__DIR__) . '/../templates/layout.twig');
-        $this->assertIsString($layout);
-        $this->assertStringContainsString('include("partials/navigation/sidebar.twig"', $layout);
-        $this->assertStringNotContainsString('navbarsExampleDefault', $layout);
-        $this->assertStringNotContainsString('can_show_events', $layout);
-        $this->assertStringNotContainsString('can_show_admin', $layout);
-    }
-
     public function testOldNavPartialsRemoved(): void
     {
         foreach (['menu', 'events', 'areas', 'admin', 'evaluations', 'dashboard'] as $partial) {

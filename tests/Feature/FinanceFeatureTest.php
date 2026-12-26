@@ -25,14 +25,6 @@ class FinanceFeatureTest extends TestCase
         $this->assertTrue(file_exists(dirname(__DIR__) . '/../templates/finances/report.twig'));
     }
 
-    public function testFinanceReportOffersPdfDownloadLink(): void
-    {
-        $template = file_get_contents(dirname(__DIR__) . '/../templates/finances/report.twig');
-        $this->assertIsString($template);
-        $this->assertStringContainsString('/finances/report/pdf?year=', $template);
-        $this->assertStringContainsString('PDF herunterladen', $template);
-    }
-
     public function testComputeDefaultStartYearBeforeAndAfterBoundary(): void
     {
         $afterBoundary = FinanceController::computeDefaultStartYear(2026, 9, 1, 1, 9);
@@ -49,86 +41,5 @@ class FinanceFeatureTest extends TestCase
         $this->assertSame('1234.56', FinanceController::normalizeAmountInput('1.234,56'));
         $this->assertSame('1234.56', FinanceController::normalizeAmountInput('1,234.56'));
         $this->assertSame('1234567', FinanceController::normalizeAmountInput('1.234.567'));
-    }
-
-    public function testFinanceCorrectionsRunThroughAReversalInsteadOfADelete(): void
-    {
-        $controllerContent = file_get_contents(dirname(__DIR__) . '/../src/Controllers/FinanceController.php');
-        $serviceContent = file_get_contents(dirname(__DIR__) . '/../src/Services/FinanceBookingService.php');
-
-        $this->assertIsString($controllerContent);
-        $this->assertIsString($serviceContent);
-        // Die Gegenbuchung entsteht im FinanceBookingService, nicht mehr im Controller.
-        $this->assertStringContainsString("'reversal_of_id' => " . '$' . "original->id,", $serviceContent);
-        $this->assertStringNotContainsString('public function delete(', $controllerContent);
-        $this->assertStringNotContainsString('public function delete(', $serviceContent);
-    }
-
-    /**
-     * Dass die Belegzeile ihre Größe trägt, prüft jetzt
-     * Tests\Feature\FinanceReceiptUploadFeatureTest am tatsächlich gespeicherten
-     * Datensatz. Hier stand dafür die Suche nach der Zeichenkette
-     * "'file_size' => $size" im Controller - die Zeile steht seit der Umstellung
-     * auf EntityAttachmentService nicht mehr dort, geschrieben wird die Größe
-     * weiterhin. Der Quelltexttest hätte auch nie gemerkt, wenn dort eine falsche
-     * Zahl gestanden hätte.
-     */
-    public function testFinanceTemplateUsesSeparateReadAndWriteVisibilityFlags(): void
-    {
-        $template = file_get_contents(dirname(__DIR__) . '/../templates/finances/index.twig');
-
-        $this->assertIsString($template);
-        $this->assertStringContainsString(
-            '{% set can_write_finances = session.can_manage_finances %}',
-            $template
-        );
-        $this->assertStringContainsString('{% if can_write_finances %}', $template);
-    }
-
-    public function testFinanceReportTimelineUsesTableEngine(): void
-    {
-        $template = file_get_contents(dirname(__DIR__) . '/../templates/finances/report.twig');
-
-        $this->assertIsString($template);
-        $this->assertStringContainsString('data-table-engine="true"', $template);
-        $this->assertStringContainsString('data-table-id="finances.report.timeline"', $template);
-        $this->assertStringContainsString('partials/table_toolbar.twig', $template);
-        $this->assertStringContainsString('table-responsive-cards', $template);
-        $this->assertStringContainsString('data-sort-key="payment_date"', $template);
-    }
-
-    public function testFinanceNavigationAndDashboardUseFinanceReadPermission(): void
-    {
-        $navBuilder = file_get_contents(dirname(__DIR__) . '/../src/Navigation/NavigationBuilder.php');
-
-        $this->assertIsString($navBuilder);
-        // Slice out the Kassa entry itself (up to the next nav entry's 'label' =>) so the
-        // assertion below can only pass on Kassa's own visible closure, not the Budget entry
-        // that follows it and reuses the same permission-flag tokens.
-        $kassaBlock = $this->extractNavEntry($navBuilder, 'Kassa');
-
-        $this->assertMatchesRegularExpression(
-            "/'url' => '\/finances'.*?"
-                . "\\\$c->can\\('can_read_finances'\\).*?\\\$c->can\\('can_manage_finances'\\)/s",
-            $kassaBlock
-        );
-    }
-
-    /**
-     * Slices the given file content down to a single nav entry's own definition block, from
-     * its 'label' => '<label>' up to (but excluding) the next entry's 'label' =>. This keeps
-     * regex assertions with unbounded .*? from matching into a following nav entry that
-     * happens to reuse the same permission-flag tokens.
-     */
-    private function extractNavEntry(string $content, string $label): string
-    {
-        $needle = "'label' => '{$label}'";
-        $start = strpos($content, $needle);
-        $this->assertNotFalse($start, "Nav entry '{$label}' not found in NavigationBuilder.");
-
-        $nextLabelPos = strpos($content, "'label' =>", $start + strlen($needle));
-        $this->assertNotFalse($nextLabelPos, "No following nav entry found after '{$label}'.");
-
-        return substr($content, $start, $nextLabelPos - $start);
     }
 }

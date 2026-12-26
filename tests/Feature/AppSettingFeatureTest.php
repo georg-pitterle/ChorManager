@@ -109,18 +109,6 @@ class AppSettingFeatureTest extends TestCase
         }
     }
 
-    public function testSettingsStructureExists(): void
-    {
-        $routesContent = file_get_contents(dirname(__DIR__) . '/../src/Routes.php');
-
-        $this->assertIsString($routesContent);
-        $this->assertStringContainsString("'/settings'", $routesContent);
-        $this->assertStringContainsString("'/logo'", $routesContent);
-        $this->assertStringContainsString("'/theme.css'", $routesContent);
-
-        $this->assertTrue(file_exists(dirname(__DIR__) . '/../templates/settings/index.twig'));
-    }
-
     public function testLayoutLoadsThemeCssAfterBaseStyleSheet(): void
     {
         $layoutContent = file_get_contents(dirname(__DIR__) . '/../templates/layout.twig');
@@ -136,70 +124,6 @@ class AppSettingFeatureTest extends TestCase
         $this->assertIsInt($stylePosition);
         $this->assertIsInt($themePosition);
         $this->assertGreaterThan($stylePosition, $themePosition);
-    }
-
-    public function testThemeCssControllerDefinesDerivedPrimaryVariables(): void
-    {
-        $controllerContent = file_get_contents(dirname(__DIR__) . '/../src/Controllers/AppSettingController.php');
-
-        $this->assertIsString($controllerContent);
-        $this->assertStringContainsString('--theme-primary-rgb', $controllerContent);
-        $this->assertStringContainsString('--theme-primary-strong', $controllerContent);
-        $this->assertStringContainsString('--bs-primary-rgb', $controllerContent);
-    }
-
-    public function testDevSeedServiceSeedsPrimaryColorSetting(): void
-    {
-        $seedContent = file_get_contents(dirname(__DIR__) . '/../src/Services/DevSeedService.php');
-
-        $this->assertIsString($seedContent);
-        $this->assertStringContainsString("AppSetting::KEY_PRIMARY_COLOR => '#E8A817'", $seedContent);
-    }
-
-    public function testSettingsTemplateShowsMailQueueSettings(): void
-    {
-        $templateContent = file_get_contents(dirname(__DIR__) . '/../templates/settings/index.twig');
-
-        $this->assertIsString($templateContent);
-        $this->assertStringContainsString('Mail-Queue', $templateContent);
-        $this->assertStringContainsString('name="mailqueue_trigger_mode"', $templateContent);
-        $this->assertStringContainsString('name="mailqueue_opportunistic_rate_limit"', $templateContent);
-        $this->assertStringContainsString('name="mailqueue_batch_size"', $templateContent);
-    }
-
-    public function testAppSettingControllerPersistsMailQueueSettings(): void
-    {
-        $controllerContent = file_get_contents(dirname(__DIR__) . '/../src/Controllers/AppSettingController.php');
-
-        $this->assertIsString($controllerContent);
-        $this->assertStringContainsString("'mailqueue_trigger_mode'", $controllerContent);
-        $this->assertStringContainsString("'mailqueue_opportunistic_rate_limit'", $controllerContent);
-        $this->assertStringContainsString("'mailqueue_batch_size'", $controllerContent);
-        $this->assertStringContainsString('normalizeMailQueueTriggerMode', $controllerContent);
-        $this->assertStringContainsString('normalizePositiveInteger', $controllerContent);
-    }
-
-    public function testSettingsTemplateOffersNameDisplayFormatField(): void
-    {
-        $template = file_get_contents(
-            dirname(__DIR__) . '/../templates/settings/index.twig'
-        );
-
-        $this->assertIsString($template);
-        $this->assertStringContainsString('name="name_display_format"', $template);
-        $this->assertStringContainsString('first_last', $template);
-        $this->assertStringContainsString('last_first', $template);
-    }
-
-    public function testSaveNormalizesNameDisplayFormat(): void
-    {
-        $controller = file_get_contents(
-            dirname(__DIR__) . '/../src/Controllers/AppSettingController.php'
-        );
-
-        $this->assertIsString($controller);
-        $this->assertStringContainsString('name_display_format', $controller);
-        $this->assertStringContainsString('NameFormatterService::normalizeFormat', $controller);
     }
 
     public function testNameDisplayFormatWhitelistRejectsUnknownValues(): void

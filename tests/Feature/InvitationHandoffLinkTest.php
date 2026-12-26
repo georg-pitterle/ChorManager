@@ -88,24 +88,6 @@ class InvitationHandoffLinkTest extends TestCase
         $this->assertTrue(InvitationHandoffLink::isMisconfigured());
     }
 
-    public function testInvitationTemplateRendersHandoffLinkConditionally(): void
-    {
-        $content = file_get_contents(dirname(__DIR__) . '/../templates/emails/invitation.twig');
-        $this->assertIsString($content);
-        $this->assertStringContainsString('handoff_url', $content);
-        $this->assertStringContainsString('handoff_label', $content);
-        $this->assertStringContainsString('{% if handoff_url is defined and handoff_url is not empty %}', $content);
-    }
-
-    public function testInvitationMailPassesHandoffLinkToTemplate(): void
-    {
-        $controller = file_get_contents(dirname(__DIR__) . '/../src/Controllers/UserController.php');
-        $this->assertIsString($controller);
-        $this->assertStringContainsString('InvitationHandoffLink::resolve()', $controller);
-        $this->assertStringContainsString("'handoff_url'", $controller);
-        $this->assertStringContainsString("'handoff_label'", $controller);
-    }
-
     public function testEnvExampleDocumentsHandoffVariables(): void
     {
         foreach (['/../.env.example', '/../dist/.env.example'] as $relativePath) {

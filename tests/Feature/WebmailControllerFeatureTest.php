@@ -126,20 +126,6 @@ final class WebmailControllerFeatureTest extends TestCase
         $this->assertNotEmpty($_SESSION['warning'] ?? null);
     }
 
-    public function testGetOnStartRouteIsRegisteredWithoutStartingSso(): void
-    {
-        $routes = (string) file_get_contents(dirname(__DIR__, 2) . '/src/Routes.php');
-
-        $this->assertStringContainsString(
-            "\$group->get('/profile/webmail/start', [WebmailController::class, 'launch']);",
-            $routes
-        );
-        $this->assertStringContainsString(
-            "\$group->post('/profile/webmail/start', [WebmailController::class, 'start']);",
-            $routes
-        );
-    }
-
     /**
      * In der installierten App geht das Postfach im selben Fenster auf: Ohne
      * `target` bleibt es ein POST, und `/webmail/` liegt im Geltungsbereich der App.

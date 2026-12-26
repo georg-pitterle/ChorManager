@@ -127,47 +127,6 @@ final class ReviewAnswersRun35Test extends TestCase
         $this->assertArrayHasKey('png', $types, 'Screenshots sind PNG - das muss bleiben.');
     }
 
-    public function testHelpImageRouteDoesNotMatchSvg(): void
-    {
-        $routes = $this->sourceOf('src/Routes.php');
-
-        $this->assertStringContainsString(
-            '/help/images/{file:[A-Za-z0-9_\-\/]+\.(?:png|jpg|jpeg|gif|webp)}',
-            $routes,
-            'Die Route darf svg nicht mehr annehmen, sonst entscheidet allein der Controller.'
-        );
-    }
-
-    // 5) Fenster der Anwesenheitsliste
-
-    public function testAttendanceSelectionIsLimitedInTheQuery(): void
-    {
-        $source = $this->sourceOf('src/Controllers/AttendanceController.php');
-
-        $this->assertStringContainsString('private const RECENT_MONTHS = 12;', $source);
-        $this->assertStringContainsString(
-            "\$query->where('starts_at', '>=', Carbon::now()->subMonths(self::RECENT_MONTHS));",
-            $source,
-            'Die Grenze gehört in die Abfrage; nach dem Laden zu filtern spart nichts.'
-        );
-        $this->assertStringNotContainsString(
-            "\$events = Event::where('attendance_required', true)\n            ->with('audienceFilters.conditions')\n"
-                . "            ->orderBy('starts_at', 'asc')\n            ->get()",
-            $source,
-            'Die unbegrenzte Abfrage darf nicht zurückkommen.'
-        );
-    }
-
-    public function testAttendanceStillReachesAnOlderEventByItsId(): void
-    {
-        $source = $this->sourceOf('src/Controllers/AttendanceController.php');
-
-        // Ein Lesezeichen auf /attendance/<id> muss aufgehen, auch wenn der Termin
-        // aus dem Fenster gewandert ist.
-        $this->assertStringContainsString('$requestOutsideWindow', $source);
-        $this->assertStringContainsString('$events = $this->accessibleEvents(true);', $source);
-    }
-
     // 1) Rollenverwaltung
 
     public function testRoleUpdateRefusesToOrphanUserManagement(): void
@@ -197,24 +156,6 @@ final class ReviewAnswersRun35Test extends TestCase
         $this->assertLessThan($updatePosition, $guardPosition);
     }
 
-    public function testRoleGuardCountsOnlyActiveMembers(): void
-    {
-        $source = $this->sourceOf('src/Controllers/RoleController.php');
-
-        $this->assertStringContainsString(
-            "User::where('is_active', 1)",
-            $source,
-            'Ein archiviertes Konto kann das Recht nicht ausüben.'
-        );
-        $this->assertStringContainsString("->where('roles.id', '!=', \$exceptRoleId);", $source);
-
-        // Trägt die Rolle kein aktives Mitglied, nimmt das Streichen niemandem etwas.
-        $this->assertStringContainsString(
-            'if (!$this->roleIsHeldByAnActiveMember((int) $role->id)) {',
-            $source
-        );
-    }
-
     // 2) Untergruppe und Stimmgruppe
 
     public function testBothUserWritePathsBuildThePivotThroughTheSharedHelper(): void
@@ -231,17 +172,6 @@ final class ReviewAnswersRun35Test extends TestCase
             $source,
             'Die ungeprüfte Übernahme der Untergruppe darf nicht zurückkommen.'
         );
-    }
-
-    public function testPivotHelperChecksTheSubVoiceAgainstItsVoiceGroup(): void
-    {
-        $source = $this->sourceOf('src/Controllers/UserController.php');
-
-        $this->assertStringContainsString(
-            '$belongsToGroup = $subVoiceId !== null && ($groupOfSubVoice[$subVoiceId] ?? null) === $groupId;',
-            $source
-        );
-        $this->assertStringContainsString("->whereIn('voice_group_id', array_keys(\$requested))", $source);
     }
 
     // 3) Gemerktes Projekt der Auswertungen

@@ -95,17 +95,6 @@ class SponsoringContactHierarchyFeatureTest extends TestCase
         }
     }
 
-    public function testDetailTemplateShowsContactsPerAgreementAndNamesTheProject(): void
-    {
-        $template = file_get_contents(dirname(__DIR__, 2) . '/templates/sponsoring/sponsors/detail.twig');
-
-        $this->assertIsString($template);
-        $this->assertStringContainsString('Kontakte zu dieser Anfrage', $template);
-        $this->assertStringContainsString('data-contact-sponsorship=', $template);
-        // Die Spalte zeigt Projekt und Paket statt der nackten Datensatz-Nummer.
-        $this->assertStringNotContainsString("'#' ~ contact.sponsorship.id", $template);
-    }
-
     /**
      * Aus einem ausgeblendeten Tab heraus geöffnet zeigte Bootstrap nur den
      * Hintergrund. Die Tabs gibt es nicht mehr, die Regel bleibt: Das Modal
@@ -164,15 +153,5 @@ class SponsoringContactHierarchyFeatureTest extends TestCase
             $selectsWithoutStatus,
             'Ohne Status sind zwei Vereinbarungen am selben Projekt nicht zu unterscheiden.'
         );
-    }
-
-    public function testGenericContactButtonResetsThePresetAgreement(): void
-    {
-        $template = file_get_contents(dirname(__DIR__, 2) . '/templates/sponsoring/sponsors/detail.twig');
-        $this->assertIsString($template);
-
-        // Ohne leeres data-Attribut klebte die zuletzt gewählte Vereinbarung am
-        // geteilten Modal und ein sponsorweiter Kontakt landete an ihr.
-        $this->assertStringContainsString('data-contact-sponsorship=""', $template);
     }
 }

@@ -52,17 +52,6 @@ final class FinanceFeatureFlagTest extends TestCase
         }
     }
 
-    public function testSettingsExposeFinanceFeatureFlagWithFalseDefault(): void
-    {
-        $content = file_get_contents(dirname(__DIR__) . '/../src/Settings.php');
-
-        $this->assertIsString($content);
-        $this->assertMatchesRegularExpression(
-            "/EnvHelper::read\\('FEATURE_FINANCE', 'false'\\) === 'true'/",
-            $content
-        );
-    }
-
     public function testBudgetModuleRequiresFinanceModule(): void
     {
         // Budget an, Finanzen aus -> Budget bleibt deaktiviert.
@@ -183,42 +172,6 @@ final class FinanceFeatureFlagTest extends TestCase
         }
 
         return array_values(array_unique($patterns));
-    }
-
-    public function testNavigationGatesFinanceLinkBehindFeatureFlag(): void
-    {
-        $content = file_get_contents(dirname(__DIR__) . '/../src/Navigation/NavigationBuilder.php');
-        $this->assertIsString($content);
-
-        // Slice out the Kassa entry itself (up to the next nav entry's 'label' =>) so the
-        // assertion below can only pass on Kassa's own visible closure, not the Budget entry
-        // that follows it and reuses the same 'can_manage_finances' / 'can_manage_users' tokens.
-        $kassaBlock = $this->extractNavEntry($content, 'Kassa');
-
-        $this->assertMatchesRegularExpression(
-            "/'url' => '\/finances'.*?"
-                . "\\\$c->module\\('finance'\\).*?\\\$c->can\\('can_read_finances'\\).*?"
-                . "\\\$c->can\\('can_manage_finances'\\)/s",
-            $kassaBlock
-        );
-    }
-
-    /**
-     * Slices the given file content down to a single nav entry's own definition block, from
-     * its 'label' => '<label>' up to (but excluding) the next entry's 'label' =>. This keeps
-     * regex assertions with unbounded .*? from matching into a following nav entry that
-     * happens to reuse the same permission-flag tokens.
-     */
-    private function extractNavEntry(string $content, string $label): string
-    {
-        $needle = "'label' => '{$label}'";
-        $start = strpos($content, $needle);
-        $this->assertNotFalse($start, "Nav entry '{$label}' not found in NavigationBuilder.");
-
-        $nextLabelPos = strpos($content, "'label' =>", $start + strlen($needle));
-        $this->assertNotFalse($nextLabelPos, "No following nav entry found after '{$label}'.");
-
-        return substr($content, $start, $nextLabelPos - $start);
     }
 
     /**

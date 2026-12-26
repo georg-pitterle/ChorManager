@@ -108,16 +108,6 @@ final class RoleManageGrantsFeatureTest extends TestCase
         $this->assertSame(0, RoleController::buildPermissionFlags([])['can_manage_grants']);
     }
 
-    public function testRolesTemplateOffersCheckboxInBothModals(): void
-    {
-        $template = file_get_contents(dirname(__DIR__) . '/../templates/roles/index.twig')
-            . file_get_contents(dirname(__DIR__) . '/../templates/roles/_overview.twig');
-        $this->assertStringContainsString('id="can_manage_grants"', $template);
-        $this->assertStringContainsString('id="edit_can_manage_grants"', $template);
-        $this->assertStringContainsString('name="can_manage_grants"', $template);
-        $this->assertStringContainsString('data-grants="', $template);
-    }
-
     public function testCatalogListsTheRightOnlyWithTheModule(): void
     {
         $entry = ['key' => 'can_manage_grants', 'label' => 'Förderungen verwalten'];
@@ -177,12 +167,6 @@ final class RoleManageGrantsFeatureTest extends TestCase
         } finally {
             Capsule::connection()->rollBack();
         }
-    }
-
-    public function testSetupGrantsTheRightToTheFirstAdmin(): void
-    {
-        $source = (string) file_get_contents(dirname(__DIR__) . '/../src/Controllers/AuthController.php');
-        $this->assertStringContainsString("'can_manage_grants' => 1", $source);
     }
 
     /**

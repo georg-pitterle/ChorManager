@@ -27,17 +27,6 @@ final class WebmailFeatureFlagTest extends TestCase
         $this->assertStringContainsString("'null' => true", $content);
     }
 
-    public function testSettingsExposeWebmailFeatureFlagWithFalseDefault(): void
-    {
-        $content = file_get_contents(dirname(__DIR__) . '/../src/Settings.php');
-
-        $this->assertIsString($content);
-        $this->assertMatchesRegularExpression(
-            "/'webmail'\\s*=>\\s*EnvHelper::read\\('FEATURE_WEBMAIL', 'false'\\) === 'true'/",
-            $content
-        );
-    }
-
     public function testWebmailRouteIsRegisteredOnlyInsideFeatureGate(): void
     {
         $content = file_get_contents(dirname(__DIR__) . '/../src/Routes.php');
@@ -99,65 +88,6 @@ final class WebmailFeatureFlagTest extends TestCase
         }
 
         return false;
-    }
-
-    public function testProfileTemplateGatesExternalUrlFieldAndSsoButton(): void
-    {
-        $template = file_get_contents(dirname(__DIR__) . '/../templates/profile/index.twig');
-        $this->assertIsString($template);
-
-        // URL-Feld nur bei abgeschaltetem Flag.
-        $this->assertStringContainsString('{% if not settings.modules.webmail %}', $template);
-        $this->assertStringContainsString('name="external_webmail_url"', $template);
-
-        // SSO-Button nur bei aktivem Flag.
-        $this->assertStringContainsString(
-            '{% if settings.modules.webmail and webmail_available %}',
-            $template
-        );
-
-        // Externer Link-Button bei Flag aus + gesetzter URL.
-        $this->assertStringContainsString('{% set _external_url =', $template);
-        $this->assertStringContainsString('rel="noopener noreferrer"', $template);
-    }
-
-    /**
-     * The badge (including the external webmail URL) is exposed as a Twig function,
-     * not as a global: globals are evaluated while Twig is built, which can happen
-     * before the request is authenticated.
-     */
-    public function testDependenciesExposeTheMailBadgeAsALazyFunction(): void
-    {
-        $content = file_get_contents(dirname(__DIR__) . '/../src/Dependencies.php');
-        $this->assertIsString($content);
-        $this->assertStringContainsString("'mail_badge',", $content);
-        $this->assertStringNotContainsString("addGlobal('mail_external_webmail_url'", $content);
-        $this->assertStringNotContainsString("addGlobal('mail_badge_unseen_count'", $content);
-    }
-
-    public function testUserMenuBadgeCoversAllThreeWebmailCases(): void
-    {
-        $template = file_get_contents(dirname(__DIR__) . '/../templates/partials/navigation/user_menu.twig');
-        $this->assertIsString($template);
-
-        // Fall 1: Flag an -> SSO-Formular, oeffnet in neuem Tab.
-        $this->assertStringContainsString('{% if settings.modules.webmail %}', $template);
-        $this->assertStringContainsString(
-            '<form action="/profile/webmail/start" data-webmail-launch method="post" class="m-0 me-3" target="_blank">',
-            $template
-        );
-
-        // Fall 2: Flag aus + externe URL -> Link.
-        $this->assertStringContainsString('{% set _mail_badge = mail_badge() %}', $template);
-        $this->assertStringContainsString('{% elseif _external_webmail_url %}', $template);
-        $this->assertStringContainsString('href="{{ _external_webmail_url }}"', $template);
-        $this->assertStringContainsString('rel="noopener noreferrer"', $template);
-
-        // Fall 3: Flag aus, keine URL -> reiner Indikator ohne Form/Link. Der Titel
-        // nennt bewusst das Postfach und nicht "Ungelesene Nachrichten": das Element
-        // ist auch bei 0 ungelesenen Nachrichten sichtbar.
-        $this->assertStringContainsString('title="Postfach"', $template);
-        $this->assertStringNotContainsString('title="Ungelesene Nachrichten"', $template);
     }
 
     public function testEnvExamplesDocumentFeatureWebmail(): void
@@ -264,15 +194,5 @@ final class WebmailFeatureFlagTest extends TestCase
             $allNginxBlocks,
             'Old upstream name must not appear in any nginx code block'
         );
-    }
-
-    public function testProfileTemplateHasDeleteMailboxForm(): void
-    {
-        $template = file_get_contents(dirname(__DIR__) . '/../templates/profile/index.twig');
-        $this->assertIsString($template);
-
-        $this->assertStringContainsString('{% if has_saved_account %}', $template);
-        $this->assertStringContainsString('action="/profile/mailbox/delete"', $template);
-        $this->assertStringContainsString('data-confirm="Mailbox-Zugang wirklich entfernen?', $template);
     }
 }

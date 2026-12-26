@@ -25,53 +25,6 @@ class SponsoringDashboardFlowFeatureTest extends TestCase
         $_SESSION['can_manage_sponsoring'] = true;
     }
 
-    public function testDashboardControllerBuildsExplicitFollowUpViewModelFields(): void
-    {
-        $controllerPath = dirname(__DIR__, 2) . '/src/Controllers/SponsoringDashboardController.php';
-        $controllerContent = file_get_contents($controllerPath);
-
-        $this->assertIsString($controllerContent);
-        $this->assertStringContainsString("'follow_up_date_display'", $controllerContent);
-        $this->assertStringContainsString("'follow_up_date_sort'", $controllerContent);
-        $this->assertStringContainsString("'sponsor_name'", $controllerContent);
-        $this->assertStringContainsString("'sponsor_url'", $controllerContent);
-        $this->assertStringContainsString("'agreement_package_name'", $controllerContent);
-        $this->assertStringContainsString("'agreement_amount_display'", $controllerContent);
-        $this->assertStringContainsString("'agreement_amount_sort'", $controllerContent);
-        $this->assertStringContainsString("'agreement_status_label'", $controllerContent);
-        $this->assertStringContainsString("'owner_name'", $controllerContent);
-        $this->assertStringContainsString("'owner_name_sort'", $controllerContent);
-        $this->assertStringContainsString("'is_overdue'", $controllerContent);
-        $this->assertStringContainsString("'mark_done_url'", $controllerContent);
-    }
-
-    public function testDashboardControllerSortsRecentContactsByContactDateThenCreatedAtDesc(): void
-    {
-        $controllerPath = dirname(__DIR__, 2) . '/src/Controllers/SponsoringDashboardController.php';
-        $controllerContent = file_get_contents($controllerPath);
-
-        $this->assertIsString($controllerContent);
-        $this->assertStringContainsString("->orderBy('contact_date', 'desc')", $controllerContent);
-        $this->assertStringContainsString("->orderBy('created_at', 'desc')", $controllerContent);
-        $this->assertStringContainsString("'contact_date_sort'", $controllerContent);
-        $this->assertStringContainsString("'contact_type_sort'", $controllerContent);
-        $this->assertStringContainsString("'owner_name_sort'", $controllerContent);
-    }
-
-    public function testDashboardTemplateUsesMappedFieldsAndExplicitFollowUpEmptyState(): void
-    {
-        $templatePath = dirname(__DIR__, 2) . '/templates/sponsoring/dashboard.twig';
-        $templateContent = file_get_contents($templatePath);
-
-        $this->assertIsString($templateContent);
-        $this->assertStringContainsString('contact.follow_up_date_display', $templateContent);
-        $this->assertStringContainsString('contact.agreement_package_name', $templateContent);
-        $this->assertStringContainsString('contact.agreement_amount_display', $templateContent);
-        $this->assertStringContainsString('contact.agreement_status_label', $templateContent);
-        $this->assertStringContainsString('contact.mark_done_url', $templateContent);
-        $this->assertStringContainsString('Keine Erinnerungen in den nächsten 7 Tagen.', $templateContent);
-    }
-
     public function testMarkDoneRedirectsToDashboardWhenDashboardOriginIsProvided(): void
     {
         $controller = new SponsoringContactController(Twig::create(dirname(__DIR__, 2) . '/templates'), new SponsoringPolicy($_SESSION));

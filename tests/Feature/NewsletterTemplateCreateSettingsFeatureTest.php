@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Tests\Feature;
 
 use App\Controllers\NewsletterTemplateController;
-use App\Models\Event;
 use App\Models\NewsletterTemplate;
 use App\Models\Project;
 use App\Models\Role;
@@ -114,20 +113,6 @@ final class NewsletterTemplateCreateSettingsFeatureTest extends TestCase
             array_values($shared),
             'Erstellen- und Bearbeiten-Formular dürfen keine id teilen: ' . implode(', ', $shared)
         );
-    }
-
-    public function testIndexLoadsTomSelectForTheNewSelectFields(): void
-    {
-        $index = (string) file_get_contents(
-            dirname(__DIR__, 2) . '/templates/newsletters/templates_index.twig'
-        );
-
-        // Ohne die Bibliothek bleiben die Mehrfachauswahlen rohe <select multiple>-Listen.
-        $this->assertStringContainsString('tom-select.bootstrap5.min.css', $index);
-        $this->assertStringContainsString('tom-select.complete.min.js', $index);
-        $this->assertStringContainsString('/js/tom-select-init.js', $index);
-        $this->assertStringContainsString('newsletters/_audience.twig', $index);
-        $this->assertStringContainsString('/js/audience-filter.js', $index);
     }
 
     public function testCreatingATemplateWithSourcesPersistsThem(): void

@@ -173,14 +173,6 @@ class RepertoireFeatureTest extends TestCase
         $this->assertInstanceOf(BelongsToMany::class, (new Project())->assignedSongs());
     }
 
-    public function testProjectSongAssignmentControllerExists(): void
-    {
-        $content = file_get_contents(dirname(__DIR__) . '/../src/Controllers/ProjectSongAssignmentController.php');
-        $this->assertIsString($content);
-        $this->assertStringContainsString('ProjectSongAssignment::find($id)', $content);
-        $this->assertStringNotContainsString('where(\'song_id\', $id)', $content);
-    }
-
     public function testCategoryCreateRejectsEmptyNameBeforeDatabaseAccess(): void
     {
         $controller = new CategoryController();
@@ -286,30 +278,6 @@ class RepertoireFeatureTest extends TestCase
         $this->assertSame('Zuordnung nicht gefunden.', $_SESSION['error']);
     }
 
-    public function testRoutesIncludeCategoryEndpoints(): void
-    {
-        $routesContent = file_get_contents(dirname(__DIR__) . '/../src/Routes.php');
-
-        $this->assertIsString($routesContent);
-        $this->assertStringContainsString("'/song-library'", $routesContent);
-        $this->assertStringContainsString("'/categories'", $routesContent);
-        $this->assertStringContainsString("'/categories/{id:[0-9]+}/update'", $routesContent);
-        $this->assertStringContainsString("'/categories/{id:[0-9]+}/delete'", $routesContent);
-        $this->assertStringContainsString('CategoryController::class', $routesContent);
-    }
-
-    public function testRoutesIncludeAssignmentEndpoints(): void
-    {
-        $routesContent = file_get_contents(dirname(__DIR__) . '/../src/Routes.php');
-
-        $this->assertIsString($routesContent);
-        $this->assertStringContainsString("'/song-library'", $routesContent);
-        $this->assertStringContainsString("'/assignments'", $routesContent);
-        $this->assertStringContainsString("'/assignments/{id:[0-9]+}/update'", $routesContent);
-        $this->assertStringContainsString("'/assignments/{id:[0-9]+}/delete'", $routesContent);
-        $this->assertStringContainsString('ProjectSongAssignmentController::class', $routesContent);
-    }
-
     public function testSongCreationNoLongerRequiresProjectId(): void
     {
         $content = file_get_contents(dirname(__DIR__) . '/../src/Controllers/SongLibraryController.php');
@@ -318,14 +286,5 @@ class RepertoireFeatureTest extends TestCase
             '$projectId <= 0 || !Project::find($projectId)',
             $content
         );
-    }
-
-    public function testRoutesIncludeSongDetailEndpoint(): void
-    {
-        $routesContent = file_get_contents(dirname(__DIR__) . '/../src/Routes.php');
-        $this->assertIsString($routesContent);
-        $this->assertStringContainsString("'/song-library'", $routesContent);
-        $this->assertStringContainsString("'/{id:[0-9]+}'", $routesContent);
-        $this->assertStringContainsString("'show'", $routesContent);
     }
 }

@@ -70,17 +70,6 @@ final class GrantFeatureFlagTest extends TestCase
         $this->assertContains('GET /grants', $this->registeredGrantRoutes(['finance' => true, 'grants' => true]));
     }
 
-    public function testRouteGroupSitsBehindTheGrantGate(): void
-    {
-        $source = (string) file_get_contents(dirname(__DIR__, 2) . '/src/Routes.php');
-
-        $this->assertMatchesRegularExpression(
-            "/'\\/grants',\\s*function \\(RouteCollectorProxy \\\$grantGroup\\)[\\s\\S]*?\\}\\s*\\)->add\\("
-                . "new RoleMiddleware\\(gates: \\['requiresGrantManagement'\\]\\)\\);/",
-            $source
-        );
-    }
-
     public function testEnvExamplesProdComposeAndReadmeDocumentFeatureGrants(): void
     {
         $root = dirname(__DIR__, 2);

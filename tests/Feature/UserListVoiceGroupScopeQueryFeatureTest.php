@@ -154,13 +154,4 @@ class UserListVoiceGroupScopeQueryFeatureTest extends TestCase
 
         $this->assertSame($filtered, $this->idsFor($ownVoiceGroups));
     }
-
-    public function testTheListActionAsksTheQueryInsteadOfFilteringInPhp(): void
-    {
-        $controller = file_get_contents(dirname(__DIR__) . '/../src/Controllers/UserController.php');
-        $this->assertIsString($controller);
-
-        $this->assertStringContainsString('$this->userQuery->getUsersForVoiceGroups($myVgs)', $controller);
-        $this->assertStringNotContainsString('$uVgIds = $user->voiceGroups->pluck(\'id\')->toArray();', $controller);
-    }
 }

@@ -297,30 +297,4 @@ class ProjectMemberArchivedFeatureTest extends TestCase
 
         $this->assertNull($this->recordFor($handler, 'user.activated'));
     }
-
-    /**
-     * Der Dev-Seed muss den Fall erzeugen, sonst lässt sich die Mitgliederliste
-     * in Dev nicht mit einer archivierten Zuordnung ansehen.
-     */
-    public function testDevSeedCreatesArchivedProjectMemberships(): void
-    {
-        $content = file_get_contents(dirname(__DIR__, 2) . '/src/Services/DevSeedService.php');
-
-        $this->assertIsString($content);
-        $this->assertStringContainsString("'project_users_archived' => 0,", $content);
-        $this->assertStringContainsString('function seedArchivedProjectMembers', $content);
-        $this->assertStringContainsString("\$this->seedArchivedProjectMembers(\$projects, \$archivedUsers)", $content);
-    }
-
-    public function testMembersTemplateUsesSearchableSelectAndMarksArchivedUsers(): void
-    {
-        $template = file_get_contents(dirname(__DIR__) . '/../templates/projects/members.twig');
-
-        $this->assertIsString($template);
-        $this->assertStringContainsString('data-tom-select', $template);
-        $this->assertStringContainsString('/vendor/tom-select/js/tom-select.complete.min.js', $template);
-        $this->assertStringContainsString('/vendor/tom-select/css/tom-select.bootstrap5.min.css', $template);
-        $this->assertStringContainsString('/js/tom-select-init.js', $template);
-        $this->assertStringContainsString('Archiviert', $template);
-    }
 }

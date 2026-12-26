@@ -57,18 +57,6 @@ class PasswordResetFeatureTest extends TestCase
         ]);
     }
 
-    public function testPasswordResetStructureExists(): void
-    {
-        $routesContent = file_get_contents(dirname(__DIR__) . '/../src/Routes.php');
-        $this->assertIsString($routesContent);
-        $this->assertStringContainsString('/forgot-password', $routesContent);
-        $this->assertStringContainsString('/reset-password', $routesContent);
-
-        $this->assertTrue(file_exists(dirname(__DIR__) . '/../templates/auth/forgot_password.twig'));
-        $this->assertTrue(file_exists(dirname(__DIR__) . '/../templates/auth/reset_password.twig'));
-        $this->assertTrue(file_exists(dirname(__DIR__) . '/../templates/emails/password_reset.twig'));
-    }
-
     /**
      * Früher stand `email` als Primärschlüssel im Modell, obwohl die Tabelle
      * `id` als Auto-Increment führt. Nach create() blieb die id deshalb leer.
@@ -231,14 +219,6 @@ class PasswordResetFeatureTest extends TestCase
 
         $this->assertRedirect($result, '/reset-password?token=abc&email=a%40b.com');
         $this->assertStringContainsString('12', $_SESSION['error']);
-    }
-
-    public function testPasswordResetControllerHasInvitationTokensSupport(): void
-    {
-        $controllerSource = file_get_contents(dirname(__DIR__) . '/../src/Controllers/PasswordResetController.php');
-        $this->assertIsString($controllerSource);
-        $this->assertStringContainsString('InvitationToken', $controllerSource);
-        $this->assertStringContainsString('token_hash', $controllerSource);
     }
 
     public function testSendResetLinkLogsRequestedEvent(): void

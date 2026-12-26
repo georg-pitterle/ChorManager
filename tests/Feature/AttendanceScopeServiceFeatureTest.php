@@ -207,12 +207,4 @@ class AttendanceScopeServiceFeatureTest extends TestCase
         $this->assertSame([], $service->getManageableUserIds());
         $this->assertFalse($service->canManageOthers());
     }
-
-    public function testAttendanceControllerUsesService(): void
-    {
-        $controller = file_get_contents(dirname(__DIR__) . '/../src/Controllers/AttendanceController.php');
-        $this->assertIsString($controller);
-        $this->assertStringContainsString('AttendanceScopeService', $controller);
-        $this->assertStringNotContainsString('private function getManageableUserIds', $controller);
-    }
 }

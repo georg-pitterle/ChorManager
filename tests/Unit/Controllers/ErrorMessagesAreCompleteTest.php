@@ -75,19 +75,4 @@ final class ErrorMessagesAreCompleteTest extends TestCase
             )
         );
     }
-
-    /**
-     * Die Ausnahme, die das Löschen zu Fall brachte, gehört ins Protokoll - sonst
-     * bleibt vom Fehlschlag nur die Meldung an die aufrufende Person.
-     */
-    public function testRoleDeletionFailureIsLogged(): void
-    {
-        $source = (string) file_get_contents(dirname(__DIR__, 3) . '/src/Controllers/RoleController.php');
-
-        $this->assertStringContainsString("'event' => 'role.delete.failed'", $source);
-        $this->assertMatchesRegularExpression(
-            "/'event' => 'role\.delete\.failed',\s*\n\s*'role_id' => \\\$deletedRoleId,\s*\n\s*'exception' => \\\$e,/",
-            $source
-        );
-    }
 }

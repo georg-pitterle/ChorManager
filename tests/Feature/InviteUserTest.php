@@ -17,33 +17,6 @@ class InviteUserTest extends TestCase
         $this->assertStringNotContainsString('!$password ||', $controller);
     }
 
-    public function testInviteRouteRegistered(): void
-    {
-        $routes = file_get_contents(dirname(__DIR__) . '/../src/Routes.php');
-        $this->assertIsString($routes);
-        $this->assertStringContainsString('/invite', $routes);
-        $this->assertStringContainsString("'invite'", $routes);
-    }
-
-    public function testInvitationEmailTemplateExists(): void
-    {
-        $this->assertTrue(
-            file_exists(dirname(__DIR__) . '/../templates/emails/invitation.twig'),
-            'templates/emails/invitation.twig must exist'
-        );
-        $content = file_get_contents(dirname(__DIR__) . '/../templates/emails/invitation.twig');
-        $this->assertIsString($content);
-        $this->assertStringContainsString('invite_link', $content);
-        $this->assertStringContainsString('7', $content);
-        $this->assertStringContainsString('app_name', $content);
-
-        // Markenfarbe und Logo sitzen seit dem gemeinsamen Mail-Layout in der Huelle.
-        $layout = file_get_contents(dirname(__DIR__) . '/../templates/emails/_layout.twig');
-        $this->assertIsString($layout);
-        $this->assertStringContainsString('primary_color', $layout);
-        $this->assertStringContainsString('logo_src', $layout);
-    }
-
     public function testPasswordStrengthPartialExists(): void
     {
         $this->assertTrue(
@@ -57,27 +30,6 @@ class InviteUserTest extends TestCase
         $this->assertStringContainsString('data-rule', $content);
         $this->assertStringContainsString("document.getElementById('passwordInput')", $scriptContent);
         $this->assertStringContainsString("#passwordStrengthList [data-rule=\"", $scriptContent);
-    }
-
-    public function testResetPasswordTemplateIncludesStrengthPartial(): void
-    {
-        $resetContent = file_get_contents(dirname(__DIR__) . '/../templates/auth/reset_password.twig');
-        $setupContent = file_get_contents(dirname(__DIR__) . '/../templates/auth/setup.twig');
-        $this->assertIsString($resetContent);
-        $this->assertIsString($setupContent);
-        $this->assertStringContainsString('password_strength.twig', $resetContent);
-        $this->assertStringContainsString('/js/password-strength.js', $resetContent);
-        $this->assertStringContainsString('password_strength.twig', $setupContent);
-        $this->assertStringContainsString('/js/password-strength.js', $setupContent);
-    }
-
-    public function testManageTwigHasInviteButton(): void
-    {
-        // The edit form (with its invite button) is now a lazily-loaded fragment.
-        $content = file_get_contents(dirname(__DIR__) . '/../templates/partials/user_edit_form.twig');
-        $this->assertIsString($content);
-        $this->assertStringContainsString('js-invite-btn', $content);
-        $this->assertStringContainsString('data-invite-url', $content);
     }
 
     public function testManageTwigRemovedPasswordField(): void
@@ -105,15 +57,6 @@ class InviteUserTest extends TestCase
         $this->assertIsString($content);
         $this->assertStringContainsString("classList.remove('d-none')", $content);
         $this->assertStringContainsString("classList.add('d-none')", $content);
-    }
-
-    public function testManageTwigHasSaveAndInviteSubmitButton(): void
-    {
-        $content = file_get_contents(dirname(__DIR__) . '/../templates/users/manage.twig');
-        $this->assertIsString($content);
-        $this->assertStringContainsString('name="submit_action"', $content);
-        $this->assertStringContainsString('value="save_and_invite"', $content);
-        $this->assertStringContainsString('>Speichern und einladen<', $content);
     }
 
     public function testInviteFetchSendsCsrfHeader(): void

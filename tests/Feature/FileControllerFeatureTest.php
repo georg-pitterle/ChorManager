@@ -9,6 +9,7 @@ use App\Controllers\FileController;
 use App\Controllers\FileFolderController;
 use App\Controllers\FileTrashController;
 use App\Models\FileFolderShare as Share;
+use App\Models\FileVersion;
 use App\Models\StoredFile;
 use DI\Container;
 use DI\ContainerBuilder;
@@ -111,6 +112,59 @@ class FileControllerFeatureTest extends TestCase
             $this->assertSame($enabled, in_array('/files', $patterns, true), $enabled ? 'an' : 'aus');
             $this->assertSame($enabled, in_array('/files/roots', $patterns, true));
         }
+    }
+
+    /** @return array{0: FileController, 1: StoredFile, 2: FileVersion, 3: int, 4: int} */
+    private function fileWithTwoVersions(): array
+    {
+        $editor = $this->createMember('Bearbeiter');
+        $stranger = $this->createMember('Fremder');
+        $folder = $this->createFolder('Noten');
+        $this->share($folder, 'user', (int) $editor->id, Share::LEVEL_EDIT);
+        $controller = $this->container->get(FileController::class);
+        $this->login((int) $editor->id);
+        $this->uploadAs((int) $folder->id, 'Plan.txt', 'erste Fassung');
+        $file = $this->uploadAs((int) $folder->id, 'Plan.txt', 'zweite Fassung');
+        $first = FileVersion::where(['file_id' => $file->id, 'version_number' => 1])->firstOrFail();
+
+        return [$controller, $file, $first, (int) $editor->id, (int) $stranger->id];
+    }
+
+    public function testAnOldVersionIsDownloadedUnderItsNumberButNotByStrangers(): void
+    {
+        [$controller, , $first, , $strangerId] = $this->fileWithTwoVersions();
+        $args = ['id' => (string) $first->id];
+        $request = $this->makeRequest('GET', '/files/versions/' . $first->id . '/download');
+
+        $response = $controller->downloadVersion($request, $this->makeResponse(), $args);
+        $this->assertSame(200, $response->getStatusCode());
+        $this->assertSame('erste Fassung', $this->body($response));
+        $this->assertStringContainsString('Plan (Version 1).txt', $response->getHeaderLine('Content-Disposition'));
+
+        $this->login($strangerId);
+        $denied = $controller->downloadVersion($request, $this->makeResponse(), $args);
+        $this->assertSame(404, $denied->getStatusCode());
+        $this->assertStringNotContainsString('erste Fassung', $this->body($denied));
+    }
+
+    public function testRestoringMakesTheOldVersionCurrentAgain(): void
+    {
+        [$controller, $file, $first, $editorId, $strangerId] = $this->fileWithTwoVersions();
+        $args = ['id' => (string) $first->id];
+        $request = $this->makeRequest('POST', '/files/versions/' . $first->id . '/restore');
+        $currentPath = static fn (): string => (string) FileVersion::findOrFail(
+            $file->fresh()?->current_version_id
+        )->storage_path;
+
+        $this->login($strangerId);
+        $controller->restoreVersion($request, $this->makeResponse(), $args);
+        $this->assertNotSame($first->storage_path, $currentPath(), 'Fremde stellen nichts wieder her.');
+
+        $this->login($editorId);
+        $response = $controller->restoreVersion($request, $this->makeResponse(), $args);
+        $this->assertRedirect($response, '/files/folders/' . $file->folder_id);
+        $this->assertSame($first->storage_path, $currentPath());
+        $this->assertSame('Version 1 ist wieder die aktuelle Fassung.', $_SESSION['success'] ?? null);
     }
 
     public function testIndexListsVisibleTeamFoldersOnly(): void

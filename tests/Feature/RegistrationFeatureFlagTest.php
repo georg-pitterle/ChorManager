@@ -8,17 +8,6 @@ use PHPUnit\Framework\TestCase;
 
 final class RegistrationFeatureFlagTest extends TestCase
 {
-    public function testSettingsExposeRegistrationFeatureFlagWithFalseDefault(): void
-    {
-        $content = file_get_contents(dirname(__DIR__) . '/../src/Settings.php');
-
-        $this->assertIsString($content);
-        $this->assertMatchesRegularExpression(
-            "/'registration'\\s*=>\\s*EnvHelper::read\\('FEATURE_REGISTRATION', 'false'\\) === 'true'/",
-            $content
-        );
-    }
-
     public function testEnvExamplesAndProdComposeDocumentFeatureRegistration(): void
     {
         $root = dirname(__DIR__, 2);

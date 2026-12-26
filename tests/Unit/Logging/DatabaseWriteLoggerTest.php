@@ -6,6 +6,10 @@ namespace Tests\Unit\Logging;
 
 use App\Logging\DatabaseWriteLogger;
 use App\Logging\LogLevelResolver;
+use Illuminate\Database\Capsule\Manager as Capsule;
+use Illuminate\Database\Connection;
+use Illuminate\Events\Dispatcher;
+use LogicException;
 use Monolog\Handler\TestHandler;
 use Monolog\Logger;
 use PHPUnit\Framework\TestCase;
@@ -74,6 +78,23 @@ final class DatabaseWriteLoggerTest extends TestCase
         $writeLogger->handle('insert into `users` (`email`) values (?)', 1.5);
 
         $this->assertSame([], $handler->getRecords());
+    }
+
+    /** Ohne diese Anmeldung bleibt der Schalter in den Einstellungen wirkungslos. */
+    public function testRegisteringListensToTheQueriesOfTheConnection(): void
+    {
+        [$logger, $handler] = $this->logger();
+        $connection = new Connection(static fn () => throw new LogicException('Keine Verbindung nötig.'));
+        $connection->setEventDispatcher(new Dispatcher());
+        $capsule = $this->createStub(Capsule::class);
+        $capsule->method('getConnection')->willReturn($connection);
+
+        (new DatabaseWriteLogger($logger, $this->resolver(true)))->register($capsule);
+        $connection->logQuery('delete from `users` where `id` = ?', [1], 2.5);
+
+        $this->assertCount(1, $handler->getRecords());
+        $this->assertSame('users', $handler->getRecords()[0]->context['table']);
+        $this->assertSame(2.5, $handler->getRecords()[0]->context['duration_ms']);
     }
 
     private function resolver(bool $enabled, string $level = 'DEBUG'): LogLevelResolver

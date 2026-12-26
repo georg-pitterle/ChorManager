@@ -10,6 +10,7 @@ use App\Models\Song;
 use App\Controllers\SongLibraryController;
 use Illuminate\Database\Capsule\Manager as Capsule;
 use PHPUnit\Framework\TestCase;
+use Slim\Psr7\UploadedFile;
 use Slim\Views\Twig;
 use Tests\Unit\Bootstrap;
 
@@ -198,5 +199,35 @@ final class SongLibraryWriteFlowFeatureTest extends TestCase
         );
 
         $this->assertNull($song->fresh()?->duration_seconds);
+    }
+
+    public function testNotesUploadedWhileCreatingBelongToTheNewSong(): void
+    {
+        $title = 'Mit Noten ' . bin2hex(random_bytes(3));
+        $path = (string) tempnam(sys_get_temp_dir(), 'song');
+        file_put_contents($path, "%PDF-1.4\n%%EOF\n");
+
+        try {
+            $response = $this->controller()->createSong(
+                $this->makeRequest('POST', '/song-library/songs', ['title' => $title])->withUploadedFiles([
+                    'attachments' => [
+                        new UploadedFile($path, 'Noten.pdf', 'application/pdf', (int) filesize($path), UPLOAD_ERR_OK),
+                    ],
+                ]),
+                $this->makeResponse()
+            );
+        } finally {
+            if (is_file($path)) {
+                unlink($path);
+            }
+        }
+
+        $song = Song::where('title', $title)->firstOrFail();
+        $this->assertRedirect($response, '/song-library/' . $song->id);
+        $this->assertSame(
+            ['Noten.pdf'],
+            Attachment::where('entity_type', SongLibraryController::ENTITY_TYPE)
+                ->where('entity_id', $song->id)->pluck('original_name')->all()
+        );
     }
 }

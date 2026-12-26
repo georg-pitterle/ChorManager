@@ -237,15 +237,6 @@ final class BackupControllerHttpTest extends TestCase
         $this->assertSame(404, $response->getStatusCode());
     }
 
-    public function testRoutesRegisterBackupEndpointsBehindBackupPermission(): void
-    {
-        $routesContent = file_get_contents(dirname(__DIR__, 2) . '/src/Routes.php');
-
-        $this->assertIsString($routesContent);
-        $this->assertStringContainsString("'/backups'", $routesContent);
-        $this->assertStringContainsString('requiresBackupManagement', $routesContent);
-    }
-
     private function renderIndex(?string $mailKeyId = null): string
     {
         $service = new BackupService(

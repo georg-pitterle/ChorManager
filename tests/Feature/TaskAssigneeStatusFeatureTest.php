@@ -187,30 +187,6 @@ final class TaskAssigneeStatusFeatureTest extends TestCase
     }
 
     /**
-     * Die Aufgabenseite bietet nur an, was auch geht: Die beiden Status-Knöpfe
-     * hängen am eigenen Flag, Bearbeiten weiterhin am Recht. Ohne diese Trennung
-     * bekäme die zugewiesene Person entweder keinen Knopf oder einen
-     * Bearbeiten-Knopf, den der POST abweist.
-     */
-    public function testTheTemplateSeparatesStatusFromTheOtherWritePaths(): void
-    {
-        $template = (string) file_get_contents(
-            dirname(__DIR__, 2) . '/templates/projects/task_detail.twig'
-        );
-
-        $this->assertStringContainsString(
-            '{% set _may_set_status = can_change_status|default(_may_write) %}',
-            $template
-        );
-        $this->assertStringContainsString('{% if _may_set_status %}', $template);
-
-        // Der Bearbeiten-Knopf liegt in einem eigenen _may_write-Block.
-        $editBlock = substr($template, (int) strpos($template, '{% if _may_set_status %}'));
-        $this->assertStringContainsString('{% if _may_write %}', $editBlock);
-        $this->assertStringContainsString('#editTaskModal', $editBlock);
-    }
-
-    /**
      * @return array{project: Project, user: User, stranger: User, task: Task}
      */
     private function makeAssignedTask(): array

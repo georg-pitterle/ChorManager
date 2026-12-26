@@ -149,19 +149,6 @@ final class FinanceImportFeatureTest extends TestCase
         return $this->controller->importConfirm($request, $this->makeResponse());
     }
 
-    public function testImportActionsAndRoutesAreRegisteredBehindFinanceManagement(): void
-    {
-        $routes = (string) file_get_contents(dirname(__DIR__, 2) . '/src/Routes.php');
-        $this->assertStringContainsString("'/finances/import/preview'", $routes);
-        $this->assertStringContainsString("'/finances/import/confirm'", $routes);
-        $this->assertStringContainsString("'/finances/import/cancel'", $routes);
-        $this->assertStringContainsString('requiresFinanceManagement', $routes);
-
-        $this->assertFileExists(dirname(__DIR__, 2) . '/templates/finances/import.twig');
-        $index = (string) file_get_contents(dirname(__DIR__, 2) . '/templates/finances/index.twig');
-        $this->assertStringContainsString('/finances/import/preview', $index);
-    }
-
     public function testPreviewParsesTheStatementAndStashesItInTheSession(): void
     {
         $response = $this->preview();

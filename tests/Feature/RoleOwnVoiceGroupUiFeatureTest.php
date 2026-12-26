@@ -34,18 +34,6 @@ class RoleOwnVoiceGroupUiFeatureTest extends TestCase
         $this->assertSame(0, $flagsOff['can_manage_own_voice_group']);
     }
 
-    public function testRolesTemplateOffersOwnVoiceGroupCheckboxInBothModals(): void
-    {
-        // Die Bearbeiten-Buttons mit den data-*-Attributen stehen im Übersichts-Partial.
-        $template = file_get_contents(dirname(__DIR__) . '/../templates/roles/index.twig')
-            . file_get_contents(dirname(__DIR__) . '/../templates/roles/_overview.twig');
-        $this->assertIsString($template);
-        $this->assertStringContainsString('id="can_manage_own_voice_group"', $template);
-        $this->assertStringContainsString('id="edit_can_manage_own_voice_group"', $template);
-        $this->assertStringContainsString('name="can_manage_own_voice_group"', $template);
-        $this->assertStringContainsString('data-own-voice-group="', $template);
-    }
-
     public function testCatalogListsOwnVoiceGroupPermission(): void
     {
         // Die Rollenübersicht zeigt jedes Recht aus dem Katalog; ohne Eintrag sähe niemand, wer es hält.

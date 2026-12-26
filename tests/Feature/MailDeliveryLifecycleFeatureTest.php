@@ -8,12 +8,17 @@ use App\Controllers\MailDeliveryDsnController;
 use App\Controllers\MailDeliveryWebhookController;
 use App\Models\MailDeliveryEvent;
 use App\Models\MailQueue;
+use App\Models\Newsletter;
+use App\Models\NewsletterRecipient;
+use App\Models\User;
 use App\Services\MailDeliveryService;
 use App\Services\Mailer;
 use App\Services\MailEventMapperService;
 use App\Services\ProviderWebhookVerifier;
+use App\Util\PasswordHasher;
 use Carbon\Carbon;
 use InvalidArgumentException;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\NullLogger;
 use Slim\Psr7\Factory\ServerRequestFactory;
@@ -280,22 +285,6 @@ final class MailDeliveryLifecycleFeatureTest extends TestCase
         $this->assertSame('stale_sending_timeout', $entry->error_code);
     }
 
-    public function testRoutesExposeWebhookAndDsnEndpoints(): void
-    {
-        $routes = file_get_contents(dirname(__DIR__) . '/../src/Routes.php');
-        $this->assertIsString($routes);
-        $this->assertStringContainsString('/mail/delivery/webhook', $routes);
-        $this->assertStringContainsString('/mail/delivery/dsn', $routes);
-    }
-
-    public function testWebhookControllerUsesSignatureVerification(): void
-    {
-        $controller = file_get_contents(dirname(__DIR__) . '/../src/Controllers/MailDeliveryWebhookController.php');
-        $this->assertIsString($controller);
-        $this->assertStringContainsString('ProviderWebhookVerifier', $controller);
-        $this->assertStringContainsString('verify', $controller);
-    }
-
     public function testWebhookIngestRejectsInvalidSignature(): void
     {
         $queue = $this->createQueue();
@@ -559,6 +548,52 @@ final class MailDeliveryLifecycleFeatureTest extends TestCase
         $this->assertSame('sending', $inspectingMailer->observedStatus());
         $this->assertNotNull($inspectingMailer->observedUpdatedAt());
         $this->assertTrue($inspectingMailer->observedUpdatedAt()->greaterThan($historicalUpdatedAt));
+    }
+
+    /** @return iterable<string, array{bool, string}> */
+    public static function deliveryResults(): iterable
+    {
+        yield 'zugestellt' => [true, NewsletterRecipient::STATUS_SENT];
+        yield 'endgültig gescheitert' => [false, NewsletterRecipient::STATUS_FAILED];
+    }
+
+    /** Die Empfängerliste eines Newsletters zeigt das Ergebnis genau dieser einen Mail. */
+    #[DataProvider('deliveryResults')]
+    public function testTheNewsletterRecipientFollowsTheDelivery(bool $success, string $expected): void
+    {
+        $users = array_map(static fn (string $name): User => User::create([
+            'first_name' => 'Test',
+            'last_name' => $name,
+            'email' => 'recipient.' . bin2hex(random_bytes(6)) . '@example.test',
+            'password' => PasswordHasher::hash('irrelevant'),
+            'is_active' => 1,
+        ]), ['Empfängerin', 'Unbeteiligter']);
+        $newsletter = Newsletter::create([
+            'title' => 'Rundbrief',
+            'content_html' => '<p>Inhalt</p>',
+            'status' => Newsletter::STATUS_SENT,
+            'created_by' => $users[0]->id,
+        ]);
+        [$recipient, $other] = array_map(
+            static fn (User $user): NewsletterRecipient => NewsletterRecipient::create([
+                'newsletter_id' => $newsletter->id,
+                'user_id' => $user->id,
+                'status' => NewsletterRecipient::STATUS_QUEUED,
+            ]),
+            $users
+        );
+        $queue = $this->createQueue('queued');
+        $queue->forceFill(['payload_json' => ['recipient_id' => $recipient->id], 'max_attempts' => 1])->save();
+
+        (new MailDeliveryService($this->createStubMailer([
+            'success' => $success,
+            'skipped' => false,
+            'provider_name' => 'smtp',
+            'provider_message_id' => null,
+        ])))->sendEntry($queue->fresh());
+
+        $this->assertSame($expected, $recipient->fresh()?->status);
+        $this->assertSame(NewsletterRecipient::STATUS_QUEUED, $other->fresh()?->status);
     }
 
     private function createQueue(string $status = 'sent', string $mailType = 'newsletter'): MailQueue

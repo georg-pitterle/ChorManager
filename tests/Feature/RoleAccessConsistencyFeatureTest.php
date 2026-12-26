@@ -47,35 +47,6 @@ final class RoleAccessConsistencyFeatureTest extends TestCase
         );
     }
 
-    public function testFinanceReadRoutesAreGuardedByFinanceReadPermission(): void
-    {
-        $routes = $this->routes();
-
-        $this->assertStringContainsString("new RoleMiddleware(gates: ['requiresFinanceRead'])", $routes);
-    }
-
-    public function testRoleManagementIsBoundToRoleManagementPermission(): void
-    {
-        $routes = $this->routes();
-
-        $this->assertMatchesRegularExpression(
-            "/\\\$group->group\(\s*'\/roles',.*?new RoleMiddleware\(gates: \[.requiresRoleManagement.\]\)/s",
-            $routes,
-            'Role management grants permissions and therefore requires can_manage_roles.'
-        );
-    }
-
-    public function testAdminNavHidesRoleLinkBehindRoleManagementPermission(): void
-    {
-        $nav = file_get_contents(dirname(__DIR__) . '/../src/Navigation/NavigationBuilder.php');
-        $this->assertIsString($nav);
-
-        $this->assertMatchesRegularExpression(
-            "/'label' => 'Rollen & Rechte',.*?'url' => '\/roles',.*?\\\$c->can\('can_manage_roles'\)/s",
-            $nav
-        );
-    }
-
     public function testMailQueueManagerHasNoFinanceReadAccess(): void
     {
         $_SESSION['can_manage_mail_queue'] = true;

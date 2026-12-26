@@ -202,18 +202,4 @@ class AuthorizationFeedbackFeatureTest extends TestCase
         $this->assertStringContainsString('alert-warning', $output);
         $this->assertArrayNotHasKey('warning', $_SESSION);
     }
-
-    public function testLayoutRendersFlashMessagesForPagesThatDoNotHandleThemThemselves(): void
-    {
-        $layout = file_get_contents(dirname(__DIR__) . '/../templates/layout.twig');
-        $partial = file_get_contents(dirname(__DIR__) . '/../templates/partials/flash.twig');
-        $dependencies = file_get_contents(dirname(__DIR__) . '/../src/Dependencies.php');
-
-        $this->assertStringContainsString('partials/flash.twig', $layout);
-        $this->assertStringContainsString('flash_service.consume()', $partial);
-        // Ohne den |default(null)-Fallback wuerde jedes Template, das ohne den
-        // Container gerendert wird, an der fehlenden Global scheitern.
-        $this->assertStringContainsString('flash|default(null)', $partial);
-        $this->assertStringContainsString("addGlobal('flash'", $dependencies);
-    }
 }

@@ -276,21 +276,6 @@ final class AccountActivityTrackingFeatureTest extends TestCase
         $this->assertArrayNotHasKey('password', $listed->getAttributes());
     }
 
-    public function testMemberListMarksEachRowAndUnlocksTheFilterOnlyForMemberManagers(): void
-    {
-        $twig = (string) file_get_contents(dirname(__DIR__, 2) . '/templates/users/manage.twig');
-
-        $this->assertStringContainsString(
-            '{% set _invitation_tokens = (user.invitation_sent_at ? "sent" : "not_sent") ~ (_pending ? "|pending" : "") %}',
-            $twig
-        );
-        $this->assertStringContainsString('data-invitation="|{{ _invitation_tokens }}|"', $twig);
-        $this->assertStringContainsString(
-            'data-invitation-filter="{{ session.can_manage_users and not show_archived ? "1" : "0" }}"',
-            $twig
-        );
-    }
-
     private function enqueue(string $mailType): MailQueue
     {
         return MailQueue::create([

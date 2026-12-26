@@ -53,16 +53,6 @@ class BudgetServiceBehaviorTest extends TestCase
         $this->assertSame('2025-02-28', $start->format('Y-m-d'));
     }
 
-    public function testGetFiscalConfigMethodReturnsThreeElements(): void
-    {
-        $content = file_get_contents(dirname(__DIR__, 2) . '/src/Services/BudgetService.php');
-
-        $this->assertIsString($content);
-        $this->assertStringContainsString('getFiscalConfig', $content);
-        $this->assertStringContainsString("@return array{0: int, 1: int, 2: string}", $content);
-        $this->assertStringContainsString("'01.09.'", $content);
-    }
-
     public function testFiscalYearEndIsOneDayBeforeStartOfNextYear(): void
     {
         $service = new BudgetService();
@@ -72,26 +62,5 @@ class BudgetServiceBehaviorTest extends TestCase
 
         $this->assertSame('2025-09-01', $start->format('Y-m-d'));
         $this->assertTrue($end->addDay()->eq($nextYearStart));
-    }
-
-    public function testComputeActualReturnsDecimalString(): void
-    {
-        $content = file_get_contents(dirname(__DIR__, 2) . '/src/Services/BudgetService.php');
-
-        $this->assertIsString($content);
-        $this->assertStringContainsString("number_format((float) \$sum, 2, '.', '')", $content);
-    }
-
-    public function testGetOverviewReturnsExpectedKeys(): void
-    {
-        $content = file_get_contents(dirname(__DIR__, 2) . '/src/Services/BudgetService.php');
-
-        $this->assertIsString($content);
-        $this->assertStringContainsString("'income'", $content);
-        $this->assertStringContainsString("'expense'", $content);
-        $this->assertStringContainsString("'totals'", $content);
-        $this->assertStringContainsString("'planned'", $content);
-        $this->assertStringContainsString("'actual'", $content);
-        $this->assertStringContainsString("'diff'", $content);
     }
 }

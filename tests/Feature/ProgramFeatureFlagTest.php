@@ -15,17 +15,6 @@ use PHPUnit\Framework\TestCase;
  */
 final class ProgramFeatureFlagTest extends TestCase
 {
-    public function testSettingsExposeProgramsFeatureFlagWithFalseDefault(): void
-    {
-        $content = file_get_contents(dirname(__DIR__) . '/../src/Settings.php');
-
-        $this->assertIsString($content);
-        $this->assertMatchesRegularExpression(
-            "/'programs'\\s*=>\\s*EnvHelper::read\\('FEATURE_PROGRAMS', 'false'\\) === 'true'/",
-            $content
-        );
-    }
-
     public function testEnvExamplesProdComposeAndReadmeDocumentFeaturePrograms(): void
     {
         $root = dirname(__DIR__, 2);

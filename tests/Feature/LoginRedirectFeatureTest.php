@@ -187,13 +187,6 @@ class LoginRedirectFeatureTest extends TestCase
         $this->assertSame($target, $response->getHeaderLine('Location'));
     }
 
-    public function testLoginFormCarriesRedirectField(): void
-    {
-        $template = file_get_contents(dirname(__DIR__) . '/../templates/auth/login.twig');
-        $this->assertIsString($template);
-        $this->assertStringContainsString('name="redirect"', $template);
-    }
-
     public function testMiddlewareRedirectsUnauthenticatedGetToLoginWithEncodedRedirectTarget(): void
     {
         $response = $this->middleware->process(

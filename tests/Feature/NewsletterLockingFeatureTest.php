@@ -88,6 +88,29 @@ final class NewsletterLockingFeatureTest extends TestCase
         ]);
     }
 
+    /** Wer den Editor schließt, gibt die eigene Sperre frei - nie die einer anderen Person. */
+    public function testLeavingTheEditorReleasesOnlyTheOwnLock(): void
+    {
+        $owner = $this->createUser();
+        $other = $this->createUser();
+        $draft = $this->createDraft($owner);
+        $service = new NewsletterLockingService();
+        $this->assertTrue($service->acquireLock($draft, (int) $owner->id));
+        $release = function (int $userId) use ($service, $draft): int {
+            $_SESSION = ['user_id' => $userId, 'can_manage_newsletters' => true];
+            $request = $this->makeRequest('POST', '/newsletters/' . $draft->id . '/release-lock')
+                ->withAttribute('id', (string) $draft->id);
+
+            return $this->newsletterController($service)->releaseLock($request, $this->makeResponse())->getStatusCode();
+        };
+
+        $this->assertSame(200, $release((int) $other->id));
+        $this->assertSame((int) $owner->id, (int) $draft->fresh()?->locked_by);
+
+        $this->assertSame(200, $release((int) $owner->id));
+        $this->assertNull($draft->fresh()?->locked_by);
+    }
+
     public function testASecondWriterCannotOverwriteAnActiveLock(): void
     {
         $userA = $this->createUser();

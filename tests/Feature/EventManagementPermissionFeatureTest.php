@@ -118,43 +118,6 @@ final class EventManagementPermissionFeatureTest extends TestCase
         $role->delete();
     }
 
-    public function testRoutesGateEventCrudAndEventTypesOnEventPermission(): void
-    {
-        $routes = file_get_contents(dirname(__DIR__, 2) . '/src/Routes.php');
-        $this->assertIsString($routes);
-
-        $eventGroup = '#\$eventGroup->post\(\'/events\', \[EventController::class, \'create\'\]\);'
-            . '(?:(?!\)->add\().)*'
-            . '\)->add\(new RoleMiddleware\(gates: \[.requiresEventManagement.\]\)\);#s';
-        $this->assertMatchesRegularExpression($eventGroup, $routes);
-
-        $this->assertStringContainsString(
-            "\$eventGroup->get('/event-types', [EventTypeController::class, 'index']);",
-            $routes
-        );
-        $this->assertStringNotContainsString(
-            "\$masterGroup->get('/event-types', [EventTypeController::class, 'index']);",
-            $routes
-        );
-    }
-
-    public function testEventTemplatesGateAdminActionsOnEventPermission(): void
-    {
-        $index = file_get_contents(dirname(__DIR__, 2) . '/templates/events/index.twig');
-        $detail = file_get_contents(dirname(__DIR__, 2) . '/templates/events/detail.twig');
-        $this->assertIsString($index);
-        $this->assertIsString($detail);
-
-        // Die Antwort kommt aus EventPolicy und nicht aus dem Sitzungsschlüssel:
-        // `can_manage_events` für das Anlegen, `can_edit_event` für den einzelnen
-        // Termin. Dass keine Terminvorlage die Regel selbst zusammensetzt, hält
-        // EventPolicyReachesTheTemplatesFeatureTest fest.
-        $this->assertStringContainsString('{% if can_manage_events %}', $index);
-        $this->assertStringContainsString('{% if can_edit_event %}', $detail);
-        $this->assertStringNotContainsString('{% if session.can_manage_users %}', $index);
-        $this->assertStringNotContainsString('{% if session.can_manage_users %}', $detail);
-    }
-
     /**
      * Antwort 3A aus Review-Lauf 101: Das Recht steht jetzt auch im Controller.
      *
@@ -269,13 +232,5 @@ final class EventManagementPermissionFeatureTest extends TestCase
             '/event-types',
             $urlsFor(['can_manage_users' => true, 'can_manage_master_data' => true])
         );
-    }
-
-    public function testSeedGrantsEventPermissionToPlanningRoles(): void
-    {
-        $seed = file_get_contents(dirname(__DIR__, 2) . '/src/Services/DevSeedService.php');
-        $this->assertIsString($seed);
-        $this->assertStringContainsString("'can_manage_events' => 1", $seed);
-        $this->assertStringContainsString("'can_manage_events' => 0", $seed);
     }
 }

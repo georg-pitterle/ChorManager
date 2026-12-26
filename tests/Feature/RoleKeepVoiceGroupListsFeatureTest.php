@@ -47,17 +47,6 @@ final class RoleKeepVoiceGroupListsFeatureTest extends TestCase
         $this->assertSame(0, $flagsOff['can_keep_voice_group_lists']);
     }
 
-    public function testRolesTemplateOffersCheckboxInBothModals(): void
-    {
-        $template = file_get_contents(dirname(__DIR__) . '/../templates/roles/index.twig')
-            . file_get_contents(dirname(__DIR__) . '/../templates/roles/_overview.twig');
-        $this->assertIsString($template);
-        $this->assertStringContainsString('id="can_keep_voice_group_lists"', $template);
-        $this->assertStringContainsString('id="edit_can_keep_voice_group_lists"', $template);
-        $this->assertStringContainsString('name="can_keep_voice_group_lists"', $template);
-        $this->assertStringContainsString('data-keep-voice-group-lists="', $template);
-    }
-
     public function testCatalogListsTheRight(): void
     {
         $this->assertContains(

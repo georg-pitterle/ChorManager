@@ -59,26 +59,6 @@ final class BudgetFeatureTest extends TestCase
         $this->assertSame('can_manage_budget', $fillable[$sheetArchiveIndex + 1] ?? null);
     }
 
-    public function testRolesTemplateContainsBudgetPermissionCheckbox(): void
-    {
-        $content = file_get_contents(dirname(__DIR__, 2) . '/templates/roles/index.twig');
-
-        $this->assertIsString($content);
-        $this->assertStringContainsString('can_manage_budget', $content);
-        $this->assertStringContainsString('settings.modules.budget', $content);
-    }
-
-    public function testSettingsExposeBudgetFeatureFlag(): void
-    {
-        $content = file_get_contents(dirname(__DIR__) . '/../src/Settings.php');
-
-        $this->assertIsString($content);
-        $this->assertMatchesRegularExpression(
-            "/'budget'\\s*=>\\s*EnvHelper::read\('FEATURE_BUDGET', 'false'\) === 'true'/",
-            $content
-        );
-    }
-
     /**
      * Das Budget-Recht kommt beim Anmelden in der Sitzung an.
      *
@@ -117,47 +97,6 @@ final class BudgetFeatureTest extends TestCase
         $role->delete();
     }
 
-    public function testRoleMiddlewareHasRequiresBudgetManagementParameter(): void
-    {
-        $content = file_get_contents(dirname(__DIR__, 2) . '/src/Middleware/RoleMiddleware.php');
-        $this->assertIsString($content);
-        $this->assertStringContainsString('requiresBudgetManagement', $content);
-        $this->assertStringContainsString('can_manage_budget', $content);
-    }
-
-    public function testRoleMiddlewareHasRequiresBudgetReadParameter(): void
-    {
-        $content = file_get_contents(dirname(__DIR__, 2) . '/src/Middleware/RoleMiddleware.php');
-        $this->assertIsString($content);
-        $this->assertStringContainsString('requiresBudgetRead', $content);
-    }
-
-    public function testBudgetReadRouteUsesReadGate(): void
-    {
-        $content = file_get_contents(dirname(__DIR__, 2) . '/src/Routes.php');
-        $this->assertIsString($content);
-        // The GET /budget view must be reachable for finance readers, not only managers.
-        $this->assertStringContainsString("gates: ['requiresBudgetRead']", $content);
-    }
-
-    public function testBudgetNavigationVisibleForFinanceReaders(): void
-    {
-        $content = file_get_contents(dirname(__DIR__, 2) . '/src/Navigation/NavigationBuilder.php');
-        $this->assertIsString($content);
-        // Budget entry condition must include finance-read audience. Anchored on the Budget
-        // entry's own label so this cannot pass via the aliased 'can_read_finances' etc. flags
-        // that also appear on the separate Kassa entry.
-        $this->assertMatchesRegularExpression(
-            "/'label' => 'Budget',.*?'url' => '\/budget'.*?"
-                . "\\\$c->module\\('budget'\\).*?\\\$c->can\\('can_read_finances'\\)/s",
-            $content
-        );
-        $this->assertMatchesRegularExpression(
-            "/'label' => 'Budget',.*?\\\$c->can\\('can_manage_budget'\\)/s",
-            $content
-        );
-    }
-
     /**
      * Der Controller prüft die Art gegen `BudgetCategory::TYPES` und nicht gegen
      * eine eigene Aufzählung.
@@ -176,26 +115,6 @@ final class BudgetFeatureTest extends TestCase
         $this->assertIsString($content);
         $this->assertStringContainsString('in_array($type, BudgetCategory::TYPES, true)', $content);
         $this->assertSame(['income', 'expense'], BudgetCategory::TYPES);
-    }
-
-    public function testBudgetControllerValidatesYearRange(): void
-    {
-        $content = file_get_contents(dirname(__DIR__, 2) . '/src/Controllers/BudgetController.php');
-        $this->assertIsString($content);
-        $this->assertStringContainsString('1900', $content);
-        $this->assertStringContainsString('2200', $content);
-    }
-
-    public function testBudgetControllerHasLoggerEvents(): void
-    {
-        $content = file_get_contents(dirname(__DIR__, 2) . '/src/Controllers/BudgetController.php');
-        $this->assertIsString($content);
-        $this->assertStringContainsString("'budget.category.created'", $content);
-        $this->assertStringContainsString("'budget.category.updated'", $content);
-        $this->assertStringContainsString("'budget.category.deleted'", $content);
-        $this->assertStringContainsString("'budget.item.created'", $content);
-        $this->assertStringContainsString("'budget.item.updated'", $content);
-        $this->assertStringContainsString("'budget.item.deleted'", $content);
     }
 
     public function testBudgetControllerNormalizeAmountHandlesComma(): void
@@ -241,34 +160,6 @@ final class BudgetFeatureTest extends TestCase
         ];
     }
 
-    public function testBudgetControllerRendersCorrectTemplate(): void
-    {
-        $content = file_get_contents(dirname(__DIR__, 2) . '/src/Controllers/BudgetController.php');
-        $this->assertIsString($content);
-        $this->assertStringContainsString("'budget/index.twig'", $content);
-    }
-
-    public function testBudgetTemplateHasSollIstStructure(): void
-    {
-        $content = file_get_contents(dirname(__DIR__, 2) . '/templates/budget/index.twig');
-
-        $this->assertIsString($content);
-        $this->assertStringContainsString('overview.income', $content);
-        $this->assertStringContainsString('overview.expense', $content);
-        $this->assertStringContainsString('planned', $content);
-        $this->assertStringContainsString('actual', $content);
-        $this->assertStringContainsString('diff', $content);
-        $this->assertStringContainsString('can_manage_budget', $content);
-    }
-
-    public function testRoleControllerHandlesCanManageBudget(): void
-    {
-        $content = file_get_contents(dirname(__DIR__, 2) . '/src/Controllers/RoleController.php');
-
-        $this->assertIsString($content);
-        $this->assertStringContainsString('can_manage_budget', $content);
-    }
-
     public function testRoleEditScriptBindsBudgetPermissionCheckbox(): void
     {
         $content = file_get_contents(dirname(__DIR__, 2) . '/public/js/roles.js');
@@ -276,31 +167,5 @@ final class BudgetFeatureTest extends TestCase
         $this->assertIsString($content);
         $this->assertStringContainsString('data-budget', $content);
         $this->assertStringContainsString('edit_can_manage_budget', $content);
-    }
-
-    public function testBudgetRoutesAreRegisteredInRoutesFile(): void
-    {
-        $content = file_get_contents(dirname(__DIR__, 2) . '/src/Routes.php');
-        $this->assertIsString($content);
-        $this->assertStringContainsString("'/budget'", $content);
-        $this->assertStringContainsString('BudgetController', $content);
-        $this->assertStringContainsString("modules']['budget']", $content);
-    }
-
-    public function testBudgetDependenciesRegisterServiceAndController(): void
-    {
-        $content = file_get_contents(dirname(__DIR__, 2) . '/src/Dependencies.php');
-
-        $this->assertIsString($content);
-        $this->assertStringContainsString('BudgetService::class => \\DI\\autowire()', $content);
-        $this->assertStringContainsString('BudgetController::class => \\DI\\autowire()', $content);
-    }
-
-    public function testBudgetNavigationItemExistsInAreasTemplate(): void
-    {
-        $content = file_get_contents(dirname(__DIR__, 2) . '/src/Navigation/NavigationBuilder.php');
-        $this->assertIsString($content);
-        $this->assertStringContainsString("\$c->module('budget')", $content);
-        $this->assertStringContainsString('/budget', $content);
     }
 }

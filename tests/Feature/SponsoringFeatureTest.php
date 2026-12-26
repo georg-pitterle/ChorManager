@@ -13,7 +13,6 @@ use Monolog\Logger;
 use PHPUnit\Framework\TestCase;
 use Slim\Psr7\Factory\StreamFactory;
 use Slim\Psr7\UploadedFile;
-use Slim\Views\Twig;
 use Tests\Unit\Bootstrap;
 
 class SponsoringFeatureTest extends TestCase
@@ -107,78 +106,5 @@ class SponsoringFeatureTest extends TestCase
 
         $this->assertTrue(is_dir(dirname(__DIR__) . '/../templates/sponsoring'));
         $this->assertTrue(is_dir(dirname(__DIR__) . '/../templates/sponsoring/sponsors'));
-    }
-
-    public function testSponsorsIndexTemplateUsesResponsiveTableEngine(): void
-    {
-        $templatePath = dirname(__DIR__) . '/../templates/sponsoring/sponsors/index.twig';
-        $templateContent = file_get_contents($templatePath);
-
-        $this->assertIsString($templateContent);
-        $this->assertStringContainsString('data-table-engine="true"', $templateContent);
-        $this->assertStringContainsString('partials/table_toolbar.twig', $templateContent);
-        $this->assertStringContainsString('table-responsive-cards', $templateContent);
-        $this->assertStringContainsString('data-label="Name"', $templateContent);
-        $this->assertStringContainsString('data-label="Aktionen"', $templateContent);
-    }
-
-    /**
-     * Das Dashboard trägt kurze Arbeitslisten, keine Datentabellen. Mit der
-     * Tabellen-Engine stand dort eine Werkzeugleiste mit "Seite 1 / 1" über sechs
-     * Zeilen, und am Telefon wurde jede Zeile zur Karte mit Wertepaaren - die
-     * Seite war bei 390 px über 7.000 px hoch.
-     */
-    public function testSponsoringDashboardShowsCompactWorkLists(): void
-    {
-        $templatePath = dirname(__DIR__) . '/../templates/sponsoring/dashboard.twig';
-        $templateContent = file_get_contents($templatePath);
-
-        $this->assertIsString($templateContent);
-        $this->assertStringNotContainsString('data-table-engine', $templateContent);
-        $this->assertStringNotContainsString('partials/table_toolbar.twig', $templateContent);
-        $this->assertStringContainsString('class="work-list"', $templateContent);
-        $this->assertStringContainsString('Keine Erinnerungen in den nächsten 7 Tagen.', $templateContent);
-        $this->assertStringContainsString('sponsoring/partials/benefit_list.twig', $templateContent);
-    }
-
-    public function testSponsorDetailTemplateProvidesContactEditControls(): void
-    {
-        $templatePath = dirname(__DIR__) . '/../templates/sponsoring/sponsors/detail.twig';
-        $templateContent = file_get_contents($templatePath);
-
-        $this->assertIsString($templateContent);
-        $this->assertStringContainsString('data-bs-target="#editContactModal{{ contact.id }}"', $templateContent);
-        $this->assertStringContainsString('id="editContactModal{{ contact.id }}"', $templateContent);
-        $this->assertStringContainsString('action="/sponsoring/contacts/{{ contact.id }}"', $templateContent);
-    }
-
-    public function testSponsorshipDeleteAlsoRemovesAttachments(): void
-    {
-        $controllerContent = file_get_contents(dirname(__DIR__) . '/../src/Controllers/SponsorshipController.php');
-
-        $this->assertIsString($controllerContent);
-        $this->assertStringContainsString('deleteAllForEntities(self::ENTITY_TYPE, [$id])', $controllerContent);
-
-        // Aufgeräumt wird im gemeinsamen Dienst; die Bedingung muss beide
-        // Spalten binden, sonst träfe sie fremde Anhänge.
-        $serviceContent = file_get_contents(dirname(__DIR__) . '/../src/Services/EntityAttachmentService.php');
-        $this->assertIsString($serviceContent);
-        $this->assertStringContainsString("where('entity_type', " . '$' . "entityType)", $serviceContent);
-        $this->assertStringContainsString("->whereIn('entity_id', " . '$' . "entityIds)", $serviceContent);
-    }
-
-    public function testSponsorshipControllerBindsUpdatesAndDeletesToPostedSponsorId(): void
-    {
-        $controllerContent = file_get_contents(dirname(__DIR__) . '/../src/Controllers/SponsorshipController.php');
-
-        $this->assertIsString($controllerContent);
-        $this->assertStringContainsString("$" . "providedSponsorId = (int) (" . '$' . "data['sponsor_id'] ?? 0);", $controllerContent);
-        $this->assertStringContainsString(
-            "if (" . '$' . "providedSponsorId > 0 && " . '$' . "providedSponsorId !== (int) " . '$' . "sponsorship->sponsor_id)",
-            $controllerContent
-        );
-        $serviceContent = file_get_contents(dirname(__DIR__) . '/../src/Services/EntityAttachmentService.php');
-        $this->assertIsString($serviceContent);
-        $this->assertStringContainsString("'file_size'     => " . '$' . "size", $serviceContent);
     }
 }

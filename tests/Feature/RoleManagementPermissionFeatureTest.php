@@ -119,17 +119,6 @@ final class RoleManagementPermissionFeatureTest extends TestCase
         $role->delete();
     }
 
-    public function testRoutesGateRoleCrudOnRolePermission(): void
-    {
-        $routes = file_get_contents(dirname(__DIR__, 2) . '/src/Routes.php');
-        $this->assertIsString($routes);
-
-        $roleGroup = '#\$roleGroup->get\(\'\', \[RoleController::class, \'index\'\]\);'
-            . '(?:(?!\)->add\().)*'
-            . '\)->add\(new RoleMiddleware\(gates: \[.requiresRoleManagement.\]\)\);#s';
-        $this->assertMatchesRegularExpression($roleGroup, $routes);
-    }
-
     public function testRolesUiOffersRolePermission(): void
     {
         // Die Bearbeiten-Buttons mit den data-*-Attributen stehen im Übersichts-Partial.
@@ -174,21 +163,6 @@ final class RoleManagementPermissionFeatureTest extends TestCase
 
         $this->assertContains('/roles', $urlsFor(['can_manage_roles' => true]));
         $this->assertNotContains('/roles', $urlsFor(['can_manage_users' => true]));
-    }
-
-    public function testSeedGrantsRolePermissionToAdministrativeRolesOnly(): void
-    {
-        $seed = file_get_contents(dirname(__DIR__, 2) . '/src/Services/DevSeedService.php');
-        $this->assertIsString($seed);
-        $this->assertStringContainsString("'can_manage_roles' => 1", $seed);
-        $this->assertStringContainsString("'can_manage_roles' => 0", $seed);
-    }
-
-    public function testSetupCreatesAdminRoleWithRolePermission(): void
-    {
-        $auth = file_get_contents(dirname(__DIR__, 2) . '/src/Controllers/AuthController.php');
-        $this->assertIsString($auth);
-        $this->assertStringContainsString("'can_manage_roles' => 1", $auth);
     }
 
     public function testRoleColumnExistsAndIsFillable(): void

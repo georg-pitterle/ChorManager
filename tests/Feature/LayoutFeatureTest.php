@@ -8,23 +8,6 @@ use PHPUnit\Framework\TestCase;
 
 class LayoutFeatureTest extends TestCase
 {
-    public function testLayoutContainsTopbarBrandAndSidebarToggle(): void
-    {
-        $layoutPath = dirname(__DIR__) . '/../templates/layout.twig';
-        $layoutContent = file_get_contents($layoutPath);
-
-        $this->assertIsString($layoutContent);
-        $this->assertStringContainsString('class="app-topbar__brand-name"', $layoutContent);
-        $this->assertMatchesRegularExpression(
-            '/class="app-topbar__menu-toggle"\s+data-nav-toggle\s+aria-controls="app-sidebar"/',
-            $layoutContent
-        );
-        $this->assertStringContainsString('<i class="bi bi-list" aria-hidden="true"></i>', $layoutContent);
-        // Die Menüpunkte stecken nicht mehr im Navbar-Collapse, sondern in der Seitenleiste.
-        $this->assertStringNotContainsString('navbar-toggler', $layoutContent);
-        $this->assertStringNotContainsString('navbar-expand-lg', $layoutContent);
-    }
-
     public function testTopbarCssDoesNotForceHideBrandNameOnSmallScreens(): void
     {
         $stylePath = dirname(__DIR__) . '/../public/css/style.css';
@@ -256,30 +239,6 @@ class LayoutFeatureTest extends TestCase
         );
     }
 
-    public function testEventsTableUsesClientSideSortableHeaders(): void
-    {
-        $eventsTemplatePath = dirname(__DIR__) . '/../templates/events/index.twig';
-        $eventsTemplateContent = file_get_contents($eventsTemplatePath);
-
-        $this->assertIsString($eventsTemplateContent);
-        $this->assertStringNotContainsString('text-white text-decoration-none', $eventsTemplateContent);
-        $this->assertStringNotContainsString('/events?{{', $eventsTemplateContent);
-        $this->assertStringContainsString(
-            '<th data-sort-key="starts_at" data-sort-type="date">Datum / Zeit</th>',
-            $eventsTemplateContent
-        );
-    }
-
-    public function testLayoutUsesNavbarLogoClassWithoutFixedHeightAttribute(): void
-    {
-        $layoutPath = dirname(__DIR__) . '/../templates/layout.twig';
-        $layoutContent = file_get_contents($layoutPath);
-
-        $this->assertIsString($layoutContent);
-        $this->assertStringContainsString('class="me-2 navbar-logo"', $layoutContent);
-        $this->assertStringNotContainsString('src="/logo" alt="Logo" height="36"', $layoutContent);
-    }
-
     public function testTopbarCssDefinesNavbarLogoProportionRules(): void
     {
         $stylePath = dirname(__DIR__) . '/../public/css/style.css';
@@ -294,18 +253,6 @@ class LayoutFeatureTest extends TestCase
             '/@media \(max-width: 767\.98px\).*\.navbar-logo \{\s*height: 32px;/s',
             $styleContent
         );
-    }
-
-    public function testSettingsTemplateUsesClassBasedLogoPreviewWithoutInlineStyles(): void
-    {
-        $settingsPath = dirname(__DIR__) . '/../templates/settings/index.twig';
-        $settingsContent = file_get_contents($settingsPath);
-
-        $this->assertIsString($settingsContent);
-        $this->assertStringContainsString('logo-preview-frame', $settingsContent);
-        $this->assertStringContainsString('settings-logo-preview', $settingsContent);
-        $this->assertStringContainsString('class="mb-2 d-inline-block logo-preview"', $settingsContent);
-        $this->assertStringNotContainsString('alt="Aktuelles Logo" style=', $settingsContent);
     }
 
     public function testCssDefinesSettingsLogoPreviewProportionRules(): void

@@ -17,15 +17,6 @@ class RoleFeatureTest extends TestCase
         $_SESSION = [];
     }
 
-    public function testRoleStructureExists(): void
-    {
-        $routesContent = file_get_contents(dirname(__DIR__) . '/../src/Routes.php');
-        $this->assertIsString($routesContent);
-        $this->assertStringContainsString("'/roles'", $routesContent);
-
-        $this->assertTrue(file_exists(dirname(__DIR__) . '/../templates/roles/index.twig'));
-    }
-
     public function testBuildPermissionFlagsMapsCheckboxPresence(): void
     {
         $flags = RoleController::buildPermissionFlags([
@@ -94,54 +85,6 @@ class RoleFeatureTest extends TestCase
         $this->assertSame('Der Rollenname darf nicht leer sein.', $_SESSION['error']);
     }
 
-    public function testRolesPageShowsOverviewInsteadOfMatrix(): void
-    {
-        $templateContent = file_get_contents(dirname(__DIR__) . '/../templates/roles/index.twig');
-
-        $this->assertIsString($templateContent);
-        $this->assertStringContainsString('{{ include("roles/_overview.twig") }}', $templateContent);
-        $this->assertStringContainsString('/js/role-overview.js', $templateContent);
-        $this->assertStringNotContainsString('data-table-engine', $templateContent);
-        $this->assertStringNotContainsString('badge rounded-pill bg-danger', $templateContent);
-    }
-
-    public function testIndexLoadsActiveUserCountAliasForRoles(): void
-    {
-        $controllerContent = file_get_contents(dirname(__DIR__) . '/../src/Controllers/RoleController.php');
-
-        $this->assertIsString($controllerContent);
-        $this->assertStringContainsString("'users as active_users_count'", $controllerContent);
-    }
-
-    public function testDevSeedServiceIncludesTaskRolePermissionDefaults(): void
-    {
-        $seedContent = file_get_contents(dirname(__DIR__) . '/../src/Services/DevSeedService.php');
-
-        $this->assertIsString($seedContent);
-        $this->assertStringContainsString("'can_manage_tasks' => 1", $seedContent);
-        $this->assertStringContainsString("'can_manage_tasks' => 0", $seedContent);
-    }
-
-    public function testRolesTemplateShowsSeparateFinanceReadAndWriteLabels(): void
-    {
-        $template = file_get_contents(dirname(__DIR__) . '/../templates/roles/index.twig');
-
-        $this->assertIsString($template);
-        $this->assertStringContainsString('Finanzen nur lesen', $template);
-        $this->assertStringContainsString('Finanzen lesen und schreiben', $template);
-        $this->assertStringContainsString('name="can_read_finances"', $template);
-        $this->assertStringContainsString('name="can_manage_finances"', $template);
-    }
-
-    public function testRolesTemplateUsesRepertoirePermissionLabels(): void
-    {
-        $template = file_get_contents(dirname(__DIR__) . '/../templates/roles/index.twig');
-
-        $this->assertIsString($template);
-        $this->assertStringContainsString('Repertoire verwalten', $template);
-        $this->assertStringNotContainsString('Liedbibliothek verwalten', $template);
-    }
-
     /**
      * Die Kopplung heißt seit Lauf 56 syncImpliedPermissionPair und liegt auf
      * beiden Paaren aus Role::IMPLIED_PERMISSIONS statt nur auf den Finanzen. Was
@@ -175,18 +118,5 @@ class RoleFeatureTest extends TestCase
         $controller = file_get_contents(dirname(__DIR__) . '/../src/Controllers/RoleController.php');
         $this->assertIsString($controller);
         $this->assertStringContainsString("'can_manage_mail_queue'", $controller);
-    }
-
-    public function testDevSeedServiceAddsKassierAndReadOnlyVorstandDefaults(): void
-    {
-        $seedContent = file_get_contents(dirname(__DIR__) . '/../src/Services/DevSeedService.php');
-
-        $this->assertIsString($seedContent);
-        $this->assertStringContainsString("'name' => 'Kassier'", $seedContent);
-        $this->assertStringContainsString("'name' => 'Vorstand'", $seedContent);
-        $this->assertStringContainsString("'can_read_finances' => 1", $seedContent);
-        $this->assertStringContainsString("'can_manage_finances' => 0", $seedContent);
-        $this->assertStringContainsString("'can_manage_mail_queue' => 1", $seedContent);
-        $this->assertStringContainsString("'can_manage_mail_queue' => 0", $seedContent);
     }
 }

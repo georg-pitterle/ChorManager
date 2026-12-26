@@ -86,6 +86,27 @@ final class MailQueueProcessingMiddlewareFeatureTest extends TestCase
         $this->assertSame(['handler', 'process:7'], $delivery->calls);
     }
 
+    /** Ein Lauf pro Minute heißt eine Minute Pause; die Vorgabe von zehn wären sechs Sekunden. */
+    public function testConfiguredRateLimitSetsThePauseBetweenRuns(): void
+    {
+        $this->setting('mailqueue_opportunistic_rate_limit', '1');
+
+        foreach ([30 => ['handler'], 61 => ['handler', 'process:50']] as $secondsAgo => $expected) {
+            AppSetting::putText(self::MARKER_KEY, date('Y-m-d H:i:s', time() - $secondsAgo));
+            $delivery = $this->recordingDeliveryService();
+            $afterResponse = new AfterResponse(static function (): void {
+            }, false);
+
+            $this->middleware($delivery, $afterResponse)->process(
+                (new ServerRequestFactory())->createServerRequest('GET', '/dashboard'),
+                $this->handlerRecording($delivery)
+            );
+            $afterResponse->runPending();
+
+            $this->assertSame($expected, $delivery->calls, 'Letzter Lauf vor ' . $secondsAgo . ' Sekunden');
+        }
+    }
+
     public function testCronModeSendsNothingFromTheRequest(): void
     {
         $this->setting('mailqueue_trigger_mode', 'cron');

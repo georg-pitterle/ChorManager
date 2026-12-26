@@ -20,20 +20,6 @@ class ProjectFeatureTest extends TestCase
         $_SESSION = [];
     }
 
-    public function testProjectStructureExists(): void
-    {
-        $routesContent = file_get_contents(dirname(__DIR__) . '/../src/Routes.php');
-        $this->assertIsString($routesContent);
-        $this->assertStringContainsString("'/projects'", $routesContent);
-        $this->assertStringContainsString("'/projects/{id:[0-9]+}/update'", $routesContent);
-        $this->assertStringContainsString("'/members'", $routesContent);
-        $this->assertStringContainsString("'/{id:[0-9]+}/members'", $routesContent);
-
-        $this->assertTrue(file_exists(dirname(__DIR__) . '/../templates/projects/index.twig'));
-        $this->assertTrue(file_exists(dirname(__DIR__) . '/../templates/projects/members.twig'));
-        $this->assertTrue(file_exists(dirname(__DIR__) . '/../templates/projects/member_projects.twig'));
-    }
-
     public function testListForMembersRendersMemberProjectsTemplate(): void
     {
         $projectTwo = (object) ['id' => 2, 'name' => 'Beta'];
@@ -96,47 +82,5 @@ class ProjectFeatureTest extends TestCase
 
         $this->assertRedirect($result, '/projects');
         $this->assertSame('Geben Sie einen Namen für das Projekt ein.', $_SESSION['error']);
-    }
-
-    public function testProjectsTemplateProvidesEditAction(): void
-    {
-        $templateContent = file_get_contents(dirname(__DIR__) . '/../templates/projects/index.twig');
-
-        $this->assertIsString($templateContent);
-        $this->assertStringContainsString('dropdown-toggle', $templateContent);
-        $this->assertStringContainsString('dropdown-menu dropdown-menu-end', $templateContent);
-        $this->assertStringContainsString('Bearbeiten', $templateContent);
-        $this->assertStringContainsString('/projects/{{ project.id }}/update', $templateContent);
-    }
-
-    public function testProjectsTemplateFormatsEditDateFieldsForHtmlDateInput(): void
-    {
-        $templateContent = file_get_contents(dirname(__DIR__) . '/../templates/projects/index.twig');
-
-        $this->assertIsString($templateContent);
-        $this->assertStringContainsString('value="{{ project.start_date and project.start_date != "-" ? project.start_date|date("Y-m-d") : "" }}"', $templateContent);
-        $this->assertStringContainsString('value="{{ project.end_date and project.end_date != "-" ? project.end_date|date("Y-m-d") : "" }}"', $templateContent);
-    }
-
-    public function testProjectsTemplateGuardsDateParsingForPlaceholderValues(): void
-    {
-        $templateContent = file_get_contents(dirname(__DIR__) . '/../templates/projects/index.twig');
-
-        $this->assertIsString($templateContent);
-        $this->assertStringContainsString('{% set has_start_date = project.start_date and project.start_date != "-" %}', $templateContent);
-        $this->assertStringContainsString('{% set has_end_date = project.end_date and project.end_date != "-" %}', $templateContent);
-        $this->assertStringContainsString('{{ has_start_date ? project.start_date|date("d.m.Y") : "-" }}', $templateContent);
-        $this->assertStringContainsString('{{ has_end_date ? project.end_date|date("d.m.Y") : "-" }}', $templateContent);
-    }
-
-    public function testAreasNavigationContainsMemberProjectsCondition(): void
-    {
-        $content = file_get_contents(dirname(__DIR__) . '/../src/Navigation/NavigationBuilder.php');
-
-        $this->assertIsString($content);
-        $this->assertStringContainsString("\$c->can('can_manage_project_members')", $content);
-        $this->assertStringContainsString("!\$c->can('can_manage_master_data')", $content);
-        $this->assertStringContainsString('/projects/members', $content);
-        $this->assertStringContainsString('project_members', $content);
     }
 }

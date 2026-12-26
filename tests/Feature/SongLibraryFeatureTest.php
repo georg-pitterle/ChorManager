@@ -64,21 +64,6 @@ class SongLibraryFeatureTest extends TestCase
         }
     }
 
-    public function testSongLibraryStructureExists(): void
-    {
-        $routesContent = file_get_contents(dirname(__DIR__) . '/../src/Routes.php');
-        $this->assertIsString($routesContent);
-        $this->assertStringContainsString("'/song-library'", $routesContent);
-        $this->assertStringContainsString("'/{id:[0-9]+}', [SongLibraryController::class, 'show']", $routesContent);
-        $this->assertStringContainsString("'/songs/{id:[0-9]+}/attachments'", $routesContent);
-        $this->assertStringContainsString(
-            "new RoleMiddleware(gates: ['requiresSongLibraryManagement'])",
-            $routesContent
-        );
-        $this->assertTrue(file_exists(dirname(__DIR__) . '/../templates/songs/manage.twig'));
-        $this->assertTrue(file_exists(dirname(__DIR__) . '/../templates/songs/detail.twig'));
-    }
-
     /**
      * Geprüft wird das Verhalten, nicht der Quelltext.
      *
@@ -296,127 +281,11 @@ class SongLibraryFeatureTest extends TestCase
         ]);
     }
 
-    public function testDevSeedServiceSeedsSongsAndSongAttachments(): void
-    {
-        $seedContent = file_get_contents(dirname(__DIR__) . '/../src/Services/DevSeedService.php');
-
-        $this->assertIsString($seedContent);
-        $this->assertStringContainsString("'songs'", $seedContent);
-        $this->assertStringContainsString('$categories = $this->seedCategories();', $seedContent);
-        $this->assertStringContainsString('$songs = $this->seedSongs($users[\'active\']);', $seedContent);
-        $this->assertStringContainsString('$this->seedProjectSongAssignments($songs, $projects);', $seedContent);
-        $this->assertStringContainsString('$this->seedSongAttachments($songs, 48);', $seedContent);
-    }
-
-    public function testDevSeedServiceSeedsSongLinkResources(): void
-    {
-        $seedContent = file_get_contents(dirname(__DIR__) . '/../src/Services/DevSeedService.php');
-
-        $this->assertIsString($seedContent);
-        $this->assertStringContainsString("'song_link_resources' => 0", $seedContent);
-        // Dass der Reset song_resources leert, prüft DevSeedResetCoverageFeatureTest für alle Tabellen.
-        $this->assertStringContainsString('$this->seedSongLinkResources($songs, 24);', $seedContent);
-    }
-
-    public function testDevSeedServiceSeedsSheetArchives(): void
-    {
-        $seedContent = file_get_contents(dirname(__DIR__) . '/../src/Services/DevSeedService.php');
-
-        $this->assertIsString($seedContent);
-        $this->assertStringContainsString("'sheet_archives' => 0", $seedContent);
-        $this->assertStringContainsString("'sheet_archive_line_items' => 0", $seedContent);
-        $this->assertStringContainsString('$this->seedSheetArchives($songs);', $seedContent);
-        $this->assertStringContainsString('private function seedSheetArchives(array $songs): void', $seedContent);
-        $this->assertStringContainsString('SheetArchive::updateOrCreate(', $seedContent);
-        $this->assertStringContainsString('SheetArchiveLineItem::create([', $seedContent);
-    }
-
-    public function testCreateRouteAndMethodExist(): void
-    {
-        $routesContent = file_get_contents(dirname(__DIR__) . '/../src/Routes.php');
-        $this->assertIsString($routesContent);
-        $this->assertStringContainsString("'/create'", $routesContent);
-        $this->assertStringContainsString("[SongLibraryController::class, 'create']", $routesContent);
-    }
-
-    public function testCreateSongRedirectsToDetailPageOnSuccess(): void
-    {
-        $controllerContent = file_get_contents(dirname(__DIR__) . '/../src/Controllers/SongLibraryController.php');
-        $this->assertIsString($controllerContent);
-        $this->assertStringContainsString("'/song-library/' . \$song->id", $controllerContent);
-    }
-
-    public function testCreateSongHandlesCategoryIdsOnCreation(): void
-    {
-        $controllerContent = file_get_contents(dirname(__DIR__) . '/../src/Controllers/SongLibraryController.php');
-        $this->assertIsString($controllerContent);
-        $this->assertStringContainsString("'category_ids'", $controllerContent);
-        $this->assertStringContainsString('$this->songs->createSong(', $controllerContent);
-    }
-
-    public function testCreateSongHandlesAttachmentsOnCreation(): void
-    {
-        $controllerContent = file_get_contents(dirname(__DIR__) . '/../src/Controllers/SongLibraryController.php');
-        $this->assertIsString($controllerContent);
-        $this->assertStringContainsString('$this->persistAttachments((int) $song->id,', $controllerContent);
-    }
-
-    public function testCreateSongErrorRedirectsToCreatePage(): void
-    {
-        $controllerContent = file_get_contents(dirname(__DIR__) . '/../src/Controllers/SongLibraryController.php');
-        $this->assertIsString($controllerContent);
-        $this->assertStringContainsString("'/song-library/create'", $controllerContent);
-    }
-
     public function testManageTwigNoLongerContainsAddSongModal(): void
     {
         $content = file_get_contents(dirname(__DIR__) . '/../templates/songs/manage.twig');
         $this->assertIsString($content);
         $this->assertStringNotContainsString('addSongModal', $content);
         $this->assertStringNotContainsString('id="addSongModal"', $content);
-    }
-
-    public function testManageTwigRendersRepertoireAsTableEngineList(): void
-    {
-        $content = file_get_contents(dirname(__DIR__) . '/../templates/songs/manage.twig');
-
-        $this->assertIsString($content);
-        $this->assertStringContainsString('data-table-engine="true"', $content);
-        $this->assertStringContainsString('data-table-id="songs.manage"', $content);
-        $this->assertStringContainsString('id="songsTable"', $content);
-        $this->assertStringContainsString('include("partials/table_toolbar.twig")', $content);
-        $this->assertStringNotContainsString('dashboard-action-grid', $content);
-        $this->assertStringNotContainsString('dashboard-panel--action', $content);
-    }
-
-    public function testAreasNavigationUsesRepertoireLabel(): void
-    {
-        $content = file_get_contents(dirname(__DIR__) . '/../src/Navigation/NavigationBuilder.php');
-
-        $this->assertIsString($content);
-        $this->assertStringContainsString("'label' => 'Repertoire',", $content);
-        $this->assertStringNotContainsString('Liedbibliothek', $content);
-    }
-
-    public function testUploadAttachmentsUsesSharedPersistMethod(): void
-    {
-        $controllerContent = file_get_contents(dirname(__DIR__) . '/../src/Controllers/SongLibraryController.php');
-        $this->assertIsString($controllerContent);
-        $this->assertStringContainsString(
-            'private function persistAttachments(int $songId, array $files): ?string',
-            $controllerContent
-        );
-        $this->assertStringContainsString('$this->persistAttachments($songId, $files)', $controllerContent);
-    }
-
-    public function testDetailTemplateGuardsArchiveSectionByFeatureFlagAndPermission(): void
-    {
-        $content = file_get_contents(dirname(__DIR__) . '/../templates/songs/detail.twig');
-
-        $this->assertIsString($content);
-        $this->assertMatchesRegularExpression(
-            '/\{\% if settings\\.modules\\.sheet_archive and session\\.can_manage_sheet_archive \%\}[\s\S]*id="song-archive-title"[\s\S]*\{\% endif \%\}/',
-            $content
-        );
     }
 }

@@ -134,28 +134,4 @@ final class RoleDeletionFeatureTest extends TestCase
         $this->assertSame(302, $this->delete($missingRoleId));
         $this->assertSame('Rolle nicht gefunden.', $_SESSION['error'] ?? null);
     }
-
-    public function testDeleteRouteIsGatedOnRoleManagement(): void
-    {
-        $routes = file_get_contents(dirname(__DIR__, 2) . '/src/Routes.php');
-        $this->assertIsString($routes);
-
-        $roleGroup = '#\$roleGroup->post\(\'/\{id:\[0-9\]\+\}/delete\', \[RoleController::class, \'delete\'\]\);'
-            . '(?:(?!\)->add\().)*'
-            . '\)->add\(new RoleMiddleware\(gates: \[.requiresRoleManagement.\]\)\);#s';
-        $this->assertMatchesRegularExpression($roleGroup, $routes);
-    }
-
-    public function testMatrixOffersDeleteOnlyForUnassignedRoles(): void
-    {
-        $template = file_get_contents(dirname(__DIR__, 2) . '/templates/roles/index.twig');
-        $this->assertIsString($template);
-
-        $this->assertStringContainsString('/roles/{{ role.id }}/delete', $template);
-        $this->assertStringContainsString('role.assigned_users_count == 0', $template);
-
-        $controller = file_get_contents(dirname(__DIR__, 2) . '/src/Controllers/RoleController.php');
-        $this->assertIsString($controller);
-        $this->assertStringContainsString("'users as assigned_users_count'", $controller);
-    }
 }

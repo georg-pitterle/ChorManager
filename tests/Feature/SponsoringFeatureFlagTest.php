@@ -10,17 +10,6 @@ use Slim\Factory\AppFactory;
 
 final class SponsoringFeatureFlagTest extends TestCase
 {
-    public function testSettingsExposeSponsoringFeatureFlagWithFalseDefault(): void
-    {
-        $content = file_get_contents(dirname(__DIR__) . '/../src/Settings.php');
-
-        $this->assertIsString($content);
-        $this->assertMatchesRegularExpression(
-            "/'sponsoring'\\s*=>\\s*EnvHelper::read\\('FEATURE_SPONSORING', 'false'\\) === 'true'/",
-            $content
-        );
-    }
-
     public function testSponsoringRoutesAreRegisteredOnlyInsideFeatureGate(): void
     {
         $content = file_get_contents(dirname(__DIR__) . '/../src/Routes.php');
@@ -85,18 +74,6 @@ final class SponsoringFeatureFlagTest extends TestCase
         }
 
         return array_values(array_unique($patterns));
-    }
-
-    public function testNavigationGatesSponsoringLinkBehindFeatureFlag(): void
-    {
-        $content = file_get_contents(dirname(__DIR__) . '/../src/Navigation/NavigationBuilder.php');
-        $this->assertIsString($content);
-
-        $this->assertMatchesRegularExpression(
-            "/'label' => 'Sponsoring',.*?\\\$c->module\('sponsoring'\)"
-                . ".*?\\\$c->can\('can_manage_sponsoring'\) \|\| \\\$c->can\('can_create_own_sponsorships'\)/s",
-            $content
-        );
     }
 
     public function testRolesTemplateGatesSponsoringPermissionUi(): void

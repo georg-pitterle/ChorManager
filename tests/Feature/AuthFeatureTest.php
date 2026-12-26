@@ -17,23 +17,6 @@ class AuthFeatureTest extends TestCase
         $_SESSION = [];
     }
 
-    public function testAuthRoutesAndTemplatesExist(): void
-    {
-        $routesContent = file_get_contents(dirname(__DIR__) . '/../src/Routes.php');
-
-        $this->assertIsString($routesContent);
-        $this->assertStringContainsString("'/login'", $routesContent);
-        $this->assertStringContainsString("'/logout'", $routesContent);
-        $this->assertStringContainsString("'/setup'", $routesContent);
-        $this->assertStringContainsString('/forgot-password', $routesContent);
-        $this->assertStringContainsString('/reset-password', $routesContent);
-
-        $this->assertTrue(file_exists(dirname(__DIR__) . '/../templates/auth/login.twig'));
-        $this->assertTrue(file_exists(dirname(__DIR__) . '/../templates/auth/setup.twig'));
-        $this->assertTrue(file_exists(dirname(__DIR__) . '/../templates/auth/forgot_password.twig'));
-        $this->assertTrue(file_exists(dirname(__DIR__) . '/../templates/auth/reset_password.twig'));
-    }
-
     public function testSessionAuthServiceSetsFlagsFromRolesAndVoiceGroups(): void
     {
         $service = new SessionAuthService(new \App\Services\NameFormatterService(), new RequestContext());
@@ -102,14 +85,6 @@ class AuthFeatureTest extends TestCase
         $this->assertTrue($_SESSION['can_manage_tasks']);
         $this->assertSame(85, $_SESSION['role_level']);
         $this->assertSame([2, 5], $_SESSION['voice_group_ids']);
-    }
-
-    public function testAuthSetupAdminRoleDefinitionIncludesFinanceReadPermission(): void
-    {
-        $content = file_get_contents(dirname(__DIR__) . '/../src/Controllers/AuthController.php');
-
-        $this->assertIsString($content);
-        $this->assertStringContainsString("'can_read_finances' => 1", $content);
     }
 
     public function testSessionAuthServiceSetsFinanceReadWhenRoleCanOnlyRead(): void

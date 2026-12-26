@@ -24,44 +24,6 @@ class UploadSizePrecheckFeatureTest extends TestCase
         $this->assertSame(UploadValidator::getAudioMimeTypes(), $limits['audioTypes']);
     }
 
-    public function testLayoutPublishesLimitsFromTwigGlobal(): void
-    {
-        $root = dirname(__DIR__, 2);
-        $layout = (string) file_get_contents($root . '/templates/layout.twig');
-        $dependencies = (string) file_get_contents($root . '/src/Dependencies.php');
-
-        $this->assertStringContainsString('name="upload-limits"', $layout);
-        $this->assertStringContainsString('upload_limits|json_encode', $layout);
-        $this->assertStringContainsString(
-            "addGlobal('upload_limits', UploadValidator::clientLimits())",
-            $dependencies
-        );
-    }
-
-    public function testSongUploadFormsCompressAndCheckLikeTheOthers(): void
-    {
-        $root = dirname(__DIR__, 2);
-
-        $create = (string) file_get_contents($root . '/templates/songs/create.twig');
-        $this->assertStringContainsString('data-upload-compress="true"', $create);
-
-        // Die Detailseite nutzt die Ablegefläche; sie verkleinert Bilder, solange
-        // shrink_images nicht ausdrücklich abgeschaltet ist.
-        $detail = (string) file_get_contents($root . '/templates/songs/detail.twig');
-        $this->assertStringContainsString('upload.dropzone(', $detail);
-        $this->assertStringNotContainsString('shrink_images: false', $detail);
-    }
-
-    public function testBankStatementInputCarriesItsOwnLimit(): void
-    {
-        $content = (string) file_get_contents(dirname(__DIR__, 2) . '/templates/finances/index.twig');
-
-        $this->assertStringContainsString(
-            'data-upload-max-bytes="{{ constant("App\\\\Services\\\\BankStatementImportService::MAX_FILE_SIZE") }}"',
-            $content
-        );
-    }
-
     public function testFindOversizedFilesAppliesLimitPerFileType(): void
     {
         $output = $this->runNode(<<<'JS'

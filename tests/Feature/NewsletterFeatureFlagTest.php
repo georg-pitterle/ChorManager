@@ -10,17 +10,6 @@ use Slim\Factory\AppFactory;
 
 final class NewsletterFeatureFlagTest extends TestCase
 {
-    public function testSettingsExposeNewsletterFeatureFlagWithFalseDefault(): void
-    {
-        $content = file_get_contents(dirname(__DIR__) . '/../src/Settings.php');
-
-        $this->assertIsString($content);
-        $this->assertMatchesRegularExpression(
-            "/'newsletter'\\s*=>\\s*EnvHelper::read\\('FEATURE_NEWSLETTER', 'false'\\) === 'true'/",
-            $content
-        );
-    }
-
     public function testNewsletterRoutesAreRegisteredOnlyInsideFeatureGate(): void
     {
         $content = file_get_contents(dirname(__DIR__) . '/../src/Routes.php');
@@ -102,15 +91,6 @@ final class NewsletterFeatureFlagTest extends TestCase
         $this->assertStringContainsString("'url' => '/newsletters/archive'", $content);
         $this->assertStringContainsString("'url' => '/newsletters'", $content);
         $this->assertSame(2, substr_count($content, "\$c->module('newsletter')"));
-    }
-
-    public function testDashboardControllerGatesNewsletterWidgetBehindFeatureFlag(): void
-    {
-        $content = file_get_contents(dirname(__DIR__) . '/../src/Controllers/DashboardController.php');
-        $this->assertIsString($content);
-
-        // Der Controller darf den Newsletter-Bereich nur bei aktivem Modul-Flag befuellen.
-        $this->assertStringContainsString("['modules']['newsletter']", $content);
     }
 
     public function testDashboardTemplateGatesNewsletterModalAndScript(): void

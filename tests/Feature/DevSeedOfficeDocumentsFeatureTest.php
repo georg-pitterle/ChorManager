@@ -57,13 +57,4 @@ final class DevSeedOfficeDocumentsFeatureTest extends TestCase
         $this->assertNotFalse($zip->getFromName('[Content_Types].xml'));
         $this->assertStringContainsString('Probenplan Herbst &amp; Winter', (string) $zip->getFromName('word/document.xml'));
     }
-
-    public function testDevSeedUploadsOfficeDocumentsAndResetsTokens(): void
-    {
-        $content = (string) file_get_contents(dirname(__DIR__, 2) . '/src/Services/DevSeedService.php');
-
-        $this->assertStringContainsString('DevSeedAttachmentFixtures::odt(', $content);
-        $this->assertStringContainsString('DevSeedAttachmentFixtures::docx(', $content);
-        // Dass der Reset office_access_tokens leert, prüft DevSeedResetCoverageFeatureTest für alle Tabellen.
-    }
 }

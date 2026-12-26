@@ -51,16 +51,6 @@ final class RoleManageProgramsFeatureTest extends TestCase
         $this->assertSame(1, $flags['can_manage_programs']);
     }
 
-    public function testRolesTemplateOffersCheckboxInBothModals(): void
-    {
-        $template = file_get_contents(dirname(__DIR__) . '/../templates/roles/index.twig')
-            . file_get_contents(dirname(__DIR__) . '/../templates/roles/_overview.twig');
-        $this->assertStringContainsString('id="can_manage_programs"', $template);
-        $this->assertStringContainsString('id="edit_can_manage_programs"', $template);
-        $this->assertStringContainsString('name="can_manage_programs"', $template);
-        $this->assertStringContainsString('data-programs="', $template);
-    }
-
     public function testCatalogListsTheRightOnlyWithTheModule(): void
     {
         $entry = ['key' => 'can_manage_programs', 'label' => 'Konzertprogramme verwalten'];
@@ -117,11 +107,5 @@ final class RoleManageProgramsFeatureTest extends TestCase
         $this->assertSame(1, (int) $secondTop->fresh()?->can_manage_programs);
         $this->assertSame(0, (int) $below->fresh()?->can_manage_programs);
         $this->assertSame(2, Capsule::table('roles')->where('can_manage_programs', 1)->count());
-    }
-
-    public function testSetupGrantsTheRightToTheFirstAdmin(): void
-    {
-        $source = (string) file_get_contents(dirname(__DIR__) . '/../src/Controllers/AuthController.php');
-        $this->assertStringContainsString("'can_manage_programs' => 1", $source);
     }
 }

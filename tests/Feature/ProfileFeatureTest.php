@@ -23,16 +23,6 @@ class ProfileFeatureTest extends TestCase
     use BuildsControllers;
     use TwigViewStubs;
 
-    public function testProfileStructureExists(): void
-    {
-        $routesContent = file_get_contents(dirname(__DIR__) . '/../src/Routes.php');
-        $this->assertIsString($routesContent);
-        $this->assertStringContainsString("'/profile'", $routesContent);
-        $this->assertStringContainsString("'/profile/password'", $routesContent);
-
-        $this->assertTrue(file_exists(dirname(__DIR__) . '/../templates/profile/index.twig'));
-    }
-
     public function testIndexPassesParticipatingProjectsToView(): void
     {
         Bootstrap::setupTestDatabase();

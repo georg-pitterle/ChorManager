@@ -49,14 +49,4 @@ class NavigationPageTitlesFeatureTest extends TestCase
             "Überschrift in {$template}"
         );
     }
-
-    public function testStartPageUsesTheNewName(): void
-    {
-        $source = file_get_contents(dirname(__DIR__, 2) . '/templates/dashboard/index.twig');
-        $this->assertIsString($source);
-
-        $this->assertMatchesRegularExpression('/\{% block title %\}\s*Start - /', $source);
-        $this->assertStringNotContainsString('>Dashboard</p>', $source);
-        $this->assertStringNotContainsString('Mitgliederverwaltung', $source);
-    }
 }

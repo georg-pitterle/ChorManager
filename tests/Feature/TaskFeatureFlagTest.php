@@ -10,17 +10,6 @@ use Slim\Factory\AppFactory;
 
 final class TaskFeatureFlagTest extends TestCase
 {
-    public function testSettingsExposeTasksFeatureFlagWithFalseDefault(): void
-    {
-        $content = file_get_contents(dirname(__DIR__) . '/../src/Settings.php');
-
-        $this->assertIsString($content);
-        $this->assertMatchesRegularExpression(
-            "/'tasks'\\s*=>\\s*EnvHelper::read\\('FEATURE_TASKS', 'false'\\) === 'true'/",
-            $content
-        );
-    }
-
     public function testTaskRoutesAreRegisteredOnlyInsideFeatureGate(): void
     {
         $content = file_get_contents(dirname(__DIR__) . '/../src/Routes.php');
@@ -87,20 +76,6 @@ final class TaskFeatureFlagTest extends TestCase
         }
 
         return array_values(array_unique($patterns));
-    }
-
-    public function testProjectsIndexGatesTaskLinkBehindFeatureFlag(): void
-    {
-        $template = file_get_contents(dirname(__DIR__) . '/../templates/projects/index.twig');
-        $this->assertIsString($template);
-
-        // Die Planungs-Verknüpfung hängt an einer einzigen Bedingung, die Modul und Recht verbindet.
-        $this->assertStringContainsString(
-            '{% set can_plan = settings.modules.tasks and session.can_manage_tasks %}',
-            $template
-        );
-        $this->assertStringContainsString('{% if can_plan %}', $template);
-        $this->assertStringNotContainsString('{% if session.can_manage_tasks %}', $template);
     }
 
     public function testRolesTemplateGatesTaskPermissionUi(): void

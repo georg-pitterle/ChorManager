@@ -6,6 +6,8 @@ namespace Tests\Feature;
 
 use App\Models\FileFolder;
 use App\Models\FileFolderShare as Share;
+use App\Models\FileVersion;
+use App\Models\StoredFile;
 use App\Services\Files\FileAccessService;
 use App\Services\Files\FileFolderService;
 use App\Services\Files\FileManagementException;
@@ -101,6 +103,42 @@ class FileFolderServiceFeatureTest extends TestCase
 
         $this->expectException(FileManagementException::class);
         $this->folders->rename($this->actor($uploader), $child, 'Neu');
+    }
+
+    /** Ein verschobener Ordner bringt seine Belegung mit und muss am Ziel Platz haben. */
+    public function testMovingIntoAnotherTeamFolderRespectsItsQuota(): void
+    {
+        $admin = $this->actor($this->createMember(), true);
+        $source = $this->createFolder('Quelle', null, 100);
+        $child = $this->createFolder('Aufnahmen', $source);
+        $sibling = $this->createFolder('Archiv', $source);
+        $tight = $this->createFolder('Eng', null, 99);
+        $roomy = $this->createFolder('Weit', null, 100);
+        $file = StoredFile::create(['folder_id' => $child->id, 'name' => 'probe.txt', 'size' => 100, 'mime_type' => 'text/plain']);
+        FileVersion::create([
+            'file_id' => $file->id,
+            'version_number' => 1,
+            'storage_driver' => 'local',
+            'storage_path' => 'quota/' . bin2hex(random_bytes(8)),
+            'size' => 100,
+            'mime_type' => 'text/plain',
+            'sha256' => str_repeat('0', 64),
+        ]);
+
+        try {
+            $this->folders->move($admin, $child, $tight);
+            $this->fail('Ordner trotz zu kleinen Kontingents verschoben.');
+        } catch (FileManagementException $exception) {
+            $this->assertSame(413, $exception->status);
+        }
+        $this->assertSame((int) $source->id, $child->fresh()->parent_id);
+
+        // Im selben Teamordner ändert sich die Belegung nicht, auch wenn er voll ist.
+        $this->folders->move($admin, $child, $sibling);
+        $this->assertSame((int) $sibling->id, $child->fresh()->parent_id);
+
+        $this->folders->move($admin, $child, $roomy);
+        $this->assertSame((int) $roomy->id, $child->fresh()->parent_id);
     }
 
     public function testMoveNeedsEditOnSourceAndTargetAndRejectsCycles(): void

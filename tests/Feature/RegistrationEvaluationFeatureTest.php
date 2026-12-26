@@ -61,47 +61,6 @@ class RegistrationEvaluationFeatureTest extends TestCase
         parent::tearDown();
     }
 
-    public function testRegistrationEvaluationStructureExists(): void
-    {
-        $this->assertFileExists(dirname(__DIR__) . '/../templates/evaluations/registrations.twig');
-
-        $routes = file_get_contents(dirname(__DIR__) . '/../src/Routes.php');
-        $this->assertIsString($routes);
-        $this->assertStringContainsString("'/evaluations/registrations'", $routes);
-
-        $nav = file_get_contents(dirname(__DIR__) . '/../src/Navigation/NavigationBuilder.php');
-        $this->assertIsString($nav);
-
-        // Slice out the '/evaluations/registrations' entry itself so the gate assertion below
-        // can only pass on its own visibility closure, not the '/registrations' entry, which
-        // reuses the identical "$c->module('registration')" token and even shares the label
-        // 'Anmeldungen'.
-        $entry = $this->extractNavEntry($nav, '/evaluations/registrations');
-        $this->assertStringContainsString("\$c->module('registration')", $entry);
-    }
-
-    /**
-     * Slices the given NavigationBuilder source down to the single nav entry whose 'url' =>
-     * matches exactly, from the nearest preceding 'label' => up to (but excluding) the next
-     * entry's 'label' =>. Anchoring on 'url' rather than 'label' is deliberate: several nav
-     * labels (Termine, Anmeldungen, Newsletter) are reused across two distinct entries, but
-     * every entry's url is unique, so this cannot mis-slice into the wrong entry.
-     */
-    private function extractNavEntry(string $content, string $url): string
-    {
-        $urlNeedle = "'url' => '{$url}'";
-        $urlPos = strpos($content, $urlNeedle);
-        $this->assertNotFalse($urlPos, "Nav entry with url '{$url}' not found in NavigationBuilder.");
-
-        $labelPos = strrpos(substr($content, 0, $urlPos), "'label' =>");
-        $this->assertNotFalse($labelPos, "No preceding label found for nav entry '{$url}'.");
-
-        $nextLabelPos = strpos($content, "'label' =>", $urlPos);
-        $this->assertNotFalse($nextLabelPos, "No following nav entry found after '{$url}'.");
-
-        return substr($content, $labelPos, $nextLabelPos - $labelPos);
-    }
-
     public function testRegistrationEvaluationRouteIsFeatureGated(): void
     {
         $routes = file_get_contents(dirname(__DIR__) . '/../src/Routes.php');

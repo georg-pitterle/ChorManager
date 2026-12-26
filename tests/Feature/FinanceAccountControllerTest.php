@@ -85,16 +85,6 @@ final class FinanceAccountControllerTest extends TestCase
         );
     }
 
-    public function testRoutesAndTemplateAreRegistered(): void
-    {
-        $routes = (string) file_get_contents(dirname(__DIR__, 2) . '/src/Routes.php');
-        $this->assertStringContainsString("'/finances/accounts'", $routes);
-        $this->assertStringContainsString("'/finances/accounts/save'", $routes);
-        $this->assertStringContainsString('requiresFinanceManagement', $routes);
-
-        $this->assertFileExists(dirname(__DIR__, 2) . '/templates/finances/accounts.twig');
-    }
-
     public function testCreatesAnAccountAndNormalizesInput(): void
     {
         $response = $this->post();

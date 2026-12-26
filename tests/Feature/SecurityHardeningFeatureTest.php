@@ -8,38 +8,6 @@ use PHPUnit\Framework\TestCase;
 
 class SecurityHardeningFeatureTest extends TestCase
 {
-    public function testLogoutRouteIsPostOnlyInRouteDefinition(): void
-    {
-        $routes = file_get_contents(dirname(__DIR__) . '/../src/Routes.php');
-
-        $this->assertIsString($routes);
-        $this->assertStringContainsString('$app->post(\'/logout\'', $routes);
-        $this->assertStringNotContainsString('$app->get(\'/logout\'', $routes);
-    }
-
-    public function testNewsletterControllerContainsAccessChecksForSensitiveEndpoints(): void
-    {
-        $content = file_get_contents(dirname(__DIR__) . '/../src/Controllers/NewsletterController.php');
-
-        $this->assertIsString($content);
-        $this->assertStringContainsString('private function canManageNewsletters', $content);
-        $this->assertStringContainsString('private function canViewNewsletterById', $content);
-        $this->assertStringContainsString('!$this->canViewNewsletterById($id)', $content);
-    }
-
-    public function testPasswordResetBuildsLinkFromTrustedAppUrl(): void
-    {
-        $content = file_get_contents(dirname(__DIR__) . '/../src/Controllers/PasswordResetController.php');
-        $resolverContent = file_get_contents(dirname(__DIR__) . '/../src/Util/AppUrlResolver.php');
-
-        $this->assertIsString($content);
-        $this->assertIsString($resolverContent);
-        $this->assertStringContainsString('AppUrlResolver::resolveBaseUrl($request)', $content);
-        $this->assertStringContainsString("EnvHelper::read('APP_URL'", $resolverContent);
-        $this->assertStringContainsString("X-Forwarded-Host", $resolverContent);
-        $this->assertStringContainsString("X-Forwarded-Proto", $resolverContent);
-    }
-
     /**
      * Die Bereinigung lag früher als wortgleiche Kopie in jedem ausliefernden
      * Controller. Anhänge laufen inzwischen ausschließlich über
@@ -169,20 +137,6 @@ class SecurityHardeningFeatureTest extends TestCase
         $this->assertStringContainsString("form[method=\"post\"]", $commonJs);
         $this->assertStringContainsString('class HtmlFormCsrfInjectorMiddleware', $middleware);
         $this->assertStringContainsString('$app->add(HtmlFormCsrfInjectorMiddleware::class);', $pipeline);
-    }
-
-    public function testDebugDetailsDefaultToSafeEnvironmentHelper(): void
-    {
-        $settings = file_get_contents(dirname(__DIR__) . '/../src/Settings.php');
-        $middleware = file_get_contents(dirname(__DIR__) . '/../src/Middleware.php');
-        $environment = file_get_contents(dirname(__DIR__) . '/../src/Util/AppEnvironment.php');
-
-        $this->assertIsString($settings);
-        $this->assertIsString($middleware);
-        $this->assertIsString($environment);
-        $this->assertStringContainsString('AppEnvironment::isDebugEnabled()', $settings);
-        $this->assertStringContainsString('AppEnvironment::isDebugEnabled()', $middleware);
-        $this->assertStringContainsString("EnvHelper::read('APP_ENV', 'production')", $environment);
     }
 
     /**

@@ -137,27 +137,6 @@ class ProjectMembersVoicingFeatureTest extends TestCase
         $this->assertSame(0, $data['archived_total'] ?? null);
     }
 
-    public function testTemplateHasHeadingHierarchyWithoutSkippedLevels(): void
-    {
-        $source = $this->template();
-
-        $this->assertStringContainsString('<h1 ', $source);
-        $this->assertStringContainsString('<h2 ', $source);
-        $this->assertStringContainsString('<h3 ', $source);
-        $this->assertStringNotContainsString('<h5', $source);
-        // Teilstimmen sind Gruppenlabel-Überschriften, kein fettes strong.
-        $this->assertStringContainsString('group-label', $source);
-    }
-
-    public function testTemplateJumpsToVoiceGroupsAndOffersTotals(): void
-    {
-        $source = $this->template();
-
-        $this->assertStringContainsString('href="#voice-group-', $source);
-        $this->assertStringContainsString('member_total', $source);
-        $this->assertStringContainsString('voice_group_counts', $source);
-    }
-
     public function testTemplateFollowsTheDesignSystemRules(): void
     {
         $source = $this->template();
@@ -171,41 +150,12 @@ class ProjectMembersVoicingFeatureTest extends TestCase
         $this->assertStringNotContainsString('class="card shadow', $source);
     }
 
-    /**
-     * Die Projektauswahl wechselt wie auf den übrigen Auswertungsseiten sofort;
-     * ohne JavaScript bleibt "Anzeigen" als Ausweg im noscript-Block.
-     */
-    public function testProjectSelectSubmitsOnChangeWithNoscriptFallback(): void
-    {
-        $source = $this->template();
-
-        $this->assertStringContainsString('onchange-submit', $source);
-        $this->assertMatchesRegularExpression('/<noscript>\s*<button type="submit"/', $source);
-    }
-
     public function testTemplateKeepsTheNotesIconDecorative(): void
     {
         $source = $this->template();
 
         $this->assertStringNotContainsString('bi-music-note-beamed', $source);
         $this->assertDoesNotMatchRegularExpression('/<i class="bi [^"]*"(?![^>]*aria-hidden)/', $source);
-    }
-
-    public function testTemplateUsesTheMenuNameAndTheInformalAddress(): void
-    {
-        $source = $this->template();
-
-        $this->assertStringContainsString('Besetzung', $source);
-        $this->assertStringNotContainsString('Projektübersicht', $source);
-        $this->assertStringNotContainsString('Bitte wählen Sie', $source);
-    }
-
-    public function testQuotaLinkCarriesTheSelectedProject(): void
-    {
-        $this->assertMatchesRegularExpression(
-            '#href="/evaluations\?project_id=\{\{ selected_project\.id \}\}"#',
-            $this->template()
-        );
     }
 
     /**
@@ -227,18 +177,6 @@ class ProjectMembersVoicingFeatureTest extends TestCase
         // die Spalten nebeneinander, sobald zwei hineinpassen.
         $this->assertSame(1, preg_match('/^\.cast-board\s*\{([^}]*)\}/m', $css, $base));
         $this->assertMatchesRegularExpression('/grid-template-columns:\s*repeat\(auto-fit/', $base[1]);
-    }
-
-    /**
-     * Hat eine Stimmgruppe gar keine Teilstimmen, ist "Ohne Teilstimme" als einzige
-     * Zwischenüberschrift nur eine Zeile Rauschen.
-     */
-    public function testASoleWithoutSubVoiceLabelIsOmitted(): void
-    {
-        $this->assertMatchesRegularExpression(
-            '/sub_voices\|length > 1 or sub_voice != "_no_sub_voice"/',
-            $this->template()
-        );
     }
 
     public function testOutlineSecondaryButtonKeepsReadableContrastOnThePageBackground(): void

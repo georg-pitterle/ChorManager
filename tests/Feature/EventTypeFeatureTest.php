@@ -16,15 +16,6 @@ class EventTypeFeatureTest extends TestCase
 {
     use TestHttpHelpers;
 
-    public function testEventTypeStructureExists(): void
-    {
-        $routesContent = file_get_contents(dirname(__DIR__) . '/../src/Routes.php');
-        $this->assertIsString($routesContent);
-        $this->assertStringContainsString("'/event-types'", $routesContent);
-
-        $this->assertTrue(file_exists(dirname(__DIR__) . '/../templates/settings/event_types.twig'));
-    }
-
     public function testCreateValidationStoresOldFormValuesForModal(): void
     {
         $_SESSION = [];

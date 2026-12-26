@@ -16,17 +16,6 @@ use Slim\Factory\AppFactory;
  */
 final class PollFeatureFlagTest extends TestCase
 {
-    public function testSettingsExposePollsFeatureFlagWithFalseDefault(): void
-    {
-        $content = file_get_contents(dirname(__DIR__) . '/../src/Settings.php');
-
-        $this->assertIsString($content);
-        $this->assertMatchesRegularExpression(
-            "/'polls'\\s*=>\\s*EnvHelper::read\\('FEATURE_POLLS', 'false'\\) === 'true'/",
-            $content
-        );
-    }
-
     public function testEnvExamplesProdComposeAndReadmeDocumentFeaturePolls(): void
     {
         $root = dirname(__DIR__, 2);

@@ -21,30 +21,4 @@ class RoleSheetArchiveModuleGateFeatureTest extends TestCase
     {
         $this->assertSame('sheet_archive', RolePermissionCatalog::moduleGates()['can_manage_sheet_archive'] ?? null);
     }
-
-    public function testCreateModalCheckboxIsGatedByModuleFlag(): void
-    {
-        $pattern = '#\{% if settings\.modules\.sheet_archive %\}'
-            . '(?:(?!\{% endif %\}).)*'
-            . 'id="can_manage_sheet_archive"#s';
-
-        $this->assertMatchesRegularExpression(
-            $pattern,
-            $this->template(),
-            'Notenarchiv-Checkbox im Anlegen-Modal muss hinter settings.modules.sheet_archive stehen'
-        );
-    }
-
-    public function testEditModalCheckboxIsGatedByModuleFlag(): void
-    {
-        $pattern = '#\{% if settings\.modules\.sheet_archive %\}'
-            . '(?:(?!\{% endif %\}).)*'
-            . 'id="edit_can_manage_sheet_archive"#s';
-
-        $this->assertMatchesRegularExpression(
-            $pattern,
-            $this->template(),
-            'Notenarchiv-Checkbox im Bearbeiten-Modal muss hinter settings.modules.sheet_archive stehen'
-        );
-    }
 }

@@ -51,12 +51,4 @@ final class UserBulkFilteredSelectionFeatureTest extends TestCase
         $this->assertStringContainsString('anderen Seiten', $js);
         $this->assertStringContainsString('data-confirm', $js);
     }
-
-    public function testManageTemplateHasCrossPageHintElement(): void
-    {
-        // Die Auswahlleiste steht seit Oktober 2026 in einem eigenen Partial.
-        $twig = $this->read('templates/partials/user_selection_bar.twig');
-
-        $this->assertStringContainsString('id="bulkCrossPageHint"', $twig);
-    }
 }

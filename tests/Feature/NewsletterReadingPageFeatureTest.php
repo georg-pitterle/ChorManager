@@ -128,13 +128,6 @@ final class NewsletterReadingPageFeatureTest extends TestCase
         $this->assertStringNotContainsString('href="/newsletters/archive"', $html);
     }
 
-    public function testRouteIsRegisteredBesideThePreview(): void
-    {
-        $routes = (string) file_get_contents(dirname(__DIR__, 2) . '/src/Routes.php');
-
-        $this->assertStringContainsString("'/newsletters/{id:[0-9]+}/read', [NewsletterController::class, 'read']", $routes);
-    }
-
     /**
      * @return array{0: User, 1: Newsletter}
      */

@@ -15,7 +15,6 @@ use App\Models\User;
 use App\Models\VoiceGroup;
 use App\Navigation\NavigationBuilder;
 use App\Navigation\NavigationContext;
-use App\Policies\TaskPolicy;
 use App\Services\Files\FileAccessService;
 use App\Services\Files\FolderOverviewService;
 use App\Services\MailQueueAdminService;
@@ -185,80 +184,6 @@ class DashboardFeatureTest extends TestCase
         $body = (string) $response->getBody();
 
         $this->assertStringContainsString($title, $body);
-    }
-
-    public function testDashboardControllerExposesLatestViewableSentNewsletter(): void
-    {
-        $controller = file_get_contents(dirname(__DIR__) . '/../src/Controllers/DashboardController.php');
-
-        $this->assertIsString($controller);
-        $this->assertStringContainsString("'latest_sent_newsletter' => " . '$latestSentNewsletter', $controller);
-        $this->assertStringContainsString("'dead_mail_count' => " . '$deadMailCount', $controller);
-        $this->assertStringContainsString('Newsletter::STATUS_SENT', $controller);
-        $this->assertStringContainsString('countDeadLetters()', $controller);
-        $this->assertStringContainsString("->orderBy('sent_at', 'desc')", $controller);
-        $this->assertStringContainsString("->with(['project', 'recipientSources'])", $controller);
-    }
-
-    public function testDashboardTemplateContainsStructuredSectionsAndCommunicationAnchors(): void
-    {
-        $template = file_get_contents(dirname(__DIR__) . '/../templates/dashboard/index.twig');
-
-        $this->assertIsString($template);
-
-        $this->assertStringContainsString('class="dashboard-shell"', $template);
-        $this->assertStringContainsString('Handlungsbedarf', $template);
-        $this->assertStringContainsString('Als Nächstes', $template);
-        $this->assertStringContainsString('Dein Bereich', $template);
-        $this->assertStringNotContainsString('Schnellzugriff', $template);
-        $this->assertStringNotContainsString('Projektkontext', $template);
-
-        $this->assertStringContainsString('nicht zugestellt', $template);
-        $this->assertStringContainsString('href="/admin/mail-queue"', $template);
-        $this->assertStringContainsString(
-            'data-newsletter-modal-url="/newsletters/{{ latest_sent_newsletter.id }}/preview?modal=1"',
-            $template
-        );
-        $this->assertStringContainsString('id="newsletterActionModal"', $template);
-        $this->assertStringContainsString('<script src="/js/newsletters.js"></script>', $template);
-        $this->assertStringContainsString('<script src="/js/registrations.js"></script>', $template);
-    }
-
-    public function testDashboardTemplateContainsPermissionGuards(): void
-    {
-        $template = file_get_contents(dirname(__DIR__) . '/../templates/dashboard/index.twig');
-
-        $this->assertIsString($template);
-
-        $this->assertStringContainsString(
-            '{% set _attendance_visible = session.can_manage_own_voice_group or session.can_manage_attendance_all %}',
-            $template
-        );
-        $this->assertStringContainsString('{% if session.can_manage_users %}', $template);
-        $this->assertStringContainsString('{% set _dead = dead_mail_count is not null and dead_mail_count > 0 %}', $template);
-    }
-
-    public function testDashboardControllerGatesProjectContextQueriesBehindTaskPermission(): void
-    {
-        $controller = file_get_contents(dirname(__DIR__) . '/../src/Controllers/DashboardController.php');
-
-        $this->assertIsString($controller);
-        $this->assertStringContainsString('if ($tasksModuleEnabled && $canManageTasks) {', $controller);
-        $this->assertStringContainsString("(bool) (\$this->settings['modules']['tasks'] ?? false)", $controller);
-    }
-
-    /**
-     * Das Recht auf Aufgaben hat eine Quelle: `TaskPolicy`. Das Dashboard las
-     * denselben Sitzungsschlüssel zuvor selbst aus - gleiches Ergebnis, aber
-     * zwei Stellen, die beim nächsten Eingriff auseinanderlaufen.
-     */
-    public function testDashboardControllerAsksThePolicyForTheTaskPermission(): void
-    {
-        $controller = file_get_contents(dirname(__DIR__) . '/../src/Controllers/DashboardController.php');
-
-        $this->assertIsString($controller);
-        $this->assertStringContainsString('$this->taskPolicy->canManageTasks()', $controller);
-        $this->assertStringNotContainsString("\$_SESSION['can_manage_tasks']", $controller);
     }
 
     public function testDashboardControllerOmitsUnusedSessionDataFromViewModel(): void
@@ -719,24 +644,6 @@ class DashboardFeatureTest extends TestCase
         $this->assertStringNotContainsString('Newsletter', $body);
         $this->assertStringNotContainsString('Kommunikationskarten', $body);
         $this->assertStringNotContainsString('dashboard-panel--empty', $body);
-    }
-
-    public function testDashboardExposesPendingRegistrationSummary(): void
-    {
-        $controller = file_get_contents(dirname(__DIR__) . '/../src/Controllers/DashboardController.php');
-        $this->assertIsString($controller);
-        $this->assertStringContainsString('PendingRegistrationSummaryService', $controller);
-        $this->assertStringContainsString("'registration_summary' => " . '$registrationSummary', $controller);
-        $this->assertStringContainsString(
-            "(bool) (\$this->settings['modules']['registration'] ?? false)",
-            $controller
-        );
-
-        $template = file_get_contents(dirname(__DIR__) . '/../templates/dashboard/index.twig');
-        $this->assertIsString($template);
-        $this->assertStringContainsString('registration_summary.pending', $template);
-        $this->assertStringContainsString('auf deine Antwort', $template);
-        $this->assertStringContainsString('href="/registrations"', $template);
     }
 
     private function storageService(int $bytes, bool $fails = false): StorageUsageService

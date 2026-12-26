@@ -94,14 +94,4 @@ final class TableToolbarCompactFeatureTest extends TestCase
         // Ansicht-Menü, nicht zwischen die Filter.
         $this->assertStringContainsString('context.viewSlot || context.pluginSlot', $group);
     }
-
-    public function testTheMemberListCountsMembers(): void
-    {
-        $twig = (string) file_get_contents(dirname(__DIR__, 2) . '/templates/users/manage.twig');
-
-        // Im Archiv zählt die Leiste "60 archivierte Mitglieder" - passend zur Überschrift.
-        $this->assertStringContainsString('data-count-one="{{ show_archived ? "archiviertes Mitglied" : "Mitglied" }}"', $twig);
-        $this->assertStringContainsString('data-count-many="{{ show_archived ? "archivierte Mitglieder" : "Mitglieder" }}"', $twig);
-        $this->assertStringContainsString('data-count-of="{{ show_archived ? "archivierten Mitgliedern" : "Mitgliedern" }}"', $twig);
-    }
 }

@@ -67,31 +67,6 @@ final class StoragePermissionFeatureTest extends TestCase
         $this->assertSame(0, RoleController::buildPermissionFlags([])['can_manage_storage']);
     }
 
-    public function testRoleTemplateAndScriptCarryTheRight(): void
-    {
-        // Die Bearbeiten-Buttons mit den data-*-Attributen stehen im Übersichts-Partial.
-        $template = (string) file_get_contents(dirname(__DIR__, 2) . '/templates/roles/index.twig')
-            . file_get_contents(dirname(__DIR__, 2) . '/templates/roles/_overview.twig');
-        $script = (string) file_get_contents(dirname(__DIR__, 2) . '/public/js/roles.js');
-
-        $this->assertStringContainsString('role.can_manage_storage', $template);
-        $this->assertStringContainsString('name="can_manage_storage"', $template);
-        $this->assertStringContainsString('id="edit_can_manage_storage"', $template);
-        $this->assertStringContainsString('data-storage=', $template);
-        $this->assertStringContainsString('Speicherplatz-Verwaltung', $template);
-        $this->assertStringContainsString("'edit_can_manage_storage'", $script);
-    }
-
-    public function testSetupAndSeedGiveTheAdminRoleTheRight(): void
-    {
-        $setup = (string) file_get_contents(dirname(__DIR__, 2) . '/src/Controllers/AuthController.php');
-        $seed = (string) file_get_contents(dirname(__DIR__, 2) . '/src/Services/DevSeedService.php');
-
-        $this->assertStringContainsString("'can_manage_storage' => 1", $setup);
-        // Der Seed-Admin hält jedes Recht - siehe DevSeedAdminRoleFeatureTest.
-        $this->assertStringContainsString('array_fill_keys(Role::PERMISSIONS, 1)', $seed);
-    }
-
     public function testGateLetsTheRightThroughAndStopsOthers(): void
     {
         $_SESSION['can_manage_storage'] = true;

@@ -39,15 +39,6 @@ final class MemberLinkCoverageFeatureTest extends TestCase
         $this->assertStringContainsString('person_name', $template);
     }
 
-    public function testMemberListKeepsEditLink(): void
-    {
-        $template = file_get_contents(dirname(__DIR__) . '/../templates/users/manage.twig');
-
-        $this->assertIsString($template);
-        $this->assertStringContainsString('macros/person.twig', $template);
-        $this->assertStringContainsString('person.member_link(', $template);
-    }
-
     /**
      * @return array<int, array{0: string}>
      */

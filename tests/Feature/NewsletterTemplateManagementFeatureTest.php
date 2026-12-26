@@ -8,64 +8,11 @@ use PHPUnit\Framework\TestCase;
 
 class NewsletterTemplateManagementFeatureTest extends TestCase
 {
-    public function testTemplateManagementRoutesArePointedAtTemplateController(): void
-    {
-        $routes = file_get_contents(dirname(__DIR__) . '/../src/Routes.php');
-
-        $this->assertIsString($routes);
-        $this->assertStringContainsString(
-            "'/newsletters/templates', [NewsletterTemplateController::class, 'index']",
-            $routes
-        );
-        $this->assertStringContainsString(
-            "'/newsletters/templates', [NewsletterTemplateController::class, 'store']",
-            $routes
-        );
-        $this->assertStringContainsString("[NewsletterTemplateController::class, 'clone']", $routes);
-        $this->assertStringContainsString("[NewsletterTemplateController::class, 'storeFromNewsletter']", $routes);
-    }
-
     public function testNewsletterControllerNoLongerHandlesTemplates(): void
     {
         $this->assertFalse(method_exists(\App\Controllers\NewsletterController::class, 'listTemplates'));
         $this->assertFalse(method_exists(\App\Controllers\NewsletterController::class, 'createTemplate'));
         $this->assertFalse(method_exists(\App\Controllers\NewsletterController::class, 'cloneTemplate'));
-    }
-
-    public function testTemplateActionsSupportRedirectFallbackForNonAjaxRequests(): void
-    {
-        $controller = file_get_contents(dirname(__DIR__) . '/../src/Controllers/NewsletterTemplateController.php');
-
-        $this->assertIsString($controller);
-        $this->assertStringContainsString("'/newsletters/templates/' . \$template->id . '/edit'", $controller);
-        $this->assertStringContainsString('Vorlage gespeichert', $controller);
-        $this->assertStringContainsString('Vorlage geklont', $controller);
-    }
-
-    public function testTemplateIndexTemplateContainsEditAndCloneActions(): void
-    {
-        $content = file_get_contents(dirname(__DIR__) . '/../templates/newsletters/templates_index.twig');
-
-        $this->assertIsString($content);
-        $this->assertStringContainsString('/newsletters/templates"', $content);
-        $this->assertStringContainsString('data-bs-target="#createTemplateModal"', $content);
-        $this->assertStringContainsString('id="createTemplateModal"', $content);
-        $this->assertStringContainsString('Vorlage erstellen', $content);
-        $this->assertStringContainsString('tinymce-editor', $content);
-        $this->assertStringContainsString('data-newsletter-modal-url="/newsletters/templates/{{ template.id }}/edit?modal=1"', $content);
-        $this->assertStringContainsString('/newsletters/templates/{{ template.id }}/clone', $content);
-        $this->assertStringContainsString('Newsletter-Vorlagen', $content);
-        $this->assertStringContainsString('id="newsletterActionModal"', $content);
-        $this->assertStringContainsString('<script src="/js/newsletters.js"></script>', $content);
-    }
-
-    public function testNewsletterIndexContainsEntryPointToTemplateManagement(): void
-    {
-        $content = file_get_contents(dirname(__DIR__) . '/../templates/newsletters/index.twig');
-
-        $this->assertIsString($content);
-        $this->assertStringContainsString('/newsletters/templates', $content);
-        $this->assertStringContainsString('Vorlagen verwalten', $content);
     }
 
     public function testCloneTemplateKeepsTemplateContext(): void

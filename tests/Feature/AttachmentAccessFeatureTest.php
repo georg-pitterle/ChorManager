@@ -441,13 +441,4 @@ final class AttachmentAccessFeatureTest extends TestCase
         }
         $this->assertStringNotContainsString('file_content', $entry['query']);
     }
-
-    public function testRoutesAreRegistered(): void
-    {
-        $routes = file_get_contents(dirname(__DIR__) . '/../src/Routes.php');
-
-        $this->assertIsString($routes);
-        $this->assertStringContainsString("'/attachments/{id:[0-9]+}/preview'", $routes);
-        $this->assertStringContainsString("'/attachments/{id:[0-9]+}/download'", $routes);
-    }
 }

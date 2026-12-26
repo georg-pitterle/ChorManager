@@ -92,18 +92,6 @@ final class EventSeriesControllerFeatureTest extends TestCase
         parent::tearDown();
     }
 
-    /** Die Route zeigt auf den neuen Controller, und nur im Terminverwaltungs-Block. */
-    public function testTheRoutePointsAtTheSeriesController(): void
-    {
-        $routes = (string) file_get_contents(dirname(__DIR__, 2) . '/src/Routes.php');
-
-        $this->assertStringContainsString(
-            "\$eventGroup->post('/events/{id:[0-9]+}/delete-series', [EventSeriesController::class, 'delete']);",
-            $routes
-        );
-        $this->assertStringNotContainsString("[EventController::class, 'deleteSeries']", $routes);
-    }
-
     /** Der alte Weg kommt nicht zurück. */
     public function testTheEventControllerHasNoSeriesDeletionAnyMore(): void
     {

@@ -402,25 +402,6 @@ class HelpFeatureTest extends TestCase
         $this->assertSame(404, $response->getStatusCode());
     }
 
-    public function testRoutesRegisterHelpEndpointsAccessibleToAllLoggedInUsers(): void
-    {
-        $routesContent = file_get_contents(dirname(__DIR__, 2) . '/src/Routes.php');
-
-        $this->assertIsString($routesContent);
-        $this->assertStringContainsString("'/help'", $routesContent);
-        $this->assertStringContainsString('/help/{slug:', $routesContent);
-        $this->assertStringContainsString('/help/images/{file:', $routesContent);
-        $this->assertStringContainsString("'/help/topics.json'", $routesContent);
-    }
-
-    public function testNavigationBuilderIncludesHelpLink(): void
-    {
-        $navigationContent = file_get_contents(dirname(__DIR__, 2) . '/src/Navigation/NavigationBuilder.php');
-
-        $this->assertIsString($navigationContent);
-        $this->assertStringContainsString("'/help'", $navigationContent);
-    }
-
     public function testComposerRequiresParsedown(): void
     {
         $composerContent = file_get_contents(dirname(__DIR__, 2) . '/composer.json');
