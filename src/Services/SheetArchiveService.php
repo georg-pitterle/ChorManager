@@ -69,7 +69,7 @@ class SheetArchiveService
         // eigene Abfrage zu stellen. Vorher hing das daran, dass der Controller
         // die Positionen vor der Summe anfasste - eine Reihenfolge im
         // Array-Literal, die niemand als Voraussetzung gelesen hätte.
-        return $archive->fresh(['lineItems']);
+        return $archive->refresh()->load('lineItems');
     }
 
     /**

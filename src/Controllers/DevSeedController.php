@@ -40,7 +40,7 @@ class DevSeedController
 
             return $response->withHeader('Content-Type', 'application/json')->withStatus(200);
         } catch (RuntimeException $e) {
-            $response->getBody()->write(json_encode([
+            $response->getBody()->write((string) json_encode([
                 'status' => 'error',
                 'message' => $e->getMessage(),
             ], JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE));
@@ -61,7 +61,7 @@ class DevSeedController
                 $payload['detail'] = $e->getMessage();
             }
 
-            $response->getBody()->write(json_encode($payload, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE));
+            $response->getBody()->write((string) json_encode($payload, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE));
 
             return $response->withHeader('Content-Type', 'application/json')->withStatus(500);
         }

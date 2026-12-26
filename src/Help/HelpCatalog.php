@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Help;
 
+use App\Models\Role;
 use App\Navigation\NavigationBuilder;
 use App\Navigation\NavigationContext;
 
@@ -101,14 +102,18 @@ final class HelpCatalog
 
     private string $helpDir;
 
-    /** @var array<string,array<string,mixed>> */
+    /**
+     * @var array<string, array{menu?: list<string>, section?: string, modules?: list<string>,
+     *     rights?: list<value-of<Role::PERMISSIONS>>}>
+     */
     private array $topics;
 
     /** @var array<string,string> */
     private array $titles = [];
 
     /**
-     * @param array<string,array<string,mixed>>|null $topics Ersatzkatalog für Tests
+     * @param array<string, array{menu?: list<string>, section?: string, modules?: list<string>,
+     *     rights?: list<value-of<Role::PERMISSIONS>>}>|null $topics Ersatzkatalog für Tests
      */
     public function __construct(?string $helpDir = null, ?array $topics = null)
     {
@@ -133,10 +138,9 @@ final class HelpCatalog
     public function groups(NavigationContext $context): array
     {
         $sections = $this->visibleSections($context);
-        $groups = [self::START_SECTION => ['key' => self::START_SECTION, 'title' => self::START_TITLE, 'topics' => []]];
-        foreach ($sections as $key => $section) {
-            $groups[$key] = ['key' => $key, 'title' => $section['title'], 'topics' => []];
-        }
+        $titles = [self::START_SECTION => self::START_TITLE]
+            + array_map(static fn(array $section): string => $section['title'], $sections);
+        $topics = [];
 
         foreach ($this->topics as $slug => $topic) {
             $placement = $this->placement($topic, $context, $sections);
@@ -144,14 +148,21 @@ final class HelpCatalog
                 continue;
             }
 
-            $groups[$placement['section']]['topics'][] = [
+            $topics[$placement['section']][] = [
                 'slug' => $slug,
                 'title' => $this->title($slug),
                 'keywords' => $placement['keywords'],
             ];
         }
 
-        return array_values(array_filter($groups, static fn(array $group): bool => $group['topics'] !== []));
+        $groups = [];
+        foreach ($titles as $key => $title) {
+            if (isset($topics[$key])) {
+                $groups[] = ['key' => $key, 'title' => $title, 'topics' => $topics[$key]];
+            }
+        }
+
+        return $groups;
     }
 
     /**
@@ -238,7 +249,8 @@ final class HelpCatalog
     /**
      * Gruppe und Stichwörter eines Themas, oder null, wenn die Person es nicht sieht.
      *
-     * @param array<string,mixed> $topic
+     * @param array{menu?: list<string>, section?: string, modules?: list<string>,
+     *     rights?: list<value-of<Role::PERMISSIONS>>} $topic
      * @param array<string,array{title:string,entries:array<string,list<string>>}> $sections
      * @return array{section:string,keywords:list<string>}|null
      */

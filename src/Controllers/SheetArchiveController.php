@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Controllers;
 
+use App\Models\SheetArchive;
 use App\Models\Song;
 use App\Services\SheetArchiveService;
 use App\Util\InputValidator;
@@ -201,7 +202,7 @@ class SheetArchiveController
         }
     }
 
-    private function formatArchiveResponse($archive): array
+    private function formatArchiveResponse(SheetArchive $archive): array
     {
         return [
             'id' => $archive->id,

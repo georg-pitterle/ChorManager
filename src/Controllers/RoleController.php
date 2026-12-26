@@ -57,7 +57,7 @@ class RoleController
      * @param array<string,mixed> $data submitted form data
      * @param array<string,bool>|null $modules active module flags, null disables module gating
      * @param array<string,mixed> $existing current permission values of the edited role
-     * @return array<string,int>
+     * @return array<value-of<Role::PERMISSIONS>, int>
      */
     public static function buildPermissionFlags(
         array $data,
@@ -175,7 +175,7 @@ class RoleController
      * sonst könnte eine Rolle nach dem ersten Speichern nie wieder bearbeitet
      * werden, ohne ihre übrigen Rechte zu verlieren.
      *
-     * @param array<string,int> $flags
+     * @param array<value-of<Role::PERMISSIONS>, int> $flags
      * @param array<string,mixed> $existing bisherige Werte der bearbeiteten Rolle
      * @return list<string>
      */

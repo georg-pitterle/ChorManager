@@ -356,7 +356,7 @@ final class FileBackupService implements FileBackupInterface
      * @param array<string, array{storage_driver: string, storage_path: string, size: int, sha256: string}> $entries
      * @param array<string, int|string> $origin
      */
-    private function addEntry(array &$entries, object $row, int $size, array $origin): void
+    private function addEntry(array &$entries, \stdClass $row, int $size, array $origin): void
     {
         $path = (string) $row->storage_path;
         if (!LocalFileStorage::isValidPath($path)) {

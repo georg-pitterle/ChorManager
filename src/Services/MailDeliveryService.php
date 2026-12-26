@@ -188,9 +188,9 @@ class MailDeliveryService
             // Kopie je Empfängerzeile wären bei 80 Empfängern und einem 3-MB-PDF
             // eine Viertelgigabyte in mail_queue. Deshalb erst hier nachladen.
             $result = $this->mailer->sendHtmlMailDetailed(
-                $entry->recipient_email,
-                $entry->subject,
-                $entry->body_html,
+                (string) $entry->recipient_email,
+                (string) $entry->subject,
+                (string) $entry->body_html,
                 $this->attachmentsFor($entry),
                 $this->logContextFor($entry)
             );

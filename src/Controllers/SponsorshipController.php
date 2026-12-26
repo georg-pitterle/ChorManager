@@ -217,11 +217,11 @@ class SponsorshipController
                 // Dasselbe für die Leistungen des Sponsors.
                 $this->persistence->syncLines(
                     $sponsorship->benefits(),
-                    $benefits['items'] ?? ($package?->benefits()->pluck('description')->all() ?? [])
+                    $benefits['items'] ?? ($package?->benefits()->pluck('description')->values()->all() ?? [])
                 );
                 $this->persistence->syncLines(
                     $sponsorship->deliverables(),
-                    $deliverables['items'] ?? ($package?->deliverables()->pluck('description')->all() ?? [])
+                    $deliverables['items'] ?? ($package?->deliverables()->pluck('description')->values()->all() ?? [])
                 );
 
                 return $sponsorship;

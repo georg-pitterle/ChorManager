@@ -248,7 +248,8 @@ final class MysqldumpRunner implements DumpRunnerInterface
 
         $pdo->exec('SET FOREIGN_KEY_CHECKS=0');
         try {
-            $objects = $pdo->query('SHOW FULL TABLES')->fetchAll(\PDO::FETCH_NUM);
+            $tables = $pdo->query('SHOW FULL TABLES') ?: throw new \RuntimeException('Tabellenliste nicht lesbar.');
+            $objects = $tables->fetchAll(\PDO::FETCH_NUM);
             foreach ($objects as [$name, $type]) {
                 $keyword = $type === 'VIEW' ? 'VIEW' : 'TABLE';
                 $pdo->exec(sprintf('DROP %s IF EXISTS `%s`', $keyword, str_replace('`', '``', (string) $name)));

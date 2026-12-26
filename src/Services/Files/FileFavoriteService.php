@@ -65,7 +65,7 @@ final class FileFavoriteService
             ->orderBy('name')
             ->get();
 
-        return ['folders' => $folders->all(), 'files' => $files->all()];
+        return ['folders' => $folders->values()->all(), 'files' => $files->values()->all()];
     }
 
     /**
@@ -80,6 +80,7 @@ final class FileFavoriteService
             ->whereNotNull($column)
             ->pluck($column)
             ->map(fn ($id): int => (int) $id)
+            ->values()
             ->all();
     }
 

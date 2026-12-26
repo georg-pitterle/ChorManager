@@ -15,6 +15,8 @@ use Illuminate\Database\Eloquent\SoftDeletes;
  *
  * `size` und `mime_type` spiegeln die aktuelle Version, damit Listen ohne
  * Verknüpfung auf `file_versions` auskommen.
+ *
+ * @property-read FileFolder $folder Pflicht: Spalte NOT NULL mit Fremdschlüssel
  */
 class StoredFile extends Model
 {

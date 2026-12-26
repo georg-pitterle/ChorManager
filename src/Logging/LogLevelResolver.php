@@ -63,12 +63,15 @@ final class LogLevelResolver
         return $this->cache;
     }
 
-    private static function toLevel(string $name): ?Level
+    public static function toLevel(string $name): ?Level
     {
-        try {
-            return Level::fromName(strtoupper(trim($name)));
-        } catch (\Throwable) {
-            return null;
+        $name = strtoupper(trim($name));
+        foreach (Level::cases() as $level) {
+            if ($level->getName() === $name) {
+                return $level;
+            }
         }
+
+        return null;
     }
 }

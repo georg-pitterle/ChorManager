@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Models;
 
 use Carbon\Carbon;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 
 class MailQueue extends Model
@@ -260,12 +261,20 @@ class MailQueue extends Model
     ];
 
     // Scopes
-    public function scopeDead($query)
+    /**
+     * @param Builder<self> $query
+     * @return Builder<self>
+     */
+    public function scopeDead(Builder $query): Builder
     {
         return $query->where('status', self::STATUS_DEAD);
     }
 
-    public function scopeDueSoon($query)
+    /**
+     * @param Builder<self> $query
+     * @return Builder<self>
+     */
+    public function scopeDueSoon(Builder $query): Builder
     {
         return $query->where(function ($statusScopedQuery) {
             $statusScopedQuery->where('status', self::STATUS_QUEUED)

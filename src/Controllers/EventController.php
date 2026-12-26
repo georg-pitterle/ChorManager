@@ -45,6 +45,7 @@ use App\Util\InputValidator;
 use App\Util\SafeRedirect;
 use App\Util\SessionConfig;
 use Illuminate\Database\Eloquent\Collection as EloquentCollection;
+use Illuminate\Database\Eloquent\Collection;
 use Psr\Log\LoggerInterface;
 
 class EventController
@@ -1104,8 +1105,10 @@ class EventController
      * Jeder Aufruf baute sich seine eigene Instanz, während der Container
      * dieselbe Klasse längst fertig bereithält und jeder andere Controller sie
      * sich reichen lässt.
+     *
+     * @return Collection<int, Project>
      */
-    private function getAccessibleProjects(int $userId, bool $seesAllEvents)
+    private function getAccessibleProjects(int $userId, bool $seesAllEvents): Collection
     {
         return $this->projectQuery->getAccessibleProjects($userId, $seesAllEvents);
     }
@@ -1536,7 +1539,7 @@ class EventController
                     // ginge die Mail an die Zielgruppe von vorher und fragte sie
                     // außerdem je Termin einzeln ab.
                     $eventsToUpdate->load('audienceFilters.conditions');
-                    $updatedEvents = $eventsToUpdate->all();
+                    $updatedEvents = $eventsToUpdate->values()->all();
 
                     // Der Titel, der nachher wirklich dasteht: Ohne die Feldgruppe
                     // "Titel" überträgt updateSeries() ihn nicht, die Termine behalten
@@ -1583,7 +1586,7 @@ class EventController
                     $this->notifyAudience(
                         $request,
                         NotificationType::EVENT_CHANGED,
-                        [$event->fresh()],
+                        [$event->refresh()],
                         'Termin geändert: ' . $event->title,
                         'emails/notification_event_changed.twig',
                         implode(' · ', array_map(
@@ -1615,7 +1618,7 @@ class EventController
 
     public function delete(Request $request, Response $response, array $args): Response
     {
-        $id = $args['id'];
+        $id = (int) $args['id'];
         $event = Event::find($id);
         if ($event && $this->canEditEvent($event)) {
             // Empfänger und Eckdaten stehen fest, bevor gelöscht wird: Die
@@ -1684,7 +1687,8 @@ class EventController
         }
     }
 
-    private function getVisibleEventComments(int $eventId, int $userId)
+    /** @return Collection<int, Comment> */
+    private function getVisibleEventComments(int $eventId, int $userId): Collection
     {
         return Comment::with('user')
             ->where('entity_type', 'event')

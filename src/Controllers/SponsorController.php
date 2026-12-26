@@ -200,12 +200,12 @@ class SponsorController
         foreach ($sponsors as $sponsor) {
             $leading = $sponsor->sponsorships
                 ->sortBy([
-                    static fn ($a, $b): int => ($rank[$a->status] ?? 2) <=> ($rank[$b->status] ?? 2),
-                    static fn ($a, $b): int => (string) $b->created_at <=> (string) $a->created_at,
+                    static fn (Sponsorship $a, Sponsorship $b): int => ($rank[$a->status] ?? 2) <=> ($rank[$b->status] ?? 2),
+                    static fn (Sponsorship $a, Sponsorship $b): int => (string) $b->created_at <=> (string) $a->created_at,
                 ])
                 ->first();
             $nextFollowUp = $sponsor->contacts
-                ->sortBy(static fn ($contact): string => $contact->follow_up_date->format('Y-m-d'))
+                ->sortBy(static fn ($contact): string => (string) $contact->follow_up_date?->format('Y-m-d'))
                 ->first();
             $accepted = $sponsor->sponsorships->where('status', SponsorshipStatus::ACCEPTED);
             $responsibility = SponsorResponsibility::forSponsor($sponsor);
@@ -226,10 +226,10 @@ class SponsorController
                     $firstAssignee !== null => mb_strtolower($firstAssignee->last_name . ' ' . $firstAssignee->first_name),
                     default => "\u{10FFFF}",
                 },
-                'next_follow_up_display' => $nextFollowUp?->follow_up_date->format('d.m.Y'),
-                'next_follow_up_sort' => $nextFollowUp?->follow_up_date->format('Y-m-d') ?? '9999-12-31',
+                'next_follow_up_display' => $nextFollowUp?->follow_up_date?->format('d.m.Y'),
+                'next_follow_up_sort' => $nextFollowUp?->follow_up_date?->format('Y-m-d') ?? '9999-12-31',
                 'next_follow_up_overdue' => $nextFollowUp !== null
-                    && $nextFollowUp->follow_up_date->format('Y-m-d') < date('Y-m-d'),
+                    && $nextFollowUp->follow_up_date?->format('Y-m-d') < date('Y-m-d'),
                 'accepted_amount' => $seesTotals
                     ? (float) $accepted->sum(static fn ($sponsorship): float => (float) $sponsorship->amount)
                     : null,
@@ -415,7 +415,7 @@ class SponsorController
     {
         return $sponsor->contacts
             ->filter(static fn ($contact): bool => !$contact->follow_up_done && $contact->follow_up_date !== null)
-            ->sortBy(static fn ($contact): string => $contact->follow_up_date->format('Y-m-d'))
+            ->sortBy(static fn ($contact): string => (string) $contact->follow_up_date?->format('Y-m-d'))
             ->first();
     }
 
@@ -493,7 +493,7 @@ class SponsorController
             $sponsorshipIds = Sponsorship::where('sponsor_id', $id)->pluck('id')->all();
             $cleanup->purgeForEntities(
                 Sponsorship::ENTITY_TYPE,
-                array_map('intval', $sponsorshipIds)
+                array_values(array_map('intval', $sponsorshipIds))
             );
             $cleanup->purgeForEntity(self::ENTITY_TYPE, $id);
             $cleanup->purgeForEntity(Sponsor::LOGO_ENTITY_TYPE, $id);

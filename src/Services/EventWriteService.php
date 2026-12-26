@@ -40,7 +40,7 @@ class EventWriteService
      * Legt einen einzelnen Termin an und setzt seine Zielgruppe.
      *
      * @param array<string, mixed> $attributes Spalten für Event::create()
-     * @param array<int, mixed> $audienceSets Ergebnis von EventAudienceService::readRows()
+     * @param list<array<string, list<int>>> $audienceSets Ergebnis von EventAudienceService::readRows()
      * @return Event frisch geladen
      */
     public function createSingle(array $attributes, array $audienceSets): Event
@@ -49,7 +49,7 @@ class EventWriteService
             $event = Event::create($attributes);
             $this->audience->setAudience($event, $audienceSets);
 
-            return $event->fresh();
+            return $event->refresh();
         });
     }
 
@@ -98,7 +98,7 @@ class EventWriteService
      * @param array{frequency: string, interval: int, weekdays: list<int>,
      *     end: CarbonImmutable} $rule
      * @param ?string $registrationDeadline Y-m-d H:i:s zum ersten Termin oder null
-     * @param array<int, mixed> $audienceSets
+     * @param list<array<string, list<int>>> $audienceSets
      * @return list<Event> frisch geladen, in Reihenfolge der Termine
      */
     public function createSeries(
@@ -159,7 +159,7 @@ class EventWriteService
                         'attendance_required' => $shared['attendance_required'],
                     ]);
                     $this->audience->setAudience($seriesEvent, $audienceSets);
-                    $createdEvents[] = $seriesEvent->fresh();
+                    $createdEvents[] = $seriesEvent->refresh();
                 }
 
                 return $createdEvents;
@@ -171,7 +171,7 @@ class EventWriteService
      * Ändert einen einzelnen Termin und setzt seine Zielgruppe.
      *
      * @param array<string, mixed> $updateData
-     * @param array<int, mixed> $audienceSets
+     * @param list<array<string, list<int>>> $audienceSets
      */
     public function updateSingle(Event $event, array $updateData, array $audienceSets): void
     {
@@ -193,7 +193,7 @@ class EventWriteService
      * @param list<string> $seriesFields gewählte Feldgruppen
      * @param array<string, mixed> $updateData title, event_type_id, location,
      *     registration_enabled, attendance_required
-     * @param array<int, mixed> $audienceSets
+     * @param list<array<string, list<int>>> $audienceSets
      */
     public function updateSeries(
         iterable $events,

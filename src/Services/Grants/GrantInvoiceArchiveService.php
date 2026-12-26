@@ -165,7 +165,7 @@ final class GrantInvoiceArchiveService
             $result[$order[$i]]++;
         }
 
-        return $result;
+        return array_values($result);
     }
 
     /**

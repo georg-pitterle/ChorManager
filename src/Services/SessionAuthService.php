@@ -106,7 +106,7 @@ class SessionAuthService
         if (ini_get('session.use_cookies')) {
             $params = session_get_cookie_params();
             setcookie(
-                session_name(),
+                (string) session_name(),
                 '',
                 [
                     'expires' => time() - 42000,

@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Util;
 
+use App\Models\Attachment;
+
 /**
  * Gliedert die Dateien eines Lieds für die Probenmaterial-Seite nach Art.
  *
@@ -35,9 +37,9 @@ final class RehearsalFileGroups
     ];
 
     /**
-     * @param iterable<object> $attachments Anhänge mit original_name und mime_type
+     * @param iterable<Attachment> $attachments Anhänge mit original_name und mime_type
      * @param list<string> $voiceNames Stimmgruppen in Anzeigereihenfolge (Sopran, Alt, Tenor, Bass)
-     * @return list<array{kind: string, label: string, open: bool, files: list<array{attachment: object, label: string}>}>
+     * @return list<array{kind: string, label: string, open: bool, files: list<array{attachment: Attachment, label: string}>}>
      */
     public static function build(iterable $attachments, string $songTitle, array $voiceNames): array
     {
@@ -121,8 +123,8 @@ final class RehearsalFileGroups
      * einem Trennzeichen, nie mitten im Wort, und nur, wenn danach in jedem
      * Namen noch ein Buchstabe steht - "1" und "2" allein wären keine Namen.
      *
-     * @param list<array{attachment: object, label: string}> $files
-     * @return list<array{attachment: object, label: string}>
+     * @param list<array{attachment: Attachment, label: string}> $files
+     * @return list<array{attachment: Attachment, label: string}>
      */
     private static function dropSharedPrefix(array $files): array
     {

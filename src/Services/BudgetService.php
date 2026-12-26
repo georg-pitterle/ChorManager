@@ -45,12 +45,12 @@ class BudgetService
         // Clamp the day to the actual length of the target month so an invalid
         // fiscal day (e.g. 31 in April, 29.02 in a non-leap year) does not overflow
         // into the following month.
-        $startDay = min($day, (int) Carbon::create($startYear, $month, 1)->daysInMonth);
-        $endMonthDays = (int) Carbon::create($startYear + 1, $month, 1)->daysInMonth;
+        $startDay = min($day, Carbon::createStrict($startYear, $month, 1)->daysInMonth);
+        $endMonthDays = Carbon::createStrict($startYear + 1, $month, 1)->daysInMonth;
         $endDay = min($day, $endMonthDays);
 
-        $start = Carbon::create($startYear, $month, $startDay, 0, 0, 0);
-        $end = Carbon::create($startYear + 1, $month, $endDay, 0, 0, 0)->subDay();
+        $start = Carbon::createStrict($startYear, $month, $startDay, 0, 0, 0);
+        $end = Carbon::createStrict($startYear + 1, $month, $endDay, 0, 0, 0)->subDay();
 
         return [$start, $end];
     }

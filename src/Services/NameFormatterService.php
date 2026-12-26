@@ -4,6 +4,9 @@ declare(strict_types=1);
 
 namespace App\Services;
 
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Relations\Relation;
+
 /**
  * Formats person names according to the globally configured display order.
  */
@@ -112,10 +115,11 @@ class NameFormatterService
      * Query-Builder und Relationen - TaskController sortiert $project->users().
      * Zurück kommt dasselbe Objekt, damit sich der Aufruf in eine Kette fügt.
      *
-     * @param object $query Abfrage oder Relation mit orderBy()
-     * @return object dasselbe Objekt
+     * @template TQuery of Builder|Relation
+     * @param TQuery $query
+     * @return TQuery dasselbe Objekt
      */
-    public function applyNameOrder(object $query): object
+    public function applyNameOrder(Builder|Relation $query): Builder|Relation
     {
         foreach ($this->orderColumns() as $column) {
             $query->orderBy($column);

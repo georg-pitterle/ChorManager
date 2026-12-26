@@ -146,6 +146,8 @@ class Attachment extends Model
      *
      * Eine Zeile ohne passende Entität liefert `null`: Anhänge stehen ohne
      * Fremdschlüssel da, eine verwaiste Zeile ist also möglich.
+     *
+     * @return MorphTo<Model, $this>
      */
     public function entity(): MorphTo
     {

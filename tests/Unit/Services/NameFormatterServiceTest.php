@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Unit\Services;
 
+use App\Models\User;
 use App\Services\NameFormatterService;
 use PHPUnit\Framework\TestCase;
 
@@ -78,47 +79,24 @@ final class NameFormatterServiceTest extends TestCase
     /**
      * applyNameOrder() hängt die Spalten in der eingestellten Reihenfolge an und
      * gibt dieselbe Abfrage zurück, damit sich der Aufruf verketten lässt.
-     *
-     * Geprüft wird gegen einen Mitschnitt statt gegen einen echten Builder: die
-     * Methode soll nichts weiter tun, als orderBy() der Reihe nach aufzurufen, und
-     * genau das hält der Mitschnitt fest - ohne Datenbank.
+     * Die Abfrage wird nur gebaut, nicht ausgeführt.
      */
     public function testApplyNameOrderAddsColumnsInConfiguredOrder(): void
     {
-        $recorder = new class {
-            /** @var list<string> */
-            public array $ordered = [];
+        $query = User::query();
 
-            public function orderBy(string $column): self
-            {
-                $this->ordered[] = $column;
+        $returned = (new NameFormatterService('last_first'))->applyNameOrder($query);
 
-                return $this;
-            }
-        };
-
-        $returned = (new NameFormatterService('last_first'))->applyNameOrder($recorder);
-
-        $this->assertSame(['last_name', 'first_name', 'id'], $recorder->ordered);
-        $this->assertSame($recorder, $returned);
+        $this->assertSame(['last_name', 'first_name', 'id'], array_column($query->getQuery()->orders, 'column'));
+        $this->assertSame($query, $returned);
     }
 
     public function testApplyNameOrderFollowsTheFirstLastFormat(): void
     {
-        $recorder = new class {
-            /** @var list<string> */
-            public array $ordered = [];
+        $query = User::query();
 
-            public function orderBy(string $column): self
-            {
-                $this->ordered[] = $column;
+        (new NameFormatterService('first_last'))->applyNameOrder($query);
 
-                return $this;
-            }
-        };
-
-        (new NameFormatterService('first_last'))->applyNameOrder($recorder);
-
-        $this->assertSame(['first_name', 'last_name', 'id'], $recorder->ordered);
+        $this->assertSame(['first_name', 'last_name', 'id'], array_column($query->getQuery()->orders, 'column'));
     }
 }

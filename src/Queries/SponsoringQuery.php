@@ -172,7 +172,7 @@ class SponsoringQuery
      */
     public function attachmentNames(int $sponsorshipId): array
     {
-        return $this->attachmentsQuery($sponsorshipId)->pluck('original_name')->all();
+        return $this->attachmentsQuery($sponsorshipId)->pluck('original_name')->values()->all();
     }
 
     /**

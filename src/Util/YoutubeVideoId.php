@@ -28,7 +28,8 @@ final class YoutubeVideoId
         }
 
         $parts = parse_url($input);
-        if (!is_array($parts) || !in_array(strtolower((string) ($parts['host'] ?? '')), self::HOSTS, true)) {
+        $host = is_array($parts) ? strtolower($parts['host'] ?? '') : '';
+        if (!is_array($parts) || !in_array($host, self::HOSTS, true)) {
             return '';
         }
 
@@ -36,7 +37,7 @@ final class YoutubeVideoId
         parse_str((string) ($parts['query'] ?? ''), $query);
 
         $candidate = match (true) {
-            strtolower((string) $parts['host']) === 'youtu.be' => ltrim($path, '/'),
+            $host === 'youtu.be' => ltrim($path, '/'),
             str_starts_with($path, '/embed/') => substr($path, 7),
             str_starts_with($path, '/shorts/') => substr($path, 8),
             default => is_string($query['v'] ?? null) ? $query['v'] : '',

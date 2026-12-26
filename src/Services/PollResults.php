@@ -66,6 +66,7 @@ class PollResults
                     ->where('user_id', $viewerUserId)
                     ->pluck('option_id')
                     ->map(static fn ($id): int => (int) $id)
+                    ->values()
                     ->all();
             }
             $votersByOption = $this->votersByOption($poll);

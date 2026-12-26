@@ -76,8 +76,8 @@ final class FileStorageUsageProvider implements StorageUsageProvider
 
         $totals = array_fill_keys(array_keys(self::CATEGORIES), ['bytes' => 0, 'count' => 0]);
         foreach ($paths as $entry) {
-            $totals[$entry['rank']]['bytes'] += $entry['size'];
-            $totals[$entry['rank']]['count']++;
+            ['bytes' => $bytes, 'count' => $count] = $totals[$entry['rank']];
+            $totals[$entry['rank']] = ['bytes' => $bytes + $entry['size'], 'count' => $count + 1];
         }
 
         $children = [];

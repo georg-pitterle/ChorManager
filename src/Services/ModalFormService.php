@@ -71,6 +71,8 @@ class ModalFormService
 
     /**
      * Gibt alle Modal-State-Daten zurück (für Template)
+     *
+     * @return array{form: array<string, mixed>, error: mixed, message: ?string, open_modal: bool}
      */
     public function getState(): array
     {

@@ -27,7 +27,12 @@ class GrantItem extends Model
         'is_active' => 'boolean',
     ];
 
-    /** Eingestellte Reihenfolge, bei Gleichstand nach Name. */
+    /**
+     * Eingestellte Reihenfolge, bei Gleichstand nach Name.
+     *
+     * @param Builder<self> $query
+     * @return Builder<self>
+     */
     public function scopeOrdered(Builder $query): Builder
     {
         return $query->orderBy('sort_order')->orderBy('name');

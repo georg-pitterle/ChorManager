@@ -528,7 +528,7 @@ class DevSeedService
              WHERE table_schema = DATABASE() AND table_type = 'BASE TABLE'"
         );
 
-        $tables = array_map(static fn(object $row): string => (string) $row->name, $rows);
+        $tables = array_map(static fn(\stdClass $row): string => (string) $row->name, $rows);
 
         return array_values(array_diff($tables, ['phinxlog']));
     }
@@ -724,6 +724,7 @@ class DevSeedService
         ];
     }
 
+    /** @return array{groups: array<string, VoiceGroup>, subs: array<string, mixed>} */
     private function seedVoiceGroups(): array
     {
         $voiceGroups = [
@@ -953,6 +954,7 @@ class DevSeedService
         }
     }
 
+    /** @return list<Project> */
     private function seedProjects(int $years): array
     {
         $projects = [];
@@ -1297,13 +1299,13 @@ class DevSeedService
                     PollTextAnswer::create([
                         'poll_id' => $poll->id,
                         'user_id' => $definition['anonymous'] ? null : $userId,
-                        'body' => (string) $choice,
+                        'body' => is_string($choice) ? $choice : '',
                     ]);
                     $this->report['counts']['poll_text_answers']++;
                     continue;
                 }
 
-                foreach ((array) $choice as $optionIndex) {
+                foreach (is_array($choice) ? $choice : [(int) $choice] as $optionIndex) {
                     PollVote::create([
                         'poll_id' => $poll->id,
                         'option_id' => $optionIds[$optionIndex],
@@ -1396,7 +1398,7 @@ class DevSeedService
 
         // Die ältesten Projekte: dort ist ein zwischenzeitlicher Austritt plausibel.
         $pastProjects = array_slice($projects, 0, 2);
-        $leavers = array_slice($archivedUsers, 0, 3);
+        $leavers = array_values(array_slice($archivedUsers, 0, 3));
 
         foreach ($pastProjects as $project) {
             foreach ($leavers as $user) {
@@ -6339,7 +6341,7 @@ class DevSeedService
                     $this->report['counts']['newsletter_recipients']++;
 
                     // Add to archive
-                    $user = User::find($userId);
+                    $user = User::find((int) $userId);
                     if ($user) {
                         NewsletterArchive::create([
                             'newsletter_id' => $newsletter->id,
@@ -6500,7 +6502,7 @@ class DevSeedService
             ]);
             $this->report['counts']['newsletter_recipients']++;
 
-            $recipientUser = User::find($userId);
+            $recipientUser = User::find((int) $userId);
             if ($recipientUser) {
                 NewsletterArchive::create([
                     'newsletter_id' => $roleNewsletter->id,

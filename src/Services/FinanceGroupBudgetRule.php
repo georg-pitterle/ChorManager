@@ -107,6 +107,7 @@ class FinanceGroupBudgetRule
             ->orderBy('running_number')
             ->pluck('id')
             ->map(static fn($id): int => (int) $id)
+            ->values()
             ->all();
     }
 

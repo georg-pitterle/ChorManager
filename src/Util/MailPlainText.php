@@ -57,13 +57,14 @@ final class MailPlainText
         libxml_clear_errors();
         libxml_use_internal_errors($previousErrorState);
 
-        if ($loaded === false || !$document->documentElement instanceof DOMElement) {
+        $root = $document->documentElement;
+        if ($loaded === false || !$root instanceof DOMElement) {
             return self::withoutMarkup($html);
         }
 
         self::dropHiddenElements($document);
 
-        return self::tidy(self::render($document->documentElement));
+        return self::tidy(self::render($root));
     }
 
     /**
@@ -78,7 +79,9 @@ final class MailPlainText
             $elements = $document->getElementsByTagName($tagName);
             for ($index = $elements->length - 1; $index >= 0; $index--) {
                 $element = $elements->item($index);
-                $element?->parentNode?->removeChild($element);
+                if ($element !== null) {
+                    $element->parentNode?->removeChild($element);
+                }
             }
         }
     }

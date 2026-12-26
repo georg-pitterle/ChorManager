@@ -132,6 +132,7 @@ class EventAudienceService extends AudienceOwnerService
                 $idsBySignature[$signature] = $query
                     ->pluck('users.id')
                     ->map(static fn ($id): int => (int) $id)
+                    ->values()
                     ->all();
             }
 

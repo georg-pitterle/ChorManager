@@ -67,6 +67,8 @@ class AmountNormalizer
      * Collapses a purely-grouped number (e.g. "1.234.567" or "1,234,567") that uses
      * $separator more than once. A trailing 3-digit group is treated as a thousands
      * group (dropped); any other length is treated as the decimal fraction.
+     *
+     * @param non-empty-string $separator
      */
     private static function collapseThousandsGrouping(string $normalized, string $separator): string
     {

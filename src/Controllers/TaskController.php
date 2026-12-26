@@ -127,6 +127,8 @@ class TaskController
 
     /**
      * Project members ordered by the configured name display format.
+     *
+     * @return \Illuminate\Database\Eloquent\Collection<int, covariant User>
      */
     private function projectUsersInNameOrder(Project $project): \Illuminate\Database\Eloquent\Collection
     {
@@ -684,7 +686,7 @@ class TaskController
                         Task::PRIORITY_LABELS[$task->priority] ?? $task->priority
                     );
                 }
-                $newAssignedIds = $this->assigneeIds($task->fresh());
+                $newAssignedIds = $this->assigneeIds($task->refresh());
                 if ($oldAssignedIds !== $newAssignedIds) {
                     $changes[] = $this->describeAssigneeChange($oldAssignedIds, $newAssignedIds);
                 }
@@ -697,7 +699,7 @@ class TaskController
             }
         );
 
-        $this->notifyAssigned($request, $task->fresh(), $addedAssignedIds);
+        $this->notifyAssigned($request, $task->refresh(), $addedAssignedIds);
 
         $_SESSION['success'] = 'Aufgabe erfolgreich aktualisiert.';
         return $response->withHeader('Location', "/tasks/{$task->id}")->withStatus(302);

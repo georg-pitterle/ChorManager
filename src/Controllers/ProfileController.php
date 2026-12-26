@@ -30,6 +30,7 @@ use App\Util\InputValidator;
 use App\Util\MailBranding;
 use App\Util\MailboxAllowlist;
 use Psr\Log\LoggerInterface;
+use Slim\Exception\HttpNotFoundException;
 
 class ProfileController
 {
@@ -123,7 +124,7 @@ class ProfileController
     public function index(Request $request, Response $response): Response
     {
         $userId = (int)$_SESSION['user_id'];
-        $user = $this->userQuery->findIncludingArchived($userId);
+        $user = $this->userQuery->findIncludingArchived($userId) ?? throw new HttpNotFoundException($request);
 
         // Prepare voice group data for template
         $user->setAttribute('voice_group_ids', $user->voiceGroups->pluck('id')->toArray());

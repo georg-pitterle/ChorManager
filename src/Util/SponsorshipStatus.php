@@ -137,12 +137,12 @@ final class SponsorshipStatus
 
     public static function label(?string $status): string
     {
-        return self::LABELS[$status] ?? 'Unbekannt';
+        return self::LABELS[$status ?? ''] ?? 'Unbekannt';
     }
 
     public static function color(?string $status): string
     {
-        return self::COLORS[$status] ?? 'secondary';
+        return self::COLORS[$status ?? ''] ?? 'secondary';
     }
 
     /**

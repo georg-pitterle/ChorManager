@@ -41,12 +41,12 @@ final class SponsorResponsibility
                 continue;
             }
 
-            if (!$sponsorship->hasCapableAssignee()) {
+            $person = $sponsorship->assignedUser;
+            if ($person === null || !$sponsorship->hasCapableAssignee()) {
                 $unassigned++;
                 continue;
             }
 
-            $person = $sponsorship->assignedUser;
             $assignees[(int) $person->id] = $person;
         }
 

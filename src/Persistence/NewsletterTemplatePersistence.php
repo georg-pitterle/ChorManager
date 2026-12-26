@@ -90,6 +90,7 @@ class NewsletterTemplatePersistence
                 ->orderBy('id')
                 ->pluck('reference_id')
                 ->map(static fn ($referenceId): int => (int) $referenceId)
+                ->values()
                 ->all(),
         ];
     }

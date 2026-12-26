@@ -189,7 +189,7 @@ class HelpController
         $toc = $this->anchorSections($document);
 
         return [
-            'html' => $document->body->innerHTML,
+            'html' => (string) $document->body?->innerHTML,
             'toc' => count($toc) >= self::MIN_TOC_SECTIONS ? $toc : [],
         ];
     }
@@ -228,7 +228,7 @@ class HelpController
         $used = [];
 
         foreach ($document->querySelectorAll('h2') as $heading) {
-            $label = trim($heading->textContent);
+            $label = trim((string) $heading->textContent);
             $slug = trim((string) preg_replace('/[^\p{L}\p{N}]+/u', '-', mb_strtolower($label)), '-');
             $base = $slug !== '' ? $slug : 'section';
             $used[$base] = ($used[$base] ?? 0) + 1;
@@ -259,7 +259,7 @@ class HelpController
 
             $labels = [];
             foreach ($table->querySelectorAll('thead th') as $header) {
-                $labels[] = trim($header->textContent);
+                $labels[] = trim((string) $header->textContent);
             }
 
             foreach ($table->querySelectorAll('tbody tr') as $row) {

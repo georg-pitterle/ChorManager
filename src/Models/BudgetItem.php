@@ -7,6 +7,9 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
+/**
+ * @property-read BudgetCategory $category Pflicht: Spalte NOT NULL mit Fremdschlüssel
+ */
 class BudgetItem extends Model
 {
     protected $table = 'budget_items';

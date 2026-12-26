@@ -710,12 +710,14 @@ class EvaluationController
                 $groupName = 'Ohne Stimmgruppe';
             }
 
+            $cell = $cells[$groupName] ?? ['yes' => 0, 'maybe' => 0];
             if ($status === EventRegistration::STATUS_YES) {
-                $cells[$groupName]['yes']++;
+                $cell['yes']++;
                 $totalYes++;
             } elseif ($status === EventRegistration::STATUS_MAYBE) {
-                $cells[$groupName]['maybe']++;
+                $cell['maybe']++;
             }
+            $cells[$groupName] = $cell;
         }
 
         $eligible = count($eligibleUserIds);

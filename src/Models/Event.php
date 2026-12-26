@@ -86,6 +86,9 @@ class Event extends Model
 
     /**
      * Termine, deren Zielgruppe in mindestens einer Zeile das Projekt nennt.
+     *
+     * @param Builder<self> $query
+     * @return Builder<self>
      */
     public function scopeForProject(Builder $query, int $projectId): Builder
     {

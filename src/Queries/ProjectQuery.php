@@ -34,6 +34,8 @@ class ProjectQuery
      *
      * Vorher sortierte diese Liste nach Datum und getAccessibleProjects() nach
      * Namen; dasselbe Mitglied sah die Projekte je nach Seite anders geordnet.
+     *
+     * @return Collection<int, Project>
      */
     public function getAllProjects(): Collection
     {
@@ -52,6 +54,8 @@ class ProjectQuery
      * versprach. Hinter der AuthMiddleware war das nicht erreichbar - aber eine
      * Zusicherung, die nur deshalb hält, weil niemand die Methode direkt
      * aufruft, ist keine.
+     *
+     * @return Collection<int, Project>
      */
     public function getAccessibleProjects(int $userId, bool $seesAllProjects): Collection
     {
@@ -87,6 +91,7 @@ class ProjectQuery
      * Eine leere Id-Liste heißt "keine Projekte" und kommt ohne Abfrage aus.
      *
      * @param array<int> $projectIds
+     * @return Collection<int, Project>
      */
     public function getProjectsByIds(array $projectIds): Collection
     {

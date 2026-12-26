@@ -51,7 +51,7 @@ final class FileBrowserController
         ])->all();
 
         $shared = $this->access->sharedEntryPointsFor($actor);
-        $sharedPaths = $this->access->pathsFor($shared->pluck('id')->map(fn ($id): int => (int) $id)->all());
+        $sharedPaths = $this->access->pathsFor($shared->pluck('id')->map(fn ($id): int => (int) $id)->values()->all());
 
         return $this->view->render($response, 'files/index.twig', [
             'roots' => $roots,

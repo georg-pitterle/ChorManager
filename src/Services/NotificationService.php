@@ -538,10 +538,13 @@ class NotificationService
 
         $settings = [];
         foreach (NotificationType::all() as $type) {
-            foreach (NotificationChannel::all() as $channel) {
-                $settings[$type][$channel] = $stored[$type][$channel]
-                    ?? NotificationType::defaultEnabled($type, $channel);
-            }
+            $enabled = static fn (string $channel): bool => $stored[$type][$channel]
+                ?? NotificationType::defaultEnabled($type, $channel);
+            $settings[$type] = [
+                NotificationChannel::MAIL => $enabled(NotificationChannel::MAIL),
+                NotificationChannel::IN_APP => $enabled(NotificationChannel::IN_APP),
+                NotificationChannel::PUSH => $enabled(NotificationChannel::PUSH),
+            ];
         }
 
         return $settings;

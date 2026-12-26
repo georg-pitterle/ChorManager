@@ -33,7 +33,7 @@ use Psr\Log\LoggerInterface;
  * zwei gleichzeitige Läufe beide die Mail erzeugen und erst danach merken, dass
  * einer zu viel war - die zweite Mail wäre dann schon unterwegs.
  */
-class NotificationReminderService
+class NotificationReminderService implements DueReminderService
 {
     private const TASK_COMPLETED_STATUS = Task::STATUS_DONE;
 

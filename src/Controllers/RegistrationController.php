@@ -19,6 +19,7 @@ use App\Util\VoiceGroupOrder;
 use App\Util\InputValidator;
 use App\Util\ParticipantStateFingerprint;
 use Carbon\Carbon;
+use Illuminate\Database\Eloquent\Collection;
 use Psr\Http\Message\ResponseInterface as Response;
 use Psr\Http\Message\ServerRequestInterface as Request;
 use Psr\Log\LoggerInterface;
@@ -609,7 +610,6 @@ class RegistrationController
         $counts = [];
         $eligibleLookup = [];
         foreach ($eventIds as $eventId) {
-            $counts[$eventId] = ['yes' => 0, 'no' => 0, 'maybe' => 0];
             // Nachschlagen statt durchsuchen: in_array() über die Mitgliederliste
             // würde bei jedem Eintrag erneut linear laufen.
             $eligibleLookup[$eventId] = array_flip($eligibleByEvent[$eventId] ?? []);
@@ -627,20 +627,23 @@ class RegistrationController
                 continue;
             }
 
-            $counts[$eventId][(string) $registration->status]++;
+            $status = (string) $registration->status;
+            $counts[$eventId][$status] = ($counts[$eventId][$status] ?? 0) + 1;
         }
 
         $result = [];
         foreach ($eventIds as $eventId) {
             $eligibleCount = count($eligibleByEvent[$eventId] ?? []);
-            $answered = $counts[$eventId]['yes'] + $counts[$eventId]['no'] + $counts[$eventId]['maybe'];
+            $yes = $counts[$eventId][EventRegistration::STATUS_YES] ?? 0;
+            $no = $counts[$eventId][EventRegistration::STATUS_NO] ?? 0;
+            $maybe = $counts[$eventId][EventRegistration::STATUS_MAYBE] ?? 0;
 
             $result[$eventId] = [
                 'eligible_count' => $eligibleCount,
-                'yes' => $counts[$eventId]['yes'],
-                'no' => $counts[$eventId]['no'],
-                'maybe' => $counts[$eventId]['maybe'],
-                'open' => max(0, $eligibleCount - $answered),
+                'yes' => $yes,
+                'no' => $no,
+                'maybe' => $maybe,
+                'open' => max(0, $eligibleCount - $yes - $no - $maybe),
             ];
         }
 
@@ -663,7 +666,8 @@ class RegistrationController
      * Active users eligible for this event: project members for
      * project-bound events, otherwise all active users.
      */
-    private function eligibleUsers(Event $event)
+    /** @return Collection<int, User> */
+    private function eligibleUsers(Event $event): Collection
     {
         return $this->audienceService->eligibleUsersQuery($event)
             ->with([

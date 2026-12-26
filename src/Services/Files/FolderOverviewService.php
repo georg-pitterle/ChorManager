@@ -36,7 +36,7 @@ final class FolderOverviewService
 
         $roots = $this->access->rootsFor($actor);
         $entries = $this->access->sharedEntryPointsFor($actor);
-        $paths = $this->access->pathsFor($entries->pluck('id')->map(fn ($id): int => (int) $id)->all());
+        $paths = $this->access->pathsFor($entries->pluck('id')->map(fn ($id): int => (int) $id)->values()->all());
 
         $items = [];
         foreach ($roots as $root) {

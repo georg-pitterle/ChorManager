@@ -21,6 +21,7 @@ use App\Util\VoiceGroupOrder;
 use App\Util\InputValidator;
 use App\Util\ParticipantStateFingerprint;
 use Carbon\Carbon;
+use Illuminate\Support\Collection;
 
 class AttendanceController
 {
@@ -325,7 +326,7 @@ class AttendanceController
      *
      * @param array<array-key, mixed> $attendances
      * @param array<array-key, mixed> $notes
-     * @return array{0: list<array<string, mixed>>, 1: list<int>}
+     * @return array{0: list<array{event_id: int, user_id: int, status: string, note: string}>, 1: list<int>}
      */
     private function buildAttendanceChanges(int $eventId, array $attendances, array $notes): array
     {
@@ -377,7 +378,8 @@ class AttendanceController
         return $this->denyAccess($response, $message, ['reason' => $reason, 'event_id' => $eventId]);
     }
 
-    private function resolveSelectedEventId(?int $routeEventId, ?int $queryEventId, $events): ?int
+    /** @param Collection<int, Event> $events */
+    private function resolveSelectedEventId(?int $routeEventId, ?int $queryEventId, Collection $events): ?int
     {
         $sessionEventId = isset($_SESSION[self::SELECTED_EVENT_SESSION_KEY])
             ? (int) $_SESSION[self::SELECTED_EVENT_SESSION_KEY]
@@ -393,14 +395,16 @@ class AttendanceController
         return $this->findNearestEventId($events);
     }
 
-    private function eventExists($events, int $eventId): bool
+    /** @param Collection<int, Event> $events */
+    private function eventExists(Collection $events, int $eventId): bool
     {
         return $events->contains(function ($event) use ($eventId) {
             return (int) $event->id === $eventId;
         });
     }
 
-    private function findNearestEventId($events): ?int
+    /** @param Collection<int, Event> $events */
+    private function findNearestEventId(Collection $events): ?int
     {
         if ($events->isEmpty()) {
             return null;
@@ -436,7 +440,8 @@ class AttendanceController
         return $bestEventId;
     }
 
-    private function getPreviousAndNextEventIds($events, int $currentEventId): array
+    /** @param Collection<int, Event> $events */
+    private function getPreviousAndNextEventIds(Collection $events, int $currentEventId): array
     {
         $previousEventId = null;
         $nextEventId = null;

@@ -65,7 +65,8 @@ class PushDeliveryService
         }
 
         $claimedIds = array_map(static fn (PushQueueEntry $entry): int => (int) $entry->id, $claimed);
-        $entries = PushQueueEntry::query()->with('subscription')->whereIn('id', $claimedIds)->orderBy('id')->get()->all();
+        $entries = PushQueueEntry::query()->with('subscription')->whereIn('id', $claimedIds)->orderBy('id')
+            ->get()->values()->all();
 
         try {
             $results = $this->sender->send($entries);

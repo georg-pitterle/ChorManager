@@ -99,7 +99,7 @@ class PollAudienceService extends AudienceOwnerService
             return $candidates->take(0);
         }
 
-        $candidateIds = $candidates->pluck('id')->map(static fn ($id): int => (int) $id)->all();
+        $candidateIds = $candidates->pluck('id')->map(static fn ($id): int => (int) $id)->values()->all();
         $sets = $this->filters->conditionSetsForOwners(self::OWNER, $candidateIds);
 
         return $candidates

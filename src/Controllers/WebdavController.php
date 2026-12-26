@@ -218,6 +218,8 @@ class WebdavController
      * Der Pfad kommt aus der Adresse und nicht aus den Routen-Argumenten: Slim
      * reicht die unentschlüsselt weiter, und ein Liedtitel mit Leerzeichen oder
      * Umlaut steht dort prozentkodiert.
+     *
+     * @return list<string>
      */
     private function segmentsFromRequest(Request $request): array
     {
@@ -350,7 +352,7 @@ class WebdavController
         }
 
         $properties = [];
-        foreach ($propNodes->item(0)->childNodes as $child) {
+        foreach ($propNodes->item(0)->childNodes ?? [] as $child) {
             if ($child instanceof DOMElement) {
                 $properties[] = $child->localName ?? '';
             }

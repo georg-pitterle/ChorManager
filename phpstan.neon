@@ -2,8 +2,15 @@ includes:
     - vendor/larastan/larastan/extension.neon
     - phpstan-baseline.neon
 
+services:
+    # Weiß, dass $collection->values()->all() eine Liste ist.
+    -
+        class: Tooling\PhpStanRules\ValuesAreAList
+        tags:
+            - phpstan.broker.dynamicMethodReturnTypeExtension
+
 parameters:
-    level: 5
+    level: 8
     paths:
         - src
     tmpDir: var/phpstan/cache
@@ -32,6 +39,10 @@ parameters:
     treatPhpDocTypesAsCertain: false
 
     ignoreErrors:
+        # Rund 300 `array` ohne Angabe des Inhalts. Das ist Fleißarbeit ohne Fehlerfund: Wo der
+        # Inhalt eine Rolle spielt, meldet Stufe 8 die Stelle ohnehin über den Aufruf.
+        -
+            identifier: missingType.iterableValue
         # Capsule reicht diese Aufrufe über __callStatic() an die Verbindung weiter.
         -
             message: '#^Call to an undefined static method Illuminate\\Database\\Capsule\\Manager\:\:(query|raw|select)\(\)\.$#'

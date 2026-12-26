@@ -89,6 +89,7 @@ final class ProgramQuery
             // ProjectQuery::findCurrentProjectId().
             ->orderBy('id')
             ->get(['id', 'title', 'duration_seconds'])
+            ->values()
             ->all();
     }
 

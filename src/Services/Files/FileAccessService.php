@@ -471,7 +471,7 @@ final class FileAccessService
         $rows = $query->toBase()->get(['id', $keyColumn . ' AS target_id', 'level']);
         $sets = $this->filters->conditionSetsForOwners(
             $ownerColumn,
-            $rows->pluck('id')->map(fn ($id): int => (int) $id)->all()
+            $rows->pluck('id')->map(fn ($id): int => (int) $id)->values()->all()
         );
 
         $levels = [];

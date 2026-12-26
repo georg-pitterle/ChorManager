@@ -214,7 +214,6 @@ class GrantPersistence
     private function setGroupItem(FinanceGroup $group, ?int $itemId): void
     {
         // grant_item_id ist bewusst nicht massenzuweisbar: nur dieser Weg setzt sie.
-        $group->grant_item_id = $itemId;
-        $group->save();
+        $group->forceFill(['grant_item_id' => $itemId])->save();
     }
 }

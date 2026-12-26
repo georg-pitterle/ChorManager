@@ -111,7 +111,7 @@ class WebdavXmlBuilder
 
         foreach ($wanted as $property) {
             $element = $namesOnly
-                ? ($this->isKnown($property) ? $document->createElementNS(self::NS, 'D:' . $property) : null)
+                ? ($this->isKnown($property) ? $this->emptyElement($document, $property) : null)
                 : $this->propertyElement($document, $node, $property);
 
             if ($element === null) {
@@ -129,7 +129,7 @@ class WebdavXmlBuilder
         if ($missing !== []) {
             $elements = [];
             foreach ($missing as $property) {
-                $elements[] = $this->unknownElement($document, $property);
+                $elements[] = $this->emptyElement($document, $property);
             }
 
             $response->appendChild($this->propstat($document, $elements, 'HTTP/1.1 404 Not Found'));
@@ -167,7 +167,7 @@ class WebdavXmlBuilder
      * entschärft - DOMDocument nimmt nur gültige Namen an, alles andere
      * landet als Element `D:unknown`.
      */
-    private function unknownElement(DOMDocument $document, string $property): DOMElement
+    private function emptyElement(DOMDocument $document, string $property): DOMElement
     {
         if (preg_match('/^[A-Za-z_][A-Za-z0-9_.-]*\z/', $property) !== 1) {
             return $document->createElementNS(self::NS, 'D:unknown');

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Middleware;
 
+use App\Services\DueReminderService;
 use App\Util\AfterResponse;
 use App\Util\AppUrlResolver;
 use App\Util\MachineRequestPaths;
@@ -43,8 +44,7 @@ abstract class OpportunisticReminderMiddleware implements MiddlewareInterface
      * erreichte die Templates nicht mehr, und die Navigationsleiste verschwand
      * für diese eine Anfrage.
      *
-     * @param Closure(): object $reminderServiceFactory Liefert einen Dienst mit
-     *        `processDue(string $baseUrl): int`.
+     * @param Closure(): DueReminderService $reminderServiceFactory
      */
     public function __construct(
         private readonly Closure $reminderServiceFactory,

@@ -14,6 +14,7 @@ class UploadValidator
     public const MAX_AUDIO_SIZE = 30 * 1024 * 1024;          // 30 MB
 
     // Image MIME types allowed
+    /** @var list<string> */
     private static array $imageMimeTypes = [
         'image/jpeg',
         'image/png',
@@ -28,6 +29,7 @@ class UploadValidator
      * DownloadController streamen darf; beides auseinanderlaufen zu lassen,
      * hatte den Abspieler auf der Download-Seite unerreichbar gemacht.
      */
+    /** @var list<string> */
     private static array $audioMimeTypes = [
         'audio/mpeg',
         'audio/midi',
@@ -36,6 +38,7 @@ class UploadValidator
     ];
 
     // Non-image (document) MIME types allowed
+    /** @var list<string> */
     private static array $nonImageMimeTypes = [
         'application/pdf',
         'application/msword',
@@ -194,6 +197,8 @@ class UploadValidator
 
     /**
      * Get list of allowed image MIME types.
+     *
+     * @return list<string>
      */
     public static function getImageMimeTypes(): array
     {
@@ -202,6 +207,8 @@ class UploadValidator
 
     /**
      * Get list of allowed non-image MIME types.
+     *
+     * @return list<string>
      */
     public static function getNonImageMimeTypes(): array
     {
@@ -210,6 +217,8 @@ class UploadValidator
 
     /**
      * Get list of allowed audio MIME types.
+     *
+     * @return list<string>
      */
     public static function getAudioMimeTypes(): array
     {
@@ -220,7 +229,8 @@ class UploadValidator
      * Grenzen für die Vorprüfung im Browser (public/js/upload-helper.js). Sie kommen von
      * hier, damit Browser und Server dieselben Zahlen verwenden.
      *
-     * @return array{image: int, audio: int, default: int, imageTypes: list<string>, audioTypes: list<string>}
+     * @return array{image: int, audio: int, default: int, imageTypes: list<string>, audioTypes: list<string>,
+     *     maxFiles: int}
      */
     public static function clientLimits(): array
     {
@@ -236,6 +246,8 @@ class UploadValidator
 
     /**
      * Get all allowed MIME types in one array.
+     *
+     * @return list<string>
      */
     public static function getAllowedMimeTypes(): array
     {

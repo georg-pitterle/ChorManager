@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -90,8 +91,10 @@ class Project extends Model
      * schreibt - und genau das schreibt ein Template, ohne zu ahnen, dass hier
      * keine Relation steht. Gleiche Begründung wie bei
      * Finance::getIsReversalAttribute().
+     *
+     * @return Builder<Event>
      */
-    public function eventsQuery()
+    public function eventsQuery(): Builder
     {
         return Event::query()->forProject((int) $this->id);
     }

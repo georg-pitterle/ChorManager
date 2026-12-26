@@ -111,9 +111,9 @@ class EventSeriesController
             })
             ->values()
             ->all();
-        $recipients = $this->notifier->recipientsFor($eventsToDelete->all());
+        $recipients = $this->notifier->recipientsFor($eventsToDelete->values()->all());
 
-        $this->eventWriter->deleteSeriesEvents($eventsToDelete->all(), $this->cleanup);
+        $this->eventWriter->deleteSeriesEvents($eventsToDelete->values()->all(), $this->cleanup);
 
         $this->notifier->notifyCancellation(
             $recipients,

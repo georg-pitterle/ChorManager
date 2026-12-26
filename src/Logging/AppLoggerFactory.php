@@ -68,13 +68,8 @@ final class AppLoggerFactory
     private static function resolveLevel(array $settings): Level
     {
         $default = 'INFO';
-        $levelName = strtoupper(self::stringSetting($settings, 'level', $default));
 
-        try {
-            return Level::fromName($levelName);
-        } catch (\Throwable) {
-            return Level::Info;
-        }
+        return LogLevelResolver::toLevel(self::stringSetting($settings, 'level', $default)) ?? Level::Info;
     }
 
     /**

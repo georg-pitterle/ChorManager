@@ -75,7 +75,7 @@ class PollController
         }
         $polls = $query->get();
 
-        $votedIds = $this->votes->votedPollIds($userId, $polls->pluck('id')->all());
+        $votedIds = $this->votes->votedPollIds($userId, $polls->pluck('id')->values()->all());
 
         $open = [];
         $closed = [];
@@ -233,7 +233,7 @@ class PollController
     {
         $data = (array) $request->getParsedBody();
         $form = $this->readForm($data, null);
-        if (isset($form['error'])) {
+        if ($form['error'] !== null) {
             return $this->renderForm($response, null, $form['values'], $form['error'], null, $data['audience'] ?? [], 422);
         }
 
@@ -293,7 +293,7 @@ class PollController
 
         $data = (array) $request->getParsedBody();
         $form = $this->readForm($data, $poll);
-        if (isset($form['error'])) {
+        if ($form['error'] !== null) {
             return $this->renderForm($response, $poll, $form['values'], $form['error'], null, $data['audience'] ?? [], 422);
         }
 
@@ -367,8 +367,8 @@ class PollController
      * Stimme geprüft.
      *
      * @param array<string, mixed> $data
-     * @return array{values: array<string, mixed>, error?: string, closes_at?: Carbon,
-     *     audience?: list<array<string, list<int>>>}
+     * @return array{values: array<string, mixed>, error: string}
+     *     |array{values: array<string, mixed>, error: null, closes_at: Carbon, audience: list<array<string, list<int>>>}
      */
     private function readForm(array $data, ?Poll $poll): array
     {
@@ -404,7 +404,7 @@ class PollController
 
         $locked = $poll !== null && $poll->hasVotes();
         if ($locked) {
-            $values['options'] = $poll->options()->pluck('label')->all();
+            $values['options'] = $poll->options()->pluck('label')->values()->all();
             $values['allows_multiple'] = (bool) $poll->allows_multiple;
         }
 
@@ -437,6 +437,7 @@ class PollController
 
         return [
             'values' => $values,
+            'error' => null,
             'closes_at' => $closesAt,
             'audience' => $audience,
         ];

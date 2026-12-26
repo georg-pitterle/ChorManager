@@ -372,7 +372,7 @@ class VoiceGroupListController
 
         if ($index !== false && $target !== null && isset($columns[$target])) {
             [$columns[$index], $columns[$target]] = [$columns[$target], $columns[$index]];
-            $this->persistence->renumberColumns($columns);
+            $this->persistence->renumberColumns(array_values($columns));
             $this->log('voice_group_list_column.moved', $list, ['column_id' => (int) $column->id]);
         }
 

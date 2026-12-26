@@ -105,6 +105,8 @@ class NewsletterController
     /**
      * Für die Vorschau-Auswahl nur die tatsächlich aufgelösten Empfänger anbieten, sonst
      * ließe sich über den Endpunkt jede beliebige aktive Person auswählen und 403 provozieren.
+     *
+     * @return Collection<int, User>
      */
     private function previewRecipientsInNameOrder(Newsletter $newsletter): Collection
     {
@@ -137,7 +139,7 @@ class NewsletterController
     /**
      * Vorlagen für das Auswahlfeld: global zuerst, danach je Projekt.
      *
-     * @return array<int, array{label: string, templates: \Illuminate\Support\Collection}>
+     * @return array<int, array{label: string, templates: \Illuminate\Support\Collection<int, NewsletterTemplate>}>
      */
     private function groupedTemplates(): array
     {
@@ -1209,7 +1211,7 @@ class NewsletterController
             'locked_by_user' => $lockedByUser
                 ? $this->nameFormatter->formatPerson($lockedByUser)
                 : 'Unknown',
-            'locked_at' => $newsletter->locked_at->format('Y-m-d H:i:s'),
+            'locked_at' => $newsletter->locked_at?->format('Y-m-d H:i:s'),
             'is_me' => $newsletter->locked_by === $userId,
         ]);
     }

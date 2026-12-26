@@ -8,6 +8,9 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /** Eine Zeile im Kostenplan eines Förderprojekts: Posten und geschätzter Betrag. */
+/**
+ * @property-read GrantItem $grantItem Pflicht: Spalte NOT NULL mit Fremdschlüssel
+ */
 class GrantProjectPlanItem extends Model
 {
     protected $table = 'grant_project_plan_items';

@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Services;
 
+use App\Models\Role;
+
 /**
  * Alle Rollenrechte mit Anzeigename, Gruppe und dem Modul, an dem sie hängen.
  *
@@ -94,7 +96,7 @@ final class RolePermissionCatalog
     }
 
     /**
-     * @return array<string,string> Recht => Modul, nur für modulgebundene Rechte
+     * @return array<value-of<Role::PERMISSIONS>, string> Recht => Modul, nur für modulgebundene Rechte
      */
     public static function moduleGates(): array
     {

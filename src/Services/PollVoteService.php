@@ -193,6 +193,7 @@ class PollVoteService
             ->whereIn('poll_id', $pollIds ?: [0])
             ->pluck('poll_id')
             ->map(static fn ($id): int => (int) $id)
+            ->values()
             ->all();
     }
 
@@ -209,6 +210,7 @@ class PollVoteService
             ->where('user_id', $userId)
             ->pluck('option_id')
             ->map(static fn ($id): int => (int) $id)
+            ->values()
             ->all();
     }
 }

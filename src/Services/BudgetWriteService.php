@@ -145,6 +145,7 @@ class BudgetWriteService
 
         $numbers = Finance::whereKey($ids)->orderBy('running_number')->pluck('running_number')
             ->map(static fn($number): int => (int) $number)
+            ->values()
             ->all();
         $listed = implode(', ', array_slice($numbers, 0, self::LISTED_NUMBERS));
         if (count($numbers) > self::LISTED_NUMBERS) {

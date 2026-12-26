@@ -61,7 +61,7 @@ class NewsletterRecipientService extends AudienceOwnerService
             }
         }
         $eventIds = $ids === [] ? [] : Event::query()->whereIn('id', array_values(array_unique($ids)))
-            ->orderBy('id')->pluck('id')->map(static fn ($id): int => (int) $id)->all();
+            ->orderBy('id')->pluck('id')->map(static fn ($id): int => (int) $id)->values()->all();
 
         return ['sets' => $sets, 'event_ids' => $eventIds];
     }
@@ -94,7 +94,7 @@ class NewsletterRecipientService extends AudienceOwnerService
 
         $this->setRecipients(
             $newsletter,
-            $this->resolveRecipients($newsletter)->pluck('id')->map(static fn ($id): int => (int) $id)->all()
+            $this->resolveRecipients($newsletter)->pluck('id')->map(static fn ($id): int => (int) $id)->values()->all()
         );
     }
 

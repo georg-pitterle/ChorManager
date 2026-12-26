@@ -528,7 +528,7 @@ class EntityAttachmentService
         $this->deferredFiles = [];
         try {
             $result = $work();
-            $files = $this->deferredFiles;
+            $files = $this->deferredFiles ?? [];
         } finally {
             $this->deferredFiles = null;
         }

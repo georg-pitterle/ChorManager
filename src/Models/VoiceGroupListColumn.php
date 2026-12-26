@@ -11,6 +11,8 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 /**
  * Eine selbst formulierte Frage einer Stimmgruppen-Liste, als Häkchen oder
  * Notiz. Die Art steht mit dem Anlegen fest.
+ *
+ * @property-read VoiceGroupList $list Pflicht: Spalte NOT NULL mit Fremdschlüssel
  */
 class VoiceGroupListColumn extends Model
 {

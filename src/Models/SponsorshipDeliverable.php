@@ -10,6 +10,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 /**
  * Eine Leistung, die der Sponsor in einer Vereinbarung zugesagt hat - Banner,
  * Vertrag, Sachleistung. Abgehakt ist sie, sobald received_at gesetzt ist.
+ *
+ * @property-read Sponsorship $sponsorship Pflicht: Spalte NOT NULL mit Fremdschlüssel
  */
 class SponsorshipDeliverable extends Model
 {

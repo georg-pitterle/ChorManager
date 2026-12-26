@@ -318,7 +318,7 @@ class UserController
             // erst danach - vorher stünde "User created" für ein Konto, das es nicht gibt.
             $this->userPersistence->saveWithAssignments(
                 $user,
-                $roleIds,
+                array_values($roleIds),
                 self::buildVoiceGroupPivot((array) $voiceGroupIds, (array) $subVoices),
                 $projectIds
             );
@@ -1189,13 +1189,13 @@ class UserController
         $targetUser = $this->userQuery->findIncludingArchived($userId);
 
         if (!$targetUser) {
-            $response->getBody()->write(json_encode(['success' => false, 'message' => 'Nutzer nicht gefunden.']));
+            $response->getBody()->write((string) json_encode(['success' => false, 'message' => 'Nutzer nicht gefunden.']));
             return $response->withHeader('Content-Type', 'application/json')->withStatus(404);
         }
 
         if ($this->outranksActor($targetUser)) {
             $this->logAccessDenied(['reason' => 'user.invite.outranked', 'user_id' => $userId]);
-            $response->getBody()->write(json_encode(['success' => false, 'message' => 'Keine Berechtigung.']));
+            $response->getBody()->write((string) json_encode(['success' => false, 'message' => 'Keine Berechtigung.']));
             return $response->withHeader('Content-Type', 'application/json')->withStatus(403);
         }
 
@@ -1203,7 +1203,7 @@ class UserController
         // ist für es seit dem Archiv-Riegel in PasswordResetController nicht mehr
         // einlösbar. Die Mail ginge an jemanden hinaus, der nicht mehr im Chor ist.
         if (!(bool) $targetUser->is_active) {
-            $response->getBody()->write(json_encode([
+            $response->getBody()->write((string) json_encode([
                 'success' => false,
                 'message' => 'Dieses Mitglied ist archiviert. Bitte zuerst wiederherstellen, dann einladen.',
             ]));
@@ -1220,20 +1220,20 @@ class UserController
                 'permission' => 'can_manage_users',
                 'user_id' => $userId,
             ]);
-            $response->getBody()->write(json_encode(['success' => false, 'message' => 'Keine Berechtigung.']));
+            $response->getBody()->write((string) json_encode(['success' => false, 'message' => 'Keine Berechtigung.']));
             return $response->withHeader('Content-Type', 'application/json')->withStatus(403);
         }
 
         $inviteResult = $this->sendInvitationEmail($targetUser, $request);
         if (!$inviteResult['success']) {
-            $response->getBody()->write(json_encode([
+            $response->getBody()->write((string) json_encode([
                 'success' => false,
                 'message' => $inviteResult['message'] ?? 'Fehler beim Senden der E-Mail.',
             ]));
             return $response->withHeader('Content-Type', 'application/json')->withStatus(500);
         }
 
-        $response->getBody()->write(json_encode([
+        $response->getBody()->write((string) json_encode([
             'success' => true,
             'message' => 'Einladungs-E-Mail wurde gesendet.',
         ]));

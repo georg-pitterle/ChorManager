@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Models;
 
 use App\Models\Concerns\HasEntityAttachments;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
@@ -125,9 +126,10 @@ class Finance extends Model
     /**
      * Ohne Stornopaare: weder eine Gegenbuchung noch eine Buchung, die storniert wurde.
      *
-     * @param \Illuminate\Database\Eloquent\Builder<Finance> $query
+     * @param Builder<self> $query
+     * @return Builder<self>
      */
-    public function scopeWithoutReversalPairs($query)
+    public function scopeWithoutReversalPairs(Builder $query): Builder
     {
         return $query->whereNull('reversal_of_id')->whereDoesntHave('reversedBy');
     }

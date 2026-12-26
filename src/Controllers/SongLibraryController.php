@@ -18,6 +18,7 @@ use App\Util\RequestFormat;
 use InvalidArgumentException;
 use Psr\Http\Message\ResponseInterface as Response;
 use Psr\Http\Message\ServerRequestInterface as Request;
+use Psr\Http\Message\UploadedFileInterface;
 use Psr\Log\LoggerInterface;
 use Psr\Log\NullLogger;
 use Slim\Views\Twig;
@@ -294,7 +295,7 @@ class SongLibraryController
             $files = [$files];
         }
 
-        $uploadError = $this->persistAttachments($songId, $files);
+        $uploadError = $this->persistAttachments($songId, array_values($files));
         if ($uploadError !== null) {
             $_SESSION['error'] = $uploadError;
             return $response->withHeader('Location', '/song-library/' . $songId)->withStatus(302);
@@ -410,6 +411,8 @@ class SongLibraryController
      * danach nie. Wer fünf Noten wählt und bei der dritten die Größe reißt, hatte
      * hinterher zwei gespeichert und keine Ahnung, welche fehlen. Jetzt werden
      * alle gültigen gespeichert und die erste Beanstandung gemeldet.
+     *
+     * @param list<UploadedFileInterface> $files
      */
     private function persistAttachments(int $songId, array $files): ?string
     {

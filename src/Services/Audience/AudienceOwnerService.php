@@ -128,6 +128,7 @@ abstract class AudienceOwnerService
             ->select(array_map(static fn (string $column): string => 'users.' . $column, User::LIST_COLUMNS));
     }
 
+    /** @param Builder<User> $membersQuery */
     protected function hasMember(Builder $membersQuery, int $userId): bool
     {
         if ($userId <= 0) {

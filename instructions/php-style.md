@@ -18,6 +18,12 @@ Applies to: `**/*.php`
   eine begründete Ausnahme in `phpstan.neon`.
 - `ddev composer phpstan:baseline` schreibt die Datei neu, etwa nach einem Update von
   PHPStan mit neuen Regeln. Einträge kommen nur mit Zustimmung des Entwicklers hinein.
+- Geprüft wird auf **Stufe 8**, also auch jeder mögliche `null`. Ausgenommen ist nur
+  `missingType.iterableValue` (ein `array` ohne Angabe des Inhalts).
+- Eine Beziehung kann für PHPStan immer `null` sein. Ist ihre Spalte NOT NULL mit
+  Fremdschlüssel, steht das am Modell: `@property-read Project $project`. Ob die Angabe zum
+  Schema passt, prüft `RequiredRelationsFeatureTest`.
+- Wer `list<…>` zusagt, schreibt `->values()->all()`, nicht nur `->all()`.
 - Zusatzfelder für eine Vorlage setzt `$model->setAttribute('name', $wert)`, nicht
   `$model->name = $wert`. Zeilen aus `COUNT`/`SUM` sind keine Modelle: `->toBase()->get()`.
 - Jede Beziehung eines Modells nennt Rückgabetyp und Ziel, sonst gelten ihre Felder als

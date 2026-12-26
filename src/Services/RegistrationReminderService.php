@@ -12,7 +12,7 @@ use App\Util\NotificationType;
 use Carbon\Carbon;
 use Psr\Log\LoggerInterface;
 
-class RegistrationReminderService
+class RegistrationReminderService implements DueReminderService
 {
     public function __construct(
         private readonly NotificationService $notifications,

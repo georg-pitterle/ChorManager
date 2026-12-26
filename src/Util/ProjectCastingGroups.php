@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Util;
 
+use App\Models\User;
+
 /**
  * Formt die Besetzung eines Projekts für die Besetzungsansicht der Auswertungen:
  * nach Stimmgruppe und Teilstimme gegliedert, in der üblichen SATB-Reihenfolge.
@@ -36,7 +38,7 @@ final class ProjectCastingGroups
     public const NO_SUB_VOICE_KEY = '_no_sub_voice';
 
     /**
-     * @param iterable<object> $members Mitglieder mit `voiceGroups` (samt Pivot
+     * @param iterable<User> $members Mitglieder mit `voiceGroups` (samt Pivot
      *                                  `sub_voice_id`) und `subVoices`
      * @return array<string, array<string, list<array<string, mixed>>>>
      */

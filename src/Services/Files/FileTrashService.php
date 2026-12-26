@@ -164,7 +164,7 @@ final class FileTrashService
         $fileIds = StoredFile::onlyTrashed()->where('deleted_at', '<', $cutoff)->pluck('id')->all();
         $existing = StoredFile::withTrashed()->whereIn('id', $fileIds ?: [0])->pluck('id')->all();
         if ($existing !== []) {
-            $this->deleteFiles(array_map('intval', $existing));
+            $this->deleteFiles(array_values(array_map('intval', $existing)));
             foreach ($existing as $fileId) {
                 $this->logPurge('file', (int) $fileId, null);
             }

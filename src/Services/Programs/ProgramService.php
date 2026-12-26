@@ -69,6 +69,7 @@ final class ProgramService
             ->distinct()
             ->pluck('reference_id')
             ->map(static fn($id): int => (int) $id)
+            ->values()
             ->all();
 
         return count($ids) === 1 ? $ids[0] : null;
@@ -217,8 +218,7 @@ final class ProgramService
         }
 
         $previous = $song->duration_seconds;
-        $song->duration_seconds = $duration;
-        $song->save();
+        $song->forceFill(['duration_seconds' => $duration])->save();
 
         $this->logger->info('Liedlänge aus dem Programmplaner ins Repertoire übernommen', [
             'event' => 'program.song_duration_updated',
@@ -234,7 +234,7 @@ final class ProgramService
         DB::connection()->transaction(function () use ($item): void {
             $program = $item->program()->firstOrFail();
             $item->delete();
-            $this->renumber($program, $program->items()->pluck('id')->map(static fn ($id): int => (int) $id)->all());
+            $this->renumber($program, $program->items()->pluck('id')->map(static fn ($id): int => (int) $id)->values()->all());
         });
     }
 
@@ -243,7 +243,7 @@ final class ProgramService
      */
     public function reorder(Program $program, array $itemIds): void
     {
-        $current = $program->items()->pluck('id')->map(static fn ($id): int => (int) $id)->all();
+        $current = $program->items()->pluck('id')->map(static fn ($id): int => (int) $id)->values()->all();
         $given = array_map('intval', $itemIds);
         $sortedCurrent = $current;
         $sortedGiven = $given;
@@ -271,6 +271,7 @@ final class ProgramService
             ->whereNotNull('song_id')
             ->pluck('song_id')
             ->map(static fn ($id): int => (int) $id)
+            ->values()
             ->all();
 
         return $this->projectSongs((int) $program->project_id)
@@ -392,7 +393,7 @@ final class ProgramService
 
         if ($type === ProgramItem::TYPE_SONG) {
             $songId = (int) InputValidator::asString($input['song_id'] ?? null);
-            if ($this->keepsItsSong($existing, $songId)) {
+            if ($existing !== null && $this->keepsItsSong($existing, $songId)) {
                 // Das bisherige Lied darf bleiben, auch wenn es nicht mehr im Projekt
                 // steht oder gelöscht ist - sonst tauschte schon das Ändern der Notiz
                 // still das Lied aus. Geprüft wird nur ein neu gewähltes Lied.
@@ -425,9 +426,9 @@ final class ProgramService
     }
 
     /** Bleibt ein Liedpunkt beim Bearbeiten bei seinem Lied (oder dem gelöschten)? */
-    private function keepsItsSong(?ProgramItem $existing, int $songId): bool
+    private function keepsItsSong(ProgramItem $existing, int $songId): bool
     {
-        if ($existing === null || $existing->type !== ProgramItem::TYPE_SONG) {
+        if ($existing->type !== ProgramItem::TYPE_SONG) {
             return false;
         }
 
@@ -462,6 +463,7 @@ final class ProgramService
         return ProjectSongAssignment::where('project_id', $projectId)
             ->pluck('song_id')
             ->map(static fn ($id): int => (int) $id)
+            ->values()
             ->all();
     }
 

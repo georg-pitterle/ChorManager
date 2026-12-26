@@ -51,7 +51,7 @@ class FinanceBookingService
             [Setting::KEY_NEXT_RUNNING_NUMBER]
         );
 
-        $counterRow = Setting::where('setting_key', Setting::KEY_NEXT_RUNNING_NUMBER)->lockForUpdate()->first();
+        $counterRow = Setting::where('setting_key', Setting::KEY_NEXT_RUNNING_NUMBER)->lockForUpdate()->firstOrFail();
         $counterNext = ((int) $counterRow->setting_value) + 1;
         $tableNext = ((int) Finance::max('running_number')) + 1;
         $first = max($counterNext, $tableNext);
@@ -272,6 +272,7 @@ class FinanceBookingService
             $originalGroupIds = $original->groups()
                 ->pluck('finance_groups.id')
                 ->map(static fn ($id): int => (int) $id)
+                ->values()
                 ->all();
             $this->syncGroups($reversal, $originalGroupIds);
 
@@ -336,7 +337,7 @@ class FinanceBookingService
                         continue;
                     }
 
-                    $currentIds = $finance->groups->pluck('id')->map(static fn ($id): int => (int) $id)->all();
+                    $currentIds = $finance->groups->pluck('id')->map(static fn ($id): int => (int) $id)->values()->all();
                     $newIds = match (true) {
                         $groupId === null => $currentIds,
                         $mode === self::BULK_ADD => array_values(array_unique([...$currentIds, $groupId])),
@@ -430,8 +431,7 @@ class FinanceBookingService
                     }
 
                     $before = ['grant_item' => FinanceJournalService::grantItemValue($finance)];
-                    $finance->grant_item_id = $grantItemId;
-                    $finance->save();
+                    $finance->forceFill(['grant_item_id' => $grantItemId])->save();
                     $this->journal->recordUpdate($finance, $before, ['grant_item' => $newValue], $actorId);
                     $changed++;
                 }

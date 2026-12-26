@@ -10,6 +10,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 /**
  * Eine Gegenleistung, die der Verein einem Sponsor in einer Vereinbarung
  * zugesagt hat. Abgehakt ist sie, sobald delivered_at gesetzt ist.
+ *
+ * @property-read Sponsorship $sponsorship Pflicht: Spalte NOT NULL mit Fremdschlüssel
  */
 class SponsorshipBenefit extends Model
 {
