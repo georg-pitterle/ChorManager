@@ -4,19 +4,26 @@ declare(strict_types=1);
 
 namespace Tests\Feature;
 
+use App\Middleware\AuthMiddleware;
 use App\Models\Role;
 use App\Models\Task;
 use App\Models\User;
 use App\Services\Files\FileAccessService;
+use App\Util\SessionConfig;
 use App\Util\UnstorableInput;
 use Error;
 use Illuminate\Database\Capsule\Manager as Capsule;
 use Illuminate\Database\QueryException;
 use PHPUnit\Framework\TestCase;
+use Psr\Http\Message\ResponseInterface;
+use Psr\Http\Message\ServerRequestInterface;
+use Psr\Http\Server\MiddlewareInterface;
+use Psr\Http\Server\RequestHandlerInterface;
 use Psr\Log\AbstractLogger;
 use ReflectionMethod;
 use Slim\App;
 use Slim\Exception\HttpException;
+use Slim\Psr7\Response;
 use Throwable;
 
 /**
@@ -65,6 +72,7 @@ final class MalformedInputFeatureTest extends TestCase
         $user = $this->memberWith('Berechtigt', Role::PERMISSIONS, 100);
         $app = $this->app($logger);
         $this->createRecords($user, $app);
+        $session = $this->signInOnce($app, $user);
         $broken = [
             'Text' => 'x',
             'Liste' => ['x'],
@@ -92,7 +100,7 @@ final class MalformedInputFeatureTest extends TestCase
                 foreach ($broken as $label => $value) {
                     $checked++;
                     $logger->caught = [];
-                    $crash = $this->crashOf($app, $user, $method, $path, array_fill_keys($fields, $value) + $form)
+                    $crash = $this->crashOf($app, $session, $method, $path, array_fill_keys($fields, $value) + $form)
                         ?? $logger->caught[0] ?? null;
                     if ($crash !== null) {
                         $crashes["{$method} {$path}: " . implode(', ', $fields) . " ({$label})"] = is_string($crash)
@@ -107,10 +115,46 @@ final class MalformedInputFeatureTest extends TestCase
         $this->assertGreaterThan(2000, $checked);
     }
 
-    /** @param array<string, mixed> $form */
-    private function crashOf(App $app, User $user, string $method, string $path, array $form): Throwable|string|null
+    /**
+     * Meldet die Person einmal echt an und hängt die Anmeldung danach aus: Sie läse sonst bei
+     * jedem der tausenden Aufrufe Konto, Rollen und Stimmgruppen neu, fast die halbe Laufzeit.
+     *
+     * @return array<string, mixed> Die Sitzung, mit der jeder Aufruf beginnt
+     */
+    private function signInOnce(App $app, User $user): array
     {
+        // Vorher starten: session_start() leert $_SESSION.
+        SessionConfig::ensureStarted();
         $_SESSION = ['user_id' => (int) $user->id, 'auth_epoch' => time()];
+        $app->getContainer()->get(AuthMiddleware::class)->process(
+            $this->makeRequest('GET', '/'),
+            new class () implements RequestHandlerInterface {
+                public function handle(ServerRequestInterface $request): ResponseInterface
+                {
+                    return new Response();
+                }
+            }
+        );
+        $session = $_SESSION;
+        $this->assertArrayHasKey('can_manage_users', $session, 'Die Anmeldung kam nicht durch.');
+
+        $app->getContainer()->set(AuthMiddleware::class, new class () implements MiddlewareInterface {
+            public function process(ServerRequestInterface $request, RequestHandlerInterface $handler): ResponseInterface
+            {
+                return $handler->handle($request);
+            }
+        });
+
+        return $session;
+    }
+
+    /**
+     * @param array<string, mixed> $session
+     * @param array<string, mixed> $form
+     */
+    private function crashOf(App $app, array $session, string $method, string $path, array $form): Throwable|string|null
+    {
+        $_SESSION = $session;
         $connection = Capsule::connection();
         $connection->beginTransaction();
         $level = $connection->transactionLevel();
