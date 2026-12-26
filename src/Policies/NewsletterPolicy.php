@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Policies;
 
 use App\Models\NewsletterArchive;
+use App\Util\SessionRights;
 
 /**
  * Wer einen Newsletter ansehen darf.
@@ -28,10 +29,11 @@ class NewsletterPolicy
      */
     public function __construct(array $session)
     {
+        $rights = SessionRights::of($session);
         // Auf Wahrheitswert prüfen, nicht strikt auf true - RoleMiddleware und
         // Controller lesen denselben Sitzungsschlüssel ebenfalls nur truthy.
         $this->userId = (int) ($session['user_id'] ?? 0);
-        $this->canManageNewsletters = (bool) ($session['can_manage_newsletters'] ?? false);
+        $this->canManageNewsletters = $rights->has('can_manage_newsletters');
     }
 
     /**

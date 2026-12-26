@@ -7,6 +7,7 @@ namespace App\Controllers;
 use App\Controllers\Concerns\AccessDenial;
 use App\Controllers\Concerns\FlashMessages;
 use App\Util\PasswordHasher;
+use App\Util\SessionRights;
 use Psr\Http\Message\ResponseInterface as Response;
 use Psr\Http\Message\ServerRequestInterface as Request;
 use Slim\Views\Twig;
@@ -85,11 +86,9 @@ class UserController
 
     public function index(Request $request, Response $response): Response
     {
-        $canManageUsers = $_SESSION['can_manage_users'] ?? false;
-        $userLevel = $_SESSION['role_level'] ?? 0;
-        // Gleicher Zugriff wie in UserEditPolicy::sessionVoiceGroupIds(): eine alte
-        // Sitzung ohne den Schlüssel darf nicht in die Abfrage durchschlagen.
-        $myVgs = (array) ($_SESSION['voice_group_ids'] ?? []);
+        $canManageUsers = SessionRights::current()->has('can_manage_users');
+        $userLevel = SessionRights::current()->level();
+        $myVgs = SessionRights::current()->voiceGroupIds();
 
         $params = $request->getQueryParams();
         $showArchived = isset($params['archived']) && $params['archived'] === '1';
@@ -237,9 +236,9 @@ class UserController
         $voiceGroupIds = $data['voice_groups'] ?? [];
         $subVoices = $data['sub_voices'] ?? [];
 
-        $canManageUsers = $_SESSION['can_manage_users'] ?? false;
-        $userLevel = $_SESSION['role_level'] ?? 0;
-        $myVgs = $_SESSION['voice_group_ids'] ?? [];
+        $canManageUsers = SessionRights::current()->has('can_manage_users');
+        $userLevel = SessionRights::current()->level();
+        $myVgs = SessionRights::current()->voiceGroupIds();
 
         $formData = [
             'first_name' => $firstName,
@@ -367,9 +366,9 @@ class UserController
 
     public function update(Request $request, Response $response, array $args): Response
     {
-        $canManageUsers = $_SESSION['can_manage_users'] ?? false;
-        $userLevel = $_SESSION['role_level'] ?? 0;
-        $myVgs = $_SESSION['voice_group_ids'] ?? [];
+        $canManageUsers = SessionRights::current()->has('can_manage_users');
+        $userLevel = SessionRights::current()->level();
+        $myVgs = SessionRights::current()->voiceGroupIds();
 
         $userId = (int) $args['id'];
         $targetUser = $this->userQuery->findIncludingArchived($userId);
@@ -641,9 +640,9 @@ class UserController
             return $response->withStatus(403);
         }
 
-        $canManageUsers = $_SESSION['can_manage_users'] ?? false;
-        $userLevel = $_SESSION['role_level'] ?? 0;
-        $myVgs = $_SESSION['voice_group_ids'] ?? [];
+        $canManageUsers = SessionRights::current()->has('can_manage_users');
+        $userLevel = SessionRights::current()->level();
+        $myVgs = SessionRights::current()->voiceGroupIds();
         // Deckt sich mit der Schreibprüfung in update(): ohne dieses Recht zeigt das
         // Formular nur die Projektzuordnung, damit niemand Felder ausfüllt, die beim
         // Speichern stillschweigend verworfen würden.
@@ -700,7 +699,7 @@ class UserController
             // fehlenden Recht. Der Hinweis unter dem Feld nannte zuvor immer das
             // Recht - bei einem Gleichrangigen also genau das, was die Person hält.
             'email_locked_by_rank' => $this->userEditPolicy->emailLockedByRank($targetUser),
-            'can_invite' => (bool) $canManageUsers,
+            'can_invite' => $canManageUsers,
             // Dieselbe Antwort, die update() vor dem Schreiben einholt. Zuvor stand
             // hier `can_edit_users`, und zwar auf `true` gesetzt für jede Sitzung ohne
             // can_manage_users: die Projekt-Kästchen standen damit auch einer
@@ -822,7 +821,7 @@ class UserController
      */
     public function bulkInvite(Request $request, Response $response): Response
     {
-        if (!($_SESSION['can_manage_users'] ?? false)) {
+        if (!SessionRights::current()->has('can_manage_users')) {
             $this->logAccessDenied(['reason' => 'user.bulk_invite.forbidden', 'permission' => 'can_manage_users']);
             $_SESSION['error'] = 'Du hast keine Berechtigung, Einladungen zu verschicken.';
             return $response->withHeader('Location', '/users')->withStatus(302);
@@ -1184,7 +1183,7 @@ class UserController
 
     public function invite(Request $request, Response $response, array $args): Response
     {
-        $canManageUsers = $_SESSION['can_manage_users'] ?? false;
+        $canManageUsers = SessionRights::current()->has('can_manage_users');
 
         $userId = (int) $args['id'];
         $targetUser = $this->userQuery->findIncludingArchived($userId);

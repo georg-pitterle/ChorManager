@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Policies;
 
 use App\Models\User;
+use App\Util\SessionRights;
 
 /**
  * Decides whether the current session may edit a given member.
@@ -68,16 +69,12 @@ class UserEditPolicy
      */
     public function __construct(array $session)
     {
-        // Auf Wahrheitswert prüfen, nicht strikt auf true - Middleware und
-        // Controller lesen dieselben Sitzungsschlüssel ebenfalls nur truthy.
-        $this->canEditUsers = (bool) ($session['can_edit_users'] ?? false);
-        $this->canManageOwnVoiceGroup = (bool) ($session['can_manage_own_voice_group'] ?? false);
-        $this->canManageProjectMembers = (bool) ($session['can_manage_project_members'] ?? false);
-        $this->actorLevel = (int) ($session['role_level'] ?? 0);
-        $this->ownVoiceGroupIds = array_values(array_map(
-            static fn ($id): int => (int) $id,
-            (array) ($session['voice_group_ids'] ?? [])
-        ));
+        $rights = SessionRights::of($session);
+        $this->canEditUsers = $rights->has('can_edit_users');
+        $this->canManageOwnVoiceGroup = $rights->has('can_manage_own_voice_group');
+        $this->canManageProjectMembers = $rights->has('can_manage_project_members');
+        $this->actorLevel = $rights->level();
+        $this->ownVoiceGroupIds = $rights->voiceGroupIds();
     }
 
     /**

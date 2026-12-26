@@ -7,6 +7,7 @@ namespace App\Controllers;
 use App\Models\Song;
 use App\Services\SheetArchiveService;
 use App\Util\InputValidator;
+use App\Util\SessionRights;
 use Psr\Container\ContainerInterface;
 use Psr\Http\Message\ResponseInterface as Response;
 use Psr\Http\Message\ServerRequestInterface as Request;
@@ -31,7 +32,7 @@ class SheetArchiveController
         try {
             $songId = (int) $args['songId'];
             $userId = (int) ($_SESSION['user_id'] ?? 0);
-            $canManageArchive = (bool) ($_SESSION['can_manage_sheet_archive'] ?? false);
+            $canManageArchive = SessionRights::current()->has('can_manage_sheet_archive');
 
             // Verify user is authenticated
             if ($userId <= 0) {
@@ -169,7 +170,7 @@ class SheetArchiveController
     {
         try {
             // Double-check permission (also validated by RoleMiddleware)
-            if (!($_SESSION['can_manage_sheet_archive'] ?? false)) {
+            if (!SessionRights::current()->has('can_manage_sheet_archive')) {
                 $this->logger->warning('Unauthorized voice category access attempt', [
                     'event' => 'sheet_archive.unauthorized',
                     'reason' => 'missing_permission',

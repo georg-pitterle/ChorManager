@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Policies;
 
 use App\Models\Role;
+use App\Util\SessionRights;
 
 /**
  * Welche Rollen die Sitzung vergeben darf.
@@ -31,16 +32,15 @@ final class RoleAssignmentPolicy
 {
     private int $actorLevel;
 
-    /** @var array<string, mixed> */
-    private array $session;
+    private SessionRights $rights;
 
     /**
      * @param array<string, mixed> $session
      */
     public function __construct(array $session)
     {
-        $this->session = $session;
-        $this->actorLevel = (int) ($session['role_level'] ?? 0);
+        $this->rights = SessionRights::of($session);
+        $this->actorLevel = $this->rights->level();
     }
 
     public function canAssign(Role $role): bool
@@ -58,12 +58,12 @@ final class RoleAssignmentPolicy
 
         // Die Gruppe der angeschlossenen Anwendung ist nicht in
         // Role::PERMISSIONS und fiel deshalb durch die Prüfung unten.
-        if ($this->carriesExternalGroup($attributes) && empty($this->session['can_manage_roles'])) {
+        if ($this->carriesExternalGroup($attributes) && !$this->rights->has('can_manage_roles')) {
             return false;
         }
 
         foreach (Role::PERMISSIONS as $permission) {
-            if ($this->carriesPermission($attributes, $permission) && empty($this->session[$permission])) {
+            if ($this->carriesPermission($attributes, $permission) && !$this->rights->has($permission)) {
                 return false;
             }
         }

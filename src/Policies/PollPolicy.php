@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Policies;
 
+use App\Util\SessionRights;
+
 /**
  * Wer eine Umfrage sieht, abstimmt und das Ergebnis sieht.
  *
@@ -30,8 +32,9 @@ class PollPolicy
      */
     public function __construct(array $session)
     {
+        $rights = SessionRights::of($session);
         $this->userId = (int) ($session['user_id'] ?? 0);
-        $this->canManage = (bool) ($session['can_manage_polls'] ?? false);
+        $this->canManage = $rights->has('can_manage_polls');
     }
 
     public function canManage(): bool

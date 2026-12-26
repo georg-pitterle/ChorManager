@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Controllers;
 
+use App\Util\SessionRights;
 use Psr\Http\Message\ResponseInterface as Response;
 use Psr\Http\Message\ServerRequestInterface as Request;
 use Slim\Views\Twig;
@@ -602,7 +603,7 @@ class EvaluationController
         $includePast = InputValidator::asString($request->getQueryParams()['include_past'] ?? null) === '1';
 
         $userId = (int) ($_SESSION['user_id'] ?? 0);
-        $query = ((bool) ($_SESSION['can_manage_attendance_all'] ?? false)
+        $query = (SessionRights::current()->has('can_manage_attendance_all')
             ? Event::query()
             : $this->audienceService->visibleEventsQuery($userId))
             ->where('registration_enabled', true)
@@ -778,6 +779,6 @@ class EvaluationController
      */
     private function canSeeAllProjects(): bool
     {
-        return (bool) ($_SESSION['can_manage_attendance_all'] ?? false);
+        return SessionRights::current()->has('can_manage_attendance_all');
     }
 }

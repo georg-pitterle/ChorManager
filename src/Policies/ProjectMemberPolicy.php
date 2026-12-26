@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Policies;
 
 use App\Models\Project;
+use App\Util\SessionRights;
 
 /**
  * Policy for project member management authorization.
@@ -51,14 +52,11 @@ class ProjectMemberPolicy
      */
     public function __construct(array $session)
     {
-        // Auf Wahrheitswert prüfen, nicht strikt auf true: Middleware und Controller
-        // lesen dieselben Session-Schlüssel überall nur truthy. Eine 1 aus einer
-        // anderen Quelle ließe die Middleware passieren, während ein === true hier
-        // still verweigert - die Abweisung erschiene dann als Fehler ohne Ursache.
+        $rights = SessionRights::of($session);
         $this->userId = (int) ($session['user_id'] ?? 0);
-        $this->canManageProjectMembers = (bool) ($session['can_manage_project_members'] ?? false);
-        $this->canAssignOwnVoiceGroup = (bool) ($session['can_assign_own_voice_group_to_project'] ?? false);
-        $this->ownVoiceGroupIds = array_map('intval', (array) ($session['voice_group_ids'] ?? []));
+        $this->canManageProjectMembers = $rights->has('can_manage_project_members');
+        $this->canAssignOwnVoiceGroup = $rights->has('can_assign_own_voice_group_to_project');
+        $this->ownVoiceGroupIds = $rights->voiceGroupIds();
     }
 
     /**

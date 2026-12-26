@@ -11,6 +11,7 @@ use App\Models\Task;
 use App\Policies\NewsletterPolicy;
 use App\Policies\SponsoringPolicy;
 use App\Policies\TaskPolicy;
+use App\Util\SessionRights;
 use Illuminate\Database\Capsule\Manager as Capsule;
 
 /**
@@ -94,14 +95,9 @@ final class AttachmentAccessRegistry
             'song'        => $this->maySeeSong($entityId),
             'newsletter'  => $this->moduleEnabled('newsletter')
                 && $this->newsletterPolicy->canView($entityId),
-            'grant_project' => $this->moduleEnabled('grants') && $this->sessionFlag('can_manage_grants'),
+            'grant_project' => $this->moduleEnabled('grants') && SessionRights::of($this->session)->has('can_manage_grants'),
             default       => false,
         };
-    }
-
-    private function sessionFlag(string $key): bool
-    {
-        return (bool) ($this->session[$key] ?? false);
     }
 
     private function moduleEnabled(string $module): bool
@@ -114,8 +110,7 @@ final class AttachmentAccessRegistry
      */
     private function mayReadFinances(): bool
     {
-        return $this->sessionFlag('can_read_finances')
-            || $this->sessionFlag('can_manage_finances');
+        return SessionRights::of($this->session)->hasAny(['can_read_finances', 'can_manage_finances']);
     }
 
     /**
@@ -180,7 +175,7 @@ final class AttachmentAccessRegistry
      */
     private function maySeeSong(int $songId): bool
     {
-        if ($this->sessionFlag('can_manage_song_library')) {
+        if (SessionRights::of($this->session)->has('can_manage_song_library')) {
             return true;
         }
 

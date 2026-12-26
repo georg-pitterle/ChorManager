@@ -8,6 +8,7 @@ use App\Models\Event;
 use App\Models\User;
 use App\Services\Audience\AudienceFilterService;
 use App\Services\Audience\MemberProfile;
+use App\Util\SessionRights;
 
 /**
  * Umfang einer Sitzung: welche Mitglieder die angemeldete Person bei Anwesenheit
@@ -45,20 +46,15 @@ class AttendanceScopeService
      * Rechte entschieden wird, macht beides schwerer als bei einem Dienst, der
      * nur etwas anzeigt.
      *
-     * Auf Wahrheitswert geprüft, nicht strikt auf true: RoleMiddleware und die
-     * Policies lesen dieselben Schlüssel ebenfalls nur truthy.
-     *
      * @param array<string, mixed> $session
      */
     public function __construct(array $session)
     {
+        $rights = SessionRights::of($session);
         $this->userId = (int) ($session['user_id'] ?? 0);
-        $this->canManageOwnVoiceGroup = (bool) ($session['can_manage_own_voice_group'] ?? false);
-        $this->canManageAttendanceAll = (bool) ($session['can_manage_attendance_all'] ?? false);
-        $this->voiceGroupIds = array_values(array_map(
-            static fn ($id): int => (int) $id,
-            (array) ($session['voice_group_ids'] ?? [])
-        ));
+        $this->canManageOwnVoiceGroup = $rights->has('can_manage_own_voice_group');
+        $this->canManageAttendanceAll = $rights->has('can_manage_attendance_all');
+        $this->voiceGroupIds = $rights->voiceGroupIds();
     }
 
     /**

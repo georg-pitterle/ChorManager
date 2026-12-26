@@ -29,7 +29,8 @@ class Role extends Model
      * Das Hierarchie-Level gehört bewusst nicht dazu: Es vergibt kein Recht,
      * sondern entscheidet allein, wessen Zuordnungen jemand ändern darf.
      *
-     * @var list<string>
+     * Ohne `@var list<string>`: Damit verlöre PHPStan die einzelnen Namen und könnte einen
+     * vertippten in SessionRights::has() nicht mehr melden.
      */
     public const PERMISSIONS = [
         'can_manage_users',

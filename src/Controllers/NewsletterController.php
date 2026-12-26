@@ -7,6 +7,7 @@ namespace App\Controllers;
 use App\Controllers\Concerns\AccessDenial;
 use App\Controllers\Concerns\FlashMessages;
 use App\Controllers\Concerns\JsonResponses;
+use App\Util\SessionRights;
 use Psr\Http\Message\ResponseInterface as Response;
 use Psr\Http\Message\ServerRequestInterface as Request;
 use Slim\Views\Twig;
@@ -1318,7 +1319,7 @@ class NewsletterController
 
     private function canForceUnlock(): bool
     {
-        return (int) ($_SESSION['role_level'] ?? 0) >= Role::MAX_HIERARCHY_LEVEL;
+        return SessionRights::current()->level() >= Role::MAX_HIERARCHY_LEVEL;
     }
 
     /**

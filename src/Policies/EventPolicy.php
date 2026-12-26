@@ -6,6 +6,7 @@ namespace App\Policies;
 
 use App\Models\Event;
 use App\Services\EventAudienceService;
+use App\Util\SessionRights;
 
 /**
  * Wer einen Termin sehen und wer ihn ändern darf.
@@ -39,8 +40,9 @@ class EventPolicy
      */
     public function __construct(array $session, ?EventAudienceService $audience = null)
     {
+        $rights = SessionRights::of($session);
         $this->userId = (int) ($session['user_id'] ?? 0);
-        $this->canManage = (bool) ($session['can_manage_events'] ?? false);
+        $this->canManage = $rights->has('can_manage_events');
         $this->audience = $audience ?? new EventAudienceService();
     }
 

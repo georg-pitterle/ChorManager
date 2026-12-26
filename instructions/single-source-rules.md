@@ -22,6 +22,10 @@ Sortierung, "wird X noch verwendet".
   einer Abfrage. Lässt sich beides nicht zusammenlegen, stehen sie nebeneinander, verweisen
   aufeinander, und ein Test vergleicht ihre Antworten.
 - **Seite und `fetch`:** beide Antwortwege weisen gleich ab und protokollieren gleich.
+- **Rechte der angemeldeten Person:** Recht, Hierarchie-Stufe und Stimmgruppen liest nur
+  `App\Util\SessionRights` (`SessionRights::current()->has('can_manage_events')`), nie
+  `$_SESSION['can_…']`. Wer einen bestimmten Datensatz sehen oder ändern darf, beantwortet
+  eine Policy. Wächter: `tests/Unit/TestSuite/RightsAreReadThroughSessionRightsTest`.
 - **Vorlage und PHP:** Eine Vorlage liest die Antwort der Policy, sie baut sie nicht aus
   Sitzungsschlüsseln nach.
 

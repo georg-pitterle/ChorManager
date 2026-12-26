@@ -4,8 +4,10 @@ declare(strict_types=1);
 
 namespace App\Middleware;
 
+use App\Models\Role;
 use App\Util\AccessDenied;
 use App\Util\LoginRedirect;
+use App\Util\SessionRights;
 use InvalidArgumentException;
 use Psr\Http\Message\ResponseInterface as Response;
 use Psr\Http\Message\ServerRequestInterface as Request;
@@ -58,7 +60,11 @@ class RoleMiddleware implements MiddlewareInterface
      * sollen vergeben werden können, ohne gleichzeitig Mitglieder-, Rollen- und
      * Projektverwaltung mitzuliefern.
      *
-     * @var array<string, array{permissions: list<string>, logged_permission: string, message: string}>
+     * @var array<string, array{
+     *     permissions: list<value-of<Role::PERMISSIONS>>,
+     *     logged_permission: string,
+     *     message: string
+     * }>
      */
     private const GATES = [
         'requiresTaskManagement' => [
@@ -288,30 +294,12 @@ class RoleMiddleware implements MiddlewareInterface
         foreach ($this->activeGates as $gate) {
             $definition = self::GATES[$gate];
 
-            if (!$this->hasAnyPermission($definition['permissions'])) {
+            if (!SessionRights::current()->hasAny($definition['permissions'])) {
                 return $this->deny($request, $definition['message'], $definition['logged_permission']);
             }
         }
 
         return $handler->handle($request);
-    }
-
-    /**
-     * Ein einziges der genannten Rechte genügt. Ein fehlender Eintrag zählt
-     * wie ein abgeschaltetes Recht - genau wie die früheren Einzelabfragen mit
-     * `$_SESSION[...] ?? false`.
-     *
-     * @param list<string> $permissions
-     */
-    private function hasAnyPermission(array $permissions): bool
-    {
-        foreach ($permissions as $permission) {
-            if (!empty($_SESSION[$permission])) {
-                return true;
-            }
-        }
-
-        return false;
     }
 
     /**

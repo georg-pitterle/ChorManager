@@ -92,34 +92,23 @@ final class CommentRelationOrderingTest extends TestCase
     }
 
     /**
-     * Legt die Notizen ohne eigenes `created_at` an - die Spalte bekommt ihren
-     * Standardwert und ist damit für alle drei dieselbe Sekunde. Der Test prüft
-     * das anschließend, sonst liefe er am Gleichstand vorbei.
+     * Alle Notizen tragen dieselbe Sekunde, damit die Reihenfolge am Gleichstand geprüft
+     * wird. Der Zeitpunkt steht fest: Mit dem Standardwert der Spalte fiel der Test um,
+     * sobald das Anlegen über eine Sekundengrenze lief.
      */
     private function addComments(string $entityType, int $entityId): void
     {
         foreach (array_reverse(self::NEWEST_FIRST) as $text) {
-            Comment::create([
+            $comment = new Comment([
                 'entity_type' => $entityType,
                 'entity_id' => $entityId,
                 'user_id' => $this->author->id,
                 'comment' => $text,
                 'is_private' => false,
             ]);
+            $comment->setAttribute('created_at', '2026-05-01 12:00:00');
+            $comment->save();
         }
-
-        $distinctCreatedAt = Comment::query()
-            ->where('entity_type', $entityType)
-            ->where('entity_id', $entityId)
-            ->distinct()
-            ->pluck('created_at')
-            ->all();
-
-        self::assertCount(
-            1,
-            $distinctCreatedAt,
-            'Die Notizen müssen dieselbe created_at tragen, sonst prüft der Test den Gleichstand nicht.'
-        );
     }
 
     public function testDieAufgabeZeigtDieNeuesteNotizZuerst(): void

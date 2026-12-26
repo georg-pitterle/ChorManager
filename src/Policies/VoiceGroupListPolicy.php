@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Policies;
 
 use App\Models\VoiceGroupList;
+use App\Util\SessionRights;
 
 /**
  * Wer Stimmgruppen-Listen sieht und führt.
@@ -34,13 +35,10 @@ class VoiceGroupListPolicy
      */
     public function __construct(array $session)
     {
-        // Truthy wie RoleMiddleware und die übrigen Policies, nicht strikt true.
+        $rights = SessionRights::of($session);
         $this->userId = (int) ($session['user_id'] ?? 0);
-        $this->canKeepLists = (bool) ($session['can_keep_voice_group_lists'] ?? false);
-        $this->voiceGroupIds = array_values(array_map(
-            static fn ($id): int => (int) $id,
-            (array) ($session['voice_group_ids'] ?? [])
-        ));
+        $this->canKeepLists = $rights->has('can_keep_voice_group_lists');
+        $this->voiceGroupIds = $rights->voiceGroupIds();
     }
 
     /**

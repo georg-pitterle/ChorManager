@@ -6,6 +6,7 @@ namespace App\Controllers;
 
 use App\Controllers\Concerns\AccessDenial;
 use App\Controllers\Concerns\FlashMessages;
+use App\Util\SessionRights;
 use Psr\Http\Message\ResponseInterface as Response;
 use Psr\Http\Message\ServerRequestInterface as Request;
 use Psr\Log\LoggerInterface;
@@ -137,7 +138,7 @@ class AttendanceController
             if ($event) {
                 [$previousEventId, $nextEventId] = $this->getPreviousAndNextEventIds($events, (int) $event->id);
 
-                $canManageAttendanceAll = (bool) ($_SESSION['can_manage_attendance_all'] ?? false);
+                $canManageAttendanceAll = SessionRights::current()->has('can_manage_attendance_all');
 
                 // Only members within the event's audience scope may appear.
                 $users = $this->audienceService->eligibleUsersQuery($event);

@@ -22,6 +22,7 @@ use App\Services\PollAudienceService;
 use App\Services\PollLabels;
 use App\Services\Storage\StorageUsageService;
 use App\Util\AppUrlResolver;
+use App\Util\SessionRights;
 use Carbon\Carbon;
 use Psr\Http\Message\ResponseInterface as Response;
 use Psr\Http\Message\ServerRequestInterface as Request;
@@ -134,7 +135,7 @@ class DashboardController
             $draftCount = Newsletter::where('status', Newsletter::STATUS_DRAFT)->count();
         }
 
-        if ((bool) ($_SESSION['can_manage_mail_queue'] ?? false)) {
+        if (SessionRights::current()->has('can_manage_mail_queue')) {
             $deadMailCount = $this->mailQueueAdminService->countDeadLetters();
         }
 
@@ -173,7 +174,7 @@ class DashboardController
         }
 
         $memberCount = null;
-        if ((bool) ($_SESSION['can_manage_users'] ?? false)) {
+        if (SessionRights::current()->has('can_manage_users')) {
             $memberCount = User::where('is_active', 1)->count();
         }
 
@@ -181,7 +182,7 @@ class DashboardController
         // jedem Aufruf Verzeichnisse durchlaufen. Fehlt sie oder ist sie zu alt,
         // misst summary() einmal neu.
         $storageTile = null;
-        if ($this->storageUsage !== null && (bool) ($_SESSION['can_manage_storage'] ?? false)) {
+        if ($this->storageUsage !== null && SessionRights::current()->has('can_manage_storage')) {
             try {
                 $storageTile = ['summary' => $this->storageUsage->summary()];
             } catch (\Throwable $e) {

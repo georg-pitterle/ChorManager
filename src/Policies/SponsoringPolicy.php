@@ -8,6 +8,7 @@ use App\Models\Project;
 use App\Models\Sponsor;
 use App\Models\SponsoringContact;
 use App\Models\Sponsorship;
+use App\Util\SessionRights;
 use App\Util\SponsorshipStatus;
 use Illuminate\Database\Eloquent\Builder;
 
@@ -52,12 +53,13 @@ class SponsoringPolicy
      */
     public function __construct(array $session)
     {
+        $rights = SessionRights::of($session);
         // Auf Wahrheitswert prüfen, nicht strikt auf true - Middleware und
         // Controller lesen dieselben Sitzungsschlüssel ebenfalls nur truthy.
         $this->userId = (int) ($session['user_id'] ?? 0);
-        $this->canManageSponsoring = (bool) ($session['can_manage_sponsoring'] ?? false);
-        $this->canCreateOwnSponsorships = (bool) ($session['can_create_own_sponsorships'] ?? false);
-        $this->canManageFinances = (bool) ($session['can_manage_finances'] ?? false);
+        $this->canManageSponsoring = $rights->has('can_manage_sponsoring');
+        $this->canCreateOwnSponsorships = $rights->has('can_create_own_sponsorships');
+        $this->canManageFinances = $rights->has('can_manage_finances');
     }
 
     /**

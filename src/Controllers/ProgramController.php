@@ -18,6 +18,7 @@ use App\Util\DownloadFileName;
 use App\Util\DurationFormat;
 use App\Util\InputValidator;
 use App\Util\RequestFormat;
+use App\Util\SessionRights;
 use Psr\Http\Message\ResponseInterface as Response;
 use Psr\Http\Message\ServerRequestInterface as Request;
 use Slim\Views\Twig;
@@ -522,7 +523,7 @@ class ProgramController
      */
     private function mayEditSongDuration(): bool
     {
-        return !empty($_SESSION['can_manage_song_library']);
+        return SessionRights::current()->has('can_manage_song_library');
     }
 
     /**

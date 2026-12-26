@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Controllers;
 
 use App\Controllers\Concerns\FlashMessages;
+use App\Util\SessionRights;
 use Psr\Http\Message\ResponseInterface as Response;
 use Psr\Http\Message\ServerRequestInterface as Request;
 use Slim\Views\Twig;
@@ -180,7 +181,7 @@ class RoleController
      */
     private function permissionsBeyondActor(array $flags, array $existing = []): array
     {
-        if ((int) ($_SESSION['role_level'] ?? 0) >= self::UNRESTRICTED_LEVEL) {
+        if (SessionRights::current()->level() >= self::UNRESTRICTED_LEVEL) {
             return [];
         }
 
@@ -195,7 +196,7 @@ class RoleController
                 continue;
             }
 
-            if ((bool) ($_SESSION[$permission] ?? false)) {
+            if (SessionRights::current()->has($permission)) {
                 continue;
             }
 
@@ -363,7 +364,7 @@ class RoleController
             return $response->withHeader('Location', '/roles')->withStatus(302);
         }
 
-        $actorLevel = (int) ($_SESSION['role_level'] ?? 0);
+        $actorLevel = SessionRights::current()->level();
         if ($hierarchyLevel > $actorLevel) {
             $_SESSION['error'] = 'Du kannst keine Rolle oberhalb deines eigenen Levels anlegen.';
             return $response->withHeader('Location', '/roles')->withStatus(302);
@@ -436,7 +437,7 @@ class RoleController
 
         // A user administrator may neither modify a role that already outranks their own
         // hierarchy level nor lift a role above it - both would be a privilege escalation.
-        $actorLevel = (int) ($_SESSION['role_level'] ?? 0);
+        $actorLevel = SessionRights::current()->level();
         if ((int) $existingRole->hierarchy_level > $actorLevel || $hierarchyLevel > $actorLevel) {
             $_SESSION['error'] = 'Du kannst keine Rolle oberhalb deines eigenen Levels bearbeiten.';
             return $response->withHeader('Location', '/roles')->withStatus(302);
@@ -514,7 +515,7 @@ class RoleController
         }
 
         // Wie beim Bearbeiten: eine höher eingestufte Rolle bleibt unantastbar.
-        $actorLevel = (int) ($_SESSION['role_level'] ?? 0);
+        $actorLevel = SessionRights::current()->level();
         if ((int) $role->hierarchy_level > $actorLevel) {
             $_SESSION['error'] = 'Du kannst keine Rolle oberhalb deines eigenen Levels löschen.';
             return $response->withHeader('Location', '/roles')->withStatus(302);

@@ -12,6 +12,7 @@ use App\Services\Audience\AudienceFormInput;
 use App\Services\Audience\InvalidAudienceFilterException;
 use App\Services\Files\FileAccessService;
 use App\Services\Files\FileActor;
+use App\Util\SessionRights;
 use Psr\Http\Message\ResponseInterface as Response;
 use Psr\Http\Message\ServerRequestInterface as Request;
 use Psr\Log\LoggerInterface;
@@ -74,7 +75,7 @@ final class AudiencePreviewController
         // Ein Recht je Zeile, statt zweier Blöcke mit derselben Aussage: Das
         // Recht für Umfragen stand nur deshalb für sich, weil es später dazukam.
         foreach (['can_manage_events', 'can_manage_newsletters', 'can_manage_polls'] as $permission) {
-            if ((bool) ($_SESSION[$permission] ?? false)) {
+            if (SessionRights::current()->has($permission)) {
                 return true;
             }
         }

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Policies;
 
 use App\Models\Task;
+use App\Util\SessionRights;
 
 /**
  * Policy for task management authorization.
@@ -30,9 +31,10 @@ class TaskPolicy
      */
     public function __construct(array $session)
     {
+        $rights = SessionRights::of($session);
         // Auf Wahrheitswert prüfen, nicht strikt auf true - RoleMiddleware
         // liest denselben Schlüssel ebenfalls nur truthy.
-        $this->canManageTasks = (bool) ($session['can_manage_tasks'] ?? false);
+        $this->canManageTasks = $rights->has('can_manage_tasks');
         $this->userId = (int) ($session['user_id'] ?? 0);
     }
 

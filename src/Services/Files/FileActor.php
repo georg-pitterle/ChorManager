@@ -6,6 +6,7 @@ namespace App\Services\Files;
 
 use App\Models\Role;
 use App\Models\User;
+use App\Util\SessionRights;
 
 /**
  * Wer gerade in der Dateiverwaltung handelt. Aus der Sitzung gebaut, damit die
@@ -29,7 +30,7 @@ final class FileActor
             return null;
         }
 
-        return new self($userId, !empty($session['can_manage_files']));
+        return new self($userId, SessionRights::of($session)->has('can_manage_files'));
     }
 
     /**

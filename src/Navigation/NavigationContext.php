@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Navigation;
 
+use App\Models\Role;
+
 /**
  * Immutable snapshot of everything that decides nav visibility and active state.
  * Keeps $_SESSION and $settings out of the builder so it is testable in isolation.
@@ -51,6 +53,7 @@ final class NavigationContext
         return new self($permissions, $modules, $path, $navKey);
     }
 
+    /** @param value-of<Role::PERMISSIONS> $flag */
     public function can(string $flag): bool
     {
         return (bool) ($this->permissions[$flag] ?? false);

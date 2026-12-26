@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Policies;
 
+use App\Util\SessionRights;
+
 /**
  * Wer an einem Beleg die Förderung eintragen darf.
  *
@@ -24,9 +26,10 @@ class GrantPolicy
      */
     public function __construct(array $session)
     {
-        $this->canManageFinances = (bool) ($session['can_manage_finances'] ?? false);
-        $this->canReadFinances = (bool) ($session['can_read_finances'] ?? false);
-        $this->canManageGrants = (bool) ($session['can_manage_grants'] ?? false);
+        $rights = SessionRights::of($session);
+        $this->canManageFinances = $rights->has('can_manage_finances');
+        $this->canReadFinances = $rights->has('can_read_finances');
+        $this->canManageGrants = $rights->has('can_manage_grants');
     }
 
     public function canAssignItem(): bool
