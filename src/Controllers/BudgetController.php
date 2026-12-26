@@ -42,7 +42,7 @@ class BudgetController
     public function index(Request $request, Response $response): Response
     {
         $defaultYear = $this->budgetService->defaultFiscalYearStart();
-        $selectedYear = (int) ($request->getQueryParams()['year'] ?? $defaultYear);
+        $selectedYear = InputValidator::year($request->getQueryParams()['year'] ?? null, $defaultYear);
         $availableYears = $this->budgetService->buildAvailableYears();
         $overview = $this->budgetService->getOverview($selectedYear);
 

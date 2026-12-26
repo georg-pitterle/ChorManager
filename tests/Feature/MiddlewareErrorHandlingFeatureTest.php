@@ -8,10 +8,16 @@ use App\Logging\RequestContext;
 use App\Middleware\MailBadgeRefreshMiddleware;
 use App\Middleware\MailQueueProcessingMiddleware;
 use App\Middleware\NotificationReminderMiddleware;
+use App\Middleware\PageViewMiddleware;
+use App\Util\Csrf;
+use App\Util\UnstorableInput;
 use DI\ContainerBuilder;
+use Illuminate\Database\QueryException;
 use Monolog\Handler\TestHandler;
 use Monolog\Level;
 use Monolog\Logger;
+use PDOException;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use Psr\Http\Message\ResponseInterface;
@@ -123,6 +129,53 @@ class MiddlewareErrorHandlingFeatureTest extends TestCase
     }
 
     /**
+     * Ein zu langer Text ist eine Eingabe: 422 mit Meldung und WARNING, ohne den Text im
+     * Protokoll. Ein anderer Datenbankfehler bleibt ein Absturz, ebenso derselbe bei GET.
+     */
+    #[DataProvider('databaseErrorProvider')]
+    public function testUnstorableInputIsAnsweredAs422(string $method, int $driverCode, int $status, string $event): void
+    {
+        $handler = new TestHandler();
+        AppFactory::setContainer($this->buildContainer($handler, $this->passThroughMiddleware()));
+        $app = AppFactory::create();
+        (require dirname(__DIR__) . '/../src/Middleware.php')($app);
+        $app->map([$method], '/save', function () use ($driverCode): never {
+            $cause = new PDOException('Data too long for column');
+            $cause->errorInfo = ['22001', $driverCode, 'Data too long for column'];
+
+            throw new QueryException('default', 'update songs set title = ?', ['Privater Text'], $cause);
+        });
+        $_SESSION[Csrf::SESSION_KEY] = 'token';
+        $request = (new ServerRequestFactory())->createServerRequest($method, 'http://localhost/save')
+            ->withHeader('X-Requested-With', 'XMLHttpRequest')
+            ->withHeader('X-CSRF-Token', 'token');
+
+        $response = $app->handle($request);
+
+        $this->assertSame($status, $response->getStatusCode());
+        $record = $this->recordWithEvent($handler, $event);
+        $this->assertNotNull($record);
+        if ($status === 422) {
+            $this->assertSame(Level::Warning, $record->level);
+            $this->assertStringNotContainsString('Privater Text', (string) json_encode($record->context));
+            $answer = json_decode((string) $response->getBody(), true);
+            $this->assertSame(UnstorableInput::MESSAGE, $answer['error']);
+        } else {
+            $this->assertInstanceOf(QueryException::class, $record->context['exception'] ?? null);
+        }
+    }
+
+    /** @return iterable<string, array{0: string, 1: int, 2: int, 3: string}> */
+    public static function databaseErrorProvider(): iterable
+    {
+        yield 'Text zu lang' => ['POST', 1406, 422, 'http.unstorable_input'];
+        yield 'Zahl zu groß' => ['POST', 1264, 422, 'http.unstorable_input'];
+        yield 'kaputte Zeichen' => ['POST', 1366, 422, 'http.unstorable_input'];
+        yield 'Tabelle fehlt' => ['POST', 1146, 500, 'app.unhandled_exception'];
+        yield 'lesende Anfrage' => ['GET', 1406, 500, 'app.unhandled_exception'];
+    }
+
+    /**
      * Jede Middleware, deren Ausnahme eine Fehlerseite bekommen soll, wird vor
      * `addErrorMiddleware()` registriert.
      *
@@ -229,6 +282,7 @@ class MiddlewareErrorHandlingFeatureTest extends TestCase
             MailBadgeRefreshMiddleware::class => $failing,
             NotificationReminderMiddleware::class => $failing,
             MailQueueProcessingMiddleware::class => $failing,
+            PageViewMiddleware::class => $failing,
         ]);
 
         return $builder->build();

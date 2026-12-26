@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Queries;
 
+use App\Models\VoiceGroup;
 use Illuminate\Database\Capsule\Manager as Capsule;
 
 /**
@@ -15,6 +16,16 @@ use Illuminate\Database\Capsule\Manager as Capsule;
  */
 class VoiceGroupQuery
 {
+    /**
+     * @param list<int> $ids
+     * @return list<int> die Kennungen darunter, zu denen es eine Gruppe gibt
+     */
+    public function existingIds(array $ids): array
+    {
+        return VoiceGroup::query()->whereIn('id', $ids)->pluck('id')
+            ->map(static fn ($id): int => (int) $id)->values()->all();
+    }
+
     /**
      * Nur vorhandene Zuordnungen: Eine Gruppe ohne Mitglieder hat keinen Eintrag, die
      * Vorbelegung mit 0 gehört dem Aufrufer.

@@ -205,7 +205,7 @@ class FinanceController
             $paid = Carbon::parse($openBooking->payment_date);
             $defaultYear = self::computeDefaultStartYear($paid->year, $paid->month, $paid->day, $day, $month);
         }
-        $selectedYear = (int) ($query['year'] ?? $defaultYear);
+        $selectedYear = InputValidator::year($query['year'] ?? null, $defaultYear);
 
         [$startDate, $endDate] = $this->datesForYear($selectedYear, $day, $month);
 
@@ -1061,7 +1061,10 @@ class FinanceController
     public function report(Request $request, Response $response): Response
     {
         [$day, $month] = $this->getFiscalConfig();
-        $selectedYear = (int) ($request->getQueryParams()['year'] ?? $this->defaultStartYear($day, $month));
+        $selectedYear = InputValidator::year(
+            $request->getQueryParams()['year'] ?? null,
+            $this->defaultStartYear($day, $month)
+        );
 
         return $this->view->render($response, 'finances/report.twig', $this->buildReportData($selectedYear));
     }
@@ -1069,7 +1072,10 @@ class FinanceController
     public function reportPdf(Request $request, Response $response): Response
     {
         [$day, $month] = $this->getFiscalConfig();
-        $selectedYear = (int) ($request->getQueryParams()['year'] ?? $this->defaultStartYear($day, $month));
+        $selectedYear = InputValidator::year(
+            $request->getQueryParams()['year'] ?? null,
+            $this->defaultStartYear($day, $month)
+        );
 
         $reportData = $this->buildReportData($selectedYear);
         $pdf = $this->pdfService->render($reportData);
@@ -1093,7 +1099,10 @@ class FinanceController
     public function exportCsv(Request $request, Response $response): Response
     {
         [$day, $month] = $this->getFiscalConfig();
-        $selectedYear = (int) ($request->getQueryParams()['year'] ?? $this->defaultStartYear($day, $month));
+        $selectedYear = InputValidator::year(
+            $request->getQueryParams()['year'] ?? null,
+            $this->defaultStartYear($day, $month)
+        );
         [$startDate, $endDate] = $this->datesForYear($selectedYear, $day, $month);
 
         // Die Anhang-Spalte des Exports trägt eine Zahl, keinen Namen: withCount()

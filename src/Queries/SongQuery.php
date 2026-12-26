@@ -70,6 +70,18 @@ class SongQuery
     }
 
     /**
+     * Nur Kategorien, die es noch gibt: Eine inzwischen gelöschte bräche das Speichern ab.
+     *
+     * @param list<int> $ids
+     * @return list<int>
+     */
+    public function existingCategoryIds(array $ids): array
+    {
+        return Category::query()->whereIn('id', $ids)->pluck('id')
+            ->map(static fn ($id): int => (int) $id)->values()->all();
+    }
+
+    /**
      * Kategorien nach Reihenfolge, bei Gleichstand nach Name und zuletzt nach
      * Kennung - zwei gleich benannte Kategorien derselben Stufe lassen die
      * Reihenfolge sonst dem Treiber.

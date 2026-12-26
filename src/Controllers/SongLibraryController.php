@@ -153,10 +153,7 @@ class SongLibraryController
             return $response->withHeader('Location', '/song-library/create')->withStatus(302);
         }
 
-        $categoryIds = array_values(array_unique(array_filter(
-            array_map('intval', (array) ($data['category_ids'] ?? [])),
-            static fn($id) => $id > 0
-        )));
+        $categoryIds = $this->songQuery->existingCategoryIds(InputValidator::idList($data['category_ids'] ?? []));
         $song = $this->songs->createSong([
             'title' => $title,
             'composer' => trim(InputValidator::asString($data['composer'] ?? null)) ?: null,
@@ -252,10 +249,7 @@ class SongLibraryController
         }
 
         $data = (array) $request->getParsedBody();
-        $categoryIds = array_values(array_unique(array_filter(
-            array_map('intval', (array) ($data['category_ids'] ?? [])),
-            static fn($id) => $id > 0
-        )));
+        $categoryIds = $this->songQuery->existingCategoryIds(InputValidator::idList($data['category_ids'] ?? []));
 
         $this->songs->syncCategories($song, $categoryIds);
 

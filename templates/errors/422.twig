@@ -1,0 +1,15 @@
+{% extends "layout.twig" %}
+
+{% block title %}
+    Eingabe nicht gespeichert
+{% endblock title %}
+
+{% block content %}
+    <div class="alert alert-danger" role="alert">
+        <h1 class="h2 alert-heading">Eingabe nicht gespeichert</h1>
+        <p class="mb-0">{{ error }} Geh im Browser zurück und kürze oder korrigiere sie.</p>
+    </div>
+    <a href="/dashboard" class="btn btn-outline-secondary">
+        <i class="bi bi-arrow-left me-1"></i> Zum Dashboard
+    </a>
+{% endblock content %}

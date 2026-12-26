@@ -64,6 +64,29 @@ final class InputValidator
     }
 
     /**
+     * Ausgewählte Kennungen eines Formulars (`roles[]=3`).
+     *
+     * Ein einzelner Wert statt einer Liste zählt als Liste mit einem Eintrag; alles, was
+     * keine Kennung ist, fällt weg. Verschachteltes ausdrücklich auch: `(int) ['x']` wäre 1.
+     *
+     * @return list<int>
+     */
+    public static function idList(mixed $value): array
+    {
+        $ids = array_map('intval', array_filter((array) $value, is_scalar(...)));
+
+        return array_values(array_unique(array_filter($ids, static fn (int $id): bool => $id > 0)));
+    }
+
+    /** Ein Jahr aus der Adresse, oder das angebotene, wenn sich damit kein Datum bilden lässt. */
+    public static function year(mixed $value, int $default): int
+    {
+        $year = is_scalar($value) ? (int) $value : 0;
+
+        return $year >= 1000 && $year <= 9000 ? $year : $default;
+    }
+
+    /**
      * Validate an integer ID (must be > 0).
      * Returns the ID or null if invalid.
      */

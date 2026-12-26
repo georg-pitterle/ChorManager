@@ -151,7 +151,9 @@ class AppSettingController
         );
         $mailQueueBatchSize = self::normalizePositiveInteger($data['mailqueue_batch_size'] ?? null, 50);
         $registrationReminderDaysBefore = max(0, (int) ($data['registration_reminder_days_before'] ?? 0));
-        $nameDisplayFormat = NameFormatterService::normalizeFormat($data['name_display_format'] ?? null);
+        $nameDisplayFormat = NameFormatterService::normalizeFormat(
+            InputValidator::asString($data['name_display_format'] ?? null)
+        );
         $logLevel = self::normalizeLogLevel($data['log_level'] ?? null);
         $logDbWrites = self::normalizeBooleanFlag($data['log_db_writes'] ?? null);
 

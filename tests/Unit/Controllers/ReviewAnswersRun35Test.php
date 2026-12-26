@@ -164,7 +164,7 @@ final class ReviewAnswersRun35Test extends TestCase
 
         $this->assertSame(
             2,
-            substr_count($source, 'self::buildVoiceGroupPivot((array) $voiceGroupIds, (array) $subVoices)'),
+            substr_count($source, 'self::buildVoiceGroupPivot($voiceGroupIds, $subVoices)'),
             'Anlegen und Bearbeiten müssen denselben Weg nehmen.'
         );
         $this->assertStringNotContainsString(

@@ -12,6 +12,7 @@ use Psr\Http\Message\ResponseInterface as Response;
 use Psr\Http\Message\ServerRequestInterface as Request;
 use Slim\Views\Twig;
 use App\Queries\UserQuery;
+use App\Queries\VoiceGroupQuery;
 use App\Logging\ExceptionLogContext;
 use App\Persistence\UserPersistence;
 use App\Persistence\ProjectPersistence;
@@ -232,9 +233,9 @@ class UserController
         $lastName = trim(InputValidator::asString($data['last_name'] ?? null));
         $emailInput = trim(InputValidator::asString($data['email'] ?? null));
 
-        $roleIds = $data['roles'] ?? [];
-        $voiceGroupIds = $data['voice_groups'] ?? [];
-        $subVoices = $data['sub_voices'] ?? [];
+        $roleIds = InputValidator::idList($data['roles'] ?? []);
+        $voiceGroupIds = InputValidator::idList($data['voice_groups'] ?? []);
+        $subVoices = (array) ($data['sub_voices'] ?? []);
 
         $canManageUsers = SessionRights::current()->has('can_manage_users');
         $userLevel = SessionRights::current()->level();
@@ -244,16 +245,16 @@ class UserController
             'first_name' => $firstName,
             'last_name' => $lastName,
             'email' => $emailInput,
-            'roles' => array_map('intval', (array) $roleIds),
-            'voice_groups' => array_map('intval', (array) $voiceGroupIds),
-            'sub_voices' => array_map('intval', (array) $subVoices),
+            'roles' => $roleIds,
+            'voice_groups' => $voiceGroupIds,
+            'sub_voices' => array_map('intval', $subVoices),
         ];
 
         if (!$canManageUsers) {
             $allowedRoles = Role::where('hierarchy_level', '<', $userLevel)->pluck('id')->toArray();
-            $roleIds = array_intersect((array) $roleIds, $allowedRoles);
+            $roleIds = array_intersect($roleIds, $allowedRoles);
 
-            $voiceGroupIds = array_intersect((array) $voiceGroupIds, $myVgs);
+            $voiceGroupIds = array_values(array_intersect($voiceGroupIds, $myVgs));
             if (empty($voiceGroupIds)) {
                 $createService = new ModalFormService('user_create');
                 $createService->setError('Du musst mindestens eine deiner Stimmgruppen zuweisen.', $formData);
@@ -319,7 +320,7 @@ class UserController
             $this->userPersistence->saveWithAssignments(
                 $user,
                 array_values($roleIds),
-                self::buildVoiceGroupPivot((array) $voiceGroupIds, (array) $subVoices),
+                self::buildVoiceGroupPivot($voiceGroupIds, $subVoices),
                 $projectIds
             );
 
@@ -419,9 +420,9 @@ class UserController
             ? trim(InputValidator::asString($data['email'] ?? null))
             : (string) $targetUser->email;
 
-        $roleIds = $data['roles'] ?? [];
-        $voiceGroupIds = $data['voice_groups'] ?? [];
-        $subVoices = $data['sub_voices'] ?? [];
+        $roleIds = InputValidator::idList($data['roles'] ?? []);
+        $voiceGroupIds = InputValidator::idList($data['voice_groups'] ?? []);
+        $subVoices = (array) ($data['sub_voices'] ?? []);
         $projectIds = array_values(array_filter(
             array_map('intval', (array) ($data['projects'] ?? [])),
             fn(int $id): bool => $id > 0
@@ -448,19 +449,21 @@ class UserController
             'first_name' => $firstName,
             'last_name' => $lastName,
             'email' => $emailInput,
-            'roles' => array_map('intval', (array) $roleIds),
-            'voice_groups' => array_map('intval', (array) $voiceGroupIds),
-            'sub_voices' => array_map('intval', (array) $subVoices),
+            'roles' => $roleIds,
+            'voice_groups' => $voiceGroupIds,
+            'sub_voices' => array_map('intval', $subVoices),
         ];
 
         if (!$canManageUsers) {
             $allowedRoles = Role::where('hierarchy_level', '<', $userLevel)->pluck('id')->toArray();
 
             $unmanageableRoles = $targetUser->roles->where('hierarchy_level', '>=', $userLevel)->pluck('id')->toArray();
-            $roleIds = array_merge(array_intersect((array) $roleIds, $allowedRoles), $unmanageableRoles);
+            $roleIds = array_merge(array_intersect($roleIds, $allowedRoles), $unmanageableRoles);
 
             $unmanageableVgs = array_diff($targetVgIds, $myVgs);
-            $voiceGroupIds = array_merge(array_intersect((array) $voiceGroupIds, $myVgs), $unmanageableVgs);
+            $voiceGroupIds = InputValidator::idList(
+                array_merge(array_intersect($voiceGroupIds, $myVgs), $unmanageableVgs)
+            );
 
             foreach ($unmanageableVgs as $uVg) {
                 // Keep the old subvoice for unmanageable voice groups
@@ -562,7 +565,7 @@ class UserController
             $this->userPersistence->saveWithAssignments(
                 $targetUser,
                 $roleIds,
-                self::buildVoiceGroupPivot((array) $voiceGroupIds, (array) $subVoices),
+                self::buildVoiceGroupPivot($voiceGroupIds, $subVoices),
                 $canEditProjects ? $projectIds : null
             );
 
@@ -982,7 +985,7 @@ class UserController
      * Eine Abfrage für alle Paare, nicht eine je Stimmgruppe. Stand zuvor
      * zweimal wortgleich in create() und update().
      *
-     * @param array<array-key, mixed> $voiceGroupIds
+     * @param list<int> $voiceGroupIds
      * @param array<array-key, mixed> $subVoices Untergruppe je Stimmgruppen-Kennung
      * @return array<int, array{sub_voice_id: int|null}>
      */
@@ -991,17 +994,11 @@ class UserController
         $groupIds = [];
         $requested = [];
 
-        foreach ($voiceGroupIds as $rawGroupId) {
-            $groupId = (int) $rawGroupId;
-            if ($groupId <= 0) {
-                continue;
-            }
-
+        // Nur Gruppen, die es noch gibt: Eine inzwischen gelöschte bräche das Speichern ab.
+        foreach ((new VoiceGroupQuery())->existingIds($voiceGroupIds) as $groupId) {
             $groupIds[] = $groupId;
 
-            // Der Zugriff mit dem rohen Schlüssel genügt: PHP führt den
-            // Array-Schlüssel "3" und 3 auf dasselbe Fach.
-            $subVoiceId = empty($subVoices[$rawGroupId]) ? 0 : (int) $subVoices[$rawGroupId];
+            $subVoiceId = (int) ($subVoices[$groupId] ?? 0);
             if ($subVoiceId > 0) {
                 $requested[$groupId] = $subVoiceId;
             }

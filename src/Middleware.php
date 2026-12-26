@@ -2,13 +2,8 @@
 
 declare(strict_types=1);
 
-use Slim\App;
-use Psr\Container\ContainerInterface;
-use Psr\Log\LoggerInterface;
-use Psr\Http\Message\ServerRequestInterface as Request;
-use Psr\Http\Message\ResponseInterface as Response;
 use App\Handlers\LoggingErrorHandler;
-use App\Util\AppEnvironment;
+use App\Logging\ExceptionLogContext;
 use App\Middleware\CsrfMiddleware;
 use App\Middleware\HtmlFormCsrfInjectorMiddleware;
 use App\Middleware\MailBadgeRefreshMiddleware;
@@ -19,7 +14,16 @@ use App\Middleware\RegistrationReminderMiddleware;
 use App\Middleware\RequestContextMiddleware;
 use App\Middleware\SecurityHeadersMiddleware;
 use App\Middleware\UploadFileCountMiddleware;
+use App\Util\AppEnvironment;
+use App\Util\RequestFormat;
+use App\Util\UnstorableInput;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
+use Illuminate\Database\QueryException;
+use Psr\Container\ContainerInterface;
+use Psr\Http\Message\ResponseInterface as Response;
+use Psr\Http\Message\ServerRequestInterface as Request;
+use Psr\Log\LoggerInterface;
+use Slim\App;
 use Slim\Exception\HttpNotFoundException;
 use Slim\Views\Twig;
 
@@ -134,6 +138,55 @@ return function (App $app): void {
             }
 
             return $defaultErrorHandler($request, $exception, $displayErrorDetails, false, false);
+        }
+    );
+
+    // Ein Wert, den die Spalte nicht fasst, ist eine Eingabe und kein Absturz: 422 mit
+    // verständlicher Meldung statt 500. Nur bei POST - eine lesende Anfrage speichert
+    // nichts von der Person, dort bliebe es ein Fehler des Betriebs.
+    $errorMiddleware->setErrorHandler(
+        QueryException::class,
+        function (
+            Request $request,
+            QueryException $exception,
+            bool $displayErrorDetails,
+            bool $logErrors,
+            bool $logErrorDetails
+        ) use (
+            $app,
+            $container,
+            $logger,
+            $defaultErrorHandler
+        ): Response {
+            if ($request->getMethod() !== 'POST' || !UnstorableInput::matches($exception)) {
+                return $defaultErrorHandler($request, $exception, $displayErrorDetails, $logErrors, $logErrorDetails);
+            }
+
+            $logger?->warning('Request rejected because a value does not fit its column.', [
+                'event' => 'http.unstorable_input',
+                'status' => 422,
+            ] + ExceptionLogContext::build($exception));
+            $response = $app->getResponseFactory()->createResponse(422);
+
+            if (!RequestFormat::expectsJson($request) && $container instanceof ContainerInterface) {
+                try {
+                    return $container->get(Twig::class)->render(
+                        $response,
+                        'errors/422.twig',
+                        ['error' => UnstorableInput::MESSAGE]
+                    );
+                } catch (\Throwable) {
+                    // Ohne Vorlage bleibt die Meldung als JSON.
+                }
+            }
+
+            $response->getBody()->write((string) json_encode([
+                'success' => false,
+                'error' => UnstorableInput::MESSAGE,
+                'message' => UnstorableInput::MESSAGE,
+            ]));
+
+            return $response->withHeader('Content-Type', 'application/json');
         }
     );
 
