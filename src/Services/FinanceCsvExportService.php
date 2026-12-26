@@ -109,9 +109,9 @@ class FinanceCsvExportService
      */
     private static function attachmentCount(Finance $finance): int
     {
-        $counted = $finance->getAttribute('attachments_count');
-        if ($counted !== null) {
-            return (int) $counted;
+        $attributes = $finance->getAttributes();
+        if (array_key_exists('attachments_count', $attributes)) {
+            return (int) $attributes['attachments_count'];
         }
 
         return $finance->relationLoaded('attachments')

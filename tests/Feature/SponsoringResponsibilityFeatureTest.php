@@ -80,7 +80,7 @@ final class SponsoringResponsibilityFeatureTest extends TestCase
         $this->case($sponsor, SponsorshipStatus::REQUESTED, $this->anna);
         $this->case($sponsor, SponsorshipStatus::REMINDED, $this->anna);
 
-        $summary = SponsorResponsibility::forSponsor($sponsor->fresh());
+        $summary = SponsorResponsibility::forSponsor($sponsor->fresh(['sponsorships.assignedUser.roles']));
 
         $this->assertSame(
             [(int) $this->anna->id, (int) $this->bernd->id],
@@ -97,7 +97,7 @@ final class SponsoringResponsibilityFeatureTest extends TestCase
         $this->case($sponsor, SponsorshipStatus::DECLINED, $this->anna);
         $this->case($sponsor, SponsorshipStatus::CLOSED, null);
 
-        $summary = SponsorResponsibility::forSponsor($sponsor->fresh());
+        $summary = SponsorResponsibility::forSponsor($sponsor->fresh(['sponsorships.assignedUser.roles']));
 
         $this->assertSame([], $summary['assignees']);
         $this->assertSame(0, $summary['unassigned']);
@@ -109,7 +109,7 @@ final class SponsoringResponsibilityFeatureTest extends TestCase
         $this->case($sponsor, SponsorshipStatus::ACCEPTED, $this->anna);
         $this->case($sponsor, SponsorshipStatus::REQUESTED, null);
 
-        $summary = SponsorResponsibility::forSponsor($sponsor->fresh());
+        $summary = SponsorResponsibility::forSponsor($sponsor->fresh(['sponsorships.assignedUser.roles']));
 
         $this->assertCount(1, $summary['assignees']);
         $this->assertSame(1, $summary['unassigned']);
@@ -122,7 +122,7 @@ final class SponsoringResponsibilityFeatureTest extends TestCase
         $sponsor = Sponsor::create(['name' => 'Ausgetreten AG']);
         $this->case($sponsor, SponsorshipStatus::ACCEPTED, $this->archivedPerson());
 
-        $summary = SponsorResponsibility::forSponsor($sponsor->fresh());
+        $summary = SponsorResponsibility::forSponsor($sponsor->fresh(['sponsorships.assignedUser.roles']));
 
         $this->assertSame([], $summary['assignees']);
         $this->assertSame(1, $summary['unassigned']);
@@ -137,7 +137,7 @@ final class SponsoringResponsibilityFeatureTest extends TestCase
         $sponsor = Sponsor::create(['name' => 'Rechtlos GmbH']);
         $this->case($sponsor, SponsorshipStatus::ACCEPTED, $this->person('Ohne', 'Recht'));
 
-        $summary = SponsorResponsibility::forSponsor($sponsor->fresh());
+        $summary = SponsorResponsibility::forSponsor($sponsor->fresh(['sponsorships.assignedUser.roles']));
 
         $this->assertSame([], $summary['assignees']);
         $this->assertSame(1, $summary['unassigned']);

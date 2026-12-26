@@ -25,6 +25,21 @@ require dirname(__DIR__) . '/vendor/autoload.php';
 // gerade der Schutz, den `$fillable` leisten soll.
 Illuminate\Database\Eloquent\Model::preventSilentlyDiscardingAttributes(true);
 
+// Zwei weitere stille Fehler sollen im Testlauf auffliegen.
+//
+// Ein Attribut, das die Spaltenauswahl einer Abfrage nicht mitgeladen hat, liest Eloquent
+// als `null`. In einer Rechteprüfung ist das von "Recht nicht gesetzt" nicht zu
+// unterscheiden - so stand RoleAssignmentPolicy zweimal in der falschen Richtung offen
+// (Review-Läufe 108 und 115).
+//
+// Eine Beziehung, die je Zeile einer Liste nachgeladen wird, liefert das richtige Ergebnis
+// und fällt deshalb in keinem Test auf - sie kostet nur eine Abfrage je Zeile.
+//
+// Beides nur im Testlauf, aus demselben Grund wie oben: Im Betrieb soll eine vergessene
+// Spalte oder ein fehlendes `with()` keine Seite mit einer Ausnahme beenden.
+Illuminate\Database\Eloquent\Model::preventAccessingMissingAttributes(true);
+Illuminate\Database\Eloquent\Model::preventLazyLoading(true);
+
 // Dieselbe Zeitzone wie im Web-Einstieg (public/index.php) und in den CLI-Skripten
 // (bin/bootstrap_cli.php). Ohne das lief PHPUnit in der Zeitzone aus der php.ini (UTC),
 // während Seed und Oberfläche ihre Zeitstempel in der App-Zeitzone schreiben: ein im

@@ -205,7 +205,7 @@ final class FinanceImportFeatureTest extends TestCase
         $this->assertStringContainsString('2 Buchungen importiert', (string) $_SESSION['success']);
         $this->assertArrayNotHasKey('finance_import', $_SESSION);
 
-        $imported = $this->imported()->orderBy('running_number')->get();
+        $imported = $this->imported()->with('groups')->orderBy('running_number')->get();
         $this->assertCount(2, $imported);
 
         $first = $imported[0];

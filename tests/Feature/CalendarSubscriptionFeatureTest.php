@@ -57,7 +57,7 @@ final class CalendarSubscriptionFeatureTest extends TestCase
 
         $stored = CalendarSubscriptionToken::where('user_id', $this->user->id)->firstOrFail();
 
-        $this->assertNull($stored->token, 'Der Klartext darf nach dem Erzeugen nicht in der Tabelle stehen.');
+        $this->assertArrayNotHasKey('token', $stored->getAttributes(), 'Der Klartext darf nach dem Erzeugen nicht in der Tabelle stehen.');
         $this->assertSame(CalendarSubscriptionService::hashToken($token), $stored->token_hash);
     }
 

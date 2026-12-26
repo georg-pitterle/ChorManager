@@ -86,6 +86,7 @@ final class ProgramBookletFormatterFeatureTest extends TestCase
             'arranger' => 'K. Gast',
             'performers' => 'Gastchor Vokalwerk',
         ]);
+        $program->load('items.song');
 
         $this->assertSame(
             [

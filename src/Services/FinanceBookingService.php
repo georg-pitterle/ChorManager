@@ -614,6 +614,8 @@ class FinanceBookingService
     private function syncGroups(Finance $finance, array $groupIds): void
     {
         $finance->groups()->sync($groupIds);
-        $finance->unsetRelation('groups');
+        // Neu laden statt nur verwerfen: Der Journaleintrag danach liest die Namen,
+        // und ein stilles Nachladen je Zeile weist der Testlauf ab.
+        $finance->load('groups');
     }
 }
