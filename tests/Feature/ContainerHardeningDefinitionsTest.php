@@ -59,11 +59,29 @@ final class ContainerHardeningDefinitionsTest extends TestCase
      */
     public function testLocalRuntimeDataStaysOutOfTheBuildContext(): void
     {
-        $ignored = array_map(
+        $this->assertContains('var', $this->dockerIgnoredPaths());
+    }
+
+    /**
+     * composer.lock stand in .dockerignore, und `COPY composer.lock*` nahm das Fehlen
+     * stillschweigend hin: Der Build löste die Versionen selbst auf und lieferte andere
+     * Pakete aus als die, gegen die die Suite gelaufen war.
+     */
+    public function testImageInstallsTheTestedPackageVersions(): void
+    {
+        $this->assertNotContains('composer.lock', $this->dockerIgnoredPaths());
+        // Ohne Platzhalter, damit der Build bei fehlender Datei abbricht.
+        $this->assertMatchesRegularExpression('#^COPY composer\.json composer\.lock \./$#m', $this->dockerfile());
+    }
+
+    /**
+     * @return list<string>
+     */
+    private function dockerIgnoredPaths(): array
+    {
+        return array_map(
             'trim',
             explode("\n", (string) file_get_contents(dirname(__DIR__, 2) . '/.dockerignore'))
         );
-
-        $this->assertContains('var', $ignored);
     }
 }

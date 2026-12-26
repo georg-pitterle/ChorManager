@@ -82,9 +82,9 @@ COPY --from=composer:2 /usr/bin/composer /usr/bin/composer
 # Set working directory
 WORKDIR /var/www/html
 
-# Copy composer files
-COPY composer.json composer.lock* ./
-
+# composer.lock ohne Platzhalter: Fehlt die Datei, soll der Build abbrechen und nicht
+# still andere Versionen auflösen als die getesteten.
+COPY composer.json composer.lock ./
 
 # Die Frontend-Abhängigkeiten kommen fertig aus der assets-Stufe. Sie werden
 # gleich von bin/copy-assets.php nach public/vendor/ ausgelesen.
