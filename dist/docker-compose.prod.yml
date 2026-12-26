@@ -244,6 +244,9 @@ services:
       MEMORY_LIMIT: ${WEBMAIL_MEMORY_LIMIT:-128M}
       SECURE_COOKIES: "true"
       WEBMAIL_SSO_SECRET: ${WEBMAIL_SSO_SECRET:?set in Portainer}
+      # Seit Tachyon 4.9 zählt X-Real-IP nicht mehr. Ohne diese Liste stünde im
+      # Protokoll gescheiterter Anmeldungen nur noch die Adresse des Proxys.
+      TRUSTED_PROXIES: ${TRUSTED_PROXIES:-}
     volumes:
       # Legacy-Key mit Absicht: Compose leitet den physischen Volume-Namen aus
       # dem Key ab. Ein Rename würde ein leeres Volume anlegen und das

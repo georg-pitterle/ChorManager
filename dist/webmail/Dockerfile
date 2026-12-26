@@ -10,7 +10,7 @@
 #
 # Pin the base tag deliberately; bump it consciously instead of tracking a
 # floating tag.
-FROM ghcr.io/kimusan/tachyon:v4.8.3
+FROM ghcr.io/kimusan/tachyon:v4.9.0
 
 # The plugin source is baked OUTSIDE the /var/lib/tachyon volume. The
 # startup script copies it into the volume on every boot, so pulling a new
@@ -21,4 +21,7 @@ COPY enable-plugin.sh /chormanager-enable-plugin.sh
 # The base image declares `ENTRYPOINT []` and `CMD ["/entrypoint.sh"]`, so
 # overriding CMD fully replaces startup. We launch our idempotent enabler in
 # the background and then exec the image's real entrypoint unchanged.
-CMD ["sh", "-c", "sh /chormanager-enable-plugin.sh & exec /entrypoint.sh"]
+#
+# TRUSTED_PROXIES is comma-separated everywhere in this stack, but Tachyon
+# splits it on spaces and refuses to start when it finds a comma.
+CMD ["sh", "-c", "export TRUSTED_PROXIES=\"$(echo \"${TRUSTED_PROXIES:-}\" | tr ',' ' ')\"; sh /chormanager-enable-plugin.sh & exec /entrypoint.sh"]

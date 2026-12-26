@@ -16,7 +16,7 @@ use PHPUnit\Framework\TestCase;
  */
 class WebmailContainerDefinitionsTest extends TestCase
 {
-    private const TACHYON_IMAGE = 'ghcr.io/kimusan/tachyon:v4.8.3';
+    private const TACHYON_IMAGE = 'ghcr.io/kimusan/tachyon:v4.9.0';
 
     private function repoRoot(): string
     {
@@ -175,6 +175,33 @@ class WebmailContainerDefinitionsTest extends TestCase
         $this->assertStringContainsString('logs.service: "webmail"', $compose);
         $this->assertStringContainsString('WEBMAIL_SSO_SECRET:', $compose);
         $this->assertStringNotContainsString('SNAPPYMAIL_SSO_SECRET', $compose);
+    }
+
+    /**
+     * Die Proxy-Liste ist im ganzen Stack mit Komma getrennt. Tachyon trennt sie mit
+     * Leerzeichen und startet bei einem Komma gar nicht erst - der Startbefehl des
+     * Images übersetzt sie. Ohne die Liste sähe Tachyon ab 4.9 nur noch den Proxy.
+     */
+    public function testTheProxyListReachesTachyonSeparatedBySpaces(): void
+    {
+        $this->assertStringContainsString(
+            'TRUSTED_PROXIES: ${TRUSTED_PROXIES:-}',
+            strstr($this->read('dist/docker-compose.prod.yml'), "\n  webmail:\n") ?: ''
+        );
+
+        $this->assertSame(1, preg_match('/^CMD (\[.+\])$/m', $this->read('dist/webmail/Dockerfile'), $match));
+        [$shell, $flag, $script] = json_decode($match[1], true, 2, JSON_THROW_ON_ERROR);
+        $this->assertSame(['sh', '-c'], [$shell, $flag]);
+        // Statt der beiden Skripte des Images zeigt die Shell, was bei ihnen ankäme.
+        $script = str_replace(
+            ['sh /chormanager-enable-plugin.sh', 'exec /entrypoint.sh'],
+            ['true', 'printenv TRUSTED_PROXIES'],
+            $script
+        );
+
+        $output = shell_exec('TRUSTED_PROXIES=172.16.0.0/12,10.0.0.1 sh -c ' . escapeshellarg($script));
+
+        $this->assertSame('172.16.0.0/12 10.0.0.1', trim((string) $output));
     }
 
     /**
