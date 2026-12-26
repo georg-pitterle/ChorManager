@@ -115,7 +115,6 @@ final class PasswordResetRequestRateLimitFeatureTest extends TestCase
 
         return $this->passwordResetController([
             'view' => $twig,
-            'mailer' => null,
             'rateLimiter' => new RateLimiterService($this->storeDir),
             'passwordPolicyService' => new PasswordPolicyService(),
             'mailQueueService' => $mailQueue,

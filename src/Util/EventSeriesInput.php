@@ -146,7 +146,7 @@ final class EventSeriesInput
             }
         }
 
-        return array_values(array_keys($selected));
+        return array_keys($selected);
     }
 
     /**

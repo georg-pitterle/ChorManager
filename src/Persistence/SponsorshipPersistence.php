@@ -70,7 +70,8 @@ class SponsorshipPersistence
      * Korrektur der Liste alles neu abgehakt werden. Neue Zeilen kommen offen hinzu,
      * gestrichene verschwinden. Alles in einer Transaktion.
      *
-     * @param HasMany<Model, Sponsorship> $relation
+     * @template TLine of Model
+     * @param HasMany<TLine, Sponsorship> $relation
      * @param list<string> $items
      */
     public function syncLines(HasMany $relation, array $items): void

@@ -70,7 +70,6 @@ final class PasswordResetConsumptionRateLimitFeatureTest extends TestCase
 
         return $this->passwordResetController([
             'view' => $this->createStub(Twig::class),
-            'mailer' => null,
             'rateLimiter' => new RateLimiterService($this->storeDir),
             'passwordPolicyService' => new PasswordPolicyService(),
             'mailQueueService' => null,
@@ -236,7 +235,6 @@ final class PasswordResetConsumptionRateLimitFeatureTest extends TestCase
     {
         $controller = $this->passwordResetController([
             'view' => $this->createStub(Twig::class),
-            'mailer' => null,
             'rateLimiter' => null,
             'passwordPolicyService' => new PasswordPolicyService(),
         ]);

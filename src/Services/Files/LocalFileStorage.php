@@ -112,7 +112,7 @@ final class LocalFileStorage implements FileStorage
         return $size === false ? 0 : $size;
     }
 
-    public function localPath(string $storagePath): ?string
+    public function localPath(string $storagePath): string
     {
         return $this->existing($storagePath);
     }

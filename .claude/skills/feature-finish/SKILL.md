@@ -50,7 +50,7 @@ Der Reihe nach. Jeder Schritt endet mit einem Beleg (Befehl und Ergebnis), nicht
 | 2 | Seed-Daten | `/dev-seed-completeness`; neue Rechte bekommt der Admin im Seed immer | Seed läuft durch, neue Daten sichtbar |
 | 3 | Hilfe | betroffenes Thema finden: Zuordnung Seite → Slug in `tests/Feature/HelpButtonFeatureTest.php`, sonst `git grep` nach Seitentitel in `help/*/docs/`. Text in `help/<slug>/docs/*.md`, Screenshots über `help/<slug>/scripts/screenshot.js` nach `/create-help-topic` | `ddev php vendor/bin/phpunit --filter Help` grün, geänderte Screenshots angesehen |
 | 4 | E2E | bestehendes Szenario des Moduls unter `tests/e2e/scenarios/` erweitern (Bausteine in `steps/`, Daten in `data/`), sonst neues nach `/e2e-scenario`; **nur dieses Szenario** laufen lassen | Einzellauf grün |
-| 5 | Stil und Analyse | `ddev composer phpcs` und `ddev composer phpstan`; bei Twig-Änderungen `ddev composer twigcs` | alle ohne Befund, `phpstan-baseline.neon` nicht gewachsen |
+| 5 | Stil und Analyse | `ddev composer phpcs` und `ddev composer phpstan`; bei Twig-Änderungen `ddev composer twigcs` | alle ohne Befund, `phpstan-baseline.neon` weiter leer |
 | 6 | Review | ein Review-Subagent über `git diff main...HEAD` (Korrektheit, Rechte/Sicherheit, Projektregeln, doppelt formulierte Fachregeln nach `instructions/single-source-rules.md` – dafür auch im Bestand suchen, nicht nur im Diff); **alle** Befunde selbst beheben, keine Fix-Subagenten | jeder Befund behoben oder mit Begründung verworfen |
 | 7 | Volle Suite | `ddev composer test:parallel`, einmal am Schluss | grün |
 

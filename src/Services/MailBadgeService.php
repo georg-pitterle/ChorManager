@@ -163,7 +163,7 @@ class MailBadgeService
                 // Antwort des echten Servers, und ein eingeschobenes `A1 OK` machte aus
                 // einer nie bestätigten Anmeldung eine bestätigte. Der klassische
                 // STARTTLS-Einschub (CVE-2011-0411); hier endet er vor dem Handschlag.
-                $pending = (int) (stream_get_meta_data($socket)['unread_bytes'] ?? 0);
+                $pending = stream_get_meta_data($socket)['unread_bytes'];
                 if ($pending > 0) {
                     throw new MailBadgeRefreshException(
                         'starttls_injection',
@@ -321,7 +321,7 @@ class MailBadgeService
             return $line;
         }
 
-        $timedOut = (bool) (stream_get_meta_data($socket)['timed_out'] ?? false);
+        $timedOut = stream_get_meta_data($socket)['timed_out'];
 
         throw new MailBadgeRefreshException($reason, ['detail' => $timedOut ? 'timed_out' : 'connection_closed']);
     }

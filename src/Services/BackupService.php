@@ -123,6 +123,7 @@ class BackupService
     /**
      * @return array<string,mixed>
      * @throws BackupLockedException wenn ein anderer Backup-Vorgang läuft
+     * @throws BackupLimitReachedException wenn die Höchstzahl an Backups erreicht ist
      */
     public function create(string $type, ?int $userId): array
     {
@@ -330,6 +331,7 @@ class BackupService
 
     /**
      * @throws BackupLockedException wenn ein anderer Backup-Vorgang läuft
+     * @throws BackupMigrationFailedException wenn die Daten zurück sind, die Migration danach aber scheitert
      */
     public function restore(string $id): void
     {

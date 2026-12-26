@@ -46,7 +46,7 @@ final class ProgramTimeline
         }
         $event = $program->event;
 
-        return self::build($items, $event?->starts_at, (bool) ($event?->is_all_day ?? false), $event?->ends_at);
+        return self::build($items, $event?->starts_at, (bool) ($event->is_all_day ?? false), $event?->ends_at);
     }
 
     /**

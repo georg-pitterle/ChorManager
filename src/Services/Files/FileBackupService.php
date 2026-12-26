@@ -348,9 +348,8 @@ final class FileBackupService implements FileBackupInterface
         if (!LocalFileStorage::isValidPath($path) || !$this->storage->exists($path)) {
             return '';
         }
-        $local = $this->storage->localPath($path);
 
-        return $local === null ? '' : (string) hash_file('sha256', $local);
+        return (string) hash_file('sha256', $this->storage->localPath($path));
     }
 
     /**

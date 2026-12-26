@@ -86,7 +86,6 @@ class ControllerArrayInputRobustnessFeatureTest extends TestCase
     {
         return $this->passwordResetController([
             'view' => $this->createStub(Twig::class),
-            'mailer' => null,
             'rateLimiter' => new RateLimiterService($this->rateLimiterStoreDir),
             'passwordPolicyService' => new PasswordPolicyService(),
             'mailQueueService' => null,

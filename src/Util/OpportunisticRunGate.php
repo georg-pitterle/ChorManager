@@ -55,6 +55,7 @@ final class OpportunisticRunGate
      *        braucht; sie kommen in `$readValues` zurück.
      * @param array<string, string>|null $readValues Die gelesenen Werte; leerer und
      *        fehlender Eintrag fehlen darin (siehe `AppSetting::texts()`).
+     * @param-out array<string, string> $readValues
      */
     public static function tryClaim(
         string $markerKey,

@@ -9,7 +9,6 @@ use App\Models\NewsletterRecipientSource;
 use App\Models\Project;
 use App\Models\User;
 use App\Services\HtmlSanitizer;
-use App\Services\Mailer;
 use App\Services\MailQueueService;
 use App\Services\NameFormatterService;
 use App\Services\NewsletterAttachmentService;
@@ -75,7 +74,6 @@ final class NewsletterSendClaimReleaseFeatureTest extends TestCase
 
         return new NewsletterService(
             new NewsletterRecipientService(),
-            new Mailer(new NullLogger()),
             new HtmlSanitizer(),
             new MailQueueService(),
             new NullLogger(),

@@ -148,6 +148,8 @@ class EventAudienceService extends AudienceOwnerService
 
     /**
      * Termine, deren Zielgruppe das Mitglied in mindestens einer Zeile trifft.
+     *
+     * @return Builder<Event>
      */
     public function visibleEventsQuery(int $userId): Builder
     {

@@ -147,9 +147,7 @@ class ProjectController
         $project = new Project();
         $project->name = $name;
         $project->description = $description;
-        $project->start_date = $startDate;
-        $project->end_date = $endDate;
-        $project->fill($logoDeadlines);
+        $project->fill(['start_date' => $startDate, 'end_date' => $endDate] + $logoDeadlines);
         $project->save();
 
         $_SESSION['success'] = 'Projekt erfolgreich angelegt.';
@@ -195,9 +193,7 @@ class ProjectController
 
         $project->name = $name;
         $project->description = $description;
-        $project->start_date = $startDate;
-        $project->end_date = $endDate;
-        $project->fill($logoDeadlines);
+        $project->fill(['start_date' => $startDate, 'end_date' => $endDate] + $logoDeadlines);
         $project->save();
 
         $_SESSION['success'] = 'Projekt erfolgreich aktualisiert.';

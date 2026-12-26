@@ -57,7 +57,7 @@ final class FileAccessDenialIsLoggedFeatureTest extends TestCase
         $this->folders = new FileFolderService($access, $quota, $logger);
         $this->files = new FileService($access, $this->folders, $quota, $registry, $logger, 1 << 20, 5);
         $this->shares = new FileShareService($access, $this->folders, $logger);
-        $this->trash = new FileTrashService($access, $this->files, $registry, $logger, 30);
+        $this->trash = new FileTrashService($access, $this->files, $logger, 30);
     }
 
     protected function tearDown(): void

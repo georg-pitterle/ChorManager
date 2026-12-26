@@ -34,14 +34,6 @@ class AppSettingController
         'ALERT',
         'EMERGENCY',
     ];
-    private const MAX_LOGO_SIZE = 2097152; // 2 MB
-    /** @var array<int, string> */
-    private const ALLOWED_LOGO_MIME_TYPES = [
-        'image/png',
-        'image/jpeg',
-        'image/webp',
-        'image/gif',
-    ];
 
     private Twig $view;
     /**

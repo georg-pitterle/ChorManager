@@ -1518,7 +1518,7 @@ class DevSeedService
             }
 
             // Ensure fixed project scope target: 43 events per project.
-            $currentCount = count($projectEvents[$project->id] ?? []);
+            $currentCount = count($projectEvents[$project->id]);
             while ($currentCount < 43) {
                 $paddingDate = $startDate->modify('+' . (10 + ($currentCount * 3)) . ' days')->setTime(19, 30);
                 if ($paddingDate > $endDate->setTime(23, 59, 59)) {
@@ -1704,7 +1704,7 @@ class DevSeedService
             'updated_at' => date('Y-m-d H:i:s'),
         ]);
         if (!$client->exists) {
-            $client->created_at = date('Y-m-d H:i:s');
+            $client->created_at = Carbon::now();
         }
         $client->save();
         if ($client->wasRecentlyCreated) {
@@ -1811,7 +1811,7 @@ class DevSeedService
             return;
         }
 
-        $stored->used_at = date('Y-m-d H:i:s');
+        $stored->used_at = Carbon::now();
         $stored->save();
 
         (new AccessTokenService())->issueForCode($stored);
@@ -2295,7 +2295,7 @@ class DevSeedService
 
             $startsAt = new DateTimeImmutable((string) $event->starts_at);
             $event->registration_enabled = true;
-            $event->registration_deadline = $startsAt->modify('-2 days')->format('Y-m-d H:i:s');
+            $event->registration_deadline = Carbon::instance($startsAt->modify('-2 days'));
             $event->save();
             $enabledFuture[] = $event;
         }
@@ -2314,7 +2314,7 @@ class DevSeedService
 
         // One event whose deadline falls inside the reminder window, reminder not sent yet.
         if (isset($enabledFuture[2])) {
-            $enabledFuture[2]->registration_deadline = $now->modify('+2 days')->format('Y-m-d H:i:s');
+            $enabledFuture[2]->registration_deadline = Carbon::instance($now->modify('+2 days'));
             $enabledFuture[2]->registration_reminder_sent_at = null;
             $enabledFuture[2]->save();
         }
@@ -2323,7 +2323,7 @@ class DevSeedService
         if (isset($pastEvents[0])) {
             $startsAt = new DateTimeImmutable((string) $pastEvents[0]->starts_at);
             $pastEvents[0]->registration_enabled = true;
-            $pastEvents[0]->registration_deadline = $startsAt->modify('-2 days')->format('Y-m-d H:i:s');
+            $pastEvents[0]->registration_deadline = Carbon::instance($startsAt->modify('-2 days'));
             $pastEvents[0]->save();
         }
     }
@@ -2817,6 +2817,7 @@ class DevSeedService
      * Legt eine bezahlte Bankausgabe an, falls es die Beschreibung noch nicht gibt (Append-Läufe).
      *
      * @param list<int> $groupIds
+     * @param 'photo'|'office'|'pdf'|null $receipt Art des angehängten Belegs
      */
     private function seedGrantExpense(
         string $description,
@@ -3436,7 +3437,7 @@ class DevSeedService
             'title' => $title,
             'body' => 'Ort: Pfarrsaal St. Nikolaus',
             'url' => $url,
-            'tag' => NotificationType::EVENT_CHANGED . ':event:' . ($event?->id ?? ''),
+            'tag' => NotificationType::EVENT_CHANGED . ':event:' . ($event->id ?? ''),
         ];
 
         $states = [
@@ -6263,7 +6264,7 @@ class DevSeedService
                     'content_html' => $templateDef['content_html'],
                     'project_id' => null,
                     'category' => $templateDef['category'],
-                    'created_by' => $adminUser?->id ?? 1,
+                    'created_by' => $adminUser->id ?? 1,
                 ]
             );
 

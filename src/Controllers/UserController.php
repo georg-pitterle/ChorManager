@@ -116,14 +116,13 @@ class UserController
         $projects = Project::query()->chronological()->get();
 
         foreach ($users as $user) {
-            $user->project_ids = $user->projects->pluck('id')->toArray();
-            $user->project_count = count($user->project_ids);
-            $user->voice_group_ids = $user->voiceGroups->pluck('id')->toArray();
+            $user->setAttribute('project_ids', $user->projects->pluck('id')->toArray());
+            $user->setAttribute('voice_group_ids', $user->voiceGroups->pluck('id')->toArray());
             $pivots = [];
             foreach ($user->voiceGroups as $vg) {
                 $pivots[$vg->id] = $vg->pivot->sub_voice_id;
             }
-            $user->voice_group_pivots = $pivots;
+            $user->setAttribute('voice_group_pivots', $pivots);
         }
 
         if (!$canManageUsers) {
@@ -248,7 +247,7 @@ class UserController
             'email' => $emailInput,
             'roles' => array_map('intval', (array) $roleIds),
             'voice_groups' => array_map('intval', (array) $voiceGroupIds),
-            'sub_voices' => array_map('intval', (array) ($subVoices ?? [])),
+            'sub_voices' => array_map('intval', (array) $subVoices),
         ];
 
         if (!$canManageUsers) {
@@ -452,7 +451,7 @@ class UserController
             'email' => $emailInput,
             'roles' => array_map('intval', (array) $roleIds),
             'voice_groups' => array_map('intval', (array) $voiceGroupIds),
-            'sub_voices' => array_map('intval', (array) ($subVoices ?? [])),
+            'sub_voices' => array_map('intval', (array) $subVoices),
         ];
 
         if (!$canManageUsers) {
@@ -674,13 +673,13 @@ class UserController
             static fn (int $id): bool => $roles->contains('id', $id)
         ));
 
-        $targetUser->project_ids = $targetUser->projects->pluck('id')->toArray();
-        $targetUser->voice_group_ids = $targetUser->voiceGroups->pluck('id')->toArray();
+        $targetUser->setAttribute('project_ids', $targetUser->projects->pluck('id')->toArray());
+        $targetUser->setAttribute('voice_group_ids', $targetUser->voiceGroups->pluck('id')->toArray());
         $pivots = [];
         foreach ($targetUser->voiceGroups as $vg) {
             $pivots[$vg->id] = $vg->pivot->sub_voice_id;
         }
-        $targetUser->voice_group_pivots = $pivots;
+        $targetUser->setAttribute('voice_group_pivots', $pivots);
 
         $editService = new ModalFormService('user_edit_' . $userId);
         $editState = $editService->getState();

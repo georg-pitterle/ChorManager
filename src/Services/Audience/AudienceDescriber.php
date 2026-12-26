@@ -18,6 +18,9 @@ use App\Services\NameFormatterService;
  * Beschriftet Zielgruppen für die Oberfläche ("Stimmgruppe: Sopran, Alt ·
  * Projekt: Frühjahrskonzert") und liefert die Auswahl möglicher Werte je
  * Kategorie. Gemeinsam für Freigaben, Termine, Newsletter und Vorlagen.
+ *
+ * @phpstan-type DescribedShare array{level: int, label: string, conditions: array<string, list<int>>,
+ *     all: bool, missing: array<string, list<int>>}
  */
 final class AudienceDescriber
 {
@@ -40,8 +43,7 @@ final class AudienceDescriber
 
     /**
      * @param iterable<FileFolderShare|FileShare> $shares
-     * @return list<array{level: int, label: string, conditions: array<string, list<int>>,
-     *                    all: bool, missing: array<string, list<int>>}>
+     * @return list<DescribedShare>
      */
     public function label(iterable $shares): array
     {

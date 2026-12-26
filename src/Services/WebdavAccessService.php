@@ -6,6 +6,7 @@ namespace App\Services;
 
 use App\Models\User;
 use App\Models\WebdavAccessToken;
+use Carbon\Carbon;
 use Psr\Log\LoggerInterface;
 use Psr\Log\NullLogger;
 
@@ -137,7 +138,7 @@ class WebdavAccessService
             return;
         }
 
-        $row->last_used_at = date('Y-m-d H:i:s', $now);
+        $row->last_used_at = Carbon::createFromTimestamp($now, date_default_timezone_get());
         $row->save();
     }
 }

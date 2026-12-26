@@ -133,7 +133,7 @@ final class ProgramPdfService
     {
         $event = $program->event;
         $date = $event?->starts_at?->format('Y-m-d') ?? 'ohne-datum';
-        $slug = self::slug((string) ($event?->title ?? ''));
+        $slug = self::slug((string) ($event->title ?? ''));
         $suffix = $kind === self::KIND_BOOKLET ? 'programmheft' : 'planung';
 
         return 'programm-' . $date . ($slug === '' ? '' : '-' . $slug) . '-' . $suffix . '.pdf';
@@ -193,7 +193,7 @@ final class ProgramPdfService
         $event = $program->event;
 
         $this->canvas->text($left, $y, $this->appName(), 9.0);
-        $this->canvas->text($left, $y + 13.0, (string) ($event?->title ?? 'Programm'), 15.0, 'B');
+        $this->canvas->text($left, $y + 13.0, (string) ($event->title ?? 'Programm'), 15.0, 'B');
         $meta = array_filter([
             $kindLabel,
             $event?->when_label,

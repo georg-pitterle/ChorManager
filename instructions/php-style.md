@@ -12,11 +12,13 @@ Applies to: `**/*.php`
 
 - Bei jeder Änderung an PHP in `src/` läuft `ddev composer phpstan` und muss grün sein. Der
   Lauf braucht die Datenbank: Er liest die Spalten der Modelle aus dem migrierten Schema.
-- `phpstan-baseline.neon` hält die Befunde fest, die es beim Einrichten (2026-12) schon gab.
+- `phpstan-baseline.neon` ist leer: Die Befunde vom Einrichten (2026-12) sind abgebaut.
   **Neue Befunde werden behoben, nicht in die Baseline geschrieben.** Auch ein `@var`, ein Cast
   oder `@phpstan-ignore` nur zum Verstummen ist keine Behebung. Ein echter Fehlalarm bekommt
   eine begründete Ausnahme in `phpstan.neon`.
-- Wird ein alter Befund behoben, meldet PHPStan den überzähligen Eintrag. Dann
-  `ddev composer phpstan:baseline` laufen lassen; der Diff darf nur Einträge verlieren.
+- `ddev composer phpstan:baseline` schreibt die Datei neu, etwa nach einem Update von
+  PHPStan mit neuen Regeln. Einträge kommen nur mit Zustimmung des Entwicklers hinein.
+- Zusatzfelder für eine Vorlage setzt `$model->setAttribute('name', $wert)`, nicht
+  `$model->name = $wert`. Zeilen aus `COUNT`/`SUM` sind keine Modelle: `->toBase()->get()`.
 - Jede Beziehung eines Modells nennt Rückgabetyp und Ziel, sonst gelten ihre Felder als
   unbekannt: `/** @return BelongsTo<Event, $this> */ public function event(): BelongsTo`.

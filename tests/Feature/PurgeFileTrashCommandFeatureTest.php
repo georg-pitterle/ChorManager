@@ -47,7 +47,7 @@ class PurgeFileTrashCommandFeatureTest extends TestCase
             1 << 20,
             5
         );
-        $trash = new FileTrashService($access, $files, $registry, new NullLogger(), 30);
+        $trash = new FileTrashService($access, $files, new NullLogger(), 30);
 
         return new CommandTester(new PurgeFileTrashCommand($trash, $this->storage(), $enabled, $logger ?? new NullLogger()));
     }

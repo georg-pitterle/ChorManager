@@ -216,6 +216,6 @@ class GrantController
         }
         $date = CarbonImmutable::createFromFormat('!Y-m-d', $value);
 
-        return $date !== false && $date->format('Y-m-d') === $value ? $date : null;
+        return $date !== null && $date->format('Y-m-d') === $value ? $date : null;
     }
 }

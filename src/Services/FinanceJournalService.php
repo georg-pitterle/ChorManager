@@ -376,7 +376,7 @@ class FinanceJournalService
             return self::GRANT_ITEM_FROM_GROUPS;
         }
 
-        return (string) ($finance->grantItem?->name ?? ('Posten #' . $finance->grant_item_id));
+        return (string) ($finance->grantItem->name ?? ('Posten #' . $finance->grant_item_id));
     }
 
     /**

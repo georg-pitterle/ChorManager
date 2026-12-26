@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Controllers;
 
-use App\Controllers\Concerns\AccessDenial;
+use App\Controllers\Concerns\AccessDenialLog;
 use App\Models\FileFolderShare;
 use App\Services\Audience\AudienceFilterNormalizer;
 use App\Services\Audience\AudienceFilterService;
@@ -29,7 +29,7 @@ final class AudiencePreviewController
 {
     // Nur für die Protokollzeile: Eine 403-Seite gibt es hier nicht, der
     // Aufrufer ist das Formular und erwartet JSON.
-    use AccessDenial;
+    use AccessDenialLog;
 
     /**
      * Der Logger hat bewusst keinen Vorgabewert: PHP-DI verdrahtet diesen

@@ -167,7 +167,7 @@ class FinanceController
 
     private function buildAvailableYears(int $day, int $month): array
     {
-        $allDates = Finance::selectRaw('MIN(payment_date) as min_d, MAX(payment_date) as max_d')->first();
+        $allDates = Finance::selectRaw('MIN(payment_date) as min_d, MAX(payment_date) as max_d')->toBase()->first();
         $years = [];
         $def = $this->defaultStartYear($day, $month);
         [$sDef, $eDef] = $this->datesForYear($def, $day, $month);
@@ -988,12 +988,12 @@ class FinanceController
             $this->logger->info('Finance booking reversed.', [
                 'event' => 'finance.reverse.completed',
                 'finance_id' => $original->id,
-                'reversal_id' => $reversal?->id,
+                'reversal_id' => $reversal->id,
             ]);
             $_SESSION['success'] = sprintf(
                 'Buchung Nr. %d storniert. Die Gegenbuchung wurde als Nr. %d angelegt.',
                 $original->running_number,
-                (int) $reversal?->running_number
+                (int) $reversal->running_number
             );
         } catch (\Exception $e) {
             $this->logger->error('Finance booking reversal failed.', [

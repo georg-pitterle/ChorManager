@@ -264,7 +264,6 @@ final class ReviewAnswersRun23FeatureTest extends TestCase
             $twig,
             new NewsletterService(
                 new NewsletterRecipientService(),
-                new Mailer(new NullLogger()),
                 new HtmlSanitizer(),
                 new MailQueueService(),
                 new NullLogger(),

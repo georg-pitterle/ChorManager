@@ -298,7 +298,7 @@ class VoiceGroupListRows
         }
 
         $counts = [];
-        foreach ($query->groupBy('column_id')->selectRaw('column_id, COUNT(*) as checked')->get() as $row) {
+        foreach ($query->groupBy('column_id')->selectRaw('column_id, COUNT(*) as checked')->toBase()->get() as $row) {
             $counts[(int) $row->column_id] = (int) $row->checked;
         }
 

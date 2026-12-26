@@ -51,7 +51,6 @@ class PasswordResetFeatureTest extends TestCase
     {
         return $this->passwordResetController([
             'view' => $twig,
-            'mailer' => null,
             'rateLimiter' => new RateLimiterService($this->rateLimitStoreDir),
             'passwordPolicyService' => new PasswordPolicyService(),
         ]);
@@ -186,7 +185,6 @@ class PasswordResetFeatureTest extends TestCase
 
         $controller = $this->passwordResetController([
             'view' => $twig,
-            'mailer' => null,
             'rateLimiter' => $rateLimiter,
             'passwordPolicyService' => null,
             'mailQueueService' => $mailQueueService,
@@ -232,7 +230,6 @@ class PasswordResetFeatureTest extends TestCase
         $twig = $this->createStub(Twig::class);
         $controller = $this->passwordResetController([
             'view' => $twig,
-            'mailer' => null,
             'rateLimiter' => null,
             'passwordPolicyService' => null,
             'mailQueueService' => null,
@@ -282,7 +279,6 @@ class PasswordResetFeatureTest extends TestCase
         $twig = $this->createStub(Twig::class);
         $controller = $this->passwordResetController([
             'view' => $twig,
-            'mailer' => null,
             'rateLimiter' => null,
             'passwordPolicyService' => null,
             'mailQueueService' => null,
@@ -345,7 +341,6 @@ class PasswordResetFeatureTest extends TestCase
         $twig = $this->createStub(Twig::class);
         $controller = $this->passwordResetController([
             'view' => $twig,
-            'mailer' => null,
             'rateLimiter' => null,
             'passwordPolicyService' => null,
             'mailQueueService' => null,

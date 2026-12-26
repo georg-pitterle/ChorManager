@@ -126,12 +126,12 @@ class ProfileController
         $user = $this->userQuery->findIncludingArchived($userId);
 
         // Prepare voice group data for template
-        $user->voice_group_ids = $user->voiceGroups->pluck('id')->toArray();
+        $user->setAttribute('voice_group_ids', $user->voiceGroups->pluck('id')->toArray());
         $pivots = [];
         foreach ($user->voiceGroups as $vg) {
             $pivots[$vg->id] = $vg->pivot->sub_voice_id;
         }
-        $user->voice_group_pivots = $pivots;
+        $user->setAttribute('voice_group_pivots', $pivots);
 
         ['success' => $success, 'error' => $error] = $this->takeFlash();
 

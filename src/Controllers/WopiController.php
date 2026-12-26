@@ -186,7 +186,7 @@ final class WopiController
 
         $level = $this->access->fileLevelFor($actor, $file);
         $canWrite = $level >= FileFolderShare::LEVEL_EDIT
-            && ($this->discovery->actionFor((string) $file->name)?->canEdit ?? false);
+            && ($this->discovery->actionFor((string) $file->name)->canEdit ?? false);
 
         return $action(new WopiAccess($user, $actor, $file, $canWrite));
     }

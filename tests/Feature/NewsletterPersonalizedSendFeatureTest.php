@@ -11,7 +11,6 @@ use App\Models\Project;
 use App\Models\User;
 use App\Services\HtmlSanitizer;
 use App\Services\MailQueueService;
-use App\Services\Mailer;
 use App\Services\NameFormatterService;
 use App\Services\NewsletterAttachmentService;
 use App\Services\NewsletterMailRenderer;
@@ -53,7 +52,6 @@ final class NewsletterPersonalizedSendFeatureTest extends TestCase
 
         return new NewsletterService(
             new NewsletterRecipientService(),
-            new Mailer(new NullLogger()),
             new HtmlSanitizer(),
             new MailQueueService(),
             new NullLogger(),
@@ -214,7 +212,6 @@ final class NewsletterPersonalizedSendFeatureTest extends TestCase
 
         $service = new NewsletterService(
             new NewsletterRecipientService(),
-            new Mailer(new NullLogger()),
             new HtmlSanitizer(),
             new MailQueueService(),
             new NullLogger(),

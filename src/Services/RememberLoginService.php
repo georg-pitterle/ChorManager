@@ -7,6 +7,7 @@ namespace App\Services;
 use App\Models\RememberLogin;
 use App\Util\ClientIpResolver;
 use App\Util\PasswordHasher;
+use Carbon\Carbon;
 use Psr\Http\Message\ServerRequestInterface as Request;
 use Psr\Log\LoggerInterface;
 use Psr\Log\NullLogger;
@@ -110,7 +111,7 @@ class RememberLoginService
             return null;
         }
 
-        $token->last_used_at = date('Y-m-d H:i:s');
+        $token->last_used_at = Carbon::now();
         $token->save();
 
         $userId = (int) $token->user_id;

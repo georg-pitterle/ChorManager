@@ -93,6 +93,29 @@ final class WebdavFeatureTest extends TestCase
         $this->assertSame(401, $response->getStatusCode());
     }
 
+    /**
+     * Die Übersicht der Zugänge zeigt den letzten Zugriff in Ortszeit. Ein Zeitstempel
+     * ohne Zeitzone landete in UTC, also ein bis zwei Stunden zu früh.
+     */
+    public function testAnAccessStoresTheLocalTimeOfUse(): void
+    {
+        $previous = date_default_timezone_get();
+        date_default_timezone_set('Europe/Vienna');
+        try {
+            $before = date('Y-m-d H:i:s');
+            (new WebdavAccessService(new NullLogger()))->authenticate((string) $this->member->email, $this->token);
+            $after = date('Y-m-d H:i:s');
+        } finally {
+            date_default_timezone_set($previous);
+        }
+
+        $stored = (string) Capsule::table('webdav_access_tokens')
+            ->where('user_id', $this->member->id)
+            ->value('last_used_at');
+        $this->assertGreaterThanOrEqual($before, $stored);
+        $this->assertLessThanOrEqual($after, $stored);
+    }
+
     public function testAnArchivedMemberLosesAccess(): void
     {
         $this->member->is_active = 0;

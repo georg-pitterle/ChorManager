@@ -103,8 +103,8 @@ class SponsoringContactController
 
                 return [
                     'id' => (int) $contact->id,
-                    'contact_date_display' => $contact->contact_date?->format('d.m.Y') ?? '–',
-                    'contact_date_sort' => $contact->contact_date?->format('Y-m-d') ?? '',
+                    'contact_date_display' => $contact->contact_date->format('d.m.Y'),
+                    'contact_date_sort' => $contact->contact_date->format('Y-m-d'),
                     'sponsor_name' => (string) ($contact->sponsor->name ?? '–'),
                     'sponsor_url' => '/sponsoring/sponsors/' . $contact->sponsor_id,
                     'has_request' => $sponsorship !== null,

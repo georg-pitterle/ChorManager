@@ -19,7 +19,6 @@ use Throwable;
 class NewsletterService
 {
     private NewsletterRecipientService $recipientService;
-    private Mailer $mailer;
     private HtmlSanitizer $htmlSanitizer;
     private MailQueueService $mailQueueService;
     private LoggerInterface $logger;
@@ -29,7 +28,6 @@ class NewsletterService
 
     public function __construct(
         NewsletterRecipientService $recipientService,
-        Mailer $mailer,
         HtmlSanitizer $htmlSanitizer,
         MailQueueService $mailQueueService,
         LoggerInterface $logger,
@@ -38,7 +36,6 @@ class NewsletterService
         NewsletterAttachmentService $attachments
     ) {
         $this->recipientService = $recipientService;
-        $this->mailer = $mailer;
         $this->htmlSanitizer = $htmlSanitizer;
         $this->mailQueueService = $mailQueueService;
         $this->logger = $logger;

@@ -37,7 +37,7 @@ class FileTrashServiceFeatureTest extends TestCase
         $this->folders = new FileFolderService($access, $quota, new NullLogger());
         $registry = new FileStorageRegistry($this->storage());
         $this->files = new FileService($access, $this->folders, $quota, $registry, new NullLogger(), 1 << 20, 5);
-        $this->trash = new FileTrashService($access, $this->files, $registry, new NullLogger(), 30);
+        $this->trash = new FileTrashService($access, $this->files, new NullLogger(), 30);
     }
 
     protected function tearDown(): void

@@ -105,7 +105,7 @@ class RoleController
         // Moduls behält seinen gespeicherten Wert, und diese Regel soll ihn nicht
         // überschreiben.
         foreach (Role::IMPLIED_PERMISSIONS as $full => $impliedPermissions) {
-            if (($flags[$full] ?? 0) !== 1) {
+            if ($flags[$full] !== 1) {
                 continue;
             }
 

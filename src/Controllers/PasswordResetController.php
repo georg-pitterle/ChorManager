@@ -12,7 +12,6 @@ use App\Models\User;
 use App\Models\PasswordReset;
 use App\Models\InvitationToken;
 use App\Services\AccountLoginRevocationService;
-use App\Services\Mailer;
 use App\Services\PasswordPolicyService;
 use App\Services\RateLimiterService;
 use App\Services\MailQueueService;
@@ -34,7 +33,6 @@ class PasswordResetController
     private const RESET_REQUEST_WINDOW_SECONDS = 900;
 
     private Twig $view;
-    private Mailer $mailer;
     private ?RateLimiterService $rateLimiter;
     private PasswordPolicyService $passwordPolicyService;
     private MailQueueService $mailQueueService;
@@ -44,7 +42,6 @@ class PasswordResetController
     public function __construct(
         Twig $view,
         AccountLoginRevocationService $loginRevocation,
-        ?Mailer $mailer = null,
         ?RateLimiterService $rateLimiter = null,
         ?PasswordPolicyService $passwordPolicyService = null,
         ?MailQueueService $mailQueueService = null,
@@ -52,7 +49,6 @@ class PasswordResetController
     ) {
         $this->view = $view;
         $this->loginRevocation = $loginRevocation;
-        $this->mailer = $mailer ?? new Mailer();
         $this->rateLimiter = $rateLimiter;
         $this->passwordPolicyService = $passwordPolicyService ?? new PasswordPolicyService();
         $this->mailQueueService = $mailQueueService ?? new MailQueueService();

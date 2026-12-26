@@ -115,8 +115,8 @@ final class DependenciesContainerWiringTest extends TestCase
     }
 
     /**
-     * Generic private-property reader for nested wiring checks (e.g. the Mailer
-     * instance held inside PasswordResetController).
+     * Generic private-property reader for nested wiring checks (e.g. the
+     * attachment service held inside SongLibraryController).
      */
     private function propertyOf(object $object, string $name): mixed
     {
@@ -183,24 +183,6 @@ final class DependenciesContainerWiringTest extends TestCase
         }
     }
 
-    /**
-     * PasswordResetController's own Dependencies.php factory passed a literal
-     * `null` for its optional $mailer parameter, so the controller fell back to
-     * `new Mailer()` internally - bypassing the container-built Mailer entirely
-     * and keeping a NullLogger there even after Mailer::class itself gained a
-     * real factory.
-     */
-    public function testPasswordResetControllerMailerHoldsRealLogger(): void
-    {
-        $container = $this->buildContainer();
-
-        $controller = $container->get(PasswordResetController::class);
-        $mailer = $this->propertyOf($controller, 'mailer');
-
-        $this->assertInstanceOf(Mailer::class, $mailer);
-        $this->assertInstanceOf(Logger::class, $this->loggerPropertyOf($mailer));
-    }
-
     public function testMailBadgeRefreshMiddlewareResolvesFromContainer(): void
     {
         $container = $this->buildContainer();
@@ -245,8 +227,11 @@ final class DependenciesContainerWiringTest extends TestCase
 
         $controller = $container->get(SongLibraryController::class);
 
-        $this->assertInstanceOf(SongLibraryController::class, $controller);
-        $this->assertInstanceOf(Logger::class, $this->loggerPropertyOf($controller));
+        // Der Controller protokolliert nicht selbst; der abgewiesene Upload geht
+        // über den Anhang-Dienst ins Log.
+        $attachments = $this->propertyOf($controller, 'attachments');
+        $this->assertInstanceOf(EntityAttachmentService::class, $attachments);
+        $this->assertInstanceOf(Logger::class, $this->loggerPropertyOf($attachments));
     }
 
     /**

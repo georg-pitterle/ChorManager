@@ -30,7 +30,6 @@ final class FileTrashService
     public function __construct(
         private readonly FileAccessService $access,
         private readonly FileService $files,
-        private readonly FileStorageRegistry $storages,
         private readonly LoggerInterface $logger,
         private readonly int $trashDays
     ) {

@@ -212,7 +212,8 @@ class SponsorPackageController
      * Leistungen beim Anlegen kopiert, und was ausgehandelt ist, ändert sich
      * nicht mit dem Paket.
      *
-     * @param HasMany<Model, SponsorPackage> $relation
+     * @template TLine of Model
+     * @param HasMany<TLine, SponsorPackage> $relation
      * @param list<string> $items
      */
     private function replaceLines(HasMany $relation, array $items): void

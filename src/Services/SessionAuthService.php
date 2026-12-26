@@ -114,7 +114,7 @@ class SessionAuthService
                     'domain' => $params['domain'],
                     'secure' => (bool) $params['secure'],
                     'httponly' => (bool) $params['httponly'],
-                    'samesite' => $params['samesite'] ?? 'Lax'
+                    'samesite' => $params['samesite']
                 ]
             );
         }

@@ -22,6 +22,8 @@ use Slim\Views\Twig;
 
 /**
  * Lesende Seiten der Dateiverwaltung: Übersicht, Ordner, Suche.
+ *
+ * @phpstan-import-type DescribedShare from AudienceDescriber
  */
 final class FileBrowserController
 {
@@ -151,7 +153,7 @@ final class FileBrowserController
     }
 
     /**
-     * @return list<array{type: string, reference_id: int, level: int, label: string}>
+     * @return list<DescribedShare>
      */
     private function describeShares(FileFolder $folder): array
     {
@@ -162,7 +164,7 @@ final class FileBrowserController
      * Freigaben der Vorfahren - zur Anzeige, woher geerbte Rechte kommen.
      *
      * @param list<array{id: int, name: string}> $path
-     * @return list<array{folder: string, shares: list<array{type: string, reference_id: int, level: int, label: string}>}>
+     * @return list<array{folder: string, shares: list<DescribedShare>}>
      */
     private function inheritedShares(array $path): array
     {

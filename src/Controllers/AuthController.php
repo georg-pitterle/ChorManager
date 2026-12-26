@@ -158,7 +158,7 @@ class AuthController
         // Abfrage, der bekannte zusätzlich einen bcrypt-Durchlauf - und die
         // Antwortdauer verrät, welche Adressen es gibt. Siehe
         // PasswordHasher::dummyHash().
-        $passwordMatches = password_verify($password, $user?->password ?? PasswordHasher::dummyHash());
+        $passwordMatches = password_verify($password, $user->password ?? PasswordHasher::dummyHash());
 
         if ($user && $passwordMatches) {
             session_regenerate_id(true);

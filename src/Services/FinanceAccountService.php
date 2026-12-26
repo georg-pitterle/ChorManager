@@ -49,6 +49,7 @@ class FinanceAccountService
         $rows = Finance::query()
             ->selectRaw('finance_account_id, COUNT(*) AS bookings')
             ->groupBy('finance_account_id')
+            ->toBase()
             ->get();
 
         foreach ($rows as $row) {
@@ -93,6 +94,7 @@ class FinanceAccountService
             })
             ->groupBy('finances.finance_account_id', 'finances.type')
             ->selectRaw('finances.finance_account_id AS account_id, finances.type AS type, SUM(finances.amount) AS total')
+            ->toBase()
             ->get();
 
         foreach ($rows as $row) {
@@ -238,6 +240,7 @@ class FinanceAccountService
             })
             ->groupBy('finances.finance_account_id', 'finances.type')
             ->selectRaw('finances.finance_account_id AS account_id, finances.type AS type, SUM(finances.amount) AS total')
+            ->toBase()
             ->get();
 
         $sums = [];
@@ -286,6 +289,7 @@ class FinanceAccountService
                 'finances.finance_account_id AS account_id, COUNT(*) AS bookings,'
                 . ' MIN(finances.payment_date) AS first_payment'
             )
+            ->toBase()
             ->get();
 
         $before = [];

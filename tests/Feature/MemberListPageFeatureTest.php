@@ -4,9 +4,11 @@ declare(strict_types=1);
 
 namespace Tests\Feature;
 
+use App\Controllers\ProfileController;
 use App\Controllers\UserController;
 use App\Models\Project;
 use App\Models\Role;
+use App\Models\SubVoice;
 use App\Models\User;
 use App\Models\VoiceGroup;
 use Carbon\Carbon;
@@ -70,6 +72,28 @@ final class MemberListPageFeatureTest extends TestCase
         $this->assertStringContainsString($role->name, $this->textOf($page, $row . '/td[@data-label="Name"]'));
         $this->assertSame($group->name, $this->textOf($page, $row . '/td[@data-label="Stimme"]'));
         $this->assertSame(0, $this->matchCount($page, $this->row($archived)));
+    }
+
+    /** Wer einer Untergruppe angehört, steht mit ihr da, in der Liste wie im eigenen Profil. */
+    public function testTheSubVoiceIsShownInTheListAndTheProfile(): void
+    {
+        $actor = $this->person('Verwalterin');
+        $member = $this->person('Sängerin');
+        $group = VoiceGroup::create(['name' => 'Alt ' . bin2hex(random_bytes(3))]);
+        $subVoice = SubVoice::create(['name' => 'Tief ' . bin2hex(random_bytes(3)), 'voice_group_id' => $group->id]);
+        $member->voiceGroups()->attach($group->id, ['sub_voice_id' => $subVoice->id]);
+
+        $list = $this->renderList($this->manager($actor));
+        $profile = $this->page($this->controllerFor(ProfileController::class, ['user_id' => (int) $member->id])->index(
+            $this->makeRequest('GET', '/profile'),
+            $this->makeResponse()
+        ));
+
+        $this->assertSame($subVoice->name, $this->textOf($list, $this->row($member) . '/td[@data-label="Stimme"]'));
+        $this->assertSame(
+            1,
+            $this->matchCount($profile, '//small[normalize-space()="(' . $subVoice->name . ')"]')
+        );
     }
 
     public function testTheOwnRowCannotBeArchivedOrInvited(): void

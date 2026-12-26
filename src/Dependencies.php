@@ -538,7 +538,6 @@ return function (ContainerBuilder $containerBuilder) {
                 $c->get(EventAudienceNotifier::class),
                 $c->get(EventPolicy::class),
                 $c->get(EntityCleanupService::class),
-                $c->get(UserQuery::class),
                 $c->get(ProgramQuery::class)
             );
         },
@@ -843,17 +842,12 @@ return function (ContainerBuilder $containerBuilder) {
         // Derselbe Fall wie bei SongLibraryController: der optionale Logger-Parameter wird von
         // der Autowiring-Reflexion übersprungen und blieb bislang stets der NullLogger - auch
         // die bestehenden auth.password_reset.* Events (Task 5) kamen dadurch nie im Log an.
-        // Der Mailer wird hier bewusst explizit aufgelöst statt `null` durchzureichen: sonst
-        // baut der Controller intern per `new Mailer()` seine eigene Instanz und deren
-        // Logger-Parameter fällt exakt in dieselbe Autowiring-Lücke, unabhängig davon, dass
-        // Mailer::class selbst inzwischen eine echte Factory hat.
         // RateLimiter/PasswordPolicyService/MailQueueService bleiben unverändert bei ihren
         // bisherigen Fallbacks (out of scope für dieses Logging-Ticket).
         PasswordResetController::class => function (ContainerInterface $c) {
             return new PasswordResetController(
                 $c->get(Twig::class),
                 $c->get(AccountLoginRevocationService::class),
-                $c->get(Mailer::class),
                 null,
                 null,
                 null,
@@ -1012,7 +1006,6 @@ return function (ContainerBuilder $containerBuilder) {
             return new FileTrashService(
                 $c->get(FileAccessService::class),
                 $c->get(FileService::class),
-                $c->get(FileStorageRegistry::class),
                 $c->get(LoggerInterface::class),
                 $c->get('settings')['files']['trash_days']
             );

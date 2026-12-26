@@ -14,6 +14,8 @@ use App\Services\Grants\GrantItemInUseException;
 use App\Services\Grants\GrantProjectException;
 use App\Util\DecimalCents;
 use Illuminate\Database\Capsule\Manager as Capsule;
+use Illuminate\Database\Eloquent\ModelNotFoundException;
+use Illuminate\Database\QueryException;
 
 /**
  * Schreibt Posten der Förderübersicht und ihre Zuordnung zu Kassabuch-Gruppen.
@@ -69,7 +71,11 @@ class GrantPersistence
         });
     }
 
-    /** @throws GrantItemInUseException wenn der Posten irgendwo verwendet wird */
+    /**
+     * @throws GrantItemInUseException wenn der Posten irgendwo verwendet wird
+     * @throws ModelNotFoundException wenn es den Posten nicht mehr gibt
+     * @throws QueryException wenn die Datenbank das Löschen abweist
+     */
     public function deleteItem(int $id): void
     {
         $item = GrantItem::query()->findOrFail($id);
@@ -84,6 +90,7 @@ class GrantPersistence
      * Setzt oder leert den Posten einer Gruppe.
      *
      * @throws GrantItemAssignmentException bei Projektgruppen und bei ausgeblendeten Posten
+     * @throws ModelNotFoundException wenn es Gruppe oder Posten nicht mehr gibt
      */
     public function assignGroupItem(int $groupId, ?int $itemId): void
     {
@@ -112,6 +119,7 @@ class GrantPersistence
      * Legt ein Förderprojekt an. Die Gruppe darf weder schon Projektgruppe sein noch einen Posten tragen.
      *
      * @throws GrantProjectException wenn die Gruppe nicht frei ist
+     * @throws ModelNotFoundException wenn es die Gruppe nicht mehr gibt
      */
     public function createProject(
         string $name,
@@ -167,6 +175,7 @@ class GrantPersistence
      *
      * @param list<array{grant_item_id: int, cents: int, note: ?string}> $lines
      * @throws GrantProjectException bei unbekanntem oder neu hinzugefügtem ausgeblendetem Posten
+     * @throws ModelNotFoundException wenn es das Förderprojekt nicht mehr gibt
      */
     public function replacePlan(int $projectId, array $lines): void
     {

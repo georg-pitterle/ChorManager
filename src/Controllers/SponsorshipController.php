@@ -858,8 +858,8 @@ class SponsorshipController
         $source = $current ?? $package;
 
         return [
-            'needs_logo_print' => (bool) ($source?->needs_logo_print ?? false),
-            'needs_logo_online' => (bool) ($source?->needs_logo_online ?? false),
+            'needs_logo_print' => (bool) ($source->needs_logo_print ?? false),
+            'needs_logo_online' => (bool) ($source->needs_logo_online ?? false),
         ];
     }
 

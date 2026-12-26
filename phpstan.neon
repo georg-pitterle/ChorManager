@@ -12,6 +12,10 @@ parameters:
     bootstrapFiles:
         - tools/phpstan/bootstrap.php
 
+    # Migrationen liegen nicht im Autoloader. DevSeedService liest hieraus die Startposten.
+    scanFiles:
+        - db/migrations/20261218101000_create_grant_tables.php
+
     # Die Spalten der Modelle. Larastan versteht nur Laravel-Migrationen, keine von
     # Phinx - deshalb ein Abzug des migrierten Schemas (tools/phpstan/dump_schema.php).
     squashedMigrationsPath:

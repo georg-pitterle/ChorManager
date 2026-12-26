@@ -7,6 +7,7 @@ namespace App\Services\Oidc;
 use App\Models\OidcAccessToken;
 use App\Models\OidcAuthCode;
 use App\Models\OidcClient;
+use Carbon\Carbon;
 use Psr\Log\LoggerInterface;
 use Psr\Log\NullLogger;
 
@@ -153,7 +154,7 @@ class AuthorizationCodeService
         // Erst hier und nicht schon oben: Ein Code, dessen code_verifier nicht
         // passt, darf nicht verbraucht sein. Sonst genügte eine Anfrage mit
         // falschem Verifier, um dem berechtigten Klienten seinen Code zu nehmen.
-        $now = date('Y-m-d H:i:s');
+        $now = Carbon::now();
         $claimed = OidcAuthCode::query()
             ->whereKey($stored->id)
             ->whereNull('used_at')

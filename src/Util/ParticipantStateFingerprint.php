@@ -54,9 +54,9 @@ final class ParticipantStateFingerprint
             ->orderBy('user_id')
             ->get(['user_id', 'status', 'note'])
             ->map(static fn (Model $row): string => implode(self::FIELD_SEPARATOR, [
-                (string) $row->user_id,
-                (string) $row->status,
-                (string) $row->note,
+                (string) $row->getAttribute('user_id'),
+                (string) $row->getAttribute('status'),
+                (string) $row->getAttribute('note'),
             ]))
             ->all();
 

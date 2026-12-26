@@ -130,7 +130,7 @@ class NewsletterTemplateController
      * Übernehmen in Zeilen umsetzt.
      *
      * @param array{sets: list<array<string, list<int>>>, event_ids: list<int>} $audience
-     * @return array{audience: list<array<string, list<int>>>, event_ids: list<int>}
+     * @return array{audience: list<object>, event_ids: list<int>}
      */
     private function jsonAudience(array $audience): array
     {

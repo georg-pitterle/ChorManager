@@ -21,7 +21,6 @@ use App\Models\Project;
 use App\Models\User;
 use App\Queries\ProgramQuery;
 use App\Queries\ProjectQuery;
-use App\Queries\UserQuery;
 use App\Services\Audience\AudienceDescriber;
 use App\Services\Audience\AudienceFormInput;
 use App\Services\Audience\InvalidAudienceFilterException;
@@ -87,7 +86,6 @@ class EventController
     private NameFormatterService $nameFormatter;
     private LoggerInterface $logger;
     private ProjectQuery $projectQuery;
-    private UserQuery $userQuery;
     private ProgramQuery $programQuery;
 
     private EventWriteService $eventWriter;
@@ -116,7 +114,6 @@ class EventController
         EventAudienceNotifier $notifier,
         EventPolicy $policy,
         ?EntityCleanupService $cleanup = null,
-        ?UserQuery $userQuery = null,
         ?ProgramQuery $programQuery = null
     ) {
         $this->view = $view;
@@ -130,7 +127,6 @@ class EventController
         $this->notifier = $notifier;
         $this->policy = $policy;
         $this->cleanup = $cleanup ?? new EntityCleanupService();
-        $this->userQuery = $userQuery ?? new UserQuery($nameFormatter);
         $this->programQuery = $programQuery ?? new ProgramQuery();
     }
 
@@ -643,10 +639,10 @@ class EventController
             $event->setRelation('series', $series);
 
             // For template compatibility
-            $event->type_name = $event->typeName();
-            $event->type_color = $eventType ? $eventType->color : 'info';
-            $event->is_highlighted = $eventType !== null && (bool) $eventType->is_highlighted;
-            $event->audience_label = $audienceDescriber->summarizeSets($event->audienceConditionSets());
+            $event->setAttribute('type_name', $event->typeName());
+            $event->setAttribute('type_color', $eventType ? $eventType->color : 'info');
+            $event->setAttribute('is_highlighted', $eventType !== null && (bool) $eventType->is_highlighted);
+            $event->setAttribute('audience_label', $audienceDescriber->summarizeSets($event->audienceConditionSets()));
 
             return $event;
         });
@@ -654,14 +650,14 @@ class EventController
         $now = Carbon::now();
         $scheduleFormatter = new EventScheduleFormatter();
         foreach ($events as $event) {
-            $event->weekday = $scheduleFormatter->weekday($event->starts_at);
-            $event->relative_label = $scheduleFormatter->relativeLabel($event->starts_at, $now);
-            $event->is_past = $event->ends_at < $now;
+            $event->setAttribute('weekday', $scheduleFormatter->weekday($event->starts_at));
+            $event->setAttribute('relative_label', $scheduleFormatter->relativeLabel($event->starts_at, $now));
+            $event->setAttribute('is_past', $event->ends_at < $now);
         }
         // Der nächste Termin richtet sich nach der Zeit, nicht nach der gewählten
         // Sortierung der Tabelle.
         $nextEvent = $events
-            ->filter(static fn ($event): bool => !$event->is_past)
+            ->filter(static fn (Event $event): bool => !$event->getAttribute('is_past'))
             ->sortBy(static fn ($event) => $event->starts_at->getTimestamp())
             ->first();
         $eventMonths = $scheduleFormatter->groupByMonth(
@@ -681,7 +677,7 @@ class EventController
             'dark'      => '#212529',
         ];
         $calendarEvents = $events->map(static function ($event) use ($bootstrapColorMap): array {
-            $colorName = (string) ($event->type_color ?? 'secondary');
+            $colorName = (string) ($event->getAttribute('type_color') ?? 'secondary');
             // Ganztägige Termine als reine Tage; FullCalendar liest das Ende
             // exklusiv, also als den Tag nach dem letzten Termintag.
             if ($event->is_all_day) {
@@ -1520,7 +1516,7 @@ class EventController
                     $startsAt,
                     $endsAt,
                     $window->allDay,
-                    $updateData['location'] ?? null
+                    $updateData['location']
                 );
 
                 $this->eventWriter->updateSeries(
@@ -1578,7 +1574,7 @@ class EventController
                     $startsAt,
                     $endsAt,
                     $window->allDay,
-                    $updateData['location'] ?? null
+                    $updateData['location']
                 );
 
                 $this->eventWriter->updateSingle($event, $updateData, $audienceSets);
@@ -1665,6 +1661,9 @@ class EventController
         return $this->policy->canAccessEvent($event);
     }
 
+    /**
+     * @param EloquentCollection<int, Event> $events
+     */
     private function hydrateVisibleComments(EloquentCollection $events, int $userId): void
     {
         $eventIds = $events->pluck('id')->map(static fn($id) => (int) $id)->all();

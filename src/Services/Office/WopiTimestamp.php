@@ -15,7 +15,7 @@ final class WopiTimestamp
 {
     public static function of(?FileVersion $version): string
     {
-        $moment = $version?->office_saved_at ?? $version?->created_at;
+        $moment = $version->office_saved_at ?? $version?->created_at;
 
         return $moment === null ? '' : $moment->copy()->utc()->format('Y-m-d\TH:i:s.v\Z');
     }

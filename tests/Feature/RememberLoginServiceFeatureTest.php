@@ -81,6 +81,7 @@ class RememberLoginServiceFeatureTest extends TestCase
         $token = $service->validateCookieValue($cookieValue);
 
         $this->assertNotNull($token);
+        $this->assertNotNull($token->fresh()?->last_used_at, 'Die Einlösung hält den Zeitpunkt fest.');
 
         $records = $handler->getRecords();
         $match = array_values(array_filter(

@@ -22,7 +22,6 @@ use App\Services\EntityAttachmentService;
 use App\Services\HtmlSanitizer;
 use App\Services\NewsletterAttachmentService;
 use App\Services\MailQueueService;
-use App\Services\Mailer;
 use App\Services\NameFormatterService;
 use App\Services\NewsletterLockingService;
 use App\Services\NewsletterMailRenderer;
@@ -152,7 +151,6 @@ final class NewsletterProjectDecouplingFeatureTest extends TestCase
             $twig,
             new NewsletterService(
                 new NewsletterRecipientService(),
-                new Mailer(new NullLogger()),
                 new HtmlSanitizer(),
                 new MailQueueService(),
                 new NullLogger(),

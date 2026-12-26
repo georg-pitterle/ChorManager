@@ -35,7 +35,6 @@ class SongLibraryController
     private Twig $view;
     private SongPersistence $songs;
     private SongQuery $songQuery;
-    private LoggerInterface $logger;
     private EntityAttachmentService $attachments;
     private EntityCleanupService $cleanup;
 
@@ -55,7 +54,6 @@ class SongLibraryController
         $this->view = $view;
         $this->songs = $songs;
         $this->songQuery = $songQuery;
-        $this->logger = $logger;
         $this->attachments = $attachments ?? new EntityAttachmentService($logger);
         $this->cleanup = $cleanup ?? new EntityCleanupService($this->attachments);
     }
@@ -376,7 +374,7 @@ class SongLibraryController
     }
 
     /**
-     * @return array{0:array{title:string,url:string,description:?string},1:?string}
+     * @return array{array{}, string}|array{array{title: string, url: string, description: ?string}, null}
      */
     private function validateLinkResourcePayload(array $data): array
     {

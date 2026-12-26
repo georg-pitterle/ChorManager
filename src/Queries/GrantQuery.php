@@ -10,6 +10,7 @@ use App\Models\FinanceGroup;
 use App\Models\GrantItem;
 use App\Models\GrantProject;
 use App\Models\GrantProjectPlanItem;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 
 /**
@@ -28,7 +29,11 @@ class GrantQuery
         return $query->get();
     }
 
-    /** Alle Kassabuch-Gruppen mit zugeordnetem Posten und Förderprojekt, nach Name. */
+    /**
+     * Alle Kassabuch-Gruppen mit zugeordnetem Posten und Förderprojekt, nach Name.
+     *
+     * @return Collection<int, FinanceGroup>
+     */
     public function groupsWithItems(): Collection
     {
         return FinanceGroup::query()->with(['grantItem', 'grantProject'])->orderBy('name')->get();
@@ -56,7 +61,7 @@ class GrantQuery
      * 20261221030000 NOT NULL ist: Die drei lesen sich damit gleich, und wer die
      * Spalte wieder öffnet, muss nicht daran denken.
      *
-     * @return list<\Illuminate\Database\Eloquent\Builder<\Illuminate\Database\Eloquent\Model>>
+     * @return array{Builder<Finance>, Builder<FinanceGroup>, Builder<GrantProjectPlanItem>}
      */
     private function itemUsageQueries(): array
     {
@@ -94,13 +99,21 @@ class GrantQuery
         return array_values(array_unique(array_map('intval', $ids)));
     }
 
-    /** Alle Förderprojekte mit Gruppe und Plan, nach Name. */
+    /**
+     * Alle Förderprojekte mit Gruppe und Plan, nach Name.
+     *
+     * @return Collection<int, GrantProject>
+     */
     public function projects(): Collection
     {
         return GrantProject::query()->with(['financeGroup', 'planItems'])->orderBy('name')->get();
     }
 
-    /** Kassabuch-Gruppen, die Projektgruppe werden dürfen: weder Projekt noch Posten. */
+    /**
+     * Kassabuch-Gruppen, die Projektgruppe werden dürfen: weder Projekt noch Posten.
+     *
+     * @return Collection<int, FinanceGroup>
+     */
     public function freeProjectGroups(): Collection
     {
         return FinanceGroup::query()

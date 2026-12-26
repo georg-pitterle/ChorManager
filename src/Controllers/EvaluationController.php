@@ -309,7 +309,7 @@ class EvaluationController
                 // Besetzungsansicht daneben.
                 'is_active' => (bool) $user->is_active,
                 'voice_group_name' => $vgName,
-                'primary_voice_group' => $primaryVoiceGroup?->name ?? self::NO_VOICE_GROUP,
+                'primary_voice_group' => $primaryVoiceGroup->name ?? self::NO_VOICE_GROUP,
                 'voice_group_rank' => $primaryVoiceGroup !== null ? (int) $primaryVoiceGroup->id : PHP_INT_MAX,
                 'present_count' => $present,
                 'excused_count' => $excused,

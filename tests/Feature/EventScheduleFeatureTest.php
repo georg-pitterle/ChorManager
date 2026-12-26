@@ -120,6 +120,19 @@ class EventScheduleFeatureTest extends TestCase
         $this->assertStringContainsString('morgen', $body);
     }
 
+    /** Vergangenes tritt zurück und ist nie der nächste Termin. */
+    public function testAPastEventIsMarkedAndNeverTheNextOne(): void
+    {
+        $this->actAsManager();
+        $this->createEvent('Probe von gestern', '2026-10-11 19:00');
+        $this->createEvent('Probe morgen', '2026-10-13 19:00');
+
+        $body = $this->render(['view' => 'list']);
+
+        $this->assertSame(1, preg_match_all('/<tr class="is-past"/', $body));
+        $this->assertSame(1, preg_match_all('/<tr class="is-next"/', $body));
+    }
+
     public function testTableShowsWeekdayAndRelativeDateToo(): void
     {
         $this->actAsManager();
