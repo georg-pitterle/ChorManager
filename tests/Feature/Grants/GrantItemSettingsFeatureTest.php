@@ -178,6 +178,17 @@ final class GrantItemSettingsFeatureTest extends TestCase
             );
             $this->assertNotNull(GrantItem::query()->find($item->id), $item->name);
             $this->assertTrue((new GrantQuery())->isItemInUse((int) $item->id), $item->name);
+
+            // Die Gegenprobe zur Löschsperre: Die Liste blendet den Löschen-Knopf
+            // über `used_item_ids` aus (grants/items.twig). Beide Seiten fragen
+            // dasselbe und laufen seit GrantQuery::itemUsageQueries() über eine
+            // Quelle - vorher stand die Dreierkette zweimal da, und eine vierte
+            // Tabelle mit `grant_item_id` hätte nur eine davon erwischt.
+            $this->assertContains(
+                (int) $item->id,
+                (new GrantQuery())->usedItemIds(),
+                $item->name . ': die Liste muss denselben Posten als verwendet führen wie die Löschsperre.'
+            );
         }
     }
 

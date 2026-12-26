@@ -34,12 +34,49 @@ class GrantQuery
         return FinanceGroup::query()->with(['grantItem', 'grantProject'])->orderBy('name')->get();
     }
 
+    /**
+     * Die Stellen, an denen ein Posten in Verwendung sein kann: eine Buchung, eine
+     * Kassabuch-Gruppe oder eine Kostenplan-Zeile.
+     *
+     * Eine Stelle und nicht zwei, weil beide Seiten derselben Frage daran hängen: Die
+     * Liste blendet den Löschen-Knopf an einem verwendeten Posten aus
+     * (usedItemIds(), `used_item_ids` in grants/items.twig), und das Löschen selbst
+     * weist ihn ab (isItemInUse() in GrantPersistence::deleteItem()). Die beiden
+     * standen als zwei Dreierketten nebeneinander - eine vierte Tabelle mit
+     * `grant_item_id` hätte eine davon erwischt und die andere stehen lassen, und die
+     * Liste hätte ein Löschen angeboten, das danach mit einer Fehlermeldung
+     * zurückkommt. Dieselbe Forderung wie bei SponsoringQuery::isAssignable() und
+     * VoiceGroupListQuery::allowedProjects(): Angebot und Gegenprobe derselben Frage
+     * dürfen nicht auseinanderlaufen.
+     *
+     * Jeder Aufruf baut die Abfragen neu - ein Builder trägt die Bedingungen des
+     * Aufrufers, der ihn weiterverwendet.
+     *
+     * `whereNotNull` steht auch an der Kostenplan-Zeile, obwohl deren Spalte seit
+     * 20261221030000 NOT NULL ist: Die drei lesen sich damit gleich, und wer die
+     * Spalte wieder öffnet, muss nicht daran denken.
+     *
+     * @return list<\Illuminate\Database\Eloquent\Builder<\Illuminate\Database\Eloquent\Model>>
+     */
+    private function itemUsageQueries(): array
+    {
+        return [
+            Finance::query()->whereNotNull('grant_item_id'),
+            FinanceGroup::query()->whereNotNull('grant_item_id'),
+            GrantProjectPlanItem::query()->whereNotNull('grant_item_id'),
+        ];
+    }
+
     /** Wird der Posten von einer Buchung, einer Gruppe oder einer Kostenplan-Zeile gebraucht? */
     public function isItemInUse(int $id): bool
     {
-        return Finance::query()->where('grant_item_id', $id)->exists()
-            || FinanceGroup::query()->where('grant_item_id', $id)->exists()
-            || GrantProjectPlanItem::query()->where('grant_item_id', $id)->exists();
+        foreach ($this->itemUsageQueries() as $query) {
+            if ($query->where('grant_item_id', $id)->exists()) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /**
@@ -49,11 +86,10 @@ class GrantQuery
      */
     public function usedItemIds(): array
     {
-        $ids = array_merge(
-            Finance::query()->whereNotNull('grant_item_id')->distinct()->pluck('grant_item_id')->all(),
-            FinanceGroup::query()->whereNotNull('grant_item_id')->distinct()->pluck('grant_item_id')->all(),
-            GrantProjectPlanItem::query()->distinct()->pluck('grant_item_id')->all()
-        );
+        $ids = [];
+        foreach ($this->itemUsageQueries() as $query) {
+            $ids = array_merge($ids, $query->distinct()->pluck('grant_item_id')->all());
+        }
 
         return array_values(array_unique(array_map('intval', $ids)));
     }

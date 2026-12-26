@@ -38,7 +38,16 @@ class RehearsalMaterialQuery
                 // und hätten eine Änderung an der Beziehung still überstimmt.
                 'assignedSongs.linkResources',
             ])
-            ->distinct()
+            // Ohne distinct(): project_users trägt den Primärschlüssel
+            // (project_id, user_id), je Projekt gibt es zu einer Person also
+            // höchstens eine Zeile und der JOIN kann nichts vervielfachen. Dieselbe
+            // Entscheidung wie in ProjectQuery::getAccessibleProjects(), wo dasselbe
+            // distinct() an demselben JOIN entfallen ist: Es deckte nichts ab, las
+            // sich aber so, als wären Doppelte möglich - und die beiden Abfragen
+            // sagten damit zwei verschiedene Dinge über dieselbe Tabelle. Dass es
+            // keine Doppelten gibt, hält
+            // RehearsalMaterialQueryFeatureTest::testEveryProjectAppearsExactlyOnce()
+            // fest.
             ->chronological()
             ->get();
     }
