@@ -11,11 +11,10 @@ use App\Models\EventType;
 use App\Models\User;
 use App\Util\PasswordHasher;
 use Carbon\Carbon;
-use Dotenv\Dotenv;
-use Illuminate\Database\Capsule\Manager as Capsule;
 use PHPUnit\Framework\TestCase;
 use Psr\Http\Message\ResponseInterface;
 use Slim\Psr7\Factory\ServerRequestFactory;
+use Tests\Unit\Bootstrap;
 
 /**
  * Die Terminseite als Terminplan: Mitglieder sehen einen schlanken Plan nach
@@ -30,44 +29,14 @@ class EventScheduleFeatureTest extends TestCase
     use TwigViewStubs;
     use BuildsControllers;
 
-    private static ?Capsule $capsule = null;
     private User $sessionUser;
-
-    public static function setUpBeforeClass(): void
-    {
-        parent::setUpBeforeClass();
-
-        if (self::$capsule !== null) {
-            return;
-        }
-
-        $envPath = dirname(__DIR__, 2) . '/.env';
-        if (file_exists($envPath)) {
-            Dotenv::createImmutable(dirname(__DIR__, 2))->safeLoad();
-        }
-
-        $capsule = new Capsule();
-        $capsule->addConnection([
-            'driver' => 'mysql',
-            'host' => $_ENV['DB_HOST'] ?? $_SERVER['DB_HOST'] ?? 'db',
-            'database' => $_ENV['DB_DATABASE'] ?? $_SERVER['DB_DATABASE'] ?? 'db',
-            'username' => $_ENV['DB_USERNAME'] ?? $_SERVER['DB_USERNAME'] ?? 'db',
-            'password' => $_ENV['DB_PASSWORD'] ?? $_SERVER['DB_PASSWORD'] ?? 'db',
-            'charset' => 'utf8mb4',
-            'collation' => 'utf8mb4_unicode_ci',
-            'prefix' => '',
-        ]);
-        $capsule->setAsGlobal();
-        $capsule->bootEloquent();
-
-        self::$capsule = $capsule;
-    }
 
     protected function setUp(): void
     {
         parent::setUp();
+        Bootstrap::setupTestDatabase();
 
-        self::$capsule?->connection()->beginTransaction();
+        Bootstrap::getCapsule()?->connection()->beginTransaction();
         Carbon::setTestNow(Carbon::parse('2026-10-12 10:00:00'));
 
         $this->sessionUser = User::create([
@@ -84,7 +53,7 @@ class EventScheduleFeatureTest extends TestCase
     protected function tearDown(): void
     {
         Carbon::setTestNow();
-        $connection = self::$capsule?->connection();
+        $connection = Bootstrap::getCapsule()?->connection();
         if ($connection !== null && $connection->transactionLevel() > 0) {
             $connection->rollBack();
         }

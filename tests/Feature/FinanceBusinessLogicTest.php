@@ -10,8 +10,6 @@ use App\Models\Finance;
 use App\Models\FinanceAccount;
 use App\Models\FinanceGroup;
 use App\Models\Setting;
-use Dotenv\Dotenv;
-use Illuminate\Database\Capsule\Manager as Capsule;
 use Monolog\Handler\TestHandler;
 use Monolog\Logger;
 use PHPUnit\Framework\TestCase;
@@ -21,6 +19,7 @@ use Slim\Psr7\Factory\StreamFactory;
 use Slim\Psr7\Response as SlimResponse;
 use Slim\Psr7\UploadedFile;
 use Slim\Views\Twig;
+use Tests\Unit\Bootstrap;
 
 /**
  * Behavioural coverage for FinanceController business logic fixes:
@@ -33,42 +32,11 @@ final class FinanceBusinessLogicTest extends TestCase
     use FinanceAccountFixture;
     use BuildsControllers;
 
-    private static ?Capsule $capsule = null;
-
-    public static function setUpBeforeClass(): void
-    {
-        parent::setUpBeforeClass();
-
-        if (self::$capsule !== null) {
-            return;
-        }
-
-        $envPath = dirname(__DIR__, 2) . '/.env';
-        if (file_exists($envPath)) {
-            Dotenv::createImmutable(dirname(__DIR__, 2))->safeLoad();
-        }
-
-        $capsule = new Capsule();
-        $capsule->addConnection([
-            'driver' => 'mysql',
-            'host' => $_ENV['DB_HOST'] ?? $_SERVER['DB_HOST'] ?? 'db',
-            'database' => $_ENV['DB_DATABASE'] ?? $_SERVER['DB_DATABASE'] ?? 'db',
-            'username' => $_ENV['DB_USERNAME'] ?? $_SERVER['DB_USERNAME'] ?? 'db',
-            'password' => $_ENV['DB_PASSWORD'] ?? $_SERVER['DB_PASSWORD'] ?? 'db',
-            'charset' => 'utf8mb4',
-            'collation' => 'utf8mb4_unicode_ci',
-            'prefix' => '',
-        ]);
-        $capsule->setAsGlobal();
-        $capsule->bootEloquent();
-
-        self::$capsule = $capsule;
-    }
-
     protected function setUp(): void
     {
         parent::setUp();
-        self::$capsule?->connection()->beginTransaction();
+        Bootstrap::setupTestDatabase();
+        Bootstrap::getCapsule()?->connection()->beginTransaction();
 
         // Ohne Bargeldkonto findet der Controller kein Ziel für die Buchung und bricht mit einer
         // Meldung ab, statt zu speichern. Auf einer frisch aufgesetzten Datenbank gibt es keins,
@@ -86,7 +54,7 @@ final class FinanceBusinessLogicTest extends TestCase
 
     protected function tearDown(): void
     {
-        $connection = self::$capsule?->connection();
+        $connection = Bootstrap::getCapsule()?->connection();
         if ($connection !== null && $connection->transactionLevel() > 0) {
             $connection->rollBack();
         }

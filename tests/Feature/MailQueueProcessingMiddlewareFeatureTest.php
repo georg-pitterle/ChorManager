@@ -8,8 +8,6 @@ use App\Middleware\MailQueueProcessingMiddleware;
 use App\Models\AppSetting;
 use App\Services\MailDeliveryService;
 use App\Util\AfterResponse;
-use Dotenv\Dotenv;
-use Illuminate\Database\Capsule\Manager as Capsule;
 use Illuminate\Database\QueryException;
 use Monolog\Handler\TestHandler;
 use Monolog\Logger;
@@ -20,6 +18,7 @@ use Psr\Http\Server\RequestHandlerInterface;
 use Psr\Log\NullLogger;
 use Slim\Psr7\Factory\ServerRequestFactory;
 use Slim\Psr7\Response;
+use Tests\Unit\Bootstrap;
 
 /**
  * Der Versand im Anfrageweg läuft erst, wenn die Antwort draußen ist.
@@ -33,49 +32,18 @@ final class MailQueueProcessingMiddlewareFeatureTest extends TestCase
 {
     private const MARKER_KEY = 'mailqueue_last_opportunistic_run_at';
 
-    private static ?Capsule $capsule = null;
-
-    public static function setUpBeforeClass(): void
-    {
-        parent::setUpBeforeClass();
-
-        if (self::$capsule !== null) {
-            return;
-        }
-
-        $envPath = dirname(__DIR__, 2) . '/.env';
-        if (file_exists($envPath)) {
-            Dotenv::createImmutable(dirname(__DIR__, 2))->safeLoad();
-        }
-
-        $capsule = new Capsule();
-        $capsule->addConnection([
-            'driver' => 'mysql',
-            'host' => $_ENV['DB_HOST'] ?? $_SERVER['DB_HOST'] ?? 'db',
-            'database' => $_ENV['DB_DATABASE'] ?? $_SERVER['DB_DATABASE'] ?? 'db',
-            'username' => $_ENV['DB_USERNAME'] ?? $_SERVER['DB_USERNAME'] ?? 'db',
-            'password' => $_ENV['DB_PASSWORD'] ?? $_SERVER['DB_PASSWORD'] ?? 'db',
-            'charset' => 'utf8mb4',
-            'collation' => 'utf8mb4_unicode_ci',
-            'prefix' => '',
-        ]);
-        $capsule->setAsGlobal();
-        $capsule->bootEloquent();
-
-        self::$capsule = $capsule;
-    }
-
     protected function setUp(): void
     {
         parent::setUp();
-        self::$capsule?->connection()->beginTransaction();
+        Bootstrap::setupTestDatabase();
+        Bootstrap::getCapsule()?->connection()->beginTransaction();
 
         AppSetting::query()->whereIn('setting_key', [self::MARKER_KEY, 'mailqueue_trigger_mode'])->delete();
     }
 
     protected function tearDown(): void
     {
-        $connection = self::$capsule?->connection();
+        $connection = Bootstrap::getCapsule()?->connection();
         if ($connection !== null && $connection->transactionLevel() > 0) {
             $connection->rollBack();
         }

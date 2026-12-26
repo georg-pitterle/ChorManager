@@ -7,19 +7,18 @@ namespace Tests\Feature;
 use App\Controllers\AttendanceController;
 use App\Controllers\EvaluationController;
 use App\Models\Attendance;
-use App\Util\ParticipantStateFingerprint;
 use App\Models\Event;
 use App\Models\Project;
 use App\Models\User;
 use App\Models\VoiceGroup;
 use App\Navigation\NavigationBuilder;
 use App\Navigation\NavigationContext;
+use App\Util\ParticipantStateFingerprint;
 use App\Util\PasswordHasher;
 use Carbon\Carbon;
-use Dotenv\Dotenv;
-use Illuminate\Database\Capsule\Manager as Capsule;
 use PHPUnit\Framework\TestCase;
 use Slim\Views\Twig;
+use Tests\Unit\Bootstrap;
 use Twig\Loader\FilesystemLoader;
 use Twig\TwigFunction;
 
@@ -38,49 +37,18 @@ class AttendanceRequiredFeatureTest extends TestCase
     use TwigViewStubs;
     use BuildsControllers;
 
-    private static ?Capsule $capsule = null;
-
-    public static function setUpBeforeClass(): void
-    {
-        parent::setUpBeforeClass();
-
-        if (self::$capsule !== null) {
-            return;
-        }
-
-        $envPath = dirname(__DIR__, 2) . '/.env';
-        if (file_exists($envPath)) {
-            Dotenv::createImmutable(dirname(__DIR__, 2))->safeLoad();
-        }
-
-        $capsule = new Capsule();
-        $capsule->addConnection([
-            'driver' => 'mysql',
-            'host' => $_ENV['DB_HOST'] ?? $_SERVER['DB_HOST'] ?? 'db',
-            'database' => $_ENV['DB_DATABASE'] ?? $_SERVER['DB_DATABASE'] ?? 'db',
-            'username' => $_ENV['DB_USERNAME'] ?? $_SERVER['DB_USERNAME'] ?? 'db',
-            'password' => $_ENV['DB_PASSWORD'] ?? $_SERVER['DB_PASSWORD'] ?? 'db',
-            'charset' => 'utf8mb4',
-            'collation' => 'utf8mb4_unicode_ci',
-            'prefix' => '',
-        ]);
-        $capsule->setAsGlobal();
-        $capsule->bootEloquent();
-
-        self::$capsule = $capsule;
-    }
-
     protected function setUp(): void
     {
         parent::setUp();
+        Bootstrap::setupTestDatabase();
         $_SESSION = [];
 
-        self::$capsule?->connection()->beginTransaction();
+        Bootstrap::getCapsule()?->connection()->beginTransaction();
     }
 
     protected function tearDown(): void
     {
-        $connection = self::$capsule?->connection();
+        $connection = Bootstrap::getCapsule()?->connection();
         if ($connection !== null && $connection->transactionLevel() > 0) {
             $connection->rollBack();
         }
@@ -185,7 +153,7 @@ class AttendanceRequiredFeatureTest extends TestCase
             'is_active' => true,
         ]);
 
-        self::$capsule?->table('user_voice_groups')->insert([
+        Bootstrap::getCapsule()?->table('user_voice_groups')->insert([
             ['user_id' => $inScope->id, 'voice_group_id' => $inGroup->id],
             ['user_id' => $outScope->id, 'voice_group_id' => $outGroup->id],
         ]);
@@ -299,7 +267,7 @@ class AttendanceRequiredFeatureTest extends TestCase
             'is_active' => true,
         ]);
 
-        self::$capsule?->table('project_users')->insert([
+        Bootstrap::getCapsule()?->table('project_users')->insert([
             'project_id' => $project->id,
             'user_id' => $member->id,
         ]);

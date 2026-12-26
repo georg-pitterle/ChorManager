@@ -10,8 +10,6 @@ use App\Models\MailDeliveryEvent;
 use App\Models\MailQueue;
 use App\Services\MailEventMapperService;
 use App\Services\Scaleway\SnsMessageVerifier;
-use Dotenv\Dotenv;
-use Illuminate\Database\Capsule\Manager as Capsule;
 use Monolog\Handler\TestHandler;
 use Monolog\Logger;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -23,6 +21,7 @@ use Slim\Psr7\Factory\ServerRequestFactory;
 use Slim\Psr7\Factory\StreamFactory;
 use Slim\Psr7\Response;
 use Tests\Support\SnsTestSigner;
+use Tests\Unit\Bootstrap;
 
 /**
  * Bounce- und Zustell-Rückmeldungen von Scaleway Transactional Email.
@@ -35,7 +34,6 @@ final class ScalewayWebhookFeatureTest extends TestCase
 {
     private const MESSAGE_ID = '<seed-scaleway-1@chor.example>';
 
-    private static ?Capsule $capsule = null;
     private static ?SnsTestSigner $signer = null;
     private string $workDir;
     private TestHandler $logs;
@@ -44,37 +42,13 @@ final class ScalewayWebhookFeatureTest extends TestCase
     {
         parent::setUpBeforeClass();
         self::$signer ??= new SnsTestSigner();
-
-        if (self::$capsule !== null) {
-            return;
-        }
-
-        $envPath = dirname(__DIR__, 2) . '/.env';
-        if (file_exists($envPath)) {
-            Dotenv::createImmutable(dirname(__DIR__, 2))->safeLoad();
-        }
-
-        $capsule = new Capsule();
-        $capsule->addConnection([
-            'driver' => 'mysql',
-            'host' => $_ENV['DB_HOST'] ?? $_SERVER['DB_HOST'] ?? 'db',
-            'database' => $_ENV['DB_DATABASE'] ?? $_SERVER['DB_DATABASE'] ?? 'db',
-            'username' => $_ENV['DB_USERNAME'] ?? $_SERVER['DB_USERNAME'] ?? 'db',
-            'password' => $_ENV['DB_PASSWORD'] ?? $_SERVER['DB_PASSWORD'] ?? 'db',
-            'charset' => 'utf8mb4',
-            'collation' => 'utf8mb4_unicode_ci',
-            'prefix' => '',
-        ]);
-        $capsule->setAsGlobal();
-        $capsule->bootEloquent();
-
-        self::$capsule = $capsule;
     }
 
     protected function setUp(): void
     {
         parent::setUp();
-        self::$capsule?->connection()->beginTransaction();
+        Bootstrap::setupTestDatabase();
+        Bootstrap::getCapsule()?->connection()->beginTransaction();
 
         $this->workDir = sys_get_temp_dir() . '/scaleway-webhook-test-' . bin2hex(random_bytes(6));
         mkdir($this->workDir);
@@ -84,7 +58,7 @@ final class ScalewayWebhookFeatureTest extends TestCase
 
     protected function tearDown(): void
     {
-        $connection = self::$capsule?->connection();
+        $connection = Bootstrap::getCapsule()?->connection();
         if ($connection !== null && $connection->transactionLevel() > 0) {
             $connection->rollBack();
         }

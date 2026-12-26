@@ -9,59 +9,27 @@ use App\Controllers\MailDeliveryWebhookController;
 use App\Models\MailDeliveryEvent;
 use App\Models\MailQueue;
 use App\Services\MailDeliveryService;
-use App\Services\MailEventMapperService;
 use App\Services\Mailer;
+use App\Services\MailEventMapperService;
 use App\Services\ProviderWebhookVerifier;
 use Carbon\Carbon;
-use Dotenv\Dotenv;
-use Illuminate\Database\Capsule\Manager as Capsule;
 use InvalidArgumentException;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\NullLogger;
 use Slim\Psr7\Factory\ServerRequestFactory;
 use Slim\Psr7\Factory\StreamFactory;
 use Slim\Psr7\Response;
+use Tests\Unit\Bootstrap;
 
 final class MailDeliveryLifecycleFeatureTest extends TestCase
 {
     use TestHttpHelpers;
 
-    private static ?Capsule $capsule = null;
-
-    public static function setUpBeforeClass(): void
-    {
-        parent::setUpBeforeClass();
-
-        if (self::$capsule !== null) {
-            return;
-        }
-
-        $envPath = dirname(__DIR__, 2) . '/.env';
-        if (file_exists($envPath)) {
-            Dotenv::createImmutable(dirname(__DIR__, 2))->safeLoad();
-        }
-
-        $capsule = new Capsule();
-        $capsule->addConnection([
-            'driver' => 'mysql',
-            'host' => $_ENV['DB_HOST'] ?? $_SERVER['DB_HOST'] ?? 'db',
-            'database' => $_ENV['DB_DATABASE'] ?? $_SERVER['DB_DATABASE'] ?? 'db',
-            'username' => $_ENV['DB_USERNAME'] ?? $_SERVER['DB_USERNAME'] ?? 'db',
-            'password' => $_ENV['DB_PASSWORD'] ?? $_SERVER['DB_PASSWORD'] ?? 'db',
-            'charset' => 'utf8mb4',
-            'collation' => 'utf8mb4_unicode_ci',
-            'prefix' => '',
-        ]);
-        $capsule->setAsGlobal();
-        $capsule->bootEloquent();
-
-        self::$capsule = $capsule;
-    }
-
     protected function setUp(): void
     {
         parent::setUp();
-        self::$capsule?->connection()->beginTransaction();
+        Bootstrap::setupTestDatabase();
+        Bootstrap::getCapsule()?->connection()->beginTransaction();
 
         // processDueEntries() queries mail_queue globally (MailQueue::dueSoon())
         // with no per-test scoping. Any pre-existing due row left over from outside
@@ -78,7 +46,7 @@ final class MailDeliveryLifecycleFeatureTest extends TestCase
 
     protected function tearDown(): void
     {
-        $connection = self::$capsule?->connection();
+        $connection = Bootstrap::getCapsule()?->connection();
         if ($connection !== null && $connection->transactionLevel() > 0) {
             $connection->rollBack();
         }
@@ -539,7 +507,7 @@ final class MailDeliveryLifecycleFeatureTest extends TestCase
         // steht auf true. Ein `$queue->update(['updated_at' => ...])` verwarf den Wert
         // deshalb und schrieb stattdessen die aktuelle Zeit - die Vorbedingung dieses
         // Tests kam nie zustande, und die Behauptung unten war von selbst wahr.
-        self::$capsule?->table('mail_queue')
+        Bootstrap::getCapsule()?->table('mail_queue')
             ->where('id', $queue->id)
             ->update(['updated_at' => $historicalUpdatedAt->format('Y-m-d H:i:s')]);
 

@@ -7,60 +7,29 @@ namespace Tests\Feature;
 use App\Controllers\SheetArchiveController;
 use App\Models\Song;
 use App\Services\SheetArchiveService;
-use Dotenv\Dotenv;
-use Illuminate\Database\Capsule\Manager as Capsule;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
+use Tests\Unit\Bootstrap;
 
 class SheetArchiveHttpTest extends TestCase
 {
     use TestHttpHelpers;
 
-    private static ?Capsule $capsule = null;
     private SheetArchiveController $controller;
     private Song $song;
-
-    public static function setUpBeforeClass(): void
-    {
-        parent::setUpBeforeClass();
-
-        if (self::$capsule !== null) {
-            return;
-        }
-
-        $envPath = dirname(__DIR__, 2) . '/.env';
-        if (file_exists($envPath)) {
-            Dotenv::createImmutable(dirname(__DIR__, 2))->safeLoad();
-        }
-
-        $capsule = new Capsule();
-        $capsule->addConnection([
-            'driver' => 'mysql',
-            'host' => $_ENV['DB_HOST'] ?? $_SERVER['DB_HOST'] ?? 'db',
-            'database' => $_ENV['DB_DATABASE'] ?? $_SERVER['DB_DATABASE'] ?? 'db',
-            'username' => $_ENV['DB_USERNAME'] ?? $_SERVER['DB_USERNAME'] ?? 'db',
-            'password' => $_ENV['DB_PASSWORD'] ?? $_SERVER['DB_PASSWORD'] ?? 'db',
-            'charset' => 'utf8mb4',
-            'collation' => 'utf8mb4_unicode_ci',
-            'prefix' => '',
-        ]);
-        $capsule->setAsGlobal();
-        $capsule->bootEloquent();
-
-        self::$capsule = $capsule;
-    }
 
     protected function setUp(): void
     {
         parent::setUp();
+        Bootstrap::setupTestDatabase();
 
         // Reset session
         $_SESSION = [];
 
         // Die Transaktion beginnt vor dem ersten Schreibzugriff. Stand sie weiter unten,
         // entstand der Song davor und überlebte den rollBack() in tearDown().
-        self::$capsule?->connection()->beginTransaction();
+        Bootstrap::getCapsule()?->connection()->beginTransaction();
 
         // Create test song
         $this->song = Song::create([
@@ -75,7 +44,7 @@ class SheetArchiveHttpTest extends TestCase
 
     protected function tearDown(): void
     {
-        $connection = self::$capsule?->connection();
+        $connection = Bootstrap::getCapsule()?->connection();
         if ($connection !== null && $connection->transactionLevel() > 0) {
             $connection->rollBack();
         }

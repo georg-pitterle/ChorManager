@@ -12,8 +12,8 @@ use App\Models\NewsletterRecipientSource;
 use App\Models\Project;
 use App\Models\User;
 use App\Services\HtmlSanitizer;
-use App\Services\MailQueueService;
 use App\Services\Mailer;
+use App\Services\MailQueueService;
 use App\Services\NameFormatterService;
 use App\Services\NewsletterAttachmentService;
 use App\Services\NewsletterMailRenderer;
@@ -21,11 +21,10 @@ use App\Services\NewsletterPlaceholderService;
 use App\Services\NewsletterRecipientService;
 use App\Services\NewsletterService;
 use App\Util\PasswordHasher;
-use Dotenv\Dotenv;
-use Illuminate\Database\Capsule\Manager as Capsule;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\NullLogger;
 use Slim\Views\Twig;
+use Tests\Unit\Bootstrap;
 
 /**
  * Behavioural coverage for the send flow: the audience is resolved fresh at
@@ -33,53 +32,22 @@ use Slim\Views\Twig;
  */
 final class NewsletterSendArchiveFeatureTest extends TestCase
 {
-    private static ?Capsule $capsule = null;
-
-    public static function setUpBeforeClass(): void
-    {
-        parent::setUpBeforeClass();
-
-        if (self::$capsule !== null) {
-            return;
-        }
-
-        $envPath = dirname(__DIR__, 2) . '/.env';
-        if (file_exists($envPath)) {
-            Dotenv::createImmutable(dirname(__DIR__, 2))->safeLoad();
-        }
-
-        $capsule = new Capsule();
-        $capsule->addConnection([
-            'driver' => 'mysql',
-            'host' => $_ENV['DB_HOST'] ?? $_SERVER['DB_HOST'] ?? 'db',
-            'database' => $_ENV['DB_DATABASE'] ?? $_SERVER['DB_DATABASE'] ?? 'db',
-            'username' => $_ENV['DB_USERNAME'] ?? $_SERVER['DB_USERNAME'] ?? 'db',
-            'password' => $_ENV['DB_PASSWORD'] ?? $_SERVER['DB_PASSWORD'] ?? 'db',
-            'charset' => 'utf8mb4',
-            'collation' => 'utf8mb4_unicode_ci',
-            'prefix' => '',
-        ]);
-        $capsule->setAsGlobal();
-        $capsule->bootEloquent();
-
-        self::$capsule = $capsule;
-    }
-
     protected function setUp(): void
     {
         parent::setUp();
+        Bootstrap::setupTestDatabase();
 
         // The send flow only enqueues mails; the actual provider is never hit
         // here. Disabling send keeps the queue worker (if triggered elsewhere)
         // from attempting real delivery.
         $_ENV['DISABLE_MAIL_SEND'] = $_SERVER['DISABLE_MAIL_SEND'] = 'true';
 
-        self::$capsule?->connection()->beginTransaction();
+        Bootstrap::getCapsule()?->connection()->beginTransaction();
     }
 
     protected function tearDown(): void
     {
-        $connection = self::$capsule?->connection();
+        $connection = Bootstrap::getCapsule()?->connection();
         if ($connection !== null && $connection->transactionLevel() > 0) {
             $connection->rollBack();
         }

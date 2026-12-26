@@ -8,9 +8,8 @@ use App\Models\Attendance;
 use App\Models\Event;
 use App\Models\User;
 use App\Util\PasswordHasher;
-use Dotenv\Dotenv;
-use Illuminate\Database\Capsule\Manager as Capsule;
 use PHPUnit\Framework\TestCase;
+use Tests\Unit\Bootstrap;
 
 /**
  * Ganztägige Termine ("Blocker", Uhrzeit folgt) und mehrtägige Termine
@@ -26,44 +25,14 @@ final class EventAllDayMultiDayFeatureTest extends TestCase
     private const SERIES_ERROR = 'Serientermine liegen immer an einem einzigen Tag. '
         . 'Für mehrere Tage bitte einen Einzeltermin anlegen.';
 
-    private static ?Capsule $capsule = null;
     private User $sessionUser;
-
-    public static function setUpBeforeClass(): void
-    {
-        parent::setUpBeforeClass();
-
-        if (self::$capsule !== null) {
-            return;
-        }
-
-        $envPath = dirname(__DIR__, 2) . '/.env';
-        if (file_exists($envPath)) {
-            Dotenv::createImmutable(dirname(__DIR__, 2))->safeLoad();
-        }
-
-        $capsule = new Capsule();
-        $capsule->addConnection([
-            'driver' => 'mysql',
-            'host' => $_ENV['DB_HOST'] ?? $_SERVER['DB_HOST'] ?? 'db',
-            'database' => $_ENV['DB_DATABASE'] ?? $_SERVER['DB_DATABASE'] ?? 'db',
-            'username' => $_ENV['DB_USERNAME'] ?? $_SERVER['DB_USERNAME'] ?? 'db',
-            'password' => $_ENV['DB_PASSWORD'] ?? $_SERVER['DB_PASSWORD'] ?? 'db',
-            'charset' => 'utf8mb4',
-            'collation' => 'utf8mb4_unicode_ci',
-            'prefix' => '',
-        ]);
-        $capsule->setAsGlobal();
-        $capsule->bootEloquent();
-
-        self::$capsule = $capsule;
-    }
 
     protected function setUp(): void
     {
         parent::setUp();
+        Bootstrap::setupTestDatabase();
 
-        self::$capsule?->connection()->beginTransaction();
+        Bootstrap::getCapsule()?->connection()->beginTransaction();
 
         $this->sessionUser = User::create([
             'email' => 'allday_' . bin2hex(random_bytes(6)) . '@example.test',
@@ -83,7 +52,7 @@ final class EventAllDayMultiDayFeatureTest extends TestCase
 
     protected function tearDown(): void
     {
-        $connection = self::$capsule?->connection();
+        $connection = Bootstrap::getCapsule()?->connection();
         if ($connection !== null && $connection->transactionLevel() > 0) {
             $connection->rollBack();
         }

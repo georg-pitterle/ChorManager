@@ -11,18 +11,17 @@ use App\Models\Project;
 use App\Models\User;
 use App\Navigation\NavigationBuilder;
 use App\Navigation\NavigationContext;
+use App\Queries\ProjectQuery;
 use App\Services\CalendarSubscriptionService;
 use App\Services\NameFormatterService;
 use App\Util\PasswordHasher;
 use Carbon\Carbon;
-use Dotenv\Dotenv;
-use Illuminate\Database\Capsule\Manager as Capsule;
+use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use PHPUnit\Framework\TestCase;
 use Slim\Views\Twig;
+use Tests\Unit\Bootstrap;
 use Twig\Loader\FilesystemLoader;
 use Twig\TwigFunction;
-use App\Queries\ProjectQuery;
-use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 
 class EventFeatureTest extends TestCase
 {
@@ -31,44 +30,14 @@ class EventFeatureTest extends TestCase
     use TwigViewStubs;
     use BuildsControllers;
 
-    private static ?Capsule $capsule = null;
     private User $sessionUser;
-
-    public static function setUpBeforeClass(): void
-    {
-        parent::setUpBeforeClass();
-
-        if (self::$capsule !== null) {
-            return;
-        }
-
-        $envPath = dirname(__DIR__, 2) . '/.env';
-        if (file_exists($envPath)) {
-            Dotenv::createImmutable(dirname(__DIR__, 2))->safeLoad();
-        }
-
-        $capsule = new Capsule();
-        $capsule->addConnection([
-            'driver' => 'mysql',
-            'host' => $_ENV['DB_HOST'] ?? $_SERVER['DB_HOST'] ?? 'db',
-            'database' => $_ENV['DB_DATABASE'] ?? $_SERVER['DB_DATABASE'] ?? 'db',
-            'username' => $_ENV['DB_USERNAME'] ?? $_SERVER['DB_USERNAME'] ?? 'db',
-            'password' => $_ENV['DB_PASSWORD'] ?? $_SERVER['DB_PASSWORD'] ?? 'db',
-            'charset' => 'utf8mb4',
-            'collation' => 'utf8mb4_unicode_ci',
-            'prefix' => '',
-        ]);
-        $capsule->setAsGlobal();
-        $capsule->bootEloquent();
-
-        self::$capsule = $capsule;
-    }
 
     protected function setUp(): void
     {
         parent::setUp();
+        Bootstrap::setupTestDatabase();
 
-        self::$capsule?->connection()->beginTransaction();
+        Bootstrap::getCapsule()?->connection()->beginTransaction();
 
         // Eigene Person statt der fest angenommenen Kennung 1: Auf einer frisch aufgesetzten
         // Datenbank gibt es diesen Datensatz nicht, und die Termin-Detailansicht antwortet dann
@@ -90,7 +59,7 @@ class EventFeatureTest extends TestCase
 
     protected function tearDown(): void
     {
-        $connection = self::$capsule?->connection();
+        $connection = Bootstrap::getCapsule()?->connection();
         if ($connection !== null && $connection->transactionLevel() > 0) {
             $connection->rollBack();
         }
@@ -308,7 +277,7 @@ class EventFeatureTest extends TestCase
             'is_active' => 1,
         ]);
 
-        self::$capsule?->table('project_users')->insert([
+        Bootstrap::getCapsule()?->table('project_users')->insert([
             'project_id' => $memberProject->id,
             'user_id' => $user->id,
         ]);
