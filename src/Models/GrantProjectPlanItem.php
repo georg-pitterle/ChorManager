@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /** Eine Zeile im Kostenplan eines Förderprojekts: Posten und geschätzter Betrag. */
 class GrantProjectPlanItem extends Model
@@ -25,14 +26,14 @@ class GrantProjectPlanItem extends Model
         'sort_order' => 'integer',
     ];
 
-    /** @return \Illuminate\Database\Eloquent\Relations\BelongsTo */
-    public function grantProject()
+    /** @return BelongsTo<GrantProject, $this> */
+    public function grantProject(): BelongsTo
     {
         return $this->belongsTo(GrantProject::class, 'grant_project_id', 'id');
     }
 
-    /** @return \Illuminate\Database\Eloquent\Relations\BelongsTo */
-    public function grantItem()
+    /** @return BelongsTo<GrantItem, $this> */
+    public function grantItem(): BelongsTo
     {
         return $this->belongsTo(GrantItem::class, 'grant_item_id', 'id');
     }

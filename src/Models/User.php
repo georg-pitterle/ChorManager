@@ -6,6 +6,9 @@ namespace App\Models;
 
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 
 class User extends Model
 {
@@ -199,8 +202,10 @@ class User extends Model
      * das Hierarchie-Level war daran überhaupt nicht zu erkennen.
      *
      * Die Spalten sind qualifiziert, weil die Beziehung über `user_roles` joint.
+     *
+     * @return BelongsToMany<Role, $this>
      */
-    public function roles()
+    public function roles(): BelongsToMany
     {
         return $this->belongsToMany(Role::class, 'user_roles', 'user_id', 'role_id')
             ->orderBy('roles.hierarchy_level', 'desc')
@@ -254,46 +259,54 @@ class User extends Model
         return false;
     }
 
-    public function projects()
+    /** @return BelongsToMany<Project, $this> */
+    public function projects(): BelongsToMany
     {
         return $this->belongsToMany(Project::class, 'project_users', 'user_id', 'project_id');
     }
 
-    public function voiceGroups()
+    /** @return BelongsToMany<VoiceGroup, $this> */
+    public function voiceGroups(): BelongsToMany
     {
         return $this->belongsToMany(VoiceGroup::class, 'user_voice_groups', 'user_id', 'voice_group_id')
             ->withPivot('sub_voice_id')
             ->orderBy('voice_groups.id');
     }
 
-    public function subVoices()
+    /** @return BelongsToMany<SubVoice, $this> */
+    public function subVoices(): BelongsToMany
     {
         return $this->belongsToMany(SubVoice::class, 'user_voice_groups', 'user_id', 'sub_voice_id')
             ->withPivot('voice_group_id')
             ->orderBy('sub_voices.name');
     }
 
-    public function attendances()
+    /** @return HasMany<Attendance, $this> */
+    public function attendances(): HasMany
     {
         return $this->hasMany(Attendance::class, 'user_id', 'id');
     }
 
-    public function eventRegistrations()
+    /** @return HasMany<EventRegistration, $this> */
+    public function eventRegistrations(): HasMany
     {
         return $this->hasMany(EventRegistration::class, 'user_id', 'id');
     }
 
-    public function newsletterRecipients()
+    /** @return HasMany<NewsletterRecipient, $this> */
+    public function newsletterRecipients(): HasMany
     {
         return $this->hasMany(NewsletterRecipient::class, 'user_id', 'id');
     }
 
-    public function tasks()
+    /** @return BelongsToMany<Task, $this> */
+    public function tasks(): BelongsToMany
     {
         return $this->belongsToMany(Task::class, 'task_assignees', 'user_id', 'task_id');
     }
 
-    public function comments()
+    /** @return HasMany<Comment, $this> */
+    public function comments(): HasMany
     {
         return $this->hasMany(Comment::class, 'user_id', 'id');
     }
@@ -301,15 +314,18 @@ class User extends Model
     /**
      * Was diese Person getan hat, das Neueste zuerst. `id` bricht den
      * Gleichstand aus demselben Grund wie bei `Task::activities()`.
+     *
+     * @return HasMany<Activity, $this>
      */
-    public function activities()
+    public function activities(): HasMany
     {
         return $this->hasMany(Activity::class, 'user_id', 'id')
             ->orderBy('created_at', 'desc')
             ->orderBy('id', 'desc');
     }
 
-    public function mailAccount()
+    /** @return HasOne<UserMailAccount, $this> */
+    public function mailAccount(): HasOne
     {
         return $this->hasOne(UserMailAccount::class, 'user_id', 'id');
     }

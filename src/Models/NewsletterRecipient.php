@@ -49,11 +49,13 @@ class NewsletterRecipient extends Model
         'status',
     ];
 
+    /** @return BelongsTo<Newsletter, $this> */
     public function newsletter(): BelongsTo
     {
         return $this->belongsTo(Newsletter::class, 'newsletter_id');
     }
 
+    /** @return BelongsTo<User, $this> */
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class, 'user_id');

@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class BudgetCategory extends Model
 {
@@ -53,16 +55,16 @@ class BudgetCategory extends Model
      * soll es behalten. Alphabetisch umsortieren kann die Tabelle in der
      * Oberfläche jeder selbst.
      *
-     * @return \Illuminate\Database\Eloquent\Relations\HasMany
+     * @return HasMany<BudgetItem, $this>
      */
-    public function items()
+    public function items(): HasMany
     {
         return $this->hasMany(BudgetItem::class, 'budget_category_id', 'id')
             ->orderBy('id');
     }
 
-    /** @return \Illuminate\Database\Eloquent\Relations\BelongsTo */
-    public function financeGroup()
+    /** @return BelongsTo<FinanceGroup, $this> */
+    public function financeGroup(): BelongsTo
     {
         return $this->belongsTo(FinanceGroup::class, 'finance_group_id', 'id');
     }

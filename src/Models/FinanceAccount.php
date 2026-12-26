@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class FinanceAccount extends Model
 {
@@ -46,7 +47,8 @@ class FinanceAccount extends Model
         'sort_order' => 'integer',
     ];
 
-    public function finances()
+    /** @return HasMany<Finance, $this> */
+    public function finances(): HasMany
     {
         return $this->hasMany(Finance::class, 'finance_account_id', 'id');
     }

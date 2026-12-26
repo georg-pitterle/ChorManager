@@ -42,21 +42,25 @@ class StoredFile extends Model
         'deleted_by' => 'integer',
     ];
 
+    /** @return BelongsTo<FileFolder, $this> */
     public function folder(): BelongsTo
     {
         return $this->belongsTo(FileFolder::class, 'folder_id')->withTrashed();
     }
 
+    /** @return HasMany<FileVersion, $this> */
     public function versions(): HasMany
     {
         return $this->hasMany(FileVersion::class, 'file_id')->orderByDesc('version_number');
     }
 
+    /** @return BelongsTo<FileVersion, $this> */
     public function currentVersion(): BelongsTo
     {
         return $this->belongsTo(FileVersion::class, 'current_version_id');
     }
 
+    /** @return BelongsTo<User, $this> */
     public function updater(): BelongsTo
     {
         return $this->belongsTo(User::class, 'updated_by');

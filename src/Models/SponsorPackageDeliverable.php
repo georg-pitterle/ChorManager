@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
  * Eine Leistung des Sponsors, die ein Paket vorsieht - die Vorlage, aus der
@@ -21,7 +22,8 @@ class SponsorPackageDeliverable extends Model
         'sort_order',
     ];
 
-    public function package()
+    /** @return BelongsTo<SponsorPackage, $this> */
+    public function package(): BelongsTo
     {
         return $this->belongsTo(SponsorPackage::class, 'package_id');
     }

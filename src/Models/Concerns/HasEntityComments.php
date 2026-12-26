@@ -35,6 +35,8 @@ trait HasEntityComments
      * Ausnahme. Ohne den zweiten Schlüssel wechselt ihre Reihenfolge zwischen
      * zwei Aufrufen. Alle Entitäten teilen sich mit `partials/comments.twig`
      * dieselbe Darstellung und dürfen nicht unterschiedlich herum stehen.
+     *
+     * @return HasMany<Comment, $this>
      */
     public function comments(): HasMany
     {

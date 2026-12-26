@@ -45,7 +45,7 @@ der Ablauf:
 
 | Berührt | Befehl |
 |---|---|
-| PHP in `src/` | `ddev composer phpcs` (bei Verstößen `phpcbf`, dann erneut) |
+| PHP in `src/` | `ddev composer phpcs` (bei Verstößen `phpcbf`, dann erneut) und `ddev composer phpstan` |
 | Templates | `ddev composer twigcs` und `ddev composer twig:eol` |
 | beliebiger Code | während der Arbeit `ddev php vendor/bin/phpunit --filter "<Muster>"`, einmal am Schluss `ddev composer test:parallel` (enthält `eol:check`) |
 | Schema | `ddev exec ./vendor/bin/phinx migrate` |

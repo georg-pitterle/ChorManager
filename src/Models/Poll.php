@@ -71,6 +71,7 @@ class Poll extends Model
         'created_by_user_id' => 'integer',
     ];
 
+    /** @return HasMany<PollOption, $this> */
     public function options(): HasMany
     {
         return $this->hasMany(PollOption::class, 'poll_id')->orderBy('sort_order')->orderBy('id');
@@ -81,11 +82,13 @@ class Poll extends Model
         return $this->answer_kind === self::KIND_TEXT;
     }
 
+    /** @return HasMany<PollTextAnswer, $this> */
     public function textAnswers(): HasMany
     {
         return $this->hasMany(PollTextAnswer::class, 'poll_id');
     }
 
+    /** @return HasMany<PollVote, $this> */
     public function votes(): HasMany
     {
         return $this->hasMany(PollVote::class, 'poll_id');
@@ -102,6 +105,8 @@ class Poll extends Model
      * über AudienceFilterService (PollAudienceService) - die Relation ist der
      * gemeinsame Zugang, den AudienceOwnerService mit `unsetRelation()`
      * voraussetzt.
+     *
+     * @return HasMany<AudienceFilter, $this>
      */
     public function audienceFilters(): HasMany
     {
@@ -109,6 +114,7 @@ class Poll extends Model
             ->orderBy('audience_filters.id');
     }
 
+    /** @return BelongsTo<User, $this> */
     public function creator(): BelongsTo
     {
         return $this->belongsTo(User::class, 'created_by_user_id');

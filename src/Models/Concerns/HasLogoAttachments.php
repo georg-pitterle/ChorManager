@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Models\Concerns;
 
+use App\Models\Attachment;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
@@ -19,6 +20,8 @@ trait HasLogoAttachments
     /**
      * Die Logo-Dateien, alphabetisch. Nur die Metadaten, wie bei
      * attachments(): den Inhalt holt, wer ihn ausliefert.
+     *
+     * @return HasMany<Attachment, $this>
      */
     public function logos(): HasMany
     {

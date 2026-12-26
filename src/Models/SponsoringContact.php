@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class SponsoringContact extends Model
 {
@@ -77,17 +78,20 @@ class SponsoringContact extends Model
         'created_at'     => 'datetime',
     ];
 
-    public function sponsor()
+    /** @return BelongsTo<Sponsor, $this> */
+    public function sponsor(): BelongsTo
     {
         return $this->belongsTo(Sponsor::class, 'sponsor_id');
     }
 
-    public function sponsorship()
+    /** @return BelongsTo<Sponsorship, $this> */
+    public function sponsorship(): BelongsTo
     {
         return $this->belongsTo(Sponsorship::class, 'sponsorship_id');
     }
 
-    public function user()
+    /** @return BelongsTo<User, $this> */
+    public function user(): BelongsTo
     {
         return $this->belongsTo(User::class, 'user_id');
     }

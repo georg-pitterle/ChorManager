@@ -111,21 +111,25 @@ class Newsletter extends Model
         'sent_at' => 'datetime',
     ];
 
+    /** @return BelongsTo<Project, $this> */
     public function project(): BelongsTo
     {
         return $this->belongsTo(Project::class, 'project_id');
     }
 
+    /** @return BelongsTo<User, $this> */
     public function createdBy(): BelongsTo
     {
         return $this->belongsTo(User::class, 'created_by');
     }
 
+    /** @return BelongsTo<User, $this> */
     public function lockedBy(): BelongsTo
     {
         return $this->belongsTo(User::class, 'locked_by');
     }
 
+    /** @return HasMany<NewsletterRecipient, $this> */
     public function recipients(): HasMany
     {
         return $this->hasMany(NewsletterRecipient::class, 'newsletter_id');
@@ -137,6 +141,8 @@ class Newsletter extends Model
      * Aufsteigend nach `id` - gleiche Begründung wie bei Event::audienceFilters():
      * Ohne die Sortierung steht die vorab geladene Zielgruppe anders herum als
      * die in HasAudienceConditionSets nachgeladene.
+     *
+     * @return HasMany<AudienceFilter, $this>
      */
     public function audienceFilters(): HasMany
     {
@@ -144,12 +150,17 @@ class Newsletter extends Model
             ->orderBy('audience_filters.id');
     }
 
-    /** Nur noch "Zielgruppe eines Termins" (event_attendees). */
+    /**
+     * Nur noch "Zielgruppe eines Termins" (event_attendees).
+     *
+     * @return HasMany<NewsletterRecipientSource, $this>
+     */
     public function recipientSources(): HasMany
     {
         return $this->hasMany(NewsletterRecipientSource::class, 'newsletter_id');
     }
 
+    /** @return HasMany<NewsletterArchive, $this> */
     public function archive(): HasMany
     {
         return $this->hasMany(NewsletterArchive::class, 'newsletter_id');

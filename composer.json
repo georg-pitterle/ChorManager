@@ -23,6 +23,8 @@
     },
     "require-dev": {
         "brianium/paratest": "^7.24",
+        "larastan/larastan": "^3.16",
+        "phpstan/phpstan": "^2.4",
         "phpunit/phpunit": "^13.0",
         "squizlabs/php_codesniffer": "^4.0",
         "vincentlanglet/twig-cs-fixer": "^4.0"
@@ -46,6 +48,14 @@
     "scripts": {
         "phpcs": "phpcs --standard=phpcs.xml",
         "phpcbf": "phpcbf --standard=phpcs.xml",
+        "phpstan": [
+            "@php tools/phpstan/dump_schema.php",
+            "phpstan analyse --memory-limit=2G --no-progress"
+        ],
+        "phpstan:baseline": [
+            "@php tools/phpstan/dump_schema.php",
+            "phpstan analyse --memory-limit=2G --no-progress --generate-baseline --allow-empty-baseline"
+        ],
         "twigcs": "twig-cs-fixer lint",
         "twigcbf": "twig-cs-fixer fix",
         "twig:eol": "php bin/check_lf.php templates twig",

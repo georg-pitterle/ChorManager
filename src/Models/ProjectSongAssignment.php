@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class ProjectSongAssignment extends Model
 {
@@ -27,12 +28,14 @@ class ProjectSongAssignment extends Model
         'created_at' => 'datetime',
     ];
 
-    public function song()
+    /** @return BelongsTo<Song, $this> */
+    public function song(): BelongsTo
     {
         return $this->belongsTo(Song::class, 'song_id', 'id');
     }
 
-    public function project()
+    /** @return BelongsTo<Project, $this> */
+    public function project(): BelongsTo
     {
         return $this->belongsTo(Project::class, 'project_id', 'id');
     }

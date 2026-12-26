@@ -61,6 +61,7 @@ class NewsletterTemplate extends Model
         'updated_at' => 'datetime',
     ];
 
+    /** @return BelongsTo<Project, $this> */
     public function project(): BelongsTo
     {
         return $this->belongsTo(Project::class, 'project_id');
@@ -72,6 +73,8 @@ class NewsletterTemplate extends Model
      * Aufsteigend nach `id` - gleiche Begründung wie bei Event::audienceFilters():
      * Ohne die Sortierung steht die vorab geladene Zielgruppe anders herum als
      * die in HasAudienceConditionSets nachgeladene.
+     *
+     * @return HasMany<AudienceFilter, $this>
      */
     public function audienceFilters(): HasMany
     {
@@ -79,12 +82,17 @@ class NewsletterTemplate extends Model
             ->orderBy('audience_filters.id');
     }
 
-    /** Nur noch "Zielgruppe eines Termins" (event_attendees). */
+    /**
+     * Nur noch "Zielgruppe eines Termins" (event_attendees).
+     *
+     * @return HasMany<NewsletterTemplateRecipientSource, $this>
+     */
     public function recipientSources(): HasMany
     {
         return $this->hasMany(NewsletterTemplateRecipientSource::class, 'template_id');
     }
 
+    /** @return BelongsTo<User, $this> */
     public function createdBy(): BelongsTo
     {
         return $this->belongsTo(User::class, 'created_by');

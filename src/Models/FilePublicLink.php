@@ -49,6 +49,7 @@ class FilePublicLink extends Model
         'last_used_at' => 'datetime',
     ];
 
+    /** @return BelongsTo<StoredFile, $this> */
     public function file(): BelongsTo
     {
         return $this->belongsTo(StoredFile::class, 'file_id');

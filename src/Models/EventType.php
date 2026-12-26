@@ -17,6 +17,7 @@ class EventType extends Model
         'is_highlighted' => 'boolean',
     ];
 
+    /** @return HasMany<Event, $this> */
     public function events(): HasMany
     {
         return $this->hasMany(Event::class);

@@ -8,6 +8,8 @@ use App\Models\Concerns\HasEntityAttachments;
 use App\Util\SponsorshipStatus;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
  * Der Weg mit einem Sponsor zu einem Projekt, von der ersten Anfrage bis zum
@@ -64,38 +66,46 @@ class Sponsorship extends Model
         'end_date'   => 'date',
     ];
 
-    public function sponsor()
+    /** @return BelongsTo<Sponsor, $this> */
+    public function sponsor(): BelongsTo
     {
         return $this->belongsTo(Sponsor::class, 'sponsor_id');
     }
 
-    public function project()
+    /** @return BelongsTo<Project, $this> */
+    public function project(): BelongsTo
     {
         return $this->belongsTo(Project::class, 'project_id');
     }
 
-    public function package()
+    /** @return BelongsTo<SponsorPackage, $this> */
+    public function package(): BelongsTo
     {
         return $this->belongsTo(SponsorPackage::class, 'package_id');
     }
 
-    public function assignedUser()
+    /** @return BelongsTo<User, $this> */
+    public function assignedUser(): BelongsTo
     {
         return $this->belongsTo(User::class, 'assigned_user_id');
     }
 
     /**
      * Die zugesagten Gegenleistungen, in der ausgehandelten Reihenfolge.
+     *
+     * @return HasMany<SponsorshipBenefit, $this>
      */
-    public function benefits()
+    public function benefits(): HasMany
     {
         return $this->hasMany(SponsorshipBenefit::class, 'sponsorship_id')->orderBy('sort_order')->orderBy('id');
     }
 
     /**
      * Was der Sponsor liefert, in der ausgehandelten Reihenfolge.
+     *
+     * @return HasMany<SponsorshipDeliverable, $this>
      */
-    public function deliverables()
+    public function deliverables(): HasMany
     {
         return $this->hasMany(SponsorshipDeliverable::class, 'sponsorship_id')->orderBy('sort_order')->orderBy('id');
     }
@@ -105,8 +115,10 @@ class Sponsorship extends Model
      * Reihenfolge wie bei `Sponsor::contacts()`, wo auch die Begründung steht.
      * Beide stehen auf derselben Seite untereinander und dürfen nicht
      * unterschiedlich herum sortiert sein.
+     *
+     * @return HasMany<SponsoringContact, $this>
      */
-    public function contacts()
+    public function contacts(): HasMany
     {
         return $this->hasMany(SponsoringContact::class, 'sponsorship_id')
             ->orderBy('contact_date', 'desc')

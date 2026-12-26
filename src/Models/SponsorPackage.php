@@ -6,6 +6,7 @@ namespace App\Models;
 
 use App\Util\SponsorPackageColor;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class SponsorPackage extends Model
 {
@@ -37,13 +38,16 @@ class SponsorPackage extends Model
     /**
      * Was das Paket an Gegenleistungen vorsieht - die Vorgabe für neue
      * Vereinbarungen mit diesem Paket.
+     *
+     * @return HasMany<SponsorPackageBenefit, $this>
      */
-    public function benefits()
+    public function benefits(): HasMany
     {
         return $this->hasMany(SponsorPackageBenefit::class, 'package_id')->orderBy('sort_order')->orderBy('id');
     }
 
-    public function deliverables()
+    /** @return HasMany<SponsorPackageDeliverable, $this> */
+    public function deliverables(): HasMany
     {
         return $this->hasMany(SponsorPackageDeliverable::class, 'package_id')->orderBy('sort_order')->orderBy('id');
     }
@@ -58,7 +62,8 @@ class SponsorPackage extends Model
         return SponsorPackageColor::badgeClass($this->color);
     }
 
-    public function sponsorships()
+    /** @return HasMany<Sponsorship, $this> */
+    public function sponsorships(): HasMany
     {
         return $this->hasMany(Sponsorship::class, 'package_id');
     }

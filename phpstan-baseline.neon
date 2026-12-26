@@ -1,0 +1,691 @@
+parameters:
+	ignoreErrors:
+		-
+			message: '#^Constant App\\Controllers\\AppSettingController\:\:ALLOWED_LOGO_MIME_TYPES is unused\.$#'
+			identifier: classConstant.unused
+			count: 1
+			path: src/Controllers/AppSettingController.php
+
+		-
+			message: '#^Constant App\\Controllers\\AppSettingController\:\:MAX_LOGO_SIZE is unused\.$#'
+			identifier: classConstant.unused
+			count: 1
+			path: src/Controllers/AppSettingController.php
+
+		-
+			message: '#^Access to an undefined property App\\Controllers\\AudiencePreviewController\:\:\$view\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Controllers/AudiencePreviewController.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>password" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: src/Controllers/AuthController.php
+
+		-
+			message: '#^Dead catch \- App\\Services\\BackupLimitReachedException is never thrown in the try block\.$#'
+			identifier: catch.neverThrown
+			count: 1
+			path: src/Controllers/BackupController.php
+
+		-
+			message: '#^Dead catch \- App\\Services\\BackupMigrationFailedException is never thrown in the try block\.$#'
+			identifier: catch.neverThrown
+			count: 1
+			path: src/Controllers/BackupController.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$registrations\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Controllers/DashboardController.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$starts_at\.$#'
+			identifier: property.notFound
+			count: 2
+			path: src/Controllers/DashboardController.php
+
+		-
+			message: '#^Call to an undefined method Illuminate\\Database\\Eloquent\\Model\:\:isRegistrationOpen\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: src/Controllers/DashboardController.php
+
+		-
+			message: '#^Method App\\Controllers\\DashboardController\:\:upcomingEvents\(\) should return list\<object\{event\: App\\Models\\Event, weekday\: string, relative_label\: string\|null, own_status\: string\|null, open\: bool\}\> but returns list\<object\{event\: Illuminate\\Database\\Eloquent\\Model, weekday\: string, relative_label\: string\|null, own_status\: mixed, open\: bool\}&stdClass\>\.$#'
+			identifier: return.type
+			count: 1
+			path: src/Controllers/DashboardController.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$id\.$#'
+			identifier: property.notFound
+			count: 4
+			path: src/Controllers/EvaluationController.php
+
+		-
+			message: '#^Parameter \#1 \$event of method App\\Controllers\\EvaluationController\:\:buildRegistrationRow\(\) expects App\\Models\\Event, Illuminate\\Database\\Eloquent\\Model given\.$#'
+			identifier: argument.type
+			count: 1
+			path: src/Controllers/EvaluationController.php
+
+		-
+			message: '#^Parameter \#1 \$events of method App\\Controllers\\EvaluationController\:\:eventIdsWithAttendanceColumn\(\) expects iterable\<App\\Models\\Event\>, Illuminate\\Database\\Eloquent\\Collection\<int, Illuminate\\Database\\Eloquent\\Model\> given\.$#'
+			identifier: argument.type
+			count: 1
+			path: src/Controllers/EvaluationController.php
+
+		-
+			message: '#^Parameter \#1 \$events of method App\\Services\\EventAudienceService\:\:eligibleUserIdsForEvents\(\) expects iterable\<App\\Models\\Event\>, Illuminate\\Database\\Eloquent\\Collection\<int, Illuminate\\Database\\Eloquent\\Model\> given\.$#'
+			identifier: argument.type
+			count: 1
+			path: src/Controllers/EvaluationController.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>name" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: src/Controllers/EvaluationController.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$audience_label\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Controllers/EventController.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$ends_at\.$#'
+			identifier: property.notFound
+			count: 3
+			path: src/Controllers/EventController.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$event_type_id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Controllers/EventController.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$id\.$#'
+			identifier: property.notFound
+			count: 5
+			path: src/Controllers/EventController.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$is_all_day\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Controllers/EventController.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$is_highlighted\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Controllers/EventController.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$is_past\.$#'
+			identifier: property.notFound
+			count: 2
+			path: src/Controllers/EventController.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$relative_label\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Controllers/EventController.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$series_id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Controllers/EventController.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$starts_at\.$#'
+			identifier: property.notFound
+			count: 6
+			path: src/Controllers/EventController.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$title\.$#'
+			identifier: property.notFound
+			count: 2
+			path: src/Controllers/EventController.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$type_color\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Controllers/EventController.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$type_name\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Controllers/EventController.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$weekday\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Controllers/EventController.php
+
+		-
+			message: '#^Call to an undefined method Illuminate\\Database\\Eloquent\\Builder\:\:forProject\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: src/Controllers/EventController.php
+
+		-
+			message: '#^Call to an undefined method Illuminate\\Database\\Eloquent\\Model\:\:audienceConditionSets\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: src/Controllers/EventController.php
+
+		-
+			message: '#^Call to an undefined method Illuminate\\Database\\Eloquent\\Model\:\:typeName\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: src/Controllers/EventController.php
+
+		-
+			message: '#^Offset ''location'' on array\{title\: mixed, event_type_id\: int\|null, location\: string, registration_enabled\: bool, attendance_required\: bool, is_all_day\: bool, starts_at\: string, ends_at\: string, \.\.\.\} on left side of \?\? always exists and is not nullable\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: src/Controllers/EventController.php
+
+		-
+			message: '#^Offset ''location'' on array\{title\: mixed, event_type_id\: int\|null, location\: string, registration_enabled\: bool, attendance_required\: bool, is_all_day\: bool\} on left side of \?\? always exists and is not nullable\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: src/Controllers/EventController.php
+
+		-
+			message: '#^Parameter \#1 \$callback of method Illuminate\\Database\\Eloquent\\Collection\<int,Illuminate\\Database\\Eloquent\\Model\>\:\:map\(\) contains unresolvable type\.$#'
+			identifier: argument.unresolvableType
+			count: 1
+			path: src/Controllers/EventController.php
+
+		-
+			message: '#^Property App\\Controllers\\EventController\:\:\$userQuery is never read, only written\.$#'
+			identifier: property.onlyWritten
+			count: 1
+			path: src/Controllers/EventController.php
+
+		-
+			message: '#^Method App\\Controllers\\FileBrowserController\:\:describeShares\(\) should return list\<array\{type\: string, reference_id\: int, level\: int, label\: string\}\> but returns list\<array\{level\: int, label\: string, conditions\: array\<string, list\<int\>\>, all\: bool, missing\: array\<string, list\<int\>\>\}\>\.$#'
+			identifier: return.type
+			count: 1
+			path: src/Controllers/FileBrowserController.php
+
+		-
+			message: '#^Method App\\Controllers\\FileBrowserController\:\:inheritedShares\(\) should return list\<array\{folder\: string, shares\: list\<array\{type\: string, reference_id\: int, level\: int, label\: string\}\>\}\> but returns list\<array\{folder\: string, shares\: list\<array\{level\: int, label\: string, conditions\: array\<string, list\<int\>\>, all\: bool, missing\: array\<string, list\<int\>\>\}\>\}\>\.$#'
+			identifier: return.type
+			count: 1
+			path: src/Controllers/FileBrowserController.php
+
+		-
+			message: '#^Parameter \#2 \$described of static method App\\Controllers\\FileBrowserController\:\:shareOptions\(\) expects list\<array\{conditions\: array\<string, list\<int\>\>\}\>, list\<array\{type\: string, reference_id\: int, level\: int, label\: string\}\> given\.$#'
+			identifier: argument.type
+			count: 1
+			path: src/Controllers/FileBrowserController.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\Finance\:\:\$max_d\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Controllers/FinanceController.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\Finance\:\:\$min_d\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Controllers/FinanceController.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$grantItem\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Controllers/FinanceController.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$grantProject\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Controllers/FinanceController.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$name\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Controllers/FinanceController.php
+
+		-
+			message: '#^Using nullsafe property access on non\-nullable type App\\Models\\Finance\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 2
+			path: src/Controllers/FinanceController.php
+
+		-
+			message: '#^Strict comparison using \!\=\= between Carbon\\CarbonImmutable\|null and false will always evaluate to true\.$#'
+			identifier: notIdentical.alwaysTrue
+			count: 1
+			path: src/Controllers/GrantController.php
+
+		-
+			message: '#^Dead catch \- Exception is never thrown in the try block\.$#'
+			identifier: catch.neverThrown
+			count: 1
+			path: src/Controllers/GrantItemController.php
+
+		-
+			message: '#^Dead catch \- Illuminate\\Database\\Eloquent\\ModelNotFoundException is never thrown in the try block\.$#'
+			identifier: catch.neverThrown
+			count: 2
+			path: src/Controllers/GrantItemController.php
+
+		-
+			message: '#^Dead catch \- Illuminate\\Database\\Eloquent\\ModelNotFoundException is never thrown in the try block\.$#'
+			identifier: catch.neverThrown
+			count: 2
+			path: src/Controllers/GrantProjectController.php
+
+		-
+			message: '#^Parameter \#1 \$project of method App\\Services\\Grants\\GrantSettlementService\:\:settle\(\) expects App\\Models\\GrantProject, Illuminate\\Database\\Eloquent\\Model given\.$#'
+			identifier: argument.type
+			count: 1
+			path: src/Controllers/GrantProjectController.php
+
+		-
+			message: '#^Method App\\Controllers\\NewsletterTemplateController\:\:jsonAudience\(\) should return array\{audience\: list\<array\<string, list\<int\>\>\>, event_ids\: list\<int\>\} but returns array\{audience\: list\<stdClass\>, event_ids\: list\<int\>\}\.$#'
+			identifier: return.type
+			count: 1
+			path: src/Controllers/NewsletterTemplateController.php
+
+		-
+			message: '#^Property App\\Controllers\\PasswordResetController\:\:\$mailer is never read, only written\.$#'
+			identifier: property.onlyWritten
+			count: 1
+			path: src/Controllers/PasswordResetController.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\User\:\:\$voice_group_ids\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Controllers/ProfileController.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\User\:\:\$voice_group_pivots\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Controllers/ProfileController.php
+
+		-
+			message: '#^Property App\\Models\\Project\:\:\$end_date \(Carbon\\Carbon\|null\) does not accept string\|null\.$#'
+			identifier: assign.propertyType
+			count: 2
+			path: src/Controllers/ProjectController.php
+
+		-
+			message: '#^Property App\\Models\\Project\:\:\$start_date \(Carbon\\Carbon\|null\) does not accept string\|null\.$#'
+			identifier: assign.propertyType
+			count: 2
+			path: src/Controllers/ProjectController.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Controllers/RegistrationController.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$registrations\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Controllers/RegistrationController.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$starts_at\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Controllers/RegistrationController.php
+
+		-
+			message: '#^Call to an undefined method Illuminate\\Database\\Eloquent\\Model\:\:isRegistrationOpen\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: src/Controllers/RegistrationController.php
+
+		-
+			message: '#^Parameter \#1 \$event of method App\\Controllers\\RegistrationController\:\:scheduleLabels\(\) expects App\\Models\\Event, Illuminate\\Database\\Eloquent\\Model given\.$#'
+			identifier: argument.type
+			count: 1
+			path: src/Controllers/RegistrationController.php
+
+		-
+			message: '#^Parameter \#1 \$events of method App\\Controllers\\RegistrationController\:\:statusCountsForEvents\(\) expects iterable\<App\\Models\\Event\>, Illuminate\\Database\\Eloquent\\Collection\<int, Illuminate\\Database\\Eloquent\\Model\> given\.$#'
+			identifier: argument.type
+			count: 1
+			path: src/Controllers/RegistrationController.php
+
+		-
+			message: '#^Parameter \#1 \$events of method App\\Services\\EventAudienceService\:\:eligibleUserIdsForEvents\(\) expects iterable\<App\\Models\\Event\>, Illuminate\\Database\\Eloquent\\Collection\<int, Illuminate\\Database\\Eloquent\\Model\> given\.$#'
+			identifier: argument.type
+			count: 1
+			path: src/Controllers/RegistrationController.php
+
+		-
+			message: '#^Offset ''can_manage_finances''\|''can_manage…'' on array\{can_manage_users\: 0\|1, can_manage_roles\: 0\|1, can_edit_users\: 0\|1, can_manage_attendance_all\: 0\|1, can_manage_events\: 0\|1, can_manage_project_members\: 0\|1, can_read_finances\: 0\|1, can_manage_finances\: 0\|1, \.\.\.\} on left side of \?\? always exists and is not nullable\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: src/Controllers/RoleController.php
+
+		-
+			message: '#^Method App\\Controllers\\SongLibraryController\:\:validateLinkResourcePayload\(\) should return array\{array\{title\: string, url\: string, description\: string\|null\}, string\|null\} but returns array\{array\{\}, ''Der Linktitel ist…''\}\.$#'
+			identifier: return.type
+			count: 1
+			path: src/Controllers/SongLibraryController.php
+
+		-
+			message: '#^Method App\\Controllers\\SongLibraryController\:\:validateLinkResourcePayload\(\) should return array\{array\{title\: string, url\: string, description\: string\|null\}, string\|null\} but returns array\{array\{\}, ''Die Link\-URL ist…''\}\.$#'
+			identifier: return.type
+			count: 1
+			path: src/Controllers/SongLibraryController.php
+
+		-
+			message: '#^Method App\\Controllers\\SongLibraryController\:\:validateLinkResourcePayload\(\) should return array\{array\{title\: string, url\: string, description\: string\|null\}, string\|null\} but returns array\{array\{\}, ''Link\-URLs müssen…''\}\.$#'
+			identifier: return.type
+			count: 1
+			path: src/Controllers/SongLibraryController.php
+
+		-
+			message: '#^Property App\\Controllers\\SongLibraryController\:\:\$logger is never read, only written\.$#'
+			identifier: property.onlyWritten
+			count: 1
+			path: src/Controllers/SongLibraryController.php
+
+		-
+			message: '#^Parameter \#1 \$relation of method App\\Controllers\\SponsorPackageController\:\:replaceLines\(\) expects Illuminate\\Database\\Eloquent\\Relations\\HasMany\<Illuminate\\Database\\Eloquent\\Model, App\\Models\\SponsorPackage\>, Illuminate\\Database\\Eloquent\\Relations\\HasMany\<App\\Models\\SponsorPackageBenefit, App\\Models\\SponsorPackage\> given\.$#'
+			identifier: argument.type
+			count: 2
+			path: src/Controllers/SponsorPackageController.php
+
+		-
+			message: '#^Parameter \#1 \$relation of method App\\Controllers\\SponsorPackageController\:\:replaceLines\(\) expects Illuminate\\Database\\Eloquent\\Relations\\HasMany\<Illuminate\\Database\\Eloquent\\Model, App\\Models\\SponsorPackage\>, Illuminate\\Database\\Eloquent\\Relations\\HasMany\<App\\Models\\SponsorPackageDeliverable, App\\Models\\SponsorPackage\> given\.$#'
+			identifier: argument.type
+			count: 2
+			path: src/Controllers/SponsorPackageController.php
+
+		-
+			message: '#^Using nullsafe method call on non\-nullable type mixed\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: src/Controllers/SponsoringContactController.php
+
+		-
+			message: '#^Parameter \#1 \$relation of method App\\Persistence\\SponsorshipPersistence\:\:syncLines\(\) expects Illuminate\\Database\\Eloquent\\Relations\\HasMany\<Illuminate\\Database\\Eloquent\\Model, App\\Models\\Sponsorship\>, Illuminate\\Database\\Eloquent\\Relations\\HasMany\<App\\Models\\SponsorshipBenefit, App\\Models\\Sponsorship\> given\.$#'
+			identifier: argument.type
+			count: 2
+			path: src/Controllers/SponsorshipController.php
+
+		-
+			message: '#^Parameter \#1 \$relation of method App\\Persistence\\SponsorshipPersistence\:\:syncLines\(\) expects Illuminate\\Database\\Eloquent\\Relations\\HasMany\<Illuminate\\Database\\Eloquent\\Model, App\\Models\\Sponsorship\>, Illuminate\\Database\\Eloquent\\Relations\\HasMany\<App\\Models\\SponsorshipDeliverable, App\\Models\\Sponsorship\> given\.$#'
+			identifier: argument.type
+			count: 2
+			path: src/Controllers/SponsorshipController.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>needs_logo_online" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: src/Controllers/SponsorshipController.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>needs_logo_print" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: src/Controllers/SponsorshipController.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\User\:\:\$project_count\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Controllers/UserController.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\User\:\:\$project_ids\.$#'
+			identifier: property.notFound
+			count: 2
+			path: src/Controllers/UserController.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\User\:\:\$voice_group_ids\.$#'
+			identifier: property.notFound
+			count: 2
+			path: src/Controllers/UserController.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\User\:\:\$voice_group_pivots\.$#'
+			identifier: property.notFound
+			count: 2
+			path: src/Controllers/UserController.php
+
+		-
+			message: '#^Variable \$subVoices on left side of \?\? always exists and is not nullable\.$#'
+			identifier: nullCoalesce.variable
+			count: 2
+			path: src/Controllers/UserController.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>canEdit" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: src/Controllers/WopiController.php
+
+		-
+			message: '#^Method App\\Queries\\GrantQuery\:\:itemUsageQueries\(\) should return list\<Illuminate\\Database\\Eloquent\\Builder\<Illuminate\\Database\\Eloquent\\Model\>\> but returns array\{Illuminate\\Database\\Eloquent\\Builder\<App\\Models\\Finance\>, Illuminate\\Database\\Eloquent\\Builder\<App\\Models\\FinanceGroup\>, Illuminate\\Database\\Eloquent\\Builder\<App\\Models\\GrantProjectPlanItem\>\}\.$#'
+			identifier: return.type
+			count: 1
+			path: src/Queries/GrantQuery.php
+
+		-
+			message: '#^Method App\\Services\\CalendarFeedService\:\:visibleEvents\(\) should return Illuminate\\Support\\Collection\<int, App\\Models\\Event\> but returns Illuminate\\Database\\Eloquent\\Collection\<int, Illuminate\\Database\\Eloquent\\Model\>\.$#'
+			identifier: return.type
+			count: 1
+			path: src/Services/CalendarFeedService.php
+
+		-
+			message: '#^Access to constant START_ITEMS on an unknown class CreateGrantTables\.$#'
+			identifier: class.notFound
+			count: 1
+			path: src/Services/DevSeedService.php
+
+		-
+			message: '#^Match expression does not handle remaining value\: string$#'
+			identifier: match.unhandled
+			count: 1
+			path: src/Services/DevSeedService.php
+
+		-
+			message: '#^Offset mixed on non\-empty\-array\<non\-empty\-list\> on left side of \?\? always exists and is not nullable\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: src/Services/DevSeedService.php
+
+		-
+			message: '#^Property App\\Models\\Event\:\:\$registration_deadline \(Carbon\\Carbon\|null\) does not accept string\.$#'
+			identifier: assign.propertyType
+			count: 3
+			path: src/Services/DevSeedService.php
+
+		-
+			message: '#^Property App\\Models\\OidcAuthCode\:\:\$used_at \(Carbon\\Carbon\|null\) does not accept string\.$#'
+			identifier: assign.propertyType
+			count: 1
+			path: src/Services/DevSeedService.php
+
+		-
+			message: '#^Property App\\Models\\OidcClient\:\:\$created_at \(Carbon\\Carbon\) does not accept string\.$#'
+			identifier: assign.propertyType
+			count: 1
+			path: src/Services/DevSeedService.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>id" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 2
+			path: src/Services/DevSeedService.php
+
+		-
+			message: '#^Property App\\Services\\Files\\FileTrashService\:\:\$storages is never read, only written\.$#'
+			identifier: property.onlyWritten
+			count: 1
+			path: src/Services/Files/FileTrashService.php
+
+		-
+			message: '#^Method App\\Services\\Files\\LocalFileStorage\:\:localPath\(\) never returns null so it can be removed from the return type\.$#'
+			identifier: return.unusedType
+			count: 1
+			path: src/Services/Files/LocalFileStorage.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\Finance\:\:\$account_id\.$#'
+			identifier: property.notFound
+			count: 3
+			path: src/Services/FinanceAccountService.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\Finance\:\:\$bookings\.$#'
+			identifier: property.notFound
+			count: 2
+			path: src/Services/FinanceAccountService.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\Finance\:\:\$first_payment\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Services/FinanceAccountService.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\Finance\:\:\$total\.$#'
+			identifier: property.notFound
+			count: 2
+			path: src/Services/FinanceAccountService.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>name" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: src/Services/FinanceJournalService.php
+
+		-
+			message: '#^Offset ''timed_out'' on array\{timed_out\: bool, blocked\: bool, eof\: bool, unread_bytes\: int, stream_type\: string, wrapper_type\: string, wrapper_data\: mixed, mode\: string, \.\.\.\} on left side of \?\? always exists and is not nullable\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: src/Services/MailBadgeService.php
+
+		-
+			message: '#^Offset ''unread_bytes'' on array\{timed_out\: bool, blocked\: bool, eof\: bool, unread_bytes\: int, stream_type\: string, wrapper_type\: string, wrapper_data\: mixed, mode\: string, \.\.\.\} on left side of \?\? always exists and is not nullable\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: src/Services/MailBadgeService.php
+
+		-
+			message: '#^Property App\\Services\\NewsletterService\:\:\$mailer is never read, only written\.$#'
+			identifier: property.onlyWritten
+			count: 1
+			path: src/Services/NewsletterService.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>office_saved_at" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: src/Services/Office/WopiTimestamp.php
+
+		-
+			message: '#^Property App\\Models\\OidcAuthCode\:\:\$used_at \(Carbon\\Carbon\|null\) does not accept string\.$#'
+			identifier: assign.propertyType
+			count: 1
+			path: src/Services/Oidc/AuthorizationCodeService.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$registrations\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Services/PendingRegistrationSummaryService.php
+
+		-
+			message: '#^Parameter \#1 \$callback of method Illuminate\\Support\\Collection\<int,Illuminate\\Database\\Eloquent\\Model\>\:\:filter\(\) expects \(callable\(Illuminate\\Database\\Eloquent\\Model, int\)\: bool\)\|null, Closure\(App\\Models\\Event\)\: bool given\.$#'
+			identifier: argument.type
+			count: 1
+			path: src/Services/PendingRegistrationSummaryService.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>title" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 2
+			path: src/Services/Programs/ProgramPdfService.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>is_all_day" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: src/Services/Programs/ProgramTimeline.php
+
+		-
+			message: '#^Property App\\Models\\RememberLogin\:\:\$last_used_at \(Carbon\\Carbon\|null\) does not accept string\.$#'
+			identifier: assign.propertyType
+			count: 1
+			path: src/Services/RememberLoginService.php
+
+		-
+			message: '#^Offset ''samesite'' on array\{lifetime\: int\<0, max\>, path\: non\-falsy\-string, domain\: string, secure\: bool, httponly\: bool, samesite\: ''Lax''\|''lax''\|''None''\|''none''\|''Strict''\|''strict'', partitioned\: bool\} on left side of \?\? always exists and is not nullable\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: src/Services/SessionAuthService.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\VoiceGroupListEntry\:\:\$checked\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Services/VoiceGroupListRows.php
+
+		-
+			message: '#^Property App\\Models\\WebdavAccessToken\:\:\$last_used_at \(Carbon\\Carbon\|null\) does not accept string\.$#'
+			identifier: assign.propertyType
+			count: 1
+			path: src/Services/WebdavAccessService.php
+
+		-
+			message: '#^Parameter \#1 \$array \(list\<\(int\|string\)\>\) of array_values is already a list, call has no effect\.$#'
+			identifier: arrayValues.list
+			count: 1
+			path: src/Util/EventSeriesInput.php
+
+		-
+			message: '#^Method App\\Util\\OpportunisticRunGate\:\:tryClaim\(\) never assigns null to &\$readValues so it can be removed from the by\-ref type\.$#'
+			identifier: parameterByRef.unusedType
+			count: 1
+			path: src/Util/OpportunisticRunGate.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$note\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Util/ParticipantStateFingerprint.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$status\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Util/ParticipantStateFingerprint.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$user_id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Util/ParticipantStateFingerprint.php

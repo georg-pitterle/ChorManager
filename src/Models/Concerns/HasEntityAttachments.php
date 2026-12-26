@@ -27,6 +27,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  */
 trait HasEntityAttachments
 {
+    /** @return HasMany<Attachment, $this> */
     public function attachments(): HasMany
     {
         return $this->attachmentsOfType(static::ENTITY_TYPE);
@@ -36,6 +37,8 @@ trait HasEntityAttachments
      * Die Anhänge unter einem bestimmten entity_type. Der Sponsor führt seine
      * Logo-Dateien unter einem eigenen Typ (HasLogoAttachments) und braucht
      * dieselbe Beziehung ein zweites Mal - ohne sie abzuschreiben.
+     *
+     * @return HasMany<Attachment, $this>
      */
     protected function attachmentsOfType(string $entityType): HasMany
     {

@@ -33,16 +33,19 @@ class VoiceGroupList extends Model
         'archived_at' => 'datetime',
     ];
 
+    /** @return HasMany<VoiceGroupListColumn, $this> */
     public function columns(): HasMany
     {
         return $this->hasMany(VoiceGroupListColumn::class, 'list_id')->orderBy('sort_order')->orderBy('id');
     }
 
+    /** @return BelongsTo<VoiceGroup, $this> */
     public function voiceGroup(): BelongsTo
     {
         return $this->belongsTo(VoiceGroup::class, 'voice_group_id');
     }
 
+    /** @return BelongsTo<Project, $this> */
     public function project(): BelongsTo
     {
         return $this->belongsTo(Project::class, 'project_id');

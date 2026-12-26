@@ -7,6 +7,7 @@ namespace App\Models;
 use App\Util\NotificationChannel;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
  * Die abweichende Entscheidung einer Person zu einem Benachrichtigungs-Anlass,
@@ -125,7 +126,8 @@ class UserNotificationSetting extends Model
         return $query;
     }
 
-    public function user()
+    /** @return BelongsTo<User, $this> */
+    public function user(): BelongsTo
     {
         return $this->belongsTo(User::class, 'user_id');
     }

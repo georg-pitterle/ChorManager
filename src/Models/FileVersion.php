@@ -39,11 +39,13 @@ class FileVersion extends Model
         'office_saved_at' => 'datetime',
     ];
 
+    /** @return BelongsTo<StoredFile, $this> */
     public function file(): BelongsTo
     {
         return $this->belongsTo(StoredFile::class, 'file_id')->withTrashed();
     }
 
+    /** @return BelongsTo<User, $this> */
     public function uploader(): BelongsTo
     {
         return $this->belongsTo(User::class, 'uploaded_by');

@@ -138,7 +138,7 @@ mit `npm install <paket>@<neu>` (exakt gepinnte mit `--save-exact`).
 
 | Geändert | Beleg |
 |---|---|
-| Composer oder npm | `ddev composer test:parallel`, `npm run test:js`, `ddev composer phpcs` |
+| Composer oder npm | `ddev composer test:parallel`, `npm run test:js`, `ddev composer phpcs`, `ddev composer phpstan` |
 | npm-Frontend-Pakete | `ddev composer copy-assets` läuft fehlerfrei (sonst fehlt eine Datei in `public/vendor/`) |
 | `Dockerfile` / `Dockerfile.web` / `dist/webmail/Dockerfile` | das betroffene Image lokal bauen: `docker build -t chormanager-app:check .`, `docker build -f Dockerfile.web --build-arg APP_IMAGE=chormanager-app:check .`, `docker build dist/webmail`. Nur so ist belegt, dass das neue Basis-Image mit den `apk`-Paketen und Extensions noch baut. Der Deploy baut zusätzlich arm64 — bei neuem Basis-Tag mit `docker buildx imagetools inspect <image>` prüfen, dass es `linux/arm64` gibt. |
 | `.ddev/config.yaml` oder `.ddev/docker-compose.*.yaml` | `ddev restart` und danach die Suite erneut |

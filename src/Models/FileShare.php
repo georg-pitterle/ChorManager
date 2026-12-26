@@ -44,11 +44,13 @@ class FileShare extends Model
         'created_by' => 'integer',
     ];
 
+    /** @return HasOne<AudienceFilter, $this> */
     public function filter(): HasOne
     {
         return $this->hasOne(AudienceFilter::class, 'file_share_id');
     }
 
+    /** @return BelongsTo<StoredFile, $this> */
     public function file(): BelongsTo
     {
         return $this->belongsTo(StoredFile::class, 'file_id');

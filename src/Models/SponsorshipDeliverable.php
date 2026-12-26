@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
  * Eine Leistung, die der Sponsor in einer Vereinbarung zugesagt hat - Banner,
@@ -27,12 +28,14 @@ class SponsorshipDeliverable extends Model
         'received_at' => 'date',
     ];
 
-    public function sponsorship()
+    /** @return BelongsTo<Sponsorship, $this> */
+    public function sponsorship(): BelongsTo
     {
         return $this->belongsTo(Sponsorship::class, 'sponsorship_id');
     }
 
-    public function receivedBy()
+    /** @return BelongsTo<User, $this> */
+    public function receivedBy(): BelongsTo
     {
         return $this->belongsTo(User::class, 'received_by_user_id');
     }

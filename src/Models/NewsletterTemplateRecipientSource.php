@@ -40,6 +40,7 @@ class NewsletterTemplateRecipientSource extends Model
         'reference_id' => 'integer',
     ];
 
+    /** @return BelongsTo<NewsletterTemplate, $this> */
     public function template(): BelongsTo
     {
         return $this->belongsTo(NewsletterTemplate::class, 'template_id');

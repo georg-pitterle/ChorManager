@@ -68,27 +68,33 @@ class FileFolder extends Model
      * `FileFolderShare::folder()` bleiben ohne `withTrashed()`, denn eine
      * Freigabe auf ein gelöschtes Ziel soll leer bleiben und nicht in den
      * Papierkorb führen.
+     *
+     * @return BelongsTo<self, $this>
      */
     public function parent(): BelongsTo
     {
         return $this->belongsTo(self::class, 'parent_id')->withTrashed();
     }
 
+    /** @return HasMany<self, $this> */
     public function children(): HasMany
     {
         return $this->hasMany(self::class, 'parent_id');
     }
 
+    /** @return HasMany<StoredFile, $this> */
     public function files(): HasMany
     {
         return $this->hasMany(StoredFile::class, 'folder_id');
     }
 
+    /** @return HasMany<FileFolderShare, $this> */
     public function shares(): HasMany
     {
         return $this->hasMany(FileFolderShare::class, 'folder_id');
     }
 
+    /** @return BelongsTo<User, $this> */
     public function creator(): BelongsTo
     {
         return $this->belongsTo(User::class, 'created_by');

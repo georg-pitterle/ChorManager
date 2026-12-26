@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 
 class Category extends Model
 {
@@ -16,7 +17,8 @@ class Category extends Model
         'sort_order',
     ];
 
-    public function songs()
+    /** @return BelongsToMany<Song, $this> */
+    public function songs(): BelongsToMany
     {
         return $this->belongsToMany(Song::class, 'song_category_assignments', 'repertoire_category_id', 'song_id');
     }

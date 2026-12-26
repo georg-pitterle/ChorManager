@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Project extends Model
 {
@@ -71,7 +73,8 @@ class Project extends Model
             ->orderBy('projects.name');
     }
 
-    public function users()
+    /** @return BelongsToMany<User, $this> */
+    public function users(): BelongsToMany
     {
         return $this->belongsToMany(User::class, 'project_users', 'project_id', 'user_id');
     }
@@ -97,8 +100,10 @@ class Project extends Model
      * Lieder des Projekts. Die Zuordnung läuft ausschließlich über
      * project_song_assignments; `songs.project_id` gibt es seit
      * 20260421120000_drop_songs_project_id nicht mehr.
+     *
+     * @return BelongsToMany<Song, $this>
      */
-    public function assignedSongs()
+    public function assignedSongs(): BelongsToMany
     {
         return $this->belongsToMany(
             Song::class,
@@ -108,7 +113,8 @@ class Project extends Model
         )->withPivot('note', 'created_at');
     }
 
-    public function tasks()
+    /** @return HasMany<Task, $this> */
+    public function tasks(): HasMany
     {
         return $this->hasMany(Task::class, 'project_id', 'id');
     }

@@ -34,11 +34,13 @@ class VoiceGroupListColumn extends Model
         'sort_order' => 'integer',
     ];
 
+    /** @return BelongsTo<VoiceGroupList, $this> */
     public function list(): BelongsTo
     {
         return $this->belongsTo(VoiceGroupList::class, 'list_id');
     }
 
+    /** @return HasMany<VoiceGroupListEntry, $this> */
     public function entries(): HasMany
     {
         return $this->hasMany(VoiceGroupListEntry::class, 'column_id');

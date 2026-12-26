@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class SponsorCategory extends Model
 {
@@ -33,7 +34,8 @@ class SponsorCategory extends Model
         'name',
     ];
 
-    public function sponsors()
+    /** @return HasMany<Sponsor, $this> */
+    public function sponsors(): HasMany
     {
         return $this->hasMany(Sponsor::class, 'category_id');
     }

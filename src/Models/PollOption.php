@@ -21,6 +21,7 @@ class PollOption extends Model
         'sort_order' => 'integer',
     ];
 
+    /** @return BelongsTo<Poll, $this> */
     public function poll(): BelongsTo
     {
         return $this->belongsTo(Poll::class, 'poll_id');

@@ -21,7 +21,7 @@ The exception covers only that case and only under these conditions:
   landing. A push is not implied by "commit auf main".
 - Push only `git push origin main`. No force in any form, no push of a branch nobody
   asked for, no push while any check is red or unrun.
-- The same green state as below: tests, `ddev composer phpcs` and - for Twig changes -
+- The same green state as below: tests, `ddev composer phpcs`, `ddev composer phpstan` and - for Twig changes -
   `ddev composer twigcs` must have run and passed.
 - Report what was pushed: branch, commits, and what verified them.
 
@@ -49,7 +49,7 @@ conditions:
 - Push only commits the run or its follow-up created. Never push unrelated local work.
 - Never force-push and never rewrite published history (`--force`, `--force-with-lease`,
   amend or rebase of pushed commits stay forbidden on every branch).
-- Push only a green state: the relevant automated tests, `ddev composer phpcs` and - for
+- Push only a green state: the relevant automated tests, `ddev composer phpcs`, `ddev composer phpstan` and - for
   Twig changes - `ddev composer twigcs` must have run and passed beforehand.
 - Fixes that are **still** waiting on a decision by the developer are not pushed. They
   belong in the report, not in `main`. What the developer has already decided is no longer

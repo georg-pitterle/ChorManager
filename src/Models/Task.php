@@ -7,6 +7,9 @@ namespace App\Models;
 use App\Models\Concerns\HasEntityAttachments;
 use App\Models\Concerns\HasEntityComments;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Task extends Model
 {
@@ -193,7 +196,8 @@ class Task extends Model
         'updated_at' => 'datetime',
     ];
 
-    public function project()
+    /** @return BelongsTo<Project, $this> */
+    public function project(): BelongsTo
     {
         return $this->belongsTo(Project::class, 'project_id');
     }
@@ -218,8 +222,10 @@ class Task extends Model
      * joint. Die Sortierspalte der Listenansicht bleibt davon unberührt: Sie
      * nimmt den alphabetisch ersten angezeigten Namen und hängt nicht an der
      * Reihenfolge, in der die Namen dastehen.
+     *
+     * @return BelongsToMany<User, $this>
      */
-    public function assignees()
+    public function assignees(): BelongsToMany
     {
         return $this->belongsToMany(User::class, 'task_assignees', 'task_id', 'user_id')
             ->orderBy('users.last_name')
@@ -227,7 +233,8 @@ class Task extends Model
             ->orderBy('users.id');
     }
 
-    public function createdBy()
+    /** @return BelongsTo<User, $this> */
+    public function createdBy(): BelongsTo
     {
         return $this->belongsTo(User::class, 'created_by');
     }
@@ -243,8 +250,10 @@ class Task extends Model
      * Einfügereihenfolge zurück - also schon entgegen der zugesicherten -, und
      * `|reverse` stellte sie dann endgültig verkehrt in den Verlauf: "Status
      * geändert" vor "Aufgabe erstellt".
+     *
+     * @return HasMany<Activity, $this>
      */
-    public function activities()
+    public function activities(): HasMany
     {
         return $this->hasMany(Activity::class, 'entity_id')
             ->where('entity_type', self::ENTITY_TYPE)

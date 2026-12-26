@@ -35,16 +35,19 @@ class Program extends Model
         'created_by_user_id' => 'integer',
     ];
 
+    /** @return BelongsTo<Event, $this> */
     public function event(): BelongsTo
     {
         return $this->belongsTo(Event::class, 'event_id');
     }
 
+    /** @return BelongsTo<Project, $this> */
     public function project(): BelongsTo
     {
         return $this->belongsTo(Project::class, 'project_id');
     }
 
+    /** @return HasMany<ProgramItem, $this> */
     public function items(): HasMany
     {
         return $this->hasMany(ProgramItem::class, 'program_id')->orderBy('position')->orderBy('id');

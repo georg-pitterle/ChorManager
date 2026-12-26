@@ -6,6 +6,8 @@ namespace App\Models;
 
 use App\Models\Concerns\HasEntityAttachments;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
  * Ein Förderprojekt: eine Kassabuch-Gruppe mit Kostenplan und Kostenvoranschlägen.
@@ -33,14 +35,14 @@ class GrantProject extends Model
         'end_date' => 'date',
     ];
 
-    /** @return \Illuminate\Database\Eloquent\Relations\BelongsTo */
-    public function financeGroup()
+    /** @return BelongsTo<FinanceGroup, $this> */
+    public function financeGroup(): BelongsTo
     {
         return $this->belongsTo(FinanceGroup::class, 'finance_group_id', 'id');
     }
 
-    /** @return \Illuminate\Database\Eloquent\Relations\HasMany */
-    public function planItems()
+    /** @return HasMany<GrantProjectPlanItem, $this> */
+    public function planItems(): HasMany
     {
         return $this->hasMany(GrantProjectPlanItem::class, 'grant_project_id', 'id')->orderBy('sort_order');
     }

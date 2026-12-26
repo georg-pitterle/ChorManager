@@ -6,6 +6,9 @@ namespace App\Models;
 
 use App\Models\Concerns\HasEntityAttachments;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 
 class Finance extends Model
 {
@@ -81,9 +84,9 @@ class Finance extends Model
     /**
      * Alle Gruppen der Buchung: Kostenart und beliebig viele Anlässe.
      *
-     * @return \Illuminate\Database\Eloquent\Relations\BelongsToMany
+     * @return BelongsToMany<FinanceGroup, $this>
      */
-    public function groups()
+    public function groups(): BelongsToMany
     {
         return $this->belongsToMany(FinanceGroup::class, 'finance_group_assignments', 'finance_id', 'finance_group_id');
     }
@@ -103,14 +106,18 @@ class Finance extends Model
         return $names;
     }
 
-    /** @return \Illuminate\Database\Eloquent\Relations\BelongsTo */
-    public function financeAccount()
+    /** @return BelongsTo<FinanceAccount, $this> */
+    public function financeAccount(): BelongsTo
     {
         return $this->belongsTo(FinanceAccount::class, 'finance_account_id', 'id');
     }
 
-    /** Der eigene Posten der Buchung für die Förderübersicht (leer = aus der Gruppe). */
-    public function grantItem()
+    /**
+     * Der eigene Posten der Buchung für die Förderübersicht (leer = aus der Gruppe).
+     *
+     * @return BelongsTo<GrantItem, $this>
+     */
+    public function grantItem(): BelongsTo
     {
         return $this->belongsTo(GrantItem::class, 'grant_item_id', 'id');
     }
@@ -125,14 +132,22 @@ class Finance extends Model
         return $query->whereNull('reversal_of_id')->whereDoesntHave('reversedBy');
     }
 
-    /** Die Buchung, die diese Gegenbuchung storniert. */
-    public function reversalOf()
+    /**
+     * Die Buchung, die diese Gegenbuchung storniert.
+     *
+     * @return BelongsTo<Finance, $this>
+     */
+    public function reversalOf(): BelongsTo
     {
         return $this->belongsTo(Finance::class, 'reversal_of_id', 'id');
     }
 
-    /** Die Gegenbuchung, die diese Buchung storniert. */
-    public function reversedBy()
+    /**
+     * Die Gegenbuchung, die diese Buchung storniert.
+     *
+     * @return HasOne<Finance, $this>
+     */
+    public function reversedBy(): HasOne
     {
         return $this->hasOne(Finance::class, 'reversal_of_id', 'id');
     }

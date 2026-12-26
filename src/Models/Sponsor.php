@@ -7,6 +7,8 @@ namespace App\Models;
 use App\Models\Concerns\HasEntityAttachments;
 use App\Models\Concerns\HasLogoAttachments;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Sponsor extends Model
 {
@@ -97,7 +99,8 @@ class Sponsor extends Model
         'requests_blocked' => 'boolean',
     ];
 
-    public function category()
+    /** @return BelongsTo<SponsorCategory, $this> */
+    public function category(): BelongsTo
     {
         return $this->belongsTo(SponsorCategory::class, 'category_id');
     }
@@ -120,8 +123,10 @@ class Sponsor extends Model
      * weiter selbst - es braucht dort nicht den jüngsten, sondern den
      * maßgeblichen Vorgang (zugesagt vor angefragt). Sein Gleichstand löst sich
      * jetzt aber zugesichert auf und nicht mehr nach Datenbanklaune.
+     *
+     * @return HasMany<Sponsorship, $this>
      */
-    public function sponsorships()
+    public function sponsorships(): HasMany
     {
         return $this->hasMany(Sponsorship::class, 'sponsor_id')
             ->orderBy('created_at', 'desc')
@@ -143,8 +148,10 @@ class Sponsor extends Model
      * und für sie entschied allein die Datenbank. Dieselbe Reihenfolge führt
      * `SponsoringContactController::index()` für die eigenständige Kontaktliste;
      * darüber wacht tests/Unit/Models/SponsoringContactRelationOrderingTest.
+     *
+     * @return HasMany<SponsoringContact, $this>
      */
-    public function contacts()
+    public function contacts(): HasMany
     {
         return $this->hasMany(SponsoringContact::class, 'sponsor_id')
             ->orderBy('contact_date', 'desc')

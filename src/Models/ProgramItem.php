@@ -95,11 +95,13 @@ class ProgramItem extends Model
         return !in_array($type, self::HIDDEN_FROM_BOOKLET_BY_DEFAULT, true);
     }
 
+    /** @return BelongsTo<Program, $this> */
     public function program(): BelongsTo
     {
         return $this->belongsTo(Program::class, 'program_id');
     }
 
+    /** @return BelongsTo<Song, $this> */
     public function song(): BelongsTo
     {
         return $this->belongsTo(Song::class, 'song_id');

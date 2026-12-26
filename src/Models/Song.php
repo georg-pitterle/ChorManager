@@ -6,6 +6,9 @@ namespace App\Models;
 
 use App\Models\Concerns\HasEntityAttachments;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 
 class Song extends Model
 {
@@ -48,8 +51,10 @@ class Song extends Model
      * `ORDER BY` lud - dieselben Abzeichen standen damit auf der Einzelansicht
      * und in `songs/manage.twig` unterschiedlich herum. Gleiche Begründung wie
      * bei `Event::audienceFilters()`.
+     *
+     * @return BelongsToMany<Category, $this>
      */
-    public function categories()
+    public function categories(): BelongsToMany
     {
         return $this->belongsToMany(
             Category::class,
@@ -74,8 +79,10 @@ class Song extends Model
      * `projects`, eine Sortierung danach bräuchte an der Beziehung einen Join.
      * Die Tabelle lässt sich in der Oberfläche ohnehin umsortieren; zugesichert
      * sein muss nur, womit sie anfängt.
+     *
+     * @return HasMany<ProjectSongAssignment, $this>
      */
-    public function projectAssignments()
+    public function projectAssignments(): HasMany
     {
         return $this->hasMany(ProjectSongAssignment::class, 'song_id', 'id')
             ->orderBy('id');
@@ -118,15 +125,18 @@ class Song extends Model
      * Tabelle, von denen eine nie gelesen wird, laden nur zum Griff nach der
      * falschen ein; kommt eine zweite Quellenart dazu, ist die ungefilterte
      * Beziehung in einem Zug wieder angelegt.
+     *
+     * @return HasMany<SongResource, $this>
      */
-    public function linkResources()
+    public function linkResources(): HasMany
     {
         return $this->hasMany(SongResource::class, 'song_id', 'id')
             ->where('resource_type', SongResource::TYPE_LINK)
             ->orderBy('title', 'asc');
     }
 
-    public function sheetArchive()
+    /** @return HasOne<SheetArchive, $this> */
+    public function sheetArchive(): HasOne
     {
         return $this->hasOne(SheetArchive::class, 'song_id', 'id');
     }

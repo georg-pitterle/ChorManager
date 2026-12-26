@@ -10,6 +10,7 @@ use App\Util\EventTimeLabel;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Event extends Model
@@ -49,17 +50,20 @@ class Event extends Model
         'attendance_required' => 'boolean',
     ];
 
-    public function eventType()
+    /** @return BelongsTo<EventType, $this> */
+    public function eventType(): BelongsTo
     {
         return $this->belongsTo(EventType::class, 'event_type_id', 'id');
     }
 
-    public function series()
+    /** @return BelongsTo<EventSeries, $this> */
+    public function series(): BelongsTo
     {
         return $this->belongsTo(EventSeries::class, 'series_id', 'id');
     }
 
-    public function attendances()
+    /** @return HasMany<Attendance, $this> */
+    public function attendances(): HasMany
     {
         return $this->hasMany(Attendance::class, 'event_id', 'id');
     }
@@ -71,6 +75,8 @@ class Event extends Model
      * der Reihenfolge der Datenbank und die nachgeladene nach `id`, und
      * derselbe Termin bekommt je nach Aufrufer zwei verschiedene
      * Zielgruppen-Beschreibungen.
+     *
+     * @return HasMany<AudienceFilter, $this>
      */
     public function audienceFilters(): HasMany
     {
@@ -147,7 +153,8 @@ class Event extends Model
         return (string) ($this->eventType->name ?? '');
     }
 
-    public function registrations()
+    /** @return HasMany<EventRegistration, $this> */
+    public function registrations(): HasMany
     {
         return $this->hasMany(EventRegistration::class, 'event_id', 'id');
     }

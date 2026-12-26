@@ -30,6 +30,7 @@ class VoiceGroupListEntry extends Model
         'checked_at' => 'datetime',
     ];
 
+    /** @return BelongsTo<User, $this> */
     public function updatedBy(): BelongsTo
     {
         return $this->belongsTo(User::class, 'updated_by_user_id');

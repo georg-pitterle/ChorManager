@@ -19,6 +19,7 @@ class SheetArchive extends Model
         'location',
     ];
 
+    /** @return BelongsTo<Song, $this> */
     public function song(): BelongsTo
     {
         return $this->belongsTo(Song::class, 'song_id', 'id');
@@ -35,6 +36,8 @@ class SheetArchive extends Model
      * die Positionen in der Reihenfolge der Datenbank - ohne `ORDER BY` ist die
      * nicht zugesichert. Gleiche Begründung wie bei
      * `HasEntityComments::comments()` und `Event::audienceFilters()`.
+     *
+     * @return HasMany<SheetArchiveLineItem, $this>
      */
     public function lineItems(): HasMany
     {

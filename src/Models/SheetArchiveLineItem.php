@@ -24,6 +24,7 @@ class SheetArchiveLineItem extends Model
         'sort_order' => 'integer',
     ];
 
+    /** @return BelongsTo<SheetArchive, $this> */
     public function sheetArchive(): BelongsTo
     {
         return $this->belongsTo(SheetArchive::class, 'sheet_archive_id', 'id');

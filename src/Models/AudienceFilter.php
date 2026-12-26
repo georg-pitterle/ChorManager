@@ -26,6 +26,7 @@ class AudienceFilter extends Model
 
     protected $fillable = self::OWNER_COLUMNS;
 
+    /** @return HasMany<AudienceFilterCondition, $this> */
     public function conditions(): HasMany
     {
         return $this->hasMany(AudienceFilterCondition::class, 'audience_filter_id');
