@@ -18,21 +18,35 @@ final class DatabaseSocketSettingsTest extends TestCase
 {
     private const SOCKET = '/var/run/mysqld/mysqld.sock';
 
-    private ?string $previous = null;
+    /** @var array{env: ?string, server: ?string, process: string|false} */
+    private array $previous;
 
+    /**
+     * EnvHelper liest nacheinander $_ENV, $_SERVER und getenv(). Ist der Socket in der
+     * Umgebung wirklich gesetzt - in der Cloud-Sitzung wie in Produktion -, prüfte ein
+     * Test, der nur $_ENV leert, den Wert aus der nächsten Quelle.
+     */
     protected function setUp(): void
     {
-        $this->previous = $_ENV['DB_SOCKET'] ?? null;
+        $this->previous = [
+            'env' => $_ENV['DB_SOCKET'] ?? null,
+            'server' => $_SERVER['DB_SOCKET'] ?? null,
+            'process' => getenv('DB_SOCKET'),
+        ];
+        unset($_ENV['DB_SOCKET'], $_SERVER['DB_SOCKET']);
+        putenv('DB_SOCKET');
     }
 
     protected function tearDown(): void
     {
-        if ($this->previous === null) {
-            unset($_ENV['DB_SOCKET']);
-        } else {
-            $_ENV['DB_SOCKET'] = $this->previous;
+        unset($_ENV['DB_SOCKET'], $_SERVER['DB_SOCKET']);
+        if ($this->previous['env'] !== null) {
+            $_ENV['DB_SOCKET'] = $this->previous['env'];
         }
-        putenv('DB_SOCKET');
+        if ($this->previous['server'] !== null) {
+            $_SERVER['DB_SOCKET'] = $this->previous['server'];
+        }
+        putenv($this->previous['process'] === false ? 'DB_SOCKET' : 'DB_SOCKET=' . $this->previous['process']);
     }
 
     /**

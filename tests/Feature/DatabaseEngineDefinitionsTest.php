@@ -52,6 +52,21 @@ final class DatabaseEngineDefinitionsTest extends TestCase
     }
 
     /**
+     * Die Cloud-Sitzungen - auch der nächtliche Review - starten den Dienst `db` der
+     * Produktion. Eine eigene Angabe von Image oder Startparametern liefe davon weg:
+     * Bis 2026-12 lief dort MariaDB, und eine Migration brach erst auf MySQL ab.
+     */
+    public function testCloudSessionsRunTheProductionDatabaseService(): void
+    {
+        $hook = $this->read('.claude/hooks/session-start.sh');
+        $override = $this->read('.claude/hooks/cloud-database.compose.yml');
+
+        $this->assertStringContainsString('--file dist/docker-compose.prod.yml', $hook);
+        $this->assertDoesNotMatchRegularExpression('/install[^\n]*mariadb-server/', $hook);
+        $this->assertDoesNotMatchRegularExpression('/^\s+(image|command|entrypoint|environment):/m', $override);
+    }
+
+    /**
      * MySQL 9 hat mysql_native_password entfernt. Bleiben die Schalter dafür stehen,
      * startet der Server nicht ("unknown variable").
      */

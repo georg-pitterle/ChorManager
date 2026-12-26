@@ -1,0 +1,12 @@
+# Ergänzt dist/docker-compose.prod.yml für die Cloud-Sitzungen. Image und
+# Startparameter der Datenbank kommen von dort und stehen hier bewusst nicht:
+# Eine zweite Angabe könnte von der Produktion weglaufen.
+services:
+  db:
+    # Das Produktionsnetz ist abgeschottet und veröffentlicht keine Ports. Hier
+    # läuft PHP neben dem Container statt in einem eigenen.
+    networks: !reset null
+    network_mode: host
+    volumes:
+      # Derselbe Socket-Pfad wie in Produktion, erreichbar für PHP außerhalb.
+      - /var/run/mysqld:/var/run/mysqld

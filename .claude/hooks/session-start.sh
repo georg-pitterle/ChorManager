@@ -23,11 +23,18 @@ DB_USER="db"
 DB_PASS="db"
 DB_HOST="127.0.0.1"
 DB_PORT="3306"
+# Wie in Produktion läuft die Anwendung über den Socket, nicht über TCP.
+DB_SOCKET="/var/run/mysqld/mysqld.sock"
 
 # PHP-Erweiterungen, die das Projekt braucht: pdo_mysql für Eloquent und Phinx,
 # sqlite3 für die Tests mit In-Memory-Datenbank, der Rest für PDF, Mail und Twig.
 # sodium ist in die sury-Binary eingebaut und braucht kein eigenes Paket.
-PHP_REQUIRED_SUFFIXES=(cli common curl gd intl mbstring mysql sqlite3 xml zip)
+# Die Auswahl folgt dem Dockerfile der Produktion.
+PHP_REQUIRED_SUFFIXES=(bcmath cli common curl gd mbstring mysql sqlite3 xml zip)
+
+# Hat das Cloud-Image, das Produktions-Image aber nicht. Bliebe es an, liefe Code
+# damit hier grün und bräche in Produktion ab.
+PHP_EXTENSIONS_NOT_IN_PRODUCTION=(intl)
 
 # Angenehm, aber nicht notwendig - und nicht in jeder Version einzeln paketiert:
 # php8.4-opcache gibt es, php8.5-opcache nicht (dort steckt OPcache schon drin).
@@ -88,60 +95,136 @@ version_at_least() {
     [ "$(printf '%s\n%s\n' "$2" "$1" | sort -V | head -n1)" = "$2" ]
 }
 
-# ---------------------------------------------------------------- MariaDB ----
-if ! command -v mariadbd >/dev/null 2>&1; then
-    log "MariaDB installieren"
-    ensure_apt_updated
-    DEBIAN_FRONTEND=noninteractive apt-get install -y -qq mariadb-server
-else
-    log "MariaDB bereits installiert"
-fi
+# ------------------------------------------------------------------ MySQL ----
+# Die Datenbank ist der Dienst `db` aus dist/docker-compose.prod.yml: dasselbe
+# Image, dieselben Startparameter. Bis 2026-12 lief hier MariaDB aus den
+# Ubuntu-Paketen - "Tests grün" hieß damit nicht "grün auf MySQL", und eine
+# Migration, die auf MariaDB lief, brach in Produktion ab.
+#
+# Deshalb gibt es auch keinen Rückfall auf ein anderes Datenbanksystem: Ist das
+# Image nicht zu holen, scheitert der Hook laut, statt still gegen das falsche
+# System zu prüfen.
+DB_COMPOSE_ENV="$LOG_DIR/chormanager-db-compose.env"
+DB_LOG="$LOG_DIR/mysql-session-start.log"
 
-if ! mariadb-admin ping >/dev/null 2>&1; then
-    log "MariaDB starten"
-    # Kein systemd im Container, also direkt über mariadbd-safe.
-    install -d -o mysql -g mysql /var/run/mysqld
-    nohup mariadbd-safe --user=mysql --skip-syslog >"$LOG_DIR/mariadb-session-start.log" 2>&1 &
+db_compose() {
+    docker compose --project-name chormanager-cloud --env-file "$DB_COMPOSE_ENV" \
+        --file dist/docker-compose.prod.yml \
+        --file .claude/hooks/cloud-database.compose.yml "$@"
+}
 
-    for _ in $(seq 1 60); do
-        mariadb-admin ping >/dev/null 2>&1 && break
+ensure_docker_running() {
+    docker info >/dev/null 2>&1 && return 0
+
+    log "Docker starten"
+    # Ein eingefrorener Container bringt die PID-Datei mit, den Prozess nicht. Trägt
+    # inzwischen ein anderer diese Nummer, verweigert dockerd den Start.
+    pgrep -x dockerd >/dev/null 2>&1 || rm -f /var/run/docker.pid
+    nohup dockerd >"$LOG_DIR/dockerd-session-start.log" 2>&1 &
+    for _ in $(seq 1 30); do
+        docker info >/dev/null 2>&1 && return 0
         sleep 1
     done
+    return 1
+}
 
-    if ! mariadb-admin ping >/dev/null 2>&1; then
-        log "FEHLER: MariaDB ist nicht hochgekommen, siehe $LOG_DIR/mariadb-session-start.log"
-        exit 1
+# Docker Hub begrenzt anonyme Abrufe je IP, und die teilen sich viele Sitzungen.
+# Amazon spiegelt die offiziellen Images unter demselben Namen und Tag.
+ensure_database_image() {
+    local image="$1"
+    docker image inspect "$image" >/dev/null 2>&1 && return 0
+
+    log "$image holen"
+    docker pull --quiet "$image" >>"$DB_LOG" 2>&1 && return 0
+
+    log "Docker Hub liefert nicht, versuche den Spiegel"
+    docker pull --quiet "public.ecr.aws/docker/library/$image" >>"$DB_LOG" 2>&1 \
+        && docker tag "public.ecr.aws/docker/library/$image" "$image"
+}
+
+# Über TCP und mit dem Anwendungsbenutzer: Beim ersten Start läuft im Image erst
+# ein vorläufiger Server ohne Netz, der auf dem Socket schon antwortet.
+database_answers() {
+    php -r '
+        try {
+            new PDO("mysql:host=$argv[1];port=$argv[2];dbname=$argv[3]", $argv[4], $argv[5]);
+        } catch (Throwable) {
+            exit(1);
+        }
+    ' "$DB_HOST" "$DB_PORT" "$DB_NAME" "$DB_USER" "$DB_PASS" 2>/dev/null
+}
+
+start_database() {
+    # Compose verlangt jede Pflichtvariable der Datei, auch die der anderen
+    # Dienste. Sie werden ausgelesen statt aufgezählt, damit eine neue den Hook
+    # nicht bricht. Gestartet wird nur `db`.
+    {
+        grep -oE '\$\{[A-Z_]+:\?' dist/docker-compose.prod.yml | sed -E 's/^\$\{([A-Z_]+):\?$/\1=unused/' | sort -u \
+            | grep -vE '^(DB_DATABASE|DB_USERNAME|DB_PASSWORD|MYSQL_ROOT_PASSWORD)='
+        echo "DB_DATABASE=$DB_NAME"
+        echo "DB_USERNAME=$DB_USER"
+        echo "DB_PASSWORD=$DB_PASS"
+        echo "MYSQL_ROOT_PASSWORD=root"
+    } >"$DB_COMPOSE_ENV"
+
+    ensure_docker_running || { log "FEHLER: Docker startet nicht, siehe $LOG_DIR/dockerd-session-start.log"; return 1; }
+
+    local image
+    image="$(db_compose config --images db 2>>"$DB_LOG" | head -n1)"
+    [ -n "$image" ] || { log "FEHLER: Compose-Datei nicht lesbar, siehe $DB_LOG"; return 1; }
+    ensure_database_image "$image" || { log "FEHLER: $image ist nicht zu holen, siehe $DB_LOG"; return 1; }
+
+    # Ein zwischengespeicherter Container kann noch die alte MariaDB mitbringen;
+    # sie hielte Port und Socket besetzt.
+    if pgrep -x mariadbd >/dev/null 2>&1; then
+        log "Alte MariaDB beenden"
+        mariadb-admin shutdown >>"$DB_LOG" 2>&1 || true
+        for _ in $(seq 1 30); do
+            pgrep -x mariadbd >/dev/null 2>&1 || break
+            sleep 1
+        done
     fi
-fi
-log "MariaDB läuft"
 
-# Ohne die Zeitzonentabellen kennt MariaDB nur Offsets: benannte Zonen wie
-# Europe/Vienna fallen auf +02:00 zurück und CONVERT_TZ() liefert NULL.
-# DatabaseTimezoneFeatureTest fällt genau darüber.
-if [ "$(mariadb -N -B -e 'SELECT COUNT(*) FROM mysql.time_zone_name;' 2>/dev/null || echo 0)" -lt 100 ]; then
-    log "Zeitzonentabellen laden"
-    mariadb-tzinfo-to-sql /usr/share/zoneinfo 2>/dev/null | mariadb mysql
-fi
+    install -d -m 1777 /var/run/mysqld
+    chmod 1777 /var/run/mysqld
+    db_compose up --detach db >>"$DB_LOG" 2>&1 || { log "FEHLER: $image startet nicht, siehe $DB_LOG"; return 1; }
 
-log "Datenbank und Benutzer sicherstellen"
+    for _ in $(seq 1 120); do
+        if database_answers; then
+            log "$image läuft"
+            return 0
+        fi
+        sleep 1
+    done
+    log "FEHLER: $image antwortet nicht, siehe 'docker logs chormanager-cloud-db-1'"
+    return 1
+}
+
 # Die Suite läuft nicht gegen die Entwicklungsdatenbank: tests/bootstrap.php
 # leitet den Namen ab (`db` wird zu `db_test`) und legt sie bei Bedarf selbst an,
 # paratest hängt je Prozess ein Token an (`db_test_1` und so weiter). Beides
 # braucht Rechte auf Datenbanken, die es beim Sitzungsstart noch gar nicht gibt -
-# deshalb ein Muster statt einzelner Namen.
+# deshalb ein Muster statt einzelner Namen. Datenbank und Benutzer selbst legt
+# das Image an.
 #
 # Das `_` ist als `\_` maskiert, weil es in GRANT sonst als Platzhalter für ein
 # beliebiges Zeichen gilt: `db_test%` würde auch `dbXtest` treffen.
-mariadb <<SQL
-CREATE DATABASE IF NOT EXISTS \`${DB_NAME}\` CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci;
-CREATE USER IF NOT EXISTS '${DB_USER}'@'localhost' IDENTIFIED BY '${DB_PASS}';
-CREATE USER IF NOT EXISTS '${DB_USER}'@'%' IDENTIFIED BY '${DB_PASS}';
-GRANT ALL PRIVILEGES ON \`${DB_NAME}\`.* TO '${DB_USER}'@'localhost';
-GRANT ALL PRIVILEGES ON \`${DB_NAME}\`.* TO '${DB_USER}'@'%';
-GRANT ALL PRIVILEGES ON \`${DB_NAME}\_test%\`.* TO '${DB_USER}'@'localhost';
+grant_test_databases() {
+    db_compose exec -T -e MYSQL_PWD=root db mysql -uroot >>"$DB_LOG" 2>&1 <<SQL
 GRANT ALL PRIVILEGES ON \`${DB_NAME}\_test%\`.* TO '${DB_USER}'@'%';
-FLUSH PRIVILEGES;
 SQL
+}
+
+# Das App-Backup ruft mysqldump auf; in Produktion ist das wie hier der
+# MariaDB-Client, nur der Server ist MySQL.
+if ! command -v mysqldump >/dev/null 2>&1; then
+    log "Datenbank-Client installieren"
+    ensure_apt_updated
+    DEBIAN_FRONTEND=noninteractive apt-get install -y -qq mariadb-client
+fi
+
+# Gestartet wird erst nach der PHP-Einrichtung weiter unten: Die Probe, ob die
+# Datenbank antwortet, braucht pdo_mysql.
 
 # --------------------------------------------------------------------- PHP ----
 # Das Image bringt das PHP von Ubuntu 24.04 mit, also 8.3 - und dabei bleibt es:
@@ -344,12 +427,41 @@ else
     fi
 fi
 
+# PHP so einstellen wie das Produktions-Image: fehlende Erweiterungen nachziehen,
+# überzählige abschalten, Grenzwerte aus dem Dockerfile übernehmen. Die Werte
+# werden dort gelesen, damit sie nicht an zwei Stellen stehen. Die Anzeige von
+# Fehlern bleibt an und die Laufzeit unbegrenzt - beides betrifft dort FPM, hier
+# läuft die Konsole.
+align_php_with_production() {
+    local version ini extension
+    version="$(php -r 'echo PHP_MAJOR_VERSION . "." . PHP_MINOR_VERSION;')"
+    ini="/etc/php/${version}/cli/conf.d/99-chormanager-production.ini"
+
+    if ! php -m | grep -qix bcmath; then
+        ensure_apt_updated
+        DEBIAN_FRONTEND=noninteractive apt-get install -y -qq "php${version}-bcmath" \
+            >>"$LOG_DIR/php-upgrade-session-start.log" 2>&1 \
+            || log "WARNUNG: php${version}-bcmath fehlt, das Produktions-Image hat es"
+    fi
+    for extension in "${PHP_EXTENSIONS_NOT_IN_PRODUCTION[@]}"; do
+        rm -f "/etc/php/${version}/cli/conf.d/"*"-${extension}.ini"
+    done
+
+    sed -nE 's/.*echo "((memory_limit|upload_max_filesize|post_max_size|max_file_uploads) = [^"]+)".*/\1/p' \
+        Dockerfile >"$ini"
+    log "PHP-Grenzwerte und Erweiterungen wie im Produktions-Image"
+}
+align_php_with_production
+
+start_database || exit 1
+grant_test_databases || { log "FEHLER: Rechte für die Testdatenbanken fehlen, siehe $DB_LOG"; exit 1; }
+
 # -------------------------------------------------------------------- .env ----
 # Tests lesen die Zugangsdaten über Dotenv aus .env, phinx.php dagegen über
 # getenv() - beides muss gesetzt sein.
 if [ ! -f .env ]; then
     log ".env aus .env.example erzeugen"
-    sed -e "s|^DB_HOST=.*|DB_HOST=${DB_HOST}|" .env.example > .env
+    sed -e "s|^DB_HOST=.*|DB_HOST=${DB_HOST}|" -e "s|^DB_SOCKET=.*|DB_SOCKET=${DB_SOCKET}|" .env.example > .env
 else
     log ".env vorhanden, gesetzte Werte bleiben"
 fi
@@ -402,6 +514,7 @@ if [ -n "${CLAUDE_ENV_FILE:-}" ]; then
         echo "export DB_USERNAME=${DB_USER}"
         echo "export DB_PASSWORD=${DB_PASS}"
         echo "export DB_PORT=${DB_PORT}"
+        echo "export DB_SOCKET=${DB_SOCKET}"
         # Der Container läuft als root; ohne das Flag bricht jeder Composer-Aufruf
         # in der Sitzung mit "Do not run Composer as root/super user" ab.
         # Begründung samt Plugin-Folgen steht im Composer-Abschnitt weiter unten.
@@ -523,7 +636,7 @@ fi
 # -------------------------------------------------------------- Migrationen ----
 log "Migrationen ausführen"
 DB_HOST="$DB_HOST" DB_DATABASE="$DB_NAME" DB_USERNAME="$DB_USER" \
-    DB_PASSWORD="$DB_PASS" DB_PORT="$DB_PORT" \
+    DB_PASSWORD="$DB_PASS" DB_PORT="$DB_PORT" DB_SOCKET="$DB_SOCKET" \
     ./vendor/bin/phinx migrate
 
 log "Bereit: phpunit, paratest, phpcs, twigcs und phinx können laufen; Oberfläche hat ihre Assets."
