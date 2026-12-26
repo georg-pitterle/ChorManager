@@ -234,9 +234,17 @@ class SponsoringPermissionsFeatureTest extends TestCase
             'end_date' => date('Y-m-d', strtotime('-1 year')),
         ]);
 
+        $planned = Project::create([
+            'name' => 'Geplantes Projekt ' . bin2hex(random_bytes(4)),
+            'start_date' => date('Y-m-d', strtotime('+1 month')),
+        ]);
+        $undated = Project::create(['name' => 'Projekt ohne Termin ' . bin2hex(random_bytes(4))]);
+
         try {
             $policy = new SponsoringPolicy($_SESSION);
             $this->assertTrue($policy->canUseProject((int) $running->id));
+            $this->assertFalse($policy->canUseProject((int) $planned->id));
+            $this->assertTrue($policy->canUseProject((int) $undated->id));
             $this->assertTrue($policy->canUseProject(null));
             $this->assertFalse($policy->canUseProject((int) $past->id));
 
@@ -260,6 +268,8 @@ class SponsoringPermissionsFeatureTest extends TestCase
             $this->cleanUp($sponsor);
             $running->delete();
             $past->delete();
+            $planned->delete();
+            $undated->delete();
         }
     }
 

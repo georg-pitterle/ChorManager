@@ -4,9 +4,11 @@ declare(strict_types=1);
 
 namespace Tests\Unit\Policies;
 
+use App\Models\Project;
 use App\Models\SponsoringContact;
 use App\Models\Sponsorship;
 use App\Policies\SponsoringPolicy;
+use Illuminate\Support\Collection;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -142,6 +144,33 @@ final class SponsoringPolicyTest extends TestCase
         $this->assertFalse($policy->canSeeContactDetails(
             $this->foreignContactOnAgreementAssignedTo(7)
         ));
+    }
+
+    /** Selbst angelegt zu haben genügt nicht: Nach dem Entzug des Rechts ist Schluss. */
+    public function testWithoutTheContributionRightOwnRecordsStayClosed(): void
+    {
+        $sponsorship = (new Sponsorship())->forceFill(['created_by_user_id' => 7]);
+        $contributor = new SponsoringPolicy(['user_id' => 7, 'can_create_own_sponsorships' => true]);
+        $formerContributor = new SponsoringPolicy(['user_id' => 7]);
+
+        $this->assertTrue($contributor->canEditSponsorship($sponsorship));
+        $this->assertFalse($formerContributor->canEditSponsorship($sponsorship));
+    }
+
+    /** Jede Vereinbarung behält ihr abgeschlossenes Projekt, auch nach einer ohne. */
+    public function testRetainedProjectsCoverEveryAgreement(): void
+    {
+        $running = (new Project())->forceFill(['id' => 1]);
+        $past = (new Project())->forceFill(['id' => 2]);
+        $older = (new Project())->forceFill(['id' => 3]);
+        $agreements = [];
+        foreach ([11 => null, 12 => $past, 13 => $running, 14 => $older] as $id => $project) {
+            $agreements[] = (new Sponsorship())->forceFill(['id' => $id])->setRelation('project', $project);
+        }
+
+        $retained = (new SponsoringPolicy([]))->retainedProjects($agreements, new Collection([$running]));
+
+        $this->assertSame([12 => $past, 14 => $older], $retained);
     }
 
     private function foreignContactOnAgreementAssignedTo(?int $assignedUserId): SponsoringContact

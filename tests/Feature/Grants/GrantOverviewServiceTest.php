@@ -169,12 +169,15 @@ final class GrantOverviewServiceTest extends TestCase
         $b = $this->item('B');
         $this->booking('10.00', self::YEAR . '-02-01', self::YEAR . '-02-01', [$this->group('GA', $a)]);
         $this->booking('10.00', self::YEAR . '-02-02', self::YEAR . '-02-02', [$this->group('GB', $b)]);
+        $c = $this->item('C');
+        $this->booking('10.00', self::YEAR . '-02-03', self::YEAR . '-02-03', [$this->group('GC', $c)]);
 
-        $overview = $this->overview([(int) $a->id => 0, (int) $b->id => 101]);
+        $overview = $this->overview([(int) $a->id => 0, (int) $b->id => 101, (int) $c->id => 1]);
 
         $this->assertSame(100, $overview->rows[0]->sharePercent);
         $this->assertSame(100, $overview->rows[1]->sharePercent);
-        $this->assertSame('20.00', $overview->total);
+        $this->assertSame(1, $overview->rows[2]->sharePercent);
+        $this->assertSame('20.10', $overview->total);
     }
 
     public function testNoItemAndAmbiguousStayOutOfTotalAndShare(): void
@@ -190,13 +193,19 @@ final class GrantOverviewServiceTest extends TestCase
             [$this->group('GA2', $a), $this->group('GB', $b)]
         );
 
+        $none2 = $this->booking('1.00', self::YEAR . '-02-04', self::YEAR . '-02-04', []);
+        $mixed2 = $this->booking('0.50', self::YEAR . '-02-05', self::YEAR . '-02-05', [
+            $this->group('GA3', $a),
+            $this->group('GB2', $b),
+        ]);
+
         $overview = $this->overview([(int) $a->id => 50]);
 
         $this->assertSame('5.00', $overview->total);
-        $this->assertSame([(int) $none->id], array_map(static fn ($f) => (int) $f->id, $overview->withoutItem));
-        $this->assertSame('7.25', $overview->withoutItemTotal);
-        $this->assertSame([(int) $mixed->id], array_map(static fn ($f) => (int) $f->id, $overview->ambiguous));
-        $this->assertSame('2.50', $overview->ambiguousTotal);
+        $this->assertSame([(int) $none->id, (int) $none2->id], array_map(static fn ($f) => (int) $f->id, $overview->withoutItem));
+        $this->assertSame('8.25', $overview->withoutItemTotal);
+        $this->assertSame([(int) $mixed->id, (int) $mixed2->id], array_map(static fn ($f) => (int) $f->id, $overview->ambiguous));
+        $this->assertSame('3.00', $overview->ambiguousTotal);
     }
 
     public function testRowsFollowSortOrderAndItemsWithoutAmountsAreMissing(): void

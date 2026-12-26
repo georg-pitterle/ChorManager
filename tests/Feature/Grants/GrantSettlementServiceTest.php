@@ -109,6 +109,27 @@ final class GrantSettlementServiceTest extends TestCase
         $this->assertSame('12.00', $settlement->actualTotal);
     }
 
+    public function testTotalsAddUpEveryPlanLineAndEveryUnassignedBooking(): void
+    {
+        $a = $this->item('A');
+        $b = $this->item('B');
+        $project = $this->project();
+        $this->plan($project, $a, '10.25');
+        $this->plan($project, $b, '20.50');
+        $groups = [$project->financeGroup, $this->group('GA', $a), $this->group('GB', $b)];
+        $this->booking('1.10', '2026-02-01', [$project->financeGroup]);
+        $this->booking('2.20', '2026-02-02', [$project->financeGroup]);
+        $this->booking('3.30', '2026-02-03', $groups);
+        $this->booking('4.40', '2026-02-04', $groups);
+
+        $settlement = $this->service->settle($project);
+
+        $this->assertSame('30.75', $settlement->plannedTotal);
+        $this->assertSame('3.30', $settlement->withoutItemTotal);
+        $this->assertSame('7.70', $settlement->ambiguousTotal);
+        $this->assertSame('0.00', $settlement->actualTotal);
+    }
+
     public function testRowsFollowTheItemOrder(): void
     {
         $second = $this->item('Zweiter', 950);

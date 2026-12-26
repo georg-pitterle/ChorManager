@@ -113,7 +113,8 @@ final class RoleAssignmentPolicyTest extends TestCase
         $policy = new RoleAssignmentPolicy(['role_level' => 50]);
 
         $partiallyLoaded = new Role();
-        $partiallyLoaded->forceFill(['id' => 1, 'hierarchy_level' => 0]);
+        // Alle Rechte-Spalten sind da: Nur die fehlende Gruppe darf der Grund sein.
+        $partiallyLoaded->forceFill(['id' => 1, 'hierarchy_level' => 0] + array_fill_keys(Role::PERMISSIONS, 0));
 
         $this->assertFalse($policy->canAssign($partiallyLoaded));
         $this->assertSame([], $policy->assignableIds([$partiallyLoaded]));

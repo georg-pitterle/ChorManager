@@ -150,6 +150,15 @@ final class UserEditPolicyTest extends TestCase
         $this->assertFalse($this->policy($session)->canEdit($this->makeUser(7, [5])));
     }
 
+    /** Eine Vertretung ohne eigene Stimmgruppe vertritt niemanden, nicht alle. */
+    public function testRepresentativeWithoutAVoiceGroupCannotEditAnyone(): void
+    {
+        $session = ['can_manage_users' => true, 'can_manage_own_voice_group' => true, 'voice_group_ids' => []];
+
+        $this->assertFalse($this->policy($session)->canEdit($this->makeUser(7, [2])));
+        $this->assertFalse($this->policy($session)->canEdit($this->makeUser(8, [])));
+    }
+
     /**
      * Die gemeinsame Stimmgruppe allein darf keinen Bearbeiten-Einstieg oeffnen:
      * UserController::update() verlangt zusaetzlich can_manage_own_voice_group.
