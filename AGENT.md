@@ -51,6 +51,9 @@ You are a professional software engineer.
 - Controller (`src/Controllers/**`): `instructions/data-access.md` – geladen über
   `src/Controllers/CLAUDE.md`.
 
+## Fachregeln
+@instructions/single-source-rules.md
+
 ## Security Baseline
 @instructions/security-baseline.md
 

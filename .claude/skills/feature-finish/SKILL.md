@@ -51,7 +51,7 @@ Der Reihe nach. Jeder Schritt endet mit einem Beleg (Befehl und Ergebnis), nicht
 | 3 | Hilfe | betroffenes Thema finden: Zuordnung Seite → Slug in `tests/Feature/HelpButtonFeatureTest.php`, sonst `git grep` nach Seitentitel in `help/*/docs/`. Text in `help/<slug>/docs/*.md`, Screenshots über `help/<slug>/scripts/screenshot.js` nach `/create-help-topic` | `ddev php vendor/bin/phpunit --filter Help` grün, geänderte Screenshots angesehen |
 | 4 | E2E | bestehendes Szenario des Moduls unter `tests/e2e/scenarios/` erweitern (Bausteine in `steps/`, Daten in `data/`), sonst neues nach `/e2e-scenario`; **nur dieses Szenario** laufen lassen | Einzellauf grün |
 | 5 | Stil | `ddev composer phpcs`; bei Twig-Änderungen `ddev composer twigcs` | beide ohne Befund |
-| 6 | Review | ein Review-Subagent über `git diff main...HEAD` (Korrektheit, Rechte/Sicherheit, Projektregeln); **alle** Befunde selbst beheben, keine Fix-Subagenten | jeder Befund behoben oder mit Begründung verworfen |
+| 6 | Review | ein Review-Subagent über `git diff main...HEAD` (Korrektheit, Rechte/Sicherheit, Projektregeln, doppelt formulierte Fachregeln nach `instructions/single-source-rules.md` – dafür auch im Bestand suchen, nicht nur im Diff); **alle** Befunde selbst beheben, keine Fix-Subagenten | jeder Befund behoben oder mit Begründung verworfen |
 | 7 | Volle Suite | `ddev composer test:parallel`, einmal am Schluss | grün |
 
 Neue Seite mit Hilfethema → Kopf-Knopf `help.button(slug, titel)` aus
