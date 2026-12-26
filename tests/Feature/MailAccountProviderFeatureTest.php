@@ -15,8 +15,6 @@ use App\Util\AfterResponse;
 use App\Util\MailBadgeRefresh;
 use App\Util\PasswordHasher;
 use Carbon\Carbon;
-use DI\ContainerBuilder;
-use Dotenv\Dotenv;
 use Illuminate\Database\Capsule\Manager as Capsule;
 use PHPUnit\Framework\TestCase;
 use Psr\Http\Message\ResponseInterface;
@@ -24,6 +22,7 @@ use Psr\Http\Message\ServerRequestInterface;
 use Psr\Http\Server\RequestHandlerInterface;
 use Psr\Log\NullLogger;
 use Slim\Psr7\Response;
+use Tests\Support\TestContainer;
 use Tests\Unit\Bootstrap;
 
 /**
@@ -320,12 +319,7 @@ final class MailAccountProviderFeatureTest extends TestCase
 
     private function buildContainer(): \Psr\Container\ContainerInterface
     {
-        $builder = new ContainerBuilder();
-        Dotenv::createImmutable(dirname(__DIR__, 2))->safeLoad();
-        (require dirname(__DIR__, 2) . '/src/Settings.php')($builder);
-        (require dirname(__DIR__, 2) . '/src/Dependencies.php')($builder);
-
-        return $builder->build();
+        return TestContainer::build();
     }
 
     private function makeHandler(): RequestHandlerInterface

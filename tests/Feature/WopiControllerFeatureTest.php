@@ -26,6 +26,7 @@ use Psr\Log\LoggerInterface;
 use Slim\Factory\AppFactory;
 use Slim\Psr7\Factory\StreamFactory;
 use Slim\Psr7\UploadedFile;
+use Tests\Support\TestContainer;
 use Tests\Unit\Bootstrap;
 
 /**
@@ -51,10 +52,7 @@ class WopiControllerFeatureTest extends TestCase
         $_ENV['FILES_STORAGE_PATH'] = $this->storageDir;
         $_SERVER['FILES_STORAGE_PATH'] = $this->storageDir;
 
-        $builder = new ContainerBuilder();
-        (require dirname(__DIR__, 2) . '/src/Settings.php')($builder);
-        (require dirname(__DIR__, 2) . '/src/Dependencies.php')($builder);
-        $this->container = $builder->build();
+        $this->container = TestContainer::build();
         $this->container->set(Capsule::class, Bootstrap::getCapsule());
 
         $settings = $this->container->get('settings');

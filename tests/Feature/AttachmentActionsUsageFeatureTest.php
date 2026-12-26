@@ -6,9 +6,9 @@ namespace Tests\Feature;
 
 use App\Controllers\DownloadController;
 use App\Controllers\FinanceController;
+use App\Controllers\SongLibraryController;
 use App\Controllers\SponsorController;
 use App\Controllers\SponsoringAttachmentController;
-use App\Controllers\SongLibraryController;
 use App\Models\Attachment;
 use App\Models\Finance;
 use App\Models\Project;
@@ -21,10 +21,10 @@ use App\Policies\SponsoringPolicy;
 use App\Util\PasswordHasher;
 use App\Util\SponsorshipStatus;
 use DI\Container;
-use DI\ContainerBuilder;
 use PHPUnit\Framework\TestCase;
 use ReflectionMethod;
 use Slim\Views\Twig;
+use Tests\Support\TestContainer;
 use Tests\Unit\Bootstrap;
 
 /**
@@ -75,15 +75,7 @@ final class AttachmentActionsUsageFeatureTest extends TestCase
     private function container(): Container
     {
         if ($this->container === null) {
-            $containerBuilder = new ContainerBuilder();
-
-            $settings = require dirname(__DIR__, 2) . '/src/Settings.php';
-            $settings($containerBuilder);
-
-            $dependencies = require dirname(__DIR__, 2) . '/src/Dependencies.php';
-            $dependencies($containerBuilder);
-
-            $this->container = $containerBuilder->build();
+            $this->container = TestContainer::build();
         }
 
         return $this->container;

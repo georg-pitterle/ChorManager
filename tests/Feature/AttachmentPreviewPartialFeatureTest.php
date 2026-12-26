@@ -5,9 +5,9 @@ declare(strict_types=1);
 namespace Tests\Feature;
 
 use App\Util\AttachmentPreview;
-use DI\ContainerBuilder;
 use PHPUnit\Framework\TestCase;
 use Slim\Views\Twig;
+use Tests\Support\TestContainer;
 use Tests\Unit\Bootstrap;
 use Twig\Environment;
 
@@ -48,13 +48,7 @@ final class AttachmentPreviewPartialFeatureTest extends TestCase
     {
         Bootstrap::setupTestDatabase();
 
-        $containerBuilder = new ContainerBuilder();
-
-        $settings = require dirname(__DIR__, 2) . '/src/Settings.php';
-        $settings($containerBuilder);
-
-        $dependencies = require dirname(__DIR__, 2) . '/src/Dependencies.php';
-        $dependencies($containerBuilder);
+        $containerBuilder = TestContainer::builder();
 
         return $containerBuilder->build()->get(Twig::class)->getEnvironment();
     }

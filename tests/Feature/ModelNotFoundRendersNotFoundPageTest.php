@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Tests\Feature;
 
-use DI\ContainerBuilder;
 use Illuminate\Database\Capsule\Manager as Capsule;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use PHPUnit\Framework\TestCase;
@@ -13,6 +12,7 @@ use Psr\Http\Message\ServerRequestInterface;
 use Slim\App;
 use Slim\Factory\AppFactory;
 use Slim\Psr7\Factory\ServerRequestFactory;
+use Tests\Support\TestContainer;
 use Tests\Unit\Bootstrap;
 
 /**
@@ -116,11 +116,7 @@ final class ModelNotFoundRendersNotFoundPageTest extends TestCase
      */
     private function buildApp(): App
     {
-        $containerBuilder = new ContainerBuilder();
-        (require dirname(__DIR__, 2) . '/src/Settings.php')($containerBuilder);
-        (require dirname(__DIR__, 2) . '/src/Dependencies.php')($containerBuilder);
-        $container = $containerBuilder->build();
-        $container->get(Capsule::class);
+        $container = TestContainer::build();
 
         AppFactory::setContainer($container);
 

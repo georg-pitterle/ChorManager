@@ -9,12 +9,11 @@ use App\Models\Project;
 use App\Models\Task;
 use App\Models\User;
 use App\Util\PasswordHasher;
-use DI\ContainerBuilder;
-use Illuminate\Database\Capsule\Manager as Capsule;
 use PHPUnit\Framework\TestCase;
 use ReflectionClass;
 use ReflectionMethod;
 use Slim\Views\Twig;
+use Tests\Support\TestContainer;
 use Tests\Unit\Bootstrap;
 
 /**
@@ -111,16 +110,7 @@ final class TaskTemplatesRenderFeatureTest extends TestCase
 
     private function buildTwig(): Twig
     {
-        $containerBuilder = new ContainerBuilder();
-
-        $settings = require dirname(__DIR__, 2) . '/src/Settings.php';
-        $settings($containerBuilder);
-
-        $dependencies = require dirname(__DIR__, 2) . '/src/Dependencies.php';
-        $dependencies($containerBuilder);
-
-        $container = $containerBuilder->build();
-        $container->get(Capsule::class);
+        $container = TestContainer::build();
 
         return $container->get(Twig::class);
     }

@@ -12,11 +12,11 @@ use App\Models\Song;
 use App\Models\User;
 use App\Util\PasswordHasher;
 use DI\Container;
-use DI\ContainerBuilder;
 use Illuminate\Database\Capsule\Manager as Capsule;
 use PHPUnit\Framework\TestCase;
 use Slim\Factory\AppFactory;
 use Slim\Views\Twig;
+use Tests\Support\TestContainer;
 use Tests\Unit\Bootstrap;
 
 /**
@@ -37,10 +37,7 @@ final class OfflineManifestFeatureTest extends TestCase
         parent::setUp();
         Bootstrap::setupTestDatabase();
 
-        $builder = new ContainerBuilder();
-        (require dirname(__DIR__, 2) . '/src/Settings.php')($builder);
-        (require dirname(__DIR__, 2) . '/src/Dependencies.php')($builder);
-        $this->container = $builder->build();
+        $this->container = TestContainer::build();
         // Die Twig-Factory startet die Session und leert dabei $_SESSION.
         $this->container->get(Twig::class);
 

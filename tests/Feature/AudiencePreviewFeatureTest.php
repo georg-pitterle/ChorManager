@@ -7,11 +7,11 @@ namespace Tests\Feature;
 use App\Controllers\AudiencePreviewController;
 use App\Models\AudienceFilter;
 use App\Models\FileFolderShare as Share;
-use DI\ContainerBuilder;
 use Illuminate\Database\Capsule\Manager as Capsule;
 use Monolog\Handler\TestHandler;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
+use Tests\Support\TestContainer;
 use Tests\Unit\Bootstrap;
 
 /**
@@ -29,10 +29,7 @@ class AudiencePreviewFeatureTest extends TestCase
     protected function setUp(): void
     {
         $this->setUpFileFixtures();
-        $builder = new ContainerBuilder();
-        (require dirname(__DIR__, 2) . '/src/Settings.php')($builder);
-        (require dirname(__DIR__, 2) . '/src/Dependencies.php')($builder);
-        $container = $builder->build();
+        $container = TestContainer::build();
         $container->set(Capsule::class, Bootstrap::getCapsule());
         [$logger, $handler] = $this->logger();
         $this->handler = $handler;

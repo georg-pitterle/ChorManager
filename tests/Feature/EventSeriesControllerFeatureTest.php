@@ -16,13 +16,13 @@ use App\Services\EventAudienceNotifier;
 use App\Services\EventWriteService;
 use App\Util\PasswordHasher;
 use Carbon\Carbon;
-use DI\ContainerBuilder;
 use Illuminate\Database\Capsule\Manager as Capsule;
 use PHPUnit\Framework\TestCase;
 use Psr\Http\Message\ResponseInterface;
 use ReflectionProperty;
 use RuntimeException;
 use Slim\Views\Twig;
+use Tests\Support\TestContainer;
 use Tests\Unit\Bootstrap;
 
 /**
@@ -113,10 +113,7 @@ final class EventSeriesControllerFeatureTest extends TestCase
     /** Im echten Container hängen alle Mitarbeiter am neuen Controller. */
     public function testTheContainerBuildsTheSeriesController(): void
     {
-        $builder = new ContainerBuilder();
-        (require dirname(__DIR__, 2) . '/src/Settings.php')($builder);
-        (require dirname(__DIR__, 2) . '/src/Dependencies.php')($builder);
-        $container = $builder->build();
+        $container = TestContainer::build();
         $container->set(Capsule::class, Bootstrap::getCapsule());
 
         $controller = $container->get(EventSeriesController::class);

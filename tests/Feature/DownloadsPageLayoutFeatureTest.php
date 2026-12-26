@@ -11,9 +11,9 @@ use App\Models\Song;
 use App\Models\User;
 use App\Util\PasswordHasher;
 use DI\Container;
-use DI\ContainerBuilder;
 use PHPUnit\Framework\TestCase;
 use Slim\Views\Twig;
+use Tests\Support\TestContainer;
 use Tests\Unit\Bootstrap;
 
 /**
@@ -56,12 +56,7 @@ final class DownloadsPageLayoutFeatureTest extends TestCase
     private function container(): Container
     {
         if ($this->container === null) {
-            $builder = new ContainerBuilder();
-            $settings = require dirname(__DIR__, 2) . '/src/Settings.php';
-            $settings($builder);
-            $dependencies = require dirname(__DIR__, 2) . '/src/Dependencies.php';
-            $dependencies($builder);
-            $this->container = $builder->build();
+            $this->container = TestContainer::build();
         }
 
         return $this->container;

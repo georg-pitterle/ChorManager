@@ -11,11 +11,10 @@ use App\Models\VoiceGroup;
 use App\Persistence\UserPersistence;
 use App\Policies\UserEditPolicy;
 use App\Util\PasswordHasher;
-use DI\ContainerBuilder;
-use Illuminate\Database\Capsule\Manager as Capsule;
 use Monolog\Logger;
 use PHPUnit\Framework\TestCase;
 use Slim\Views\Twig;
+use Tests\Support\TestContainer;
 use Tests\Unit\Bootstrap;
 
 /**
@@ -121,16 +120,7 @@ final class UserEditProjectFieldScopeFeatureTest extends TestCase
 
     private function buildTwig(): Twig
     {
-        $builder = new ContainerBuilder();
-
-        $settings = require dirname(__DIR__, 2) . '/src/Settings.php';
-        $settings($builder);
-
-        $dependencies = require dirname(__DIR__, 2) . '/src/Dependencies.php';
-        $dependencies($builder);
-
-        $container = $builder->build();
-        $container->get(Capsule::class);
+        $container = TestContainer::build();
 
         return $container->get(Twig::class);
     }

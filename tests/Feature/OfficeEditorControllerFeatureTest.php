@@ -16,11 +16,11 @@ use App\Services\Office\OfficeDiscovery;
 use App\Services\Office\OfficeSettings;
 use App\Services\Office\OfficeTokenService;
 use DI\Container;
-use DI\ContainerBuilder;
 use Illuminate\Database\Capsule\Manager as Capsule;
 use PHPUnit\Framework\TestCase;
 use Slim\Psr7\Factory\StreamFactory;
 use Slim\Psr7\UploadedFile;
+use Tests\Support\TestContainer;
 use Tests\Unit\Bootstrap;
 
 /**
@@ -66,10 +66,7 @@ class OfficeEditorControllerFeatureTest extends TestCase
      */
     private function buildContainer(bool $officeEnabled, ?\Closure $fetch = null): Container
     {
-        $builder = new ContainerBuilder();
-        (require dirname(__DIR__, 2) . '/src/Settings.php')($builder);
-        (require dirname(__DIR__, 2) . '/src/Dependencies.php')($builder);
-        $container = $builder->build();
+        $container = TestContainer::build();
         $container->set(Capsule::class, Bootstrap::getCapsule());
         $settings = $container->get('settings');
         $settings['modules']['files'] = true;

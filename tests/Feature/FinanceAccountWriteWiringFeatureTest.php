@@ -10,7 +10,6 @@ use App\Models\FinanceAccount;
 use App\Services\FinanceAccountService;
 use App\Services\FinanceAccountWriteService;
 use App\Services\FinanceJournalService;
-use DI\ContainerBuilder;
 use Illuminate\Database\Capsule\Manager as Capsule;
 use PHPUnit\Framework\TestCase;
 use Psr\Http\Message\ResponseInterface;
@@ -18,6 +17,7 @@ use Psr\Log\NullLogger;
 use ReflectionProperty;
 use RuntimeException;
 use Slim\Views\Twig;
+use Tests\Support\TestContainer;
 use Tests\Unit\Bootstrap;
 
 /**
@@ -171,10 +171,7 @@ final class FinanceAccountWriteWiringFeatureTest extends TestCase
     /** Im echten Container hängt der Schreibdienst am Controller. */
     public function testTheContainerWiresTheWriteServiceIntoTheController(): void
     {
-        $builder = new ContainerBuilder();
-        (require dirname(__DIR__, 2) . '/src/Settings.php')($builder);
-        (require dirname(__DIR__, 2) . '/src/Dependencies.php')($builder);
-        $container = $builder->build();
+        $container = TestContainer::build();
         $container->set(Capsule::class, Bootstrap::getCapsule());
 
         $controller = $container->get(FinanceAccountController::class);

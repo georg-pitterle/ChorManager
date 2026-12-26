@@ -13,8 +13,6 @@ use App\Services\NameFormatterService;
 use App\Services\RememberLoginService;
 use App\Services\SessionAuthService;
 use App\Util\PasswordHasher;
-use DI\ContainerBuilder;
-use Dotenv\Dotenv;
 use Illuminate\Database\Capsule\Manager as Capsule;
 use Monolog\Handler\TestHandler;
 use Monolog\Logger;
@@ -26,6 +24,7 @@ use Psr\Log\LoggerInterface;
 use Psr\Log\NullLogger;
 use Slim\Psr7\Factory\ServerRequestFactory;
 use Slim\Psr7\Response;
+use Tests\Support\TestContainer;
 use Tests\Unit\Bootstrap;
 
 /**
@@ -151,11 +150,7 @@ final class AuthMiddlewareSessionEndLoggingFeatureTest extends TestCase
      */
     public function testTheContainerWiresARealLogger(): void
     {
-        $builder = new ContainerBuilder();
-        Dotenv::createImmutable(dirname(__DIR__, 2))->safeLoad();
-        (require dirname(__DIR__, 2) . '/src/Settings.php')($builder);
-        (require dirname(__DIR__, 2) . '/src/Dependencies.php')($builder);
-        $container = $builder->build();
+        $container = TestContainer::build();
 
         $middleware = $container->get(AuthMiddleware::class);
         $logger = (new \ReflectionObject($middleware))->getProperty('logger')->getValue($middleware);

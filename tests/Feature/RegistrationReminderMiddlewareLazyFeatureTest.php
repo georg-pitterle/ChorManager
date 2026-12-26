@@ -13,6 +13,7 @@ use Psr\Log\NullLogger;
 use ReflectionClass;
 use RuntimeException;
 use Slim\Views\Twig;
+use Tests\Support\TestContainer;
 
 /**
  * RegistrationReminderMiddleware is a global middleware and therefore runs
@@ -25,15 +26,7 @@ final class RegistrationReminderMiddlewareLazyFeatureTest extends TestCase
 {
     private function containerBuilder(): ContainerBuilder
     {
-        $containerBuilder = new ContainerBuilder();
-
-        $settings = require dirname(__DIR__, 2) . '/src/Settings.php';
-        $settings($containerBuilder);
-
-        $dependencies = require dirname(__DIR__, 2) . '/src/Dependencies.php';
-        $dependencies($containerBuilder);
-
-        return $containerBuilder;
+        return TestContainer::builder();
     }
 
     public function testMiddlewareResolvesFromContainer(): void

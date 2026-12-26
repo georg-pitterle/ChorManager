@@ -11,14 +11,13 @@ use App\Controllers\ProjectController;
 use App\Controllers\TaskController;
 use App\Services\EventAudienceNotifier;
 use App\Services\NotificationService;
-use DI\ContainerBuilder;
-use Illuminate\Database\Capsule\Manager as Capsule;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use ReflectionProperty;
+use Tests\Support\TestContainer;
 
 /**
- * Der Benachrichtigungsdienst steht in fuenf Controllern als letzter,
+ * Der Benachrichtigungsdienst steht in fünf Controllern als letzter,
  * **optionaler** Parameter - er musste ans Ende, weil zahlreiche Tests diese
  * Controller mit festen Positionsargumenten bauen und ein Parameter in der
  * Mitte sie stumm verschoben hätte.
@@ -38,9 +37,9 @@ final class NotificationWiringFeatureTest extends TestCase
     private bool $hadCryptoKey = false;
 
     /**
-     * Der ProfileController zieht ueber den Container den Krypto-Dienst mit, und
-     * der besteht ohne Schluessel nicht. Hier geht es nicht um Verschluesselung,
-     * also reicht ein Wegwerf-Schluessel fuer die Dauer des Tests.
+     * Der ProfileController zieht über den Container den Krypto-Dienst mit, und
+     * der besteht ohne Schlüssel nicht. Hier geht es nicht um Verschlüsselung,
+     * also reicht ein Wegwerf-Schlüssel für die Dauer des Tests.
      */
     protected function setUp(): void
     {
@@ -125,16 +124,7 @@ final class NotificationWiringFeatureTest extends TestCase
 
     private function buildContainerController(string $controllerClass): object
     {
-        $containerBuilder = new ContainerBuilder();
-
-        $settings = require dirname(__DIR__, 2) . '/src/Settings.php';
-        $settings($containerBuilder);
-
-        $dependencies = require dirname(__DIR__, 2) . '/src/Dependencies.php';
-        $dependencies($containerBuilder);
-
-        $container = $containerBuilder->build();
-        $container->get(Capsule::class);
+        $container = TestContainer::build();
 
         return $container->get($controllerClass);
     }

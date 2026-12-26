@@ -10,11 +10,10 @@ use App\Services\MailBadgeViewService;
 use App\Services\MailCredentialCryptoService;
 use App\Util\PasswordHasher;
 use Carbon\Carbon;
-use DI\ContainerBuilder;
-use Illuminate\Database\Capsule\Manager as Capsule;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\NullLogger;
 use Slim\Views\Twig;
+use Tests\Support\TestContainer;
 use Tests\Unit\Bootstrap;
 
 /**
@@ -85,16 +84,7 @@ final class MailBadgeViewLazyFeatureTest extends TestCase
 
     private function buildTwig(): Twig
     {
-        $containerBuilder = new ContainerBuilder();
-
-        $settings = require dirname(__DIR__, 2) . '/src/Settings.php';
-        $settings($containerBuilder);
-
-        $dependencies = require dirname(__DIR__, 2) . '/src/Dependencies.php';
-        $dependencies($containerBuilder);
-
-        $container = $containerBuilder->build();
-        $container->get(Capsule::class);
+        $container = TestContainer::build();
 
         $view = $container->get(Twig::class);
         $this->assertInstanceOf(Twig::class, $view);

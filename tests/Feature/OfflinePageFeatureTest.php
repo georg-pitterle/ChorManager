@@ -6,10 +6,10 @@ namespace Tests\Feature;
 
 use App\Services\OfflineShellAssets;
 use DI\Container;
-use DI\ContainerBuilder;
 use PHPUnit\Framework\TestCase;
 use Slim\Factory\AppFactory;
 use Slim\Views\Twig;
+use Tests\Support\TestContainer;
 use Tests\Unit\Bootstrap;
 
 /**
@@ -28,10 +28,7 @@ final class OfflinePageFeatureTest extends TestCase
         parent::setUp();
         Bootstrap::setupTestDatabase();
 
-        $builder = new ContainerBuilder();
-        (require dirname(__DIR__, 2) . '/src/Settings.php')($builder);
-        (require dirname(__DIR__, 2) . '/src/Dependencies.php')($builder);
-        $this->container = $builder->build();
+        $this->container = TestContainer::build();
         $this->container->get(Twig::class);
         $_SESSION = [];
     }
