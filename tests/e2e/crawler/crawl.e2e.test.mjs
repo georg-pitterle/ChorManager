@@ -27,9 +27,9 @@ function buttonKind({ text, target, type, name, formaction, className }) {
 
 // attachConsoleWatcher() filtert bewusst NICHTS (siehe dortiger Kommentar) - jede Ausnahme für
 // einen 401/403-"Failed to load resource"-Konsolenfehler muss hier explizit, eng gefasst (exakte
-// Seiten-URL + Statusmuster) und mit verifizierter Begründung stehen. Alles andere bleibt ein
-// Befund. Chromium liefert in msg.text() keine Ressourcen-URL, nur den Status - die Zuordnung
-// erfolgt daher über die gerade gecrawlte Seiten-URL.
+// Seiten-URL, bei Kennungen im Pfad ein verankertes Muster, + Statusmuster) und mit verifizierter
+// Begründung stehen. Alles andere bleibt ein Befund. Chromium liefert in msg.text() keine
+// Ressourcen-URL, nur den Status - die Zuordnung erfolgt daher über die gerade gecrawlte Seiten-URL.
 const KNOWN_BENIGN_CONSOLE_ERRORS = [
     {
         // NewsletterController::create() liefert bewusst HTTP 403 (bzw. dessen browsereigene
@@ -66,6 +66,13 @@ const KNOWN_BENIGN_CONSOLE_ERRORS = [
         pageUrl: '/polls/create',
         pattern: /Failed to load resource:.*status of 403/,
     },
+    {
+        // Dieselbe Sperre an jeder vorhandenen Umfrage (die Szenarien legen welche an): Den Link
+        // "Bearbeiten" zeigt templates/polls/show.twig nur mit can_manage, der Crawler setzt die
+        // Kennung selbst in die Route ein.
+        pageUrl: /^\/polls\/\d+\/edit$/,
+        pattern: /Failed to load resource:.*status of 403/,
+    },
 ];
 
 // Anders als die seitenscharfen Einträge oben ist diese Meldung auf JEDER Seite gutartig, weil
@@ -87,7 +94,11 @@ function isKnownBenignConsoleError(pageUrl, errorText) {
         return true;
     }
 
-    return KNOWN_BENIGN_CONSOLE_ERRORS.some((entry) => entry.pageUrl === pageUrl && entry.pattern.test(errorText));
+    return KNOWN_BENIGN_CONSOLE_ERRORS.some((entry) => {
+        const samePage = entry.pageUrl instanceof RegExp ? entry.pageUrl.test(pageUrl) : entry.pageUrl === pageUrl;
+
+        return samePage && entry.pattern.test(errorText);
+    });
 }
 
 // Wie KNOWN_BENIGN_CONSOLE_ERRORS, aber für den Navigations-Kanal: manche Seiten liefern bewusst

@@ -12,7 +12,10 @@ export default defineConfig({
     globalSetup: path.join(dir, 'global-setup.mjs'),
     timeout: 120000,
     fullyParallel: true,
-    workers: process.env.CI ? 2 : undefined,
+    // Fest statt "halbe Kernzahl des Rechners": Den Takt gibt der ddev-Container vor, nicht der
+    // Browser. Mit 8 Browsern auf 4 Container-Kerne liefen lange Szenarien in ihre Zeitgrenze.
+    // Abweichend per --workers=N.
+    workers: process.env.CI ? 2 : 4,
     reporter: [['list']],
     use: {
         baseURL: BASE_URL,

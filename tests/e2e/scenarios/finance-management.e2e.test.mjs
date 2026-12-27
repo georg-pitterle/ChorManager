@@ -40,10 +40,12 @@ import {
     uploadStatement,
     visibleBookingDescriptions,
 } from '../steps/finances.mjs';
+import { ADMIN } from '../data/fixtures.mjs';
 import { createMember } from '../steps/members.mjs';
 import { login } from '../steps/auth.mjs';
 import { setMemberPassword } from '../steps/authz.mjs';
 import { newBrowserContext } from '../steps/browser.mjs';
+import { AUTH_FILE } from '../playwright.config.mjs';
 
 // Finanzverwaltung entlang der Aufgaben eines Vereinskassiers. Jeder Test legt sein
 // eigenes Konto an, damit die Fälle sich nicht gegenseitig die Bestände verschieben.
@@ -59,6 +61,23 @@ import { newBrowserContext } from '../steps/browser.mjs';
 // Meldung des anderen. "default" stellt die übliche Reihenfolge je Datei wieder
 // her, ohne nach einem Fehler die restlichen Fälle zu überspringen.
 test.describe.configure({ mode: 'default' });
+
+// Eigene Anmeldung des Admins: Die gespeicherte Sitzung (AUTH_FILE) nutzen auch die anderen
+// Dateien, und die laufen gleichzeitig. Die Stapelbearbeitung las deshalb statt ihrer eigenen
+// Meldung schon "Kostenplan gespeichert." aus dem Förder-Szenario.
+const FINANCE_AUTH_FILE = path.join(path.dirname(AUTH_FILE), 'finance-admin.json');
+test.use({ storageState: FINANCE_AUTH_FILE });
+
+test.beforeAll(async ({ browser }) => {
+    // Ausdrücklich leer: Ein neuer Kontext erbt sonst die Datei von oben, die erst hier entsteht.
+    const context = await newBrowserContext(browser, { storageState: { cookies: [], origins: [] } });
+    try {
+        await login(await context.newPage(), { email: ADMIN.email, password: ADMIN.password });
+        await context.storageState({ path: FINANCE_AUTH_FILE });
+    } finally {
+        await context.close();
+    }
+});
 
 let fiscal;
 

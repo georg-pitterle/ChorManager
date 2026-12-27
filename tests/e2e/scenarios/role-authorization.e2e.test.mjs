@@ -1,10 +1,33 @@
 import { test, expect } from '@playwright/test';
-import { PROTECTED_ROUTES, ROLE_MEMBERS, MEMBER_PASSWORD } from '../data/roleAccessMatrix.mjs';
+import {
+    MATRIX_PROJECT,
+    MEMBER_PASSWORD,
+    MODULE_ROUTES,
+    PROTECTED_ROUTES,
+    ROLE_MEMBERS,
+} from '../data/roleAccessMatrix.mjs';
 import { createMember } from '../steps/members.mjs';
 import { login } from '../steps/auth.mjs';
 import { setMemberPassword, readRolePermissions } from '../steps/authz.mjs';
 import { newBrowserContext } from '../steps/browser.mjs';
 import { openMainNavigation, visibleNavLinkCount } from '../steps/navigation.mjs';
+import { createProject, projectIdByName } from '../steps/projects.mjs';
+
+// Die Modulrouten, deren Modul in dieser Umgebung läuft. Gefragt wird als Admin: Ist das Modul
+// aus, ist die Route nicht registriert und antwortet mit 404. Übersprungene stehen im Bericht,
+// damit eine leere Prüfung nicht wie eine bestandene aussieht.
+async function activeModuleRoutes(page, projectId) {
+    const active = [];
+    for (const route of MODULE_ROUTES) {
+        const path = route.path.replace('{projectId}', String(projectId));
+        if ((await page.request.get(path)).status() === 404) {
+            test.info().annotations.push({ type: 'Modul aus', description: `${route.module}: ${route.path}` });
+            continue;
+        }
+        active.push({ ...route, path });
+    }
+    return active;
+}
 
 // Autorisierungs-Matrix: jede geseedete Rolle bekommt ein Mitglied mit GENAU dieser einen Rolle.
 // Danach als dieses Mitglied anmelden und prüfen, dass es nur das sieht, wozu die Rolle laut ihren
@@ -15,13 +38,21 @@ import { openMainNavigation, visibleNavLinkCount } from '../steps/navigation.mjs
 // verdrahteten Annahmen - so testet das Szenario, dass die Middleware/Session genau die
 // DB-Rechte durchsetzt (fängt z. B. ein Recht, das beim Login nicht in die Session geladen wird).
 test('Rollen-Autorisierung: jede Rolle sieht nur, wozu sie berechtigt ist', async ({ page, browser }) => {
-    test.setTimeout(180_000);
+    // Sechs Anmeldungen und je Rolle zwanzig Routen: allein gut eine Minute, neben anderen Szenarien
+    // über zwei.
+    test.setTimeout(300_000);
 
     // 1. Als Admin (storageState) je Rolle ein Mitglied anlegen + Login-Passwort setzen.
     for (const member of ROLE_MEMBERS) {
         await createMember(page, member);
         setMemberPassword(member.email, MEMBER_PASSWORD);
     }
+
+    await createProject(page, MATRIX_PROJECT);
+    const routes = [
+        ...PROTECTED_ROUTES,
+        ...await activeModuleRoutes(page, await projectIdByName(page, MATRIX_PROJECT.name)),
+    ];
 
     // 2. Tatsächliche Rechte je Rolle als Quelle der erwarteten Matrix.
     const rolePerms = readRolePermissions();
@@ -49,7 +80,7 @@ test('Rollen-Autorisierung: jede Rolle sieht nur, wozu sie berechtigt ist', asyn
                 `${member.role}: die Navigation muss sichtbare Links haben, sonst prüft (b) nichts`
             ).toBeGreaterThan(0);
 
-            for (const route of PROTECTED_ROUTES) {
+            for (const route of routes) {
                 const allowed = route.requires.some((flag) => Number(perms[flag]) === 1);
 
                 // (a) Serverseitige Durchsetzung über den echten Statuscode (Session-Cookie der
@@ -66,7 +97,8 @@ test('Rollen-Autorisierung: jede Rolle sieht nur, wozu sie berechtigt ist', asyn
                 //     diesem Pfad-Präfix sichtbar. (Erlaubte Bereiche werden nicht auf Präsenz
                 //     geprüft, da das Menü u. U. eine andere Route desselben Bereichs verlinkt.)
                 if (!allowed) {
-                    const navLinks = memberPage.locator(`a[href^="${route.path}"]:visible`);
+                    const match = route.navExact ? '=' : '^=';
+                    const navLinks = memberPage.locator(`a[href${match}"${route.path}"]:visible`);
                     expect(
                         await navLinks.count(),
                         `${member.role}: es darf kein Navigations-Link zu ${route.path} sichtbar sein`

@@ -44,3 +44,12 @@ export async function addProjectMember(page, projectName, personLabel) {
     await page.locator('form[action$="/members"] button[type="submit"]').first().click();
     await page.waitForURL('**/members');
 }
+
+// Kennung eines Projekts aus der Projektliste unter /projects/members (Link wie oben).
+export async function projectIdByName(page, projectName) {
+    await page.goto('/projects/members');
+    const href = await page.locator('a[href^="/projects/"][href$="/members"]', { hasText: projectName })
+        .first()
+        .getAttribute('href');
+    return Number(href.split('/')[2]);
+}

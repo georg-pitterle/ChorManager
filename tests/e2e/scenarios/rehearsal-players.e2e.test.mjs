@@ -8,6 +8,11 @@ import { createSongWithFiles, openPlayer, playerState } from '../steps/rehearsal
 // (public/js/media-player.js). Sie ersetzt html-midi-player samt @magenta/music und
 // den Abspieler des Browsers.
 
+// Ohne Service Worker: Er beantwortet Anhänge selbst (public/sw.js, answerAttachment), und
+// was er lädt, sieht page.route nicht - die verzögerte und die fehlende Datei unten kämen
+// nie beim Abspieler an. Mit Service Worker spielt offline-practice.e2e.test.mjs.
+test.use({ serviceWorkers: 'block' });
+
 test('Probenmaterial: MIDI und Übe-Audio abspielen, Tempo wählen, nur einer spielt', async ({ page }) => {
     test.setTimeout(120_000);
 
