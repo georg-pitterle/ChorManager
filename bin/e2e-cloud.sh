@@ -180,5 +180,7 @@ export LANG=C.UTF-8 LC_ALL=C.UTF-8
 # Der Browser spricht nur mit dem eigenen Container, nie über den Proxy der Sitzung.
 export NO_PROXY="${NO_PROXY:-},.ddev.site" no_proxy="${no_proxy:-},.ddev.site"
 export E2E_CHROMIUM_PATH="/opt/pw-browsers/chromium"
+# Lokal gehen die Bausteine direkt per docker exec in den Web-Container; den gibt es hier nicht.
+export E2E_CONTAINER_CLI=ddev
 [ "$#" -gt 0 ] || set -- --project=scenarios
 npx playwright test --config tests/e2e/playwright.config.mjs --trace off "$@"

@@ -52,8 +52,9 @@ deterministische Daten (`data/`), Szenarien (`scenarios/`), plus ein aggressiver
   Wählt **genau eine** Rolle (`member.role`, Default "Mitglied") + Stimmgruppe/Untergruppe;
   `email` ist Pflicht, eine Rolle ist serverseitig Pflicht.
 - `projects.mjs` — `createProject(page, {name,description,startDate,endDate})`
-- `authz.mjs` — `setMemberPassword(email, plain)`, `readRolePermissions()` (DB via `ddev php`)
-- `shell.mjs` — `resolveBash()` (Git Bash finden, siehe Fallen)
+- `authz.mjs` — `setMemberPassword(email, plain)`, `readRolePermissions()` (DB via `containerPhp()`)
+- `shell.mjs` — `runInWebContainer(args)` und `containerPhp(php)` (Befehl bzw. PHP-Schnipsel im
+  Web-Container, direkt per `docker exec`), `resolveBash()` (Git Bash finden, siehe Fallen)
 - `browser.mjs` — `newBrowserContext(browser)` für eigene Kontexte (erbt Viewport/baseURL der
   Config; `browser.newContext()` tut das NICHT), `BASE_URL`, `MOBILE`
 - `navigation.mjs` — `openMainNavigation(page)`, `visibleNavLinkCount(page)`; im mobilen Lauf
@@ -110,7 +111,7 @@ Seite neu (`waitForURL`).
 - **Erwartungen aus der DB ableiten, nicht hartkodieren:** z. B. Rollen-Rechte über
   `readRolePermissions()` lesen und die Erwartung daraus berechnen — so testet das Szenario echte
   Durchsetzung statt eine Kopie der Annahmen. Für eigene DB-Abfragen dem Muster in `authz.mjs`
-  folgen (`ddev php -r` via `resolveBash()`, PDO auf `mysql:host=db;dbname=db`, User/Pass `db`/`db`).
+  folgen (`containerPhp()` aus `shell.mjs`, PDO auf `mysql:host=db;dbname=${E2E_DATABASE}`, User/Pass `db`/`db`).
 - **Autorisierung/403 prüfen:** `RoleMiddleware` liefert bei fehlendem Recht **HTTP 403**, nicht
   eingeloggt → **302 /login**. Statuscode robust ohne Render holen:
   `const status = (await page.request.get('/pfad')).status();` (nutzt die Session-Cookies des
@@ -118,9 +119,9 @@ Seite neu (`waitForURL`).
   → Count 0 (das Menü ist serverseitig rechtegefiltert).
 - **Neue Datei/Selektor hängt statt schnell zu failen?** Actions haben in dieser Config
   `actionTimeout: 15s` (nicht mehr 0). Eigene Waits mit explizitem `{ timeout }` versehen.
-- **Git Bash:** DB-/`ddev`-Helfer laufen über `resolveBash()` — im VS-Code-Terminal löst blankes
-  `bash` sonst auf WSL-bash auf und schlägt fehl. Neue Node-Helfer, die `bash`/`ddev` brauchen,
-  ebenfalls über `resolveBash()` starten.
+- **Befehle im Container:** immer über `runInWebContainer()` bzw. `containerPhp()`, nie über `ddev`
+  — das kostet lokal Sekunden je Aufruf. Braucht ein Node-Helfer wirklich `bash` auf dem Rechner,
+  dann über `resolveBash()`: Blankes `bash` löst im VS-Code-Terminal auf WSL-bash auf und schlägt fehl.
 - **Modul-gegatete Bereiche** (Finanzen/Aufgaben/Sponsoring/Budget/Newsletter) sind nur
   registriert, wenn das `FEATURE_*`-Modul an ist — sonst 404. Für umgebungsunabhängige Szenarien
   entweder meiden oder das Modul zur Laufzeit prüfen.

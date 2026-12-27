@@ -1,6 +1,5 @@
-import { execFileSync } from 'node:child_process';
 import { E2E_CLI_ENV, E2E_DATABASE } from './environment.mjs';
-import { ddevPhp, resolveBash } from './shell.mjs';
+import { containerPhp, runInWebContainer } from './shell.mjs';
 
 // Der Newsletter-Versand stellt Mails nur in die Warteschlange (mail_queue). Zugestellt werden
 // sie vom Worker bin/process_mail_queue.php. In der Dev-Umgebung läuft PHP im sendmail-Modus
@@ -20,7 +19,7 @@ export function countQueuedMails(subject) {
     const php = `$pdo=new PDO("mysql:host=db;dbname=${E2E_DATABASE}","db","db");`
         + `$s=$pdo->prepare("SELECT COUNT(*) FROM mail_queue WHERE subject=? AND status=\\"queued\\"");`
         + `$s->execute(["${escaped}"]);echo (int) $s->fetchColumn();`;
-    return Number(ddevPhp(php).trim());
+    return Number(containerPhp(php).trim());
 }
 
 /**
@@ -33,7 +32,7 @@ export function deliverQueuedMails(subject, maxRuns = 5) {
             return;
         }
 
-        execFileSync(resolveBash(), ['-lc', `ddev exec ${E2E_CLI_ENV} php bin/process_mail_queue.php`], { encoding: 'utf8' });
+        runInWebContainer([...E2E_CLI_ENV, 'php', 'bin/process_mail_queue.php']);
     }
 
     const remaining = countQueuedMails(subject);

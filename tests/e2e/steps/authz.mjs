@@ -1,5 +1,5 @@
 import { E2E_DATABASE } from './environment.mjs';
-import { ddevPhp } from './shell.mjs';
+import { containerPhp } from './shell.mjs';
 
 // DB-Helfer für den Autorisierungstest. Beide gehen bewusst NICHT über die UI:
 //  - setMemberPassword: das /users-Formular vergibt kein Passwort; für den Login als Mitglied
@@ -7,7 +7,7 @@ import { ddevPhp } from './shell.mjs';
 //    das /login danach über password_verify prüft.
 //  - readRolePermissions: liest die tatsächlichen (nach allen Migrationen/Backfills gültigen)
 //    Rechte-Spalten je Rolle als Quelle der Wahrheit für die erwartete Zugriffsmatrix.
-// Beide laufen über `ddev php` (PDO), damit keine SQL-/Shell-Quoting-Fallen mit dem Hash entstehen.
+// Beide laufen über containerPhp() (PDO), damit keine SQL-/Shell-Quoting-Fallen mit dem Hash entstehen.
 // Nur kontrollierte Literale (feste E-Mails/Passwörter aus den Fixtures) werden interpoliert.
 
 export function setMemberPassword(email, plain) {
@@ -15,7 +15,7 @@ export function setMemberPassword(email, plain) {
         + `$pdo=new PDO("mysql:host=db;dbname=${E2E_DATABASE}","db","db");`
         + `$s=$pdo->prepare("UPDATE users SET password=?, is_active=1 WHERE email=?");`
         + `$s->execute([$p,"${email}"]);echo $s->rowCount();`;
-    const out = ddevPhp(php).trim();
+    const out = containerPhp(php).trim();
     if (out === '0') {
         throw new Error(`setMemberPassword: kein User mit E-Mail ${email} gefunden (rowCount 0).`);
     }
@@ -30,7 +30,7 @@ export function assignRole(email, roleName) {
         + `$s=$pdo->prepare("INSERT INTO user_roles (user_id, role_id) `
         + `SELECT u.id, r.id FROM users u, roles r WHERE u.email=? AND r.name=?");`
         + `$s->execute(["${email}","${roleName}"]);echo $s->rowCount();`;
-    const out = ddevPhp(php).trim();
+    const out = containerPhp(php).trim();
     if (out === '0') {
         throw new Error(`assignRole: Mitglied ${email} oder Rolle ${roleName} nicht gefunden.`);
     }
@@ -39,7 +39,7 @@ export function assignRole(email, roleName) {
 export function readRolePermissions() {
     const php = `$pdo=new PDO("mysql:host=db;dbname=${E2E_DATABASE}","db","db");`
         + `echo json_encode($pdo->query("SELECT * FROM roles")->fetchAll(PDO::FETCH_ASSOC));`;
-    const rows = JSON.parse(ddevPhp(php).trim());
+    const rows = JSON.parse(containerPhp(php).trim());
     const byName = {};
     for (const row of rows) {
         byName[row.name] = row;

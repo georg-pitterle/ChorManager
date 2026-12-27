@@ -13,5 +13,10 @@ export const E2E_DATABASE = 'db_test_e2e';
 
 export const E2E_FILES_STORAGE_PATH = '/var/www/html/var/files-e2e';
 
-// Für CLI-Aufrufe im Container (ddev exec), die dieselbe Instanz wie der E2E-Host sehen sollen.
-export const E2E_CLI_ENV = `env DB_DATABASE=${E2E_DATABASE} FILES_STORAGE_PATH=${E2E_FILES_STORAGE_PATH} APP_URL=${BASE_URL}`;
+// Vorspann für CLI-Aufrufe im Container (runInWebContainer), die dieselbe Instanz wie der E2E-Host sehen sollen.
+export const E2E_CLI_ENV = [
+    'env',
+    `DB_DATABASE=${E2E_DATABASE}`,
+    `FILES_STORAGE_PATH=${E2E_FILES_STORAGE_PATH}`,
+    `APP_URL=${BASE_URL}`,
+];

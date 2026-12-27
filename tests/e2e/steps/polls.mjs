@@ -1,6 +1,5 @@
-import { execFileSync } from 'node:child_process';
 import { E2E_CLI_ENV, E2E_DATABASE } from './environment.mjs';
-import { ddevPhp, resolveBash } from './shell.mjs';
+import { containerPhp, runInWebContainer } from './shell.mjs';
 
 // Bausteine für Umfragen. Selektoren aus templates/polls/form.twig (Formular) und
 // templates/polls/_ballot.twig (Stimmzettel).
@@ -67,7 +66,7 @@ export function backdatePollStart(pollId) {
     const php = `$pdo=new PDO("mysql:host=db;dbname=${E2E_DATABASE}","db","db");`
         + `$s=$pdo->prepare("UPDATE polls SET created_at = DATE_SUB(NOW(), INTERVAL 1 DAY) WHERE id=?");`
         + `$s->execute([${Number(pollId)}]);echo $s->rowCount();`;
-    if (ddevPhp(php).trim() !== '1') {
+    if (containerPhp(php).trim() !== '1') {
         throw new Error(`backdatePollStart: Umfrage ${pollId} nicht gefunden.`);
     }
 }
@@ -80,9 +79,5 @@ export function backdatePollStart(pollId) {
  * Szenarien, die Erinnerungen prüfen, schauen deshalb nur auf ihre eigenen Betreffs.
  */
 export function runNotificationReminders() {
-    execFileSync(
-        resolveBash(),
-        ['-lc', `ddev exec ${E2E_CLI_ENV} php bin/send_notification_reminders.php`],
-        { encoding: 'utf8' }
-    );
+    runInWebContainer([...E2E_CLI_ENV, 'php', 'bin/send_notification_reminders.php']);
 }
