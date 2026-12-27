@@ -329,7 +329,7 @@ class UserController
                 'user_id' => (int) $user->id,
             ]);
 
-            foreach (array_map('intval', $roleIds) as $assignedRoleId) {
+            foreach ($roleIds as $assignedRoleId) {
                 $this->logger->info('Role assigned to user.', [
                     'event' => 'user.role.assigned',
                     'user_id' => (int) $user->id,
@@ -423,10 +423,7 @@ class UserController
         $roleIds = InputValidator::idList($data['roles'] ?? []);
         $voiceGroupIds = InputValidator::idList($data['voice_groups'] ?? []);
         $subVoices = (array) ($data['sub_voices'] ?? []);
-        $projectIds = array_values(array_filter(
-            array_map('intval', (array) ($data['projects'] ?? [])),
-            fn(int $id): bool => $id > 0
-        ));
+        $projectIds = InputValidator::idList($data['projects'] ?? []);
 
         // Wer nur can_manage_project_members hält, ändert ausschließlich die
         // Projektzuordnung. Die übrigen Formularfelder werden bewusst verworfen
@@ -458,7 +455,11 @@ class UserController
             $allowedRoles = Role::where('hierarchy_level', '<', $userLevel)->pluck('id')->toArray();
 
             $unmanageableRoles = $targetUser->roles->where('hierarchy_level', '>=', $userLevel)->pluck('id')->toArray();
-            $roleIds = array_merge(array_intersect($roleIds, $allowedRoles), $unmanageableRoles);
+            // Durch idList() wie die Stimmgruppen darunter: Die Kennungen aus pluck()
+            // sind nicht als int zugesagt, und ab hier gilt $roleIds als list<int>.
+            $roleIds = InputValidator::idList(
+                array_merge(array_intersect($roleIds, $allowedRoles), $unmanageableRoles)
+            );
 
             $unmanageableVgs = array_diff($targetVgIds, $myVgs);
             $voiceGroupIds = InputValidator::idList(
@@ -578,7 +579,7 @@ class UserController
                 ]);
             }
 
-            $newRoleIds = array_map('intval', $roleIds);
+            $newRoleIds = $roleIds;
             foreach (array_diff($newRoleIds, $previousRoleIds) as $assignedRoleId) {
                 $this->logger->info('Role assigned to user.', [
                     'event' => 'user.role.assigned',
@@ -771,7 +772,7 @@ class UserController
             $sourceIds = explode(',', $sourceIds);
         }
 
-        $ids = array_values(array_filter(array_map('intval', (array) $sourceIds)));
+        $ids = InputValidator::idList($sourceIds);
 
         if (empty($ids)) {
             $_SESSION['error'] = 'Keine Mitglieder ausgewählt.';
@@ -835,7 +836,7 @@ class UserController
         if (is_string($sourceIds)) {
             $sourceIds = explode(',', $sourceIds);
         }
-        $ids = array_values(array_unique(array_filter(array_map('intval', (array) $sourceIds))));
+        $ids = InputValidator::idList($sourceIds);
 
         if ($ids === []) {
             $_SESSION['error'] = 'Keine Mitglieder ausgewählt.';

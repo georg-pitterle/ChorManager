@@ -431,10 +431,7 @@ class SongLibraryController
     {
         $songId = (int) ($args['id'] ?? 0);
         $data = (array) $request->getParsedBody();
-        $attachmentIds = array_values(array_filter(
-            array_map('intval', (array) ($data['attachment_ids'] ?? [])),
-            static fn (int $id): bool => $id > 0
-        ));
+        $attachmentIds = InputValidator::idList($data['attachment_ids'] ?? []);
 
         if ($attachmentIds === []) {
             $_SESSION['error'] = 'Keine Anhänge ausgewählt.';

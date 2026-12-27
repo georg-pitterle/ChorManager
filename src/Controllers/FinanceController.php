@@ -824,10 +824,7 @@ class FinanceController
 
         $mode = InputValidator::asString($data['mode'] ?? null);
         $groupName = trim(InputValidator::asString($data['group_name'] ?? null));
-        $ids = array_values(array_filter(
-            array_map('intval', is_array($data['finance_ids'] ?? null) ? $data['finance_ids'] : []),
-            static fn(int $id): bool => $id > 0
-        ));
+        $ids = InputValidator::idList($data['finance_ids'] ?? []);
 
         if (!in_array($mode, [FinanceBookingService::BULK_ADD, FinanceBookingService::BULK_REMOVE], true)) {
             $_SESSION['error'] = 'Unbekannte Aktion.';
@@ -882,10 +879,7 @@ class FinanceController
             ?? ($year > 0 ? '/finances?year=' . $year : '/finances');
         $redirect = $response->withHeader('Location', $location)->withStatus(302);
 
-        $ids = array_values(array_filter(
-            array_map('intval', is_array($data['finance_ids'] ?? null) ? $data['finance_ids'] : []),
-            static fn(int $id): bool => $id > 0
-        ));
+        $ids = InputValidator::idList($data['finance_ids'] ?? []);
         if ($ids === []) {
             $_SESSION['error'] = 'Bitte mindestens eine Buchung auswählen.';
             return $redirect;

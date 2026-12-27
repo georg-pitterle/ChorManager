@@ -70,6 +70,29 @@ class SecurityHeadersMiddleware implements MiddlewareInterface
             // einem iframe, und auf iframes wirkt diese Kopfzeile nicht - das täte
             // Cross-Origin-Embedder-Policy, und die steht hier bewusst nicht.
             ->withHeader('Cross-Origin-Opener-Policy', 'same-origin')
+            // Verbietet, eine einzelne Auslieferung von einem fremden Ursprung aus als
+            // Unterressource zu holen - als Bild, Stylesheet, Skript oder Medium.
+            //
+            // `frame-ancestors 'none'` deckt das nicht ab: Es verbietet, die Seiten
+            // einzubetten, nicht aber, eine Datei daraus zu ziehen. Logo, Theme-CSS und
+            // die Hilfe-Bilder hingen damit an jeder fremden Seite, die ihre Adresse
+            // kannte, und die Hilfe-Bilder sind die einzigen Antworten, die überhaupt
+            // eine Aufbewahrungsdauer tragen.
+            //
+            // Die strenge Fassung gilt überall, und das hängt daran, dass niemand unsere
+            // Dateien aus einem fremden Browser-Kontext holt. Geprüft wurden die Wege von
+            // außen: Die öffentlichen Dateilinks (`/s/{token}`) sind Navigationen, auf die
+            // diese Kopfzeile nicht wirkt; die Kalender-Abos holt eine Kalender-App, also
+            // gar kein Browser; Collabora bekommt seine Dateien über WOPI von Server zu
+            // Server. Anders als bei `frame-src` braucht es deshalb keine Ausnahme je
+            // Pfad - und eine Liste der zu schützenden Pfade wäre ab der nächsten neuen
+            // Route still unvollständig.
+            //
+            // Nicht zu verwechseln mit Cross-Origin-Embedder-Policy: Die steht hier
+            // bewusst nicht, sie bräche den Collabora-Rahmen auf /files/{id}/edit.
+            //
+            // So entschieden in der Nacharbeit zu Review-Lauf 117.
+            ->withHeader('Cross-Origin-Resource-Policy', 'same-origin')
             ->withHeader(
                 'Permissions-Policy',
                 'camera=(), microphone=(), geolocation=(), accelerometer=(), gyroscope=(), magnetometer=()'

@@ -105,6 +105,49 @@ class SecurityHeadersMiddlewareFeatureTest extends TestCase
         }
     }
 
+    /**
+     * Keine fremde Seite bindet unsere Auslieferungen als Unterressource ein.
+     *
+     * `frame-ancestors 'none'` verbietet schon, die Seiten einzubetten - für eine
+     * einzelne Auslieferung gilt das aber nicht: Logo, Theme-CSS und die
+     * Hilfe-Bilder konnte eine fremde Seite bis hierher als `<img>` oder
+     * `<link>` ziehen. Diese Kopfzeile schiebt dem einen Riegel vor, und zwar
+     * für jede Antwort - eine Liste der zu schützenden Pfade wäre ab der
+     * nächsten neuen Route still unvollständig.
+     *
+     * Dass sie überall gelten darf, hängt daran, dass niemand unsere Dateien
+     * aus einem fremden Browser-Kontext holt. Geprüft wurden die Wege, die von
+     * außen erreichbar sind: Die Token-Routen (öffentliche Dateilinks,
+     * Kalender-Abos) sind Navigationen oder werden von Kalender-Apps geholt,
+     * und auf beides wirkt die Kopfzeile nicht. Collabora holt seine Dateien
+     * über WOPI von Server zu Server, nicht aus dem Browser. So entschieden in
+     * der Nacharbeit zu Review-Lauf 117.
+     */
+    public function testNoForeignPageMayEmbedOurResources(): void
+    {
+        $middleware = new SecurityHeadersMiddleware();
+
+        $paths = [
+            '/login',
+            '/dashboard',
+            '/logo',
+            '/theme.css',
+            '/help/images/dashboard.png',
+            '/s/' . str_repeat('a', 32),
+            '/files/12/edit',
+            '/newsletters/7/preview-frame',
+            '/sponsoring',
+        ];
+
+        foreach ($paths as $path) {
+            $this->assertSame(
+                'same-origin',
+                $this->headerFor($middleware, $path, 'Cross-Origin-Resource-Policy'),
+                $path
+            );
+        }
+    }
+
     private function cspFor(SecurityHeadersMiddleware $middleware, string $path): string
     {
         $request = (new ServerRequestFactory())->createServerRequest('GET', 'http://localhost' . $path);
