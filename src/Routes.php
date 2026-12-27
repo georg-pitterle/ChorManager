@@ -641,7 +641,7 @@ return function (App $app) {
                 }
             }
 
-            // Shared Evaluation Groups (Project Member Management)derverwaltung (eigenes Recht)
+            // Projektmitgliederverwaltung (eigenes Recht)
             $group->group(
                 '/projects',
                 function (RouteCollectorProxy $projGroup) {
