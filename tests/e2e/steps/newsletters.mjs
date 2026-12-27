@@ -334,10 +334,15 @@ export async function openEditPage(page, newsletterId) {
  */
 export async function leaveEditorAndAwaitLockRelease(page, newsletterId) {
     await page.goto('/dashboard');
+    await awaitLockRelease(page, newsletterId);
+}
+
+/** Wartet, bis der Server den Entwurf als nicht mehr gesperrt meldet. */
+export async function awaitLockRelease(page, newsletterId) {
     await expect
         .poll(
             async () => (await (await page.request.get(`/newsletters/${newsletterId}/check-lock`)).json()).locked,
-            { message: `Die Sperre auf Newsletter ${newsletterId} muss nach dem Verlassen freigegeben sein` }
+            { message: `Die Sperre auf Newsletter ${newsletterId} muss nach dem Schließen oder Verlassen freigegeben sein` }
         )
         .toBe(false);
 }

@@ -4,7 +4,7 @@ import {
     openCreateModal,
     createNewsletterDraft,
     fillEditor,
-    leaveEditorAndAwaitLockRelease,
+    awaitLockRelease,
 } from '../steps/newsletters.mjs';
 import { openToolbarOverflow, openSourceCodeDialog, typeIntoSourceCodeDialog } from '../steps/tinymce.mjs';
 
@@ -99,6 +99,8 @@ test('Newsletter-Editor im Modal: Vorschau lässt den Editor stehen', async ({ p
     await expect(page.locator('#newsletterActionModal')).toBeHidden();
     await expect(page.locator('#previewModal')).toHaveCount(0);
 
-    // Den Entwurf nicht gesperrt zurücklassen (siehe leaveEditorAndAwaitLockRelease).
-    await leaveEditorAndAwaitLockRelease(page, newsletterId);
+    // Wer das Fenster schließt, ist mit dem Bearbeiten fertig: Die Sperre fällt sofort, auch wenn
+    // die Übersicht offen bleibt. Erst beim Verlassen der Seite freizugeben, reichte nicht - mit
+    // aktivem Service Worker kam diese Freigabe nach einigen Sekunden nicht mehr am Server an.
+    await awaitLockRelease(page, newsletterId);
 });

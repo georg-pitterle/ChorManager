@@ -551,14 +551,46 @@ function initNewsletterEdit() {
     }
 
     if (newsletterId) {
-        const releaseLockOnLeave = function () {
-            const beaconData = new FormData();
+        const releaseLockUrl = `/newsletters/${newsletterId}/release-lock`;
+        const releaseLockData = function () {
+            const data = new FormData();
             if (csrfToken) {
-                beaconData.append("_csrf", csrfToken);
+                data.append("_csrf", csrfToken);
             }
-            navigator.sendBeacon(`/newsletters/${newsletterId}/release-lock`, beaconData);
+            return data;
+        };
+        const releaseLockOnLeave = function () {
+            navigator.sendBeacon(releaseLockUrl, releaseLockData());
         };
         window.addEventListener("pagehide", releaseLockOnLeave);
+
+        // Mit dem Fenster endet das Bearbeiten, die Übersicht darunter bleibt oft noch lange
+        // offen. Die Sperre fällt deshalb sofort und nicht erst beim Verlassen der Seite: So
+        // lange wäre der Entwurf für alle anderen zu, und mit aktivem Service Worker ging die
+        // späte Freigabe in Chromium verloren. Danach gibt diese Ansicht nichts mehr frei -
+        // die Sperre könnte dann schon zu einem neu geöffneten Editor gehören.
+        const actionModal = isModalView ? editForm.closest(".modal") : null;
+        if (actionModal) {
+            const releaseLockOnClose = function (event) {
+                // Das Ereignis steigt auch aus Fenstern auf, die im Editor selbst liegen.
+                if (event.target !== actionModal) {
+                    return;
+                }
+                actionModal.removeEventListener("hidden.bs.modal", releaseLockOnClose);
+                window.removeEventListener("pagehide", releaseLockOnLeave);
+
+                fetch(releaseLockUrl, {
+                    method: "POST",
+                    headers: csrfToken ? { "X-CSRF-Token": csrfToken } : {},
+                    body: releaseLockData(),
+                    // Überlebt es, wenn gleich danach die Seite wechselt.
+                    keepalive: true,
+                }).catch(function () {
+                    // Ohne Netz bleibt nur der Ablauf der Frist auf dem Server.
+                });
+            };
+            actionModal.addEventListener("hidden.bs.modal", releaseLockOnClose);
+        }
 
         // Die Sperre laeuft serverseitig nach 30 Minuten ab. Ohne dieses
         // Verlaengern verliert sie, wer laenger als die Frist schreibt, ohne zu
