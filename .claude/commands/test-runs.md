@@ -17,6 +17,7 @@ Es geht um das Schreiben neuer Tests — die Pflicht dazu steht in `AGENT.md`, d
 | an einer Stelle arbeiten | `ddev php vendor/bin/phpunit --filter "<Muster>"` | Sekundenbruchteile |
 | **volle Suite, Regelfall** | **`ddev composer test:parallel`** | rund 15 s |
 | volle Suite, sequenziell | `ddev composer test` | rund 40 s |
+| Oberfläche im Browser, Cloud-Container | `bash bin/e2e-cloud.sh` (siehe `tests/e2e/README.md`) | rund 4 min |
 
 **Die volle Suite läuft parallel**, auch vor einem Commit. Das ist nicht nur schneller,
 es ist auch strenger: der parallele Lauf deckt Tests auf, die sich auf etwas verlassen,

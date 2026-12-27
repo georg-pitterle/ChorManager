@@ -1,0 +1,24 @@
+#!/usr/bin/env bash
+#
+# Ersatz für die drei ddev-Befehle, die die E2E-Suite aufruft: mysql -e, exec und php.
+# Liegt nur im Cloud-Container auf dem PATH (bin/e2e-cloud.sh); lokal gilt das echte ddev.
+set -euo pipefail
+
+# shellcheck disable=SC1091
+source /run/chormanager-e2e/env.sh
+cd /var/www/html
+
+as_web_user() { runuser -u www-data --preserve-environment -- "$@"; }
+
+command="${1:-}"
+shift || true
+case "$command" in
+    mysql)
+        [ "${1:-}" = "-e" ] || { echo "ddev-Ersatz: nur 'mysql -e <SQL>' wird unterstützt" >&2; exit 2; }
+        # Der Hostname db zeigt über /etc/hosts auf die Datenbank der Sitzung.
+        SQL="$2" php -r '(new PDO("mysql:host=db", "db", "db"))->exec(getenv("SQL"));'
+        ;;
+    exec) as_web_user "$@" ;;
+    php) as_web_user php "$@" ;;
+    *) echo "ddev-Ersatz: Befehl '$command' wird nicht unterstützt" >&2; exit 2 ;;
+esac

@@ -52,6 +52,12 @@ export const DEVICE_OPTIONS = MOBILE
     ? { viewport: VIEWPORT, hasTouch: MOBILE_DEVICE.hasTouch }
     : { viewport: VIEWPORT };
 
+// Nur im Cloud-Container gesetzt (bin/e2e-cloud.sh): Dort ist ein Chromium vorinstalliert, dessen
+// Revision nicht die sein muss, die Playwright selbst herunterladen würde.
+export const LAUNCH_OPTIONS = process.env.E2E_CHROMIUM_PATH
+    ? { executablePath: process.env.E2E_CHROMIUM_PATH }
+    : {};
+
 export const CONTEXT_OPTIONS = {
     baseURL: BASE_URL,
     ignoreHTTPSErrors: true,

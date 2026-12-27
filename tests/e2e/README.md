@@ -26,6 +26,20 @@ npx playwright install chromium  # einmalig: Browser installieren
 > Gemeinsam bleibt nur das Mailpit-Postfach; die Newsletter-Szenarien suchen über eindeutige
 > Betreffzeilen und stolpern daher nicht über fremde Mails.
 
+## Im Cloud-Container (ohne ddev)
+
+```bash
+bash bin/e2e-cloud.sh                                 # alle Szenarien, rund vier Minuten
+bash bin/e2e-cloud.sh scenarios/polls.e2e.test.mjs    # nur ein Szenario
+bash bin/e2e-cloud.sh --project=scenarios -g "Storno" # Argumente gehen an Playwright
+```
+
+Das Skript stellt nach, was sonst ddev liefert: dieselben Adressen (über `/etc/hosts`), nginx mit
+der Konfiguration aus `.ddev/nginx_full`, php-fpm, Mailpit und einen Ersatz für den `ddev`-Befehl
+(`tests/e2e/cloud/ddev`). Ruft ein Baustein einen weiteren `ddev`-Befehl auf, gehört er dort
+ergänzt. Neue Feature-Schalter gehören in `APP_ENVIRONMENT` im Skript, sonst überspringt die
+Suite das Modul. Protokolle liegen in `/run/chormanager-e2e`. Der Crawler läuft dort nicht mit.
+
 ## Häufigste Befehle
 
 Für jeden Befehl gibt es eine npm-Abkürzung (siehe `scripts` in `package.json`):

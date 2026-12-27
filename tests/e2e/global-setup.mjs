@@ -7,7 +7,7 @@ import { ADMIN } from './data/fixtures.mjs';
 import { setupAdmin, login } from './steps/auth.mjs';
 import { resolveBash } from './steps/shell.mjs';
 import { AUTH_FILE } from './playwright.config.mjs';
-import { newBrowserContext } from './steps/browser.mjs';
+import { LAUNCH_OPTIONS, newBrowserContext } from './steps/browser.mjs';
 import { E2E_DATABASE } from './steps/environment.mjs';
 
 const dir = path.dirname(fileURLToPath(import.meta.url));
@@ -51,7 +51,7 @@ export default async function globalSetup() {
 
     fs.mkdirSync(path.dirname(AUTH_FILE), { recursive: true });
 
-    const browser = await chromium.launch();
+    const browser = await chromium.launch(LAUNCH_OPTIONS);
     try {
         const context = await newBrowserContext(browser);
         const page = await context.newPage();

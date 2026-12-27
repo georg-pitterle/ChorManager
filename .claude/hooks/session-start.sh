@@ -570,8 +570,8 @@ fi
 # `composer install` ruft copy-assets.php als Post-Install-Skript bereits auf -
 # es steigt ohne node_modules nur aus. Deshalb hier: erst npm, dann die Assets.
 #
-# --omit=dev lässt @playwright/test weg: Das ist die einzige devDependency, die
-# e2e-Suite braucht ohnehin eigene Browser und wird bewusst von Hand gestartet.
+# --omit=dev lässt @playwright/test weg: Das ist die einzige devDependency, und die
+# e2e-Suite läuft nur bei Bedarf. bin/e2e-cloud.sh installiert sie dann selbst nach.
 if [ -f package-lock.json ]; then
     if [ ! -d node_modules ]; then
         log "npm-Pakete installieren"

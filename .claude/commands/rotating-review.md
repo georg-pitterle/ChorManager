@@ -21,7 +21,11 @@ Es geht um einen gewöhnlichen Review einer Änderung — dafür ist kein Zähle
    Commits, sonst käme die Reihe in aktiven Wochen nie voran.
 4. Eindeutige Fehler beheben, Entscheidungen in den Bericht. Kommt eine Fehlerart zum
    wiederholten Mal vor, gehört zum Fix ein Wächter (Test oder Constraint).
-5. Zähler fortschreiben mit `advance`, Landen nach `/git-commit`.
+5. **Oberfläche geändert?** Berühren die Fixes `templates/`, `public/js/` oder `public/css/`,
+   laufen vor dem Landen die E2E-Szenarien: `bash bin/e2e-cloud.sh` im Hintergrund, rund vier
+   Minuten. PHPUnit führt kein JavaScript aus und sieht solche Schäden nicht. Ein roter Lauf
+   geht nicht auf `main`; war das Szenario schon vor dem Fix rot, steht das im Bericht.
+6. Zähler fortschreiben mit `advance`, Landen nach `/git-commit`.
 
 Der Bericht nennt die geprüften Commits und den Abschnitt getrennt und stuft jeden Befund ein:
 **Nutzer betroffen**, **Falle** (heute nicht erreichbar) oder **Kosmetik**.
