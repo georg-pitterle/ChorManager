@@ -61,6 +61,23 @@ function itemWrite(page, pattern) {
         && pattern.test(new URL(response.url()).pathname));
 }
 
+/**
+ * Wartet, bis ein angelegter Punkt gespeichert ist UND in der Liste steht. Die Antwort allein
+ * genügt nicht: Die Seite setzt die Zeile erst danach ein, und eine Abfrage dazwischen trifft
+ * noch die alte Liste - `.last()` lieferte so statt des neuen Punkts den davor.
+ *
+ * @param {import('@playwright/test').Page} page
+ * @param {() => Promise<void>} trigger löst das Anlegen aus
+ */
+export async function awaitCreatedItem(page, trigger) {
+    const created = itemWrite(page, /\/programs\/\d+\/items$/);
+    await trigger();
+    const response = await created;
+    expect(response.status()).toBe(201);
+    const { item_id: itemId } = await response.json();
+    await expect(page.locator(`.program-item[data-item-id="${itemId}"]`)).toBeVisible();
+}
+
 /** Am Handy liegt die Palette zugeklappt in der Leiste unten; dann erst aufklappen. */
 export async function openPalette(page) {
     const toggle = page.locator('[data-palette-toggle]');
@@ -79,7 +96,7 @@ export async function closePalette(page) {
 
 /**
  * Wählt einen Eintrag der Palette (Art oder Projektlied) und tippt auf die Einfügestelle
- * (ab 1). Für Arten, die sofort gespeichert werden, wartet der Baustein auf den Server.
+ * (ab 1). Für Arten, die sofort gespeichert werden, wartet der Baustein auf die neue Zeile.
  */
 export async function insertFromPalette(page, entry, position, { draft = false, wait = !draft } = {}) {
     await openPalette(page);
@@ -92,9 +109,7 @@ export async function insertFromPalette(page, entry, position, { draft = false, 
         await slot.click();
         return;
     }
-    const created = itemWrite(page, /\/programs\/\d+\/items$/);
-    await slot.click();
-    expect((await created).status()).toBe(201);
+    await awaitCreatedItem(page, () => slot.click());
 }
 
 /** Öffnet die Zeile zum Bearbeiten, falls sie zu ist. */
@@ -118,9 +133,12 @@ export async function fillAndLeave(page, field, value) {
 /** Entfernt den Punkt über die offene Zeile; die Seite lädt dabei nicht neu. */
 export async function removeItem(page, title) {
     const item = await openItem(page, title);
+    const itemId = await item.getAttribute('data-item-id');
     const removed = itemWrite(page, /\/programs\/\d+\/items\/\d+\/delete$/);
     await item.locator('[data-item-delete] button').click();
     expect((await removed).status()).toBe(200);
+    // Die Zeile verschwindet erst nach der Antwort (siehe awaitCreatedItem).
+    await expect(page.locator(`.program-item[data-item-id="${itemId}"]`)).toHaveCount(0);
 }
 
 /**

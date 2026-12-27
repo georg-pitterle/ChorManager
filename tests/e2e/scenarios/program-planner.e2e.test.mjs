@@ -10,6 +10,7 @@ import {
 import { createProject } from '../steps/projects.mjs';
 import { createEvent, findEventId } from '../steps/events.mjs';
 import {
+    awaitCreatedItem,
     createProgramWithAllSongs,
     closePalette,
     createSongInProject,
@@ -68,9 +69,10 @@ test('Programmplaner: Konzert mit Gastchor planen und Programmheft ausgeben', as
         await expect(page.locator(`[data-palette-song="${songIds[0]}"]`)).toBeVisible();
         await closePalette(page);
 
-        const restored = page.waitForResponse((response) => response.url().endsWith(`/programs/${programId}/items`));
-        await page.locator('[data-program-undo] button', { hasText: 'Rückgängig' }).click();
-        expect((await restored).status()).toBe(201);
+        await awaitCreatedItem(
+            page,
+            () => page.locator('[data-program-undo] button', { hasText: 'Rückgängig' }).click()
+        );
         expect(await programItemTitles(page)).toEqual([ABENDLIED.title, SHENANDOAH.title]);
         await expect(page.locator(`[data-palette-song="${songIds[0]}"]`)).toBeHidden();
     });
