@@ -60,6 +60,7 @@
         "twigcbf": "twig-cs-fixer fix",
         "twig:eol": "php bin/check_lf.php templates twig",
         "eol:check": "php bin/check_lf_repo.php",
+        "umlauts:check": "php bin/check_german_umlauts_repo.php",
         "twig:lint": [
             "@twig:eol",
             "@twigcs"
@@ -75,10 +76,12 @@
         "seed:dev": "php bin/dev_seed.php",
         "test": [
             "@eol:check",
+            "@umlauts:check",
             "php vendor/bin/phpunit"
         ],
         "test:parallel": [
             "@eol:check",
+            "@umlauts:check",
             "php vendor/bin/paratest --processes=4"
         ],
         "copy-assets": "@php bin/copy-assets.php",
