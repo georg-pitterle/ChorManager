@@ -19,7 +19,8 @@ npx playwright install chromium  # einmalig: Browser installieren
 ```
 
 > Die Suite läuft gegen einen **eigenen Host** `https://e2e.chormanager.ddev.site` mit eigener
-> Datenbank `db_test_e2e`, eigenem Dateiablageordner `var/files-e2e` und eigener `APP_URL`
+> Datenbank `db_test_e2e`, eigenem Dateiablageordner `var/files-e2e`, eigenem
+> Backup-Verzeichnis `/tmp/chormanager-e2e-backups` (im Container, nach dem Lauf gelöscht) und eigener `APP_URL`
 > (`.ddev/nginx_full/nginx-site.conf`, Werte gespiegelt in `steps/environment.mjs`). Jeder Lauf
 > startet mit **fresh-db** (`globalSetup`) – geleert wird nur `db_test_e2e`, die **Dev-DB bleibt
 > unangetastet**, und auf `https://chormanager.ddev.site` lässt sich parallel weiterarbeiten.

@@ -10,6 +10,8 @@ export default defineConfig({
     testDir: dir,
     // globalSetup bootstrappt DB + Admin + Login und speichert die Session.
     globalSetup: path.join(dir, 'global-setup.mjs'),
+    // Löscht das Backup-Verzeichnis des Laufs, auch wenn Tests rot sind.
+    globalTeardown: path.join(dir, 'global-teardown.mjs'),
     timeout: 120000,
     fullyParallel: true,
     // Fest statt "halbe Kernzahl des Rechners": Den Takt gibt der ddev-Container vor, nicht der

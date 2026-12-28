@@ -5,15 +5,20 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { ADMIN } from './data/fixtures.mjs';
 import { setupAdmin, login } from './steps/auth.mjs';
-import { resolveBash } from './steps/shell.mjs';
+import { resolveBash, runInWebContainer } from './steps/shell.mjs';
 import { AUTH_FILE } from './playwright.config.mjs';
 import { LAUNCH_OPTIONS, newBrowserContext } from './steps/browser.mjs';
-import { E2E_DATABASE } from './steps/environment.mjs';
+import { E2E_BACKUP_DIR, E2E_DATABASE } from './steps/environment.mjs';
 
 const dir = path.dirname(fileURLToPath(import.meta.url));
 
 export default async function globalSetup() {
     const keepDb = process.env.E2E_KEEP_DB === '1';
+
+    // Reste eines abgebrochenen Laufs, bei dem der globalTeardown nicht mehr kam. Gleich wieder
+    // anlegen, damit nicht mehrere Anfragen zugleich das Verzeichnis erzeugen.
+    runInWebContainer(['rm', '-rf', E2E_BACKUP_DIR]);
+    runInWebContainer(['mkdir', '-p', E2E_BACKUP_DIR]);
 
     if (keepDb && fs.existsSync(AUTH_FILE)) {
         console.log('[e2e] E2E_KEEP_DB=1 und Session vorhanden -> überspringe Bootstrap.');
