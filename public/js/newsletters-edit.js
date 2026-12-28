@@ -1,4 +1,20 @@
 /**
+ * Darf der offene Editor seine Sperre gerade verlängern?
+ *
+ * Zwei Bedingungen, beide mit eigenem Anlass:
+ *
+ * - Das Formular muss noch im Dokument stehen. Beim Schließen des Fensters leert die
+ *   Übersicht ihren Inhalt; das Intervall läuft danach ins Leere weiter.
+ * - Die Seite darf nicht verborgen sein. Verborgen heißt: Die Sperre ist abgegeben (siehe
+ *   die Freigabe an visibilitychange unten). Ein vergessener Hintergrund-Tab holte sie
+ *   sonst zehn Minuten später wieder zurück - `renewLock()` legt sie über `acquireLock()`
+ *   neu an, es verlängert nicht bloß eine bestehende.
+ */
+function shouldRenewLock(visibilityState, formStillInDocument) {
+    return formStillInDocument && visibilityState !== "hidden";
+}
+
+/**
  * Baut ein minimales HTML-Dokument für den eingebetteten Vorschau-Rahmen, wenn preview-render
  * fehlschlägt. Die Fehlermeldung stammt aus der JSON-Antwort des Endpunkts (statische, vom
  * Server formulierte Texte) oder fällt auf einen Standardtext zurück; textContent entschärft
@@ -559,6 +575,29 @@ function initNewsletterEdit() {
             }
             return data;
         };
+        // Zwei Wege, weil der eine still verloren gehen kann: Unter Last kam der Beacon beim
+        // Verlassen der Bearbeiten-Seite nicht am Server an, und die Sperre blieb bis zum
+        // Ablauf der Frist stehen (gemessen im vollen E2E-Lauf, Nacharbeit zu Lauf 118 - die
+        // Sperre stand 70 Sekunden nach dem Lauf noch in der Datenbank). Beide Wege führen auf
+        // denselben Endpunkt, und der ist einmal wie zweimal gleich: `releaseLock()` gibt nur
+        // frei, was dieser Person gehört.
+        const releaseLockNow = function () {
+            try {
+                fetch(releaseLockUrl, {
+                    method: "POST",
+                    headers: csrfToken ? { "X-CSRF-Token": csrfToken } : {},
+                    body: releaseLockData(),
+                    // Überlebt es, wenn die Seite gleich danach verschwindet.
+                    keepalive: true,
+                }).catch(function () {
+                    // Ohne Netz bleibt nur der Ablauf der Frist auf dem Server.
+                });
+            } catch (_error) {
+                // Kennt der Browser kein keepalive, trägt der Beacon darunter.
+            }
+
+            navigator.sendBeacon(releaseLockUrl, releaseLockData());
+        };
         const releaseLockOnLeave = function () {
             navigator.sendBeacon(releaseLockUrl, releaseLockData());
         };
@@ -579,28 +618,41 @@ function initNewsletterEdit() {
                 actionModal.removeEventListener("hidden.bs.modal", releaseLockOnClose);
                 window.removeEventListener("pagehide", releaseLockOnLeave);
 
-                fetch(releaseLockUrl, {
-                    method: "POST",
-                    headers: csrfToken ? { "X-CSRF-Token": csrfToken } : {},
-                    body: releaseLockData(),
-                    // Überlebt es, wenn gleich danach die Seite wechselt.
-                    keepalive: true,
-                }).catch(function () {
-                    // Ohne Netz bleibt nur der Ablauf der Frist auf dem Server.
-                });
+                releaseLockNow();
             };
             actionModal.addEventListener("hidden.bs.modal", releaseLockOnClose);
+        }
+
+        // Die Bearbeiten-SEITE hat kein Fenster, das sich schließen lässt - sie endet mit dem
+        // Verlassen der Seite. Verlassen heißt hier: `visibilitychange` auf "hidden". Das ist
+        // der letzte Zeitpunkt, an dem das Dokument noch vollständig lebt und eine Anfrage
+        // normal hinausgeht; `pagehide` kommt erst beim Abbau, und genau dort ging die
+        // Freigabe unter Last verloren.
+        //
+        // "Verborgen" meint aber auch einen Tab-Wechsel. Wer zurückkommt, bekommt die Sperre
+        // deshalb wieder - über denselben Endpunkt, der sie ohnehin alle zehn Minuten neu
+        // setzt. Hat in der Zwischenzeit jemand anderes übernommen, antwortet er mit 409, und
+        // der Abgleich weiter unten meldet es wie bisher. Das ist die gewollte Lesart: Wer
+        // nicht hinsieht, bearbeitet nicht.
+        if (!isModalView) {
+            document.addEventListener("visibilitychange", function () {
+                if (!document.body.contains(editForm)) {
+                    return;
+                }
+
+                if (document.visibilityState === "hidden") {
+                    releaseLockNow();
+                    return;
+                }
+
+                renewLock();
+            });
         }
 
         // Die Sperre läuft serverseitig nach 30 Minuten ab. Ohne dieses
         // Verlängern verliert sie, wer länger als die Frist schreibt, ohne zu
         // speichern - und jemand anderes kann den Entwurf übernehmen.
-        const renewIntervalId = setInterval(function () {
-            if (!document.body.contains(editForm)) {
-                clearInterval(renewIntervalId);
-                return;
-            }
-
+        function renewLock() {
             const renewData = new FormData();
             if (csrfToken) {
                 renewData.append("_csrf", csrfToken);
@@ -614,6 +666,19 @@ function initNewsletterEdit() {
                 // Ein misslungenes Verlängern bleibt still: Der Abgleich weiter
                 // unten meldet ohnehin, sobald jemand anderes übernommen hat.
             });
+        }
+
+        const renewIntervalId = setInterval(function () {
+            if (!document.body.contains(editForm)) {
+                clearInterval(renewIntervalId);
+                return;
+            }
+
+            if (!shouldRenewLock(document.visibilityState, true)) {
+                return;
+            }
+
+            renewLock();
         }, 600000);
 
         const lockIntervalId = setInterval(async function () {
@@ -680,7 +745,7 @@ function initNewsletterEdit() {
 }
 
 if (typeof module !== "undefined" && module.exports) {
-    module.exports = { saveFeedback: saveFeedback };
+    module.exports = { saveFeedback: saveFeedback, shouldRenewLock: shouldRenewLock };
 } else if (document.readyState === "loading") {
     document.addEventListener("DOMContentLoaded", initNewsletterEdit);
 } else {

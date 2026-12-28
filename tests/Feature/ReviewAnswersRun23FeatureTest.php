@@ -361,22 +361,42 @@ final class ReviewAnswersRun23FeatureTest extends TestCase
     {
         $script = (string) file_get_contents(dirname(__DIR__, 2) . '/public/js/newsletters-edit.js');
 
-        // Die vollstaendige Adresse samt abschliessendem Backtick, nicht nur der
-        // Wortstamm: Sonst haelt die Zusicherung auch einen Tippfehler wie
-        // "/renew-lock-x" noch fuer richtig.
+        // Die vollständige Adresse samt abschließendem Backtick, nicht nur der
+        // Wortstamm: Sonst hält die Zusicherung auch einen Tippfehler wie
+        // "/renew-lock-x" noch für richtig.
         $this->assertStringContainsString(
             'fetch(`/newsletters/${newsletterId}/renew-lock`',
             $script,
-            'Der Editor muss den Verlaengerungs-Endpunkt unter genau dieser Adresse aufrufen.'
+            'Der Editor muss den Verlängerungs-Endpunkt unter genau dieser Adresse aufrufen.'
         );
         $this->assertMatchesRegularExpression(
             '/renew-lock`[\s\S]{0,200}?method:\s*"POST"/',
             $script,
-            'Verlaengern ist ein Schreibzugriff und geht per POST.'
+            'Verlängern ist ein Schreibzugriff und geht per POST.'
         );
 
-        // Das Intervall muss unter der serverseitigen Frist von 30 Minuten
-        // liegen, sonst verlaengert es zu spaet.
-        $this->assertMatchesRegularExpression('/renew-lock[\s\S]{0,400}?\}, 600000\);/', $script);
+        // Das Intervall muss unter der serverseitigen Frist liegen, sonst
+        // verlängert es zu spät.
+        //
+        // Geprüft wird jetzt der Wert selbst und nicht mehr sein Abstand zum
+        // Wort "renew-lock": Seit der Nacharbeit zu Lauf 118 steht das
+        // Verlängern in einer eigenen Funktion, weil es die Seite auch beim
+        // Zurückkommen aus dem Hintergrund braucht. Die Nähe im Quelltext war
+        // nie die Regel, sie war nur bequem zu prüfen - und sie wurde rot, ohne
+        // dass sich an der Frist etwas geändert hätte.
+        $this->assertMatchesRegularExpression(
+            '/setInterval\([\s\S]{0,400}?renewLock\(\);[\s\S]{0,40}?\}, (\d+)\);/',
+            $script,
+            'Ein Intervall muss das Verlängern aufrufen.'
+        );
+        preg_match('/\}, (\d+)\);/', substr($script, (int) strpos($script, 'renewLock();')), $matches);
+        $intervalMs = (int) ($matches[1] ?? 0);
+
+        $this->assertGreaterThan(0, $intervalMs, 'Das Intervall braucht einen lesbaren Wert.');
+        $this->assertLessThan(
+            NewsletterLockingService::LOCK_TIMEOUT_MINUTES * 60 * 1000,
+            $intervalMs,
+            'Das Verlängern muss öfter laufen als die Sperre abläuft.'
+        );
     }
 }

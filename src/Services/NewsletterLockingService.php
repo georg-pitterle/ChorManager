@@ -9,7 +9,13 @@ use Carbon\Carbon;
 
 class NewsletterLockingService
 {
-    private const LOCK_TIMEOUT_MINUTES = 30;
+    /**
+     * Öffentlich, weil der Wächter über den Editor (ReviewAnswersRun23FeatureTest)
+     * vergleicht, ob dessen Verlängerungs-Intervall unter dieser Frist liegt. Die
+     * Zahl 30 ein zweites Mal im Test stehen zu haben, wäre genau die Abschrift,
+     * vor der instructions/single-source-rules.md warnt.
+     */
+    public const LOCK_TIMEOUT_MINUTES = 30;
 
     /**
      * Acquire exclusive lock for editing
