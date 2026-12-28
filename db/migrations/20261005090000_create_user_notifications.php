@@ -13,9 +13,14 @@ use Phinx\Migration\AbstractMigration;
  *
  * `comment_id` nennt die Bemerkung oder den Kommentar, aus dem der Eintrag
  * stammt. Wird sie gelöscht oder geändert, zieht der Eintrag nach - sonst bliebe
- * ein versehentlich geposteter Text in der Glocke aller anderen lesbar. Ohne
- * Fremdschlüssel, weil `comments` polymorph an Termin und Aufgabe hängt und
- * schon heute ohne Kaskade gelöscht wird (EntityCleanupService).
+ * ein versehentlich geposteter Text in der Glocke aller anderen lesbar.
+ *
+ * Hier stand lange, das gelte bewusst ohne Fremdschlüssel, "weil `comments`
+ * polymorph an Termin und Aufgabe hängt und schon heute ohne Kaskade gelöscht
+ * wird (EntityCleanupService)". Beides trägt nicht: Die Polymorphie sitzt in
+ * `comments.entity_type`/`entity_id`, nicht im Primärschlüssel, und die Kaskade
+ * nimmt genau das ab, was die Anwendung bis dahin von Hand tat. 20261228130000
+ * setzt den Fremdschlüssel deshalb nach (Review-Lauf 118).
  */
 final class CreateUserNotifications extends AbstractMigration
 {

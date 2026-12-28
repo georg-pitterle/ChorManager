@@ -14,7 +14,7 @@ use Tests\Unit\Bootstrap;
  *
  * - calendar_subscription_tokens hing ohne Fremdschlüssel an users und sammelte
  *   nach gelöschten Mitgliedern Karteileichen.
- * - Die beiden Zielgruppen-Tabellen liessen doppelte Quellen zu; verhindert hat
+ * - Die beiden Zielgruppen-Tabellen ließen doppelte Quellen zu; verhindert hat
  *   das bisher nur die Anwendung.
  * - finances.payment_date war unindiziert, obwohl Kassabericht und
  *   Jahres-Kennzahlen darüber filtern.
@@ -65,6 +65,78 @@ final class SchemaConstraintFeatureTest extends TestCase
             $this->deleteRuleFor((string) $foreignKey['CONSTRAINT_NAME']),
             'Ein gelöschtes Projekt darf das Mitglied nicht mitnehmen, nur seine Auswahl.'
         );
+    }
+
+    /**
+     * Aus dem Review von db/migrations (Lauf 118): `user_notifications.comment_id`
+     * zeigte auf `comments.id`, ohne es der Datenbank zu sagen. Dass ein
+     * gelöschter Kommentar seine Glocken-Einträge mitnimmt, hing allein an der
+     * Anwendung - und der Eintrag trägt die erste Zeile des Kommentars als Text.
+     * Ein zweiter Löschweg hätte ihn dort lesbar stehen lassen, obwohl die Zeile
+     * in `comments` längst weg ist.
+     *
+     * CASCADE und nicht SET NULL: Ohne seinen Kommentar hat der Eintrag keinen
+     * Inhalt mehr, auf den sein Link zeigt - genau das tut
+     * `InAppNotificationStore::deleteForComment()` heute schon.
+     */
+    public function testNotificationsFollowTheirDeletedComment(): void
+    {
+        $foreignKey = $this->foreignKeyFor('user_notifications', 'comment_id');
+
+        $this->assertNotNull(
+            $foreignKey,
+            'user_notifications.comment_id braucht einen Fremdschlüssel auf comments.'
+        );
+        $this->assertSame('comments', $foreignKey['REFERENCED_TABLE_NAME']);
+        $this->assertSame('id', $foreignKey['REFERENCED_COLUMN_NAME']);
+        $this->assertSame(
+            'CASCADE',
+            $this->deleteRuleFor((string) $foreignKey['CONSTRAINT_NAME']),
+            'Ein gelöschter Kommentar muss seinen Glocken-Eintrag mitnehmen.'
+        );
+    }
+
+    /**
+     * Die Zusicherung von oben an der Datenbank selbst: Ein Eintrag ohne seinen
+     * Kommentar darf nicht entstehen, und ein gelöschter Kommentar nimmt ihn mit.
+     */
+    public function testTheDatabaseItselfRemovesTheNotificationWithTheComment(): void
+    {
+        $userId = (int) Capsule::table('users')->insertGetId([
+            'first_name' => 'Glocke',
+            'last_name' => 'Kaskade',
+            // naming:ascii
+            'email' => 'glocke.kaskade.' . uniqid('', false) . '@chor.local',
+            'password' => 'x',
+        ]);
+        $commentId = (int) Capsule::table('comments')->insertGetId([
+            'entity_type' => 'event',
+            'entity_id' => 1,
+            'user_id' => $userId,
+            'comment' => 'Versehentlich geschrieben',
+        ]);
+        Capsule::table('user_notifications')->insert([
+            'user_id' => $userId,
+            'notification_type' => 'comment_added',
+            'title' => 'Neue Bemerkung',
+            'body' => 'Versehentlich geschrieben',
+            'link' => '/events/1',
+            'entity_type' => 'event',
+            'entity_id' => 1,
+            'comment_id' => $commentId,
+            'created_at' => '2026-12-28 00:00:00',
+        ]);
+
+        Capsule::table('comments')->where('id', $commentId)->delete();
+        $left = Capsule::table('user_notifications')->where('comment_id', $commentId)->count();
+
+        // Aufräumen vor der Zusicherung: Ein roter Lauf dürfte sonst seine Zeilen
+        // stehen lassen, und der Leck-Wächter der Suite meldete den Folgefehler
+        // statt der Ursache.
+        Capsule::table('user_notifications')->where('comment_id', $commentId)->delete();
+        Capsule::table('users')->where('id', $userId)->delete();
+
+        $this->assertSame(0, $left, 'Der Glocken-Eintrag muss mit seinem Kommentar verschwinden.');
     }
 
     public function testAudienceFilterConditionsRejectDuplicates(): void
