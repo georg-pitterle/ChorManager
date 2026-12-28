@@ -6,8 +6,10 @@ namespace Tests\Feature\Pdf;
 
 use App\Models\ProgramItem;
 use App\Services\Pdf\PdfCanvas;
+use App\Services\Pdf\TcLibPdfCanvas;
 use App\Services\Programs\ProgramPdfService;
 use Illuminate\Database\Capsule\Manager as Capsule;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Tests\Feature\ProgramFixtures;
 use Tests\Unit\Bootstrap;
@@ -94,11 +96,52 @@ final class ProgramPdfServiceTest extends TestCase
         $this->assertContains('Punkt 60', $booklet->texts);
     }
 
+    /**
+     * Ein übliches Konzert - 18 Lieder, jedes dritte mit Gastchor, jedes vierte mit Notiz,
+     * dazu drei Ansagen und eine Pause - passt in beiden Fassungen auf ein Blatt
+     * Hochformat. Gemessen mit den echten Schriftbreiten.
+     */
+    #[DataProvider('kinds')]
+    public function testAUsualConcertFitsOnOnePage(string $kind): void
+    {
+        $program = $this->makeProgram($this->makeProgramEvent(), $this->makeProgramProject());
+        for ($i = 1; $i <= 18; $i++) {
+            $this->makeProgramItem($program, [
+                'type' => ProgramItem::TYPE_EXTERNAL_SONG,
+                'title' => 'Northern Lights ' . $i,
+                'composer' => 'Ola Gjeilo',
+                'arranger' => 'K. Gruber',
+                'performers' => $i % 3 === 0 ? 'Gastchor Vokalwerk' : null,
+                'notes' => $i % 4 === 0 ? 'Einsatz vom Klavier, Ton vorher anspielen.' : null,
+                'duration_seconds' => 240,
+            ]);
+        }
+        foreach (['Begrüßung', 'Moderation', 'Dank'] as $title) {
+            $this->makeProgramItem($program, ['type' => ProgramItem::TYPE_SPEECH, 'title' => $title]);
+        }
+        $this->makeProgramItem($program, ['type' => ProgramItem::TYPE_BREAK, 'title' => 'Pause']);
+
+        $canvas = new TcLibPdfCanvas('P');
+        $service = new ProgramPdfService($canvas);
+        $kind === ProgramPdfService::KIND_BOOKLET ? $service->booklet($program) : $service->planning($program);
+
+        $this->assertSame(1, $canvas->pageCount());
+    }
+
+    /** @return array<string, array{string}> */
+    public static function kinds(): array
+    {
+        return [
+            'Planung' => [ProgramPdfService::KIND_PLANNING],
+            'Programmheft' => [ProgramPdfService::KIND_BOOKLET],
+        ];
+    }
+
     public function testFilenamesNameEventDateAndKind(): void
     {
         $event = $this->makeProgramEvent([], false, 'Frühjahrskonzert');
         $program = $this->makeProgram($event, null);
-        $service = new ProgramPdfService($this->fakeCanvas());
+        $service = new ProgramPdfService(new TcLibPdfCanvas('P'));
 
         $suffix = substr((string) $event->title, -6);
         $this->assertSame(

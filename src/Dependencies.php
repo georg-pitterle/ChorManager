@@ -645,7 +645,9 @@ return function (ContainerBuilder $containerBuilder) {
         PdfAssemblerFactory::class => \DI\autowire(TcLibPdfAssemblerFactory::class),
         FinanceReportPdfService::class => \DI\autowire(),
         ProgramQuery::class => \DI\autowire(),
-        ProgramPdfService::class => \DI\autowire(),
+        // Hochformat: die Vorgabe von PdfCanvas ist das Querformat des Finanzberichts.
+        ProgramPdfService::class => \DI\autowire()
+            ->constructorParameter('canvas', \DI\create(TcLibPdfCanvas::class)->constructor('P')),
         ProgramService::class => \DI\autowire(),
         ProgramController::class => \DI\autowire(),
         GrantController::class => \DI\autowire()

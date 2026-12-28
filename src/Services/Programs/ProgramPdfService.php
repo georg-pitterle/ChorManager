@@ -18,6 +18,9 @@ use App\Util\DurationFormat;
  * Programmheft ist die Vorlage für den Grafiker: nur die Punkte mit Häkchen,
  * Titel, Komponist und Arrangeur, Ausführende - nichts Internes.
  *
+ * Beide stehen im Hochformat (die Fläche dafür gibt Dependencies.php herein) und so
+ * dicht, dass ein übliches Konzert auf ein Blatt passt.
+ *
  * Beide werden erst in Blöcke mit fester Höhe zerlegt und dann auf Seiten
  * verteilt, damit die Fußzeile "Seite x von y" die Gesamtzahl kennt.
  */
@@ -26,18 +29,25 @@ final class ProgramPdfService
     public const KIND_PLANNING = 'planning';
     public const KIND_BOOKLET = 'booklet';
 
-    private const TITLE_HEIGHT = 58.0;
+    private const TITLE_HEIGHT = 54.0;
     private const HEADER_HEIGHT = 18.0;
-    private const LINE_HEIGHT = 13.0;
-    private const ROW_PADDING = 6.0;
-    private const ENTRY_GAP = 12.0;
-    private const FONT = 10.0;
+    private const ROW_FONT = 10.0;
+    private const ROW_LINE = 12.0;
+    private const ROW_DETAIL_FONT = 8.5;
+    private const ROW_DETAIL_LINE = 10.0;
+    private const ROW_GAP = 5.0;
+    private const SUMMARY_HEIGHT = 24.0;
+    private const BOOKLET_TITLE_FONT = 11.0;
+    private const BOOKLET_TITLE_LINE = 13.0;
+    private const BOOKLET_DETAIL_FONT = 9.0;
+    private const BOOKLET_DETAIL_LINE = 11.0;
+    private const BOOKLET_ENTRY_GAP = 5.0;
     /** stringWidth() misst die normale Schrift; fett läuft sie rund ein Zehntel breiter. */
     private const BOLD_WIDTH_FACTOR = 1.12;
 
     private const COL_NUMBER = 22.0;
     private const COL_START = 38.0;
-    private const COL_TYPE = 92.0;
+    private const COL_TYPE = 84.0;
     private const COL_DURATION = 74.0;
 
     public function __construct(private readonly PdfCanvas $canvas)
@@ -54,35 +64,33 @@ final class ProgramPdfService
 
         $blocks = [];
         foreach ($program->items->values() as $index => $item) {
-            $lines = [];
-            foreach ($this->wrap($item->displayTitle(), $textWidth / self::BOLD_WIDTH_FACTOR) as $line) {
-                $lines[] = [$line, 'B'];
-            }
-            $details = [
+            $titleLines = $this->wrap($item->displayTitle(), $textWidth / self::BOLD_WIDTH_FACTOR, self::ROW_FONT);
+            // Urheber und Ausführende teilen sich eine Zeile, damit das Programm auf ein Blatt passt.
+            $people = array_filter([
                 $item->isSong()
                     ? ProgramBookletFormatter::credits($item->displayComposer(), $item->displayArranger())
                     : null,
                 $this->filled($item->performers) ? 'Ausführende: ' . trim((string) $item->performers) : null,
-                $this->filled($item->notes) ? trim((string) $item->notes) : null,
-            ];
-            foreach ($details as $detail) {
-                if ($detail === null) {
-                    continue;
-                }
-                foreach (preg_split('/\R/', $detail) ?: [] as $paragraph) {
-                    foreach ($this->wrap($paragraph, $textWidth) as $line) {
-                        $lines[] = [$line, ''];
-                    }
-                }
+            ], static fn (?string $part): bool => $part !== null);
+            $paragraphs = $people === [] ? [] : [implode(' · ', $people)];
+            if ($this->filled($item->notes)) {
+                $paragraphs = [...$paragraphs, ...(preg_split('/\R/', trim((string) $item->notes)) ?: [])];
+            }
+            $detailLines = [];
+            foreach ($paragraphs as $paragraph) {
+                $detailLines = [...$detailLines, ...$this->wrap($paragraph, $textWidth, self::ROW_DETAIL_FONT)];
             }
 
             $blocks[] = [
-                'height' => count($lines) * self::LINE_HEIGHT + self::ROW_PADDING,
+                'height' => count($titleLines) * self::ROW_LINE
+                    + count($detailLines) * self::ROW_DETAIL_LINE
+                    + self::ROW_GAP,
                 'number' => (string) ($index + 1),
                 // "~" statt "≈": Die Grundschrift des PDFs kennt nur Latin-1.
                 'start' => ($estimated[$index] ?? false ? '~' : '') . ($startTimes[$index] ?? ''),
                 'type' => $item->typeLabel(),
-                'lines' => $lines,
+                'title' => $titleLines,
+                'details' => $detailLines,
                 'duration' => DurationFormat::format($item->effectiveDurationSeconds()),
             ];
         }
@@ -95,7 +103,7 @@ final class ProgramPdfService
         if (in_array(true, $estimated, true)) {
             $summary .= ' · ~ = geschätzt, weil davor eine Dauer fehlt';
         }
-        $blocks[] = ['height' => self::LINE_HEIGHT * 2, 'summary' => $summary];
+        $blocks[] = ['height' => self::SUMMARY_HEIGHT, 'summary' => $summary];
 
         $this->drawPages($program, 'Programm – Planung', $blocks, true);
 
@@ -109,18 +117,23 @@ final class ProgramPdfService
 
         $blocks = [];
         foreach (ProgramBookletFormatter::entries($program) as $entry) {
-            $lines = [];
-            foreach ($this->wrap($entry['title'], $width / self::BOLD_WIDTH_FACTOR, 12.0) as $line) {
-                $lines[] = [$line, 'B'];
-            }
-            foreach ([$entry['credits'], $entry['performers']] as $detail) {
-                if ($detail !== null) {
-                    foreach ($this->wrap($detail, $width) as $line) {
-                        $lines[] = [$line, ''];
-                    }
-                }
-            }
-            $blocks[] = ['height' => count($lines) * self::LINE_HEIGHT + self::ENTRY_GAP, 'lines' => $lines];
+            $titleWidth = $width / self::BOLD_WIDTH_FACTOR;
+            $titleLines = $this->wrap($entry['title'], $titleWidth, self::BOOKLET_TITLE_FONT);
+            // Urheber und Ausführende teilen sich eine Zeile, sonst reicht das Blatt nicht.
+            $details = array_filter(
+                [$entry['credits'], $entry['performers']],
+                static fn (?string $detail): bool => $detail !== null
+            );
+            $detailLines = $details === []
+                ? []
+                : $this->wrap(implode(' · ', $details), $width, self::BOOKLET_DETAIL_FONT);
+            $blocks[] = [
+                'height' => count($titleLines) * self::BOOKLET_TITLE_LINE
+                    + count($detailLines) * self::BOOKLET_DETAIL_LINE
+                    + self::BOOKLET_ENTRY_GAP,
+                'title' => $titleLines,
+                'details' => $detailLines,
+            ];
         }
 
         $this->drawPages($program, 'Programmheft', $blocks, false);
@@ -230,22 +243,26 @@ final class ProgramPdfService
         $left = $this->canvas->contentLeft();
         if (isset($block['summary'])) {
             $this->canvas->line($left, $y, $left + $this->canvas->contentWidth(), $y);
-            $this->canvas->text($left, $y + 6.0, (string) $block['summary'], self::FONT, 'B');
+            $this->canvas->text($left, $y + 6.0, (string) $block['summary'], self::ROW_FONT, 'B');
 
             return $y + (float) $block['height'];
         }
 
-        $this->canvas->text($left, $y, (string) $block['number'], self::FONT);
+        $this->canvas->text($left, $y, (string) $block['number'], self::ROW_FONT);
         if ($block['start'] !== '') {
-            $this->canvas->text($left + self::COL_NUMBER, $y, (string) $block['start'], self::FONT);
+            $this->canvas->text($left + self::COL_NUMBER, $y, (string) $block['start'], self::ROW_FONT);
         }
         $this->canvas->text($left + self::COL_NUMBER + self::COL_START, $y, (string) $block['type'], 9.0);
         $this->canvas->text($this->durationLeft(), $y, (string) $block['duration'], 9.0);
 
         $lineY = $y;
-        foreach ($block['lines'] as [$text, $style]) {
-            $this->canvas->text($this->planningTextLeft(), $lineY, $text, $style === 'B' ? self::FONT : 9.0, $style);
-            $lineY += self::LINE_HEIGHT;
+        foreach ($block['title'] as $text) {
+            $this->canvas->text($this->planningTextLeft(), $lineY, $text, self::ROW_FONT, 'B');
+            $lineY += self::ROW_LINE;
+        }
+        foreach ($block['details'] as $text) {
+            $this->canvas->text($this->planningTextLeft(), $lineY, $text, self::ROW_DETAIL_FONT);
+            $lineY += self::ROW_DETAIL_LINE;
         }
 
         return $y + (float) $block['height'];
@@ -254,10 +271,15 @@ final class ProgramPdfService
     /** @param array<string, mixed> $block */
     private function drawBookletBlock(array $block, float $y): float
     {
+        $left = $this->canvas->contentLeft();
         $lineY = $y;
-        foreach ($block['lines'] as $index => [$text, $style]) {
-            $this->canvas->text($this->canvas->contentLeft(), $lineY, $text, $style === 'B' ? 12.0 : self::FONT, $style);
-            $lineY += $index === 0 ? self::LINE_HEIGHT + 2.0 : self::LINE_HEIGHT;
+        foreach ($block['title'] as $text) {
+            $this->canvas->text($left, $lineY, $text, self::BOOKLET_TITLE_FONT, 'B');
+            $lineY += self::BOOKLET_TITLE_LINE;
+        }
+        foreach ($block['details'] as $text) {
+            $this->canvas->text($left, $lineY, $text, self::BOOKLET_DETAIL_FONT);
+            $lineY += self::BOOKLET_DETAIL_LINE;
         }
 
         return $y + (float) $block['height'];
@@ -290,7 +312,7 @@ final class ProgramPdfService
     }
 
     /** @return string[] */
-    private function wrap(string $text, float $width, float $fontSize = self::FONT): array
+    private function wrap(string $text, float $width, float $fontSize): array
     {
         return TextWrapper::wrap(
             $text,

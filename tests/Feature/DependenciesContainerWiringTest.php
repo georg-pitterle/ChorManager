@@ -40,7 +40,10 @@ use App\Queries\ProjectQuery;
 use App\Services\AttachmentAccessRegistry;
 use App\Services\BackupService;
 use App\Services\MailDeliveryService;
+use App\Services\FinanceReportPdfService;
 use App\Services\NameFormatterService;
+use App\Services\Pdf\PdfCanvas;
+use App\Services\Programs\ProgramPdfService;
 use App\Services\Mailer;
 use App\Services\MailCredentialCryptoService;
 use App\Services\RememberLoginService;
@@ -181,6 +184,20 @@ final class DependenciesContainerWiringTest extends TestCase
                 $_ENV['MAIL_CREDENTIAL_KEY'] = $originalKey;
             }
         }
+    }
+
+    /** Programm-PDFs stehen im Hochformat, der Finanzbericht bleibt im Querformat. */
+    public function testProgramPdfsArePortraitAndTheFinanceReportIsLandscape(): void
+    {
+        $container = $this->buildContainer();
+
+        $program = $this->propertyOf($container->get(ProgramPdfService::class), 'canvas');
+        $finance = $this->propertyOf($container->get(FinanceReportPdfService::class), 'canvas');
+
+        $this->assertInstanceOf(PdfCanvas::class, $program);
+        $this->assertInstanceOf(PdfCanvas::class, $finance);
+        $this->assertGreaterThan($program->contentWidth(), $program->contentBottom());
+        $this->assertGreaterThan($finance->contentBottom(), $finance->contentWidth());
     }
 
     public function testMailBadgeRefreshMiddlewareResolvesFromContainer(): void

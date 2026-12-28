@@ -787,7 +787,7 @@ final class ProgramControllerFeatureTest extends TestCase
             $this->createAppTwig('/programs'),
             new ProgramService(new NullLogger()),
             new ProgramQuery(),
-            new ProgramPdfService(new TcLibPdfCanvas())
+            new ProgramPdfService(new TcLibPdfCanvas('P'))
         );
     }
 }
