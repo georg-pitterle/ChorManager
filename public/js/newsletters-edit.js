@@ -592,9 +592,9 @@ function initNewsletterEdit() {
             actionModal.addEventListener("hidden.bs.modal", releaseLockOnClose);
         }
 
-        // Die Sperre laeuft serverseitig nach 30 Minuten ab. Ohne dieses
-        // Verlaengern verliert sie, wer laenger als die Frist schreibt, ohne zu
-        // speichern - und jemand anderes kann den Entwurf uebernehmen.
+        // Die Sperre läuft serverseitig nach 30 Minuten ab. Ohne dieses
+        // Verlängern verliert sie, wer länger als die Frist schreibt, ohne zu
+        // speichern - und jemand anderes kann den Entwurf übernehmen.
         const renewIntervalId = setInterval(function () {
             if (!document.body.contains(editForm)) {
                 clearInterval(renewIntervalId);
@@ -611,8 +611,8 @@ function initNewsletterEdit() {
                 headers: csrfToken ? { "X-CSRF-Token": csrfToken } : {},
                 body: renewData,
             }).catch(function () {
-                // Ein misslungenes Verlaengern bleibt still: Der Abgleich weiter
-                // unten meldet ohnehin, sobald jemand anderes uebernommen hat.
+                // Ein misslungenes Verlängern bleibt still: Der Abgleich weiter
+                // unten meldet ohnehin, sobald jemand anderes übernommen hat.
             });
         }, 600000);
 

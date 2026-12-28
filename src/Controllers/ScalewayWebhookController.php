@@ -126,10 +126,13 @@ final class ScalewayWebhookController
         $messageId = $this->messageIdFromHeaders($temEvent['email_headers'] ?? null);
         $queue = $messageId !== null ? $this->findQueueEntry($messageId) : null;
 
-        // Ohne zugehörige Mail lässt sich das Ereignis nicht speichern
-        // (mail_delivery_events.mail_queue_id ist Pflicht). Quittiert wird
-        // trotzdem: Ein Fehlercode brächte Scaleway nur dazu, die Nachricht
-        // wieder und wieder zu schicken, und an der Lage änderte das nichts.
+        // Ohne zugehörige Mail gibt es nichts abzugleichen: Scaleway schickt
+        // seine Ereignisse über ein Thema, an dem auch Mails hängen können, die
+        // nicht aus dieser Anwendung stammen. Gespeichert wird deshalb nichts.
+        // Quittiert wird trotzdem: Ein Fehlercode brächte Scaleway nur dazu, die
+        // Nachricht wieder und wieder zu schicken, und an der Lage änderte das
+        // nichts. (Bis Lauf 118 stand hier als Grund, die Spalte sei Pflicht -
+        // sie ist nullbar, der Eingang scheiterte nur an der 0 als Kennung.)
         if ($queue === null) {
             $this->logger->info('Scaleway event without matching mail.', [
                 'event' => 'mail.webhook.scaleway.unmatched',

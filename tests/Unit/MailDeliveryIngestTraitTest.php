@@ -160,4 +160,41 @@ class MailDeliveryIngestTraitTest extends TestCase
         $this->assertSame('{"raw":true}', $result['raw_payload']);
         $this->assertSame(42, $result['mail_queue_id']);
     }
+
+    /**
+     * Ohne zugehörige Mail bleibt die Spalte leer statt 0.
+     *
+     * `mail_delivery_events.mail_queue_id` ist ein Fremdschlüssel auf
+     * `mail_queue`, und 0 ist dort keine Kennung: Der Eingang endete mit
+     * `errno 1452` und damit als 500 beim Provider. Dass ein Ereignis ohne Mail
+     * gespeichert werden soll, steht im MailEventMapperService selbst - er legt
+     * die Zeile an und kehrt bei `mail_queue_id <= 0` um, statt etwas
+     * abzugleichen. Gefunden im rotierenden Review-Lauf 118.
+     */
+    public function testAnEventWithoutItsMailCarriesNoQueueId(): void
+    {
+        $result = $this->normalizer->normalize(
+            'smtp2go',
+            $this->normalizer::CHANNEL_WEBHOOK,
+            ['event_type' => 'bounced'],
+            '{"event":"bounced"}'
+        );
+
+        $this->assertNull($result['mail_queue_id']);
+    }
+
+    /** Eine Kennung, die kein Verweis sein kann, zählt wie keine. */
+    public function testANegativeOrZeroQueueIdBecomesNoQueueId(): void
+    {
+        foreach (['0', '-7', 'keine'] as $given) {
+            $result = $this->normalizer->normalize(
+                'smtp2go',
+                $this->normalizer::CHANNEL_WEBHOOK,
+                ['mail_queue_id' => $given],
+                '{}'
+            );
+
+            $this->assertNull($result['mail_queue_id'], 'mail_queue_id=' . $given);
+        }
+    }
 }

@@ -68,8 +68,17 @@ trait MailDeliveryIngest
 
         $providerMessageId = $this->ingestText($payload['provider_message_id'] ?? null);
 
+        // Leer statt 0, wie eine Zeile tiefer beim `provider_message_id`:
+        // `mail_queue_id` ist ein Fremdschlüssel auf `mail_queue`, und 0 ist
+        // dort keine Kennung. Ein Provider, der die Mail nicht mitnennt, ließ
+        // den Eingang deshalb mit `errno 1452` enden - also 500 bei ihm, und
+        // vom Ereignis blieb nur die Zeile im Log. Gespeichert werden soll es
+        // trotzdem: Der MailEventMapperService legt die Zeile an und kehrt bei
+        // fehlender Mail um, statt einen Zustellstand abzugleichen.
+        $mailQueueId = (int) $this->ingestText($payload['mail_queue_id'] ?? null);
+
         return [
-            'mail_queue_id' => (int) ($payload['mail_queue_id'] ?? 0),
+            'mail_queue_id' => $mailQueueId > 0 ? $mailQueueId : null,
             'provider_name' => $provider,
             'provider_message_id' => $providerMessageId !== '' ? $providerMessageId : null,
             'source_channel' => $sourceChannel,

@@ -45,6 +45,17 @@ use Tests\Unit\Bootstrap;
  * er mit einem Fehler statt still zwei Antworten zu geben. Dieser Test ist die
  * Zusicherung, auf die er sich stützt.
  *
+ * `mail_delivery_events.idempotency_key` kam mit Lauf 118 dazu und gehört zur
+ * ersten Gruppe: Darauf steht ein `UNIQUE`-Index, und genau der soll den
+ * doppelten Eingang derselben Provider-Rückmeldung abweisen
+ * (`MailEventMapperService` sucht die Zeile über diesen Schlüssel). Mit einem
+ * Nullwert griff er nicht - zwei Nullwerte gelten in MySQL als verschieden,
+ * dieselbe Rückmeldung hätte also beliebig oft als neues Ereignis gezählt und
+ * den Zustellstand der Mail erneut gesetzt. Erreichbar war das nie:
+ * `MailDeliveryIngest::normalizePayload()` bildet ersatzweise einen Schlüssel
+ * aus Provider, Kanal und Rumpf, und `MailEventMapperService::mapEvent()` weist
+ * einen leeren mit `InvalidArgumentException` ab.
+ *
  * `events.starts_at` und `events.ends_at` kamen mit Lauf 107 aus demselben Grund
  * dazu. Beide sind seit jeher `NOT NULL`, und `Event` castet sie auf Carbon -
  * `registrationDeadlineAt()` und `isRegistrationOpen()` schickten den Wert
@@ -71,7 +82,7 @@ class RequiredColumnsAreNotNullableFeatureTest extends TestCase
             'finance_accounts' => ['name', 'type'],
             'finance_revisions' => ['action'],
             'invitation_tokens' => ['user_id', 'selector', 'token_hash', 'expires_at'],
-            'mail_delivery_events' => ['source_channel'],
+            'mail_delivery_events' => ['source_channel', 'idempotency_key'],
             'mail_queue' => ['mail_type', 'delivery_status'],
             'newsletter_recipient_sources' => ['source_type'],
             'polls' => ['closes_at'],
