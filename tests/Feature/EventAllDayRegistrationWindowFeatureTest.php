@@ -72,7 +72,7 @@ final class EventAllDayRegistrationWindowFeatureTest extends TestCase
      * testEinAnmeldeschlussAmTermintagWirdAbgewiesen() - hier wird sie direkt
      * gesetzt, um die Regel dahinter einzeln zu treffen.
      */
-    public function testAmTermintagIstDieAnmeldungTrotzSpaetererFristGeschlossen(): void
+    public function testAmTermintagIstDieAnmeldungTrotzSpaetererFristGeschlossen(): void // naming:ascii - Methodenname bleibt ASCII.
     {
         // Fest auf den Vormittag: Die Frist steht auf 23:00, nach 23 Uhr wäre sie schon
         // vorbei, und der Test schlug jeden Abend in der letzten Stunde fehl.

@@ -40,7 +40,7 @@ class RoleFeatureTest extends TestCase
 
     /**
      * can_manage_attendance ist mit Migration 20260902120000 entfallen; sein Umfang
-     * war deckungsgleich mit can_manage_own_voice_group. Die Anwesenheitsliste haengt
+     * war deckungsgleich mit can_manage_own_voice_group. Die Anwesenheitsliste hängt
      * seitdem an diesen beiden Rechten - der eigenen Stimmgruppe und allen.
      */
     public function testBuildPermissionFlagsMapsTheTwoRemainingAttendanceRights(): void

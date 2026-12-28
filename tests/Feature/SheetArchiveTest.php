@@ -163,7 +163,7 @@ class SheetArchiveTest extends TestCase
         $connection->disableQueryLog();
 
         $this->assertSame(10, $total);
-        $this->assertSame([], $queries, 'Geladene Positionen duerfen keine weitere Abfrage ausloesen.');
+        $this->assertSame([], $queries, 'Geladene Positionen dürfen keine weitere Abfrage auslösen.');
     }
 
     /**

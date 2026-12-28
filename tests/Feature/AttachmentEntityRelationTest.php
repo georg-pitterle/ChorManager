@@ -49,7 +49,7 @@ final class AttachmentEntityRelationTest extends TestCase
         parent::tearDown();
     }
 
-    public function testDerEinzelzugriffLoestDieEntitaetAuf(): void
+    public function testDerEinzelzugriffLoestDieEntitaetAuf(): void // naming:ascii - Methodenname bleibt ASCII.
     {
         $song = Song::create(['title' => 'Anhang-Lied ' . bin2hex(random_bytes(4))]);
         $attachment = $this->attachment(Song::ENTITY_TYPE, (int) $song->id);
@@ -63,7 +63,7 @@ final class AttachmentEntityRelationTest extends TestCase
     /**
      * Der Befund, der die Umstellung ausgelöst hat: Vorher kam hier `null`.
      */
-    public function testEagerLoadingLoestDieEntitaetAuf(): void
+    public function testEagerLoadingLoestDieEntitaetAuf(): void // naming:ascii - Methodenname bleibt ASCII.
     {
         $song = Song::create(['title' => 'Eager-Lied ' . bin2hex(random_bytes(4))]);
         $created = $this->attachment(Song::ENTITY_TYPE, (int) $song->id);
@@ -80,7 +80,7 @@ final class AttachmentEntityRelationTest extends TestCase
      * Eine gemischte Liste in einem Zug: Genau das konnte die alte Relation
      * nicht, und genau das braucht eine Übersicht über alle Anhänge.
      */
-    public function testEagerLoadingLoestMehrereEntitaetsartenGemischtAuf(): void
+    public function testEagerLoadingLoestMehrereEntitaetsartenGemischtAuf(): void // naming:ascii - Methodenname bleibt ASCII.
     {
         $song = Song::create(['title' => 'Misch-Lied ' . bin2hex(random_bytes(4))]);
         $project = Project::create(['name' => 'Misch-Projekt ' . bin2hex(random_bytes(4))]);

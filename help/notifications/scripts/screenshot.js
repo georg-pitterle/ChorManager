@@ -52,7 +52,7 @@ async function shotClipped(page, name, selector, padding = 24) {
     const x = Math.max(0, box.x - padding);
 
     // fullPage, damit der Ausschnitt auch unterhalb des Viewports gerendert ist -
-    // ein reiner clip auf eine ungescrollte Stelle bliebe sonst weiss.
+    // ein reiner clip auf eine ungescrollte Stelle bliebe sonst weiß.
     await page.screenshot({
         path: filePath,
         fullPage: true,

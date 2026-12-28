@@ -29,7 +29,7 @@ use Twig\TwigFunction;
  * Rendert die Kassabuch-Templates gegen die echte Twig-Umgebung.
  *
  * Hintergrund: Twig greift auf Modellwerte zuerst als Property zu. Eine
- * parameterlose Methode wie isReversal() haelt Eloquent dabei fuer eine
+ * parameterlose Methode wie isReversal() hält Eloquent dabei für eine
  * Relation und wirft "must return a relationship instance" - ein Fehler, den
  * Tests mit Twig-Stub nie sehen.
  */
@@ -349,7 +349,7 @@ final class FinanceTemplateRenderTest extends TestCase
         $this->assertSame(200, $response->getStatusCode());
         $this->assertStringContainsString('Kontoauszug importieren', $html);
         $this->assertStringContainsString('STRIPE - KUPF SERVICES GMBH', $html);
-        // Konto wird ueber die IBAN des Auszugs vorbelegt.
+        // Konto wird über die IBAN des Auszugs vorbelegt.
         $this->assertStringContainsString('Anhand der IBAN', $html);
     }
 }

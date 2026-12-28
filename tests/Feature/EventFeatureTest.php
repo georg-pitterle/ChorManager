@@ -613,8 +613,8 @@ class EventFeatureTest extends TestCase
     /**
      * Die Sichtbarkeit privater Notizen hing allein an den beiden Stellen im
      * Controller, die sie herausfiltern. Die Relation selbst lieferte jede
-     * Notiz - jeder neue Aufrufer haette fremde private Bemerkungen mit
-     * ausgegeben, ohne dass es auffaellt.
+     * Notiz - jeder neue Aufrufer hätte fremde private Bemerkungen mit
+     * ausgegeben, ohne dass es auffällt.
      */
     public function testTheEventCommentsRelationDoesNotCarryPrivateNotes(): void
     {
@@ -655,7 +655,7 @@ class EventFeatureTest extends TestCase
         ]);
         $this->openToEveryone($event);
 
-        // Terminverwaltung haengt am Einzelrecht, nicht an der Mitgliederverwaltung.
+        // Terminverwaltung hängt am Einzelrecht, nicht an der Mitgliederverwaltung.
         $_SESSION['can_manage_users'] = false;
         $_SESSION['can_manage_events'] = true;
         $_SESSION['role_level'] = 10;

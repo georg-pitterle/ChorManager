@@ -7,9 +7,9 @@ namespace Tests\Feature;
 use Tests\Unit\Bootstrap;
 
 /**
- * Transaktionsklammer fuer Tests rund um Termin-Sichtbarkeit: die Tests legen
+ * Transaktionsklammer für Tests rund um Termin-Sichtbarkeit: die Tests legen
  * ihre eigenen Termine, Projekte und Nutzer an, statt sich auf vorhandene
- * Seed-Daten zu stuetzen, und machen alles danach wieder rueckgaengig.
+ * Seed-Daten zu stützen, und machen alles danach wieder rückgängig.
  */
 trait EventScopeFixtures
 {

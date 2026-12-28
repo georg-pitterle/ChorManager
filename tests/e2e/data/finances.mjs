@@ -166,9 +166,9 @@ export const AUDITOR_ROLE = 'Rechnungsprüfung E2E';
 export const AUDITOR = {
     firstName: 'Rita',
     lastName: 'Prüfer',
-    email: 'rita.pruefer@chor.local',
+    email: 'rita.pruefer@chor.local', // naming:ascii - E-Mail bleibt ASCII.
     role: AUDITOR_ROLE,
     group: 'Alt',
     sub: 'Alt 1',
 };
-export const AUDITOR_PASSWORD = 'PrueferPass1234!';
+export const AUDITOR_PASSWORD = 'PrueferPass1234!'; // naming:ascii - Passwort bleibt ASCII.

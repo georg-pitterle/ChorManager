@@ -926,7 +926,7 @@ final class MailBadgeRefreshMiddlewareTest extends TestCase
     /**
      * Der Postfach-Zähler läuft auch bei reinem Cron-Betrieb.
      *
-     * Die drei anderen nebenbei im Anfrageweg erledigten Arbeiten fragen ueber
+     * Die drei anderen nebenbei im Anfrageweg erledigten Arbeiten fragen über
      * `OpportunisticRunGate::tryClaim()` zuerst die Betriebsart ab und stellen
      * sich bei `mailqueue_trigger_mode = cron` ein. Dieser Abgleich nicht, und
      * das ist Absicht: Es gibt kein Kommando in `bin/`, das ihn im Cron-Betrieb

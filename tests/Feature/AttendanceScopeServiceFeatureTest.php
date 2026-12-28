@@ -56,7 +56,7 @@ class AttendanceScopeServiceFeatureTest extends TestCase
     public function testAttendanceAllManagesAllActiveUsers(): void
     {
         // Zwei selbst angelegte aktive Personen, damit die Zusicherung nicht
-        // trivial 0 gegen 0 prueft, wenn keine Fremddaten vorhanden sind.
+        // trivial 0 gegen 0 prüft, wenn keine Fremddaten vorhanden sind.
         $this->createUser();
         $this->createUser();
 
@@ -175,7 +175,7 @@ class AttendanceScopeServiceFeatureTest extends TestCase
         $this->assertNotContains(
             (int) $archivedPeer->id,
             $service->getManageableUserIds(),
-            'Fuer ein archiviertes Mitglied ist nichts mehr einzutragen.'
+            'Für ein archiviertes Mitglied ist nichts mehr einzutragen.'
         );
     }
 

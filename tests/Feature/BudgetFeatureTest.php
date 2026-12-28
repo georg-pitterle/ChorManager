@@ -128,7 +128,7 @@ final class BudgetFeatureTest extends TestCase
     /**
      * Das Budget hatte eine eigene, aeltere Kopie der Betragsnormalisierung. Sie
      * kannte die Tausenderpunkte ohne Dezimalstelle nicht: "1.234.567" hat das
-     * Kassabuch angenommen und das Budget als ungueltig abgewiesen. Derselbe
+     * Kassabuch angenommen und das Budget als ungültig abgewiesen. Derselbe
      * Betrag muss an beiden Stellen dasselbe bedeuten.
      */
     #[DataProvider('groupedAmountProvider')]

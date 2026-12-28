@@ -15,7 +15,7 @@
 # Geprüft wird eine feste Liste transliterierter Wortstämme. Ein allgemeines
 # "ue"-Muster wäre unbrauchbar: "neue", "Steuer", "teuer" enthalten es völlig
 # zu Recht. Genauso bleibt "ss" ungeprüft, außer wo ß zwingend ist
-# ("ausschliesslich", "liess") - "dass", "muss", "Fluss" sind korrekt.
+# ("ausschließlich", "ließ") - "dass", "muss", "Fluss" sind korrekt.
 #
 # Ausnahme: Zeilen mit dem Marker "naming:ascii" werden übersprungen. Für
 # Werte, die technisch ASCII bleiben müssen (E-Mail-Adressen, Passwörter,
@@ -37,13 +37,13 @@ payload=$(cat)
 # JSON-Leser bestimmen. `jq` ist die erste Wahl, fehlt aber auf einem frischen
 # Windows-Arbeitsplatz - und genau dort ist der Hook still wirkungslos geworden:
 # `jq: command not found` schrieb nur nach stderr, `set -uo pipefail` (ohne -e)
-# lief weiter, $tool blieb leer und der Standardzweig liess alles durch. Der
+# lief weiter, $tool blieb leer und der Standardzweig ließ alles durch. Der
 # Hook meldete sich nie, prüfte aber auch nie. Deshalb hier ein zweiter Weg über
 # Python und, wenn beides fehlt, eine sichtbare Meldung statt stiller Duldung.
 #
 # Die Kandidaten werden probeweise ausgeführt statt nur im PATH gesucht: unter
 # Windows liegt dort ein `python3`, das nichts weiter tut, als auf den Microsoft
-# Store zu verweisen. Es zu finden heisst nicht, es benutzen zu können.
+# Store zu verweisen. Es zu finden heißt nicht, es benutzen zu können.
 json_reader=""
 for candidate in jq python3 python; do
     command -v "$candidate" >/dev/null 2>&1 || continue

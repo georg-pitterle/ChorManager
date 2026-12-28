@@ -98,7 +98,7 @@ final class FinanceReportPdfServiceTest extends TestCase
         $this->assertGreaterThan(1, $canvas->pageCount(), 'Viele Zeilen müssen mehrere Seiten erzeugen.');
     }
 
-    public function testWritesUebertragLabelOnPageBreak(): void
+    public function testWritesUebertragLabelOnPageBreak(): void // naming:ascii - Methodenname bleibt ASCII.
     {
         $canvas = $this->fakeCanvas();
         $service = new FinanceReportPdfService($canvas);

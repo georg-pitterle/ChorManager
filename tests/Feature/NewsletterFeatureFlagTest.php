@@ -38,8 +38,8 @@ final class NewsletterFeatureFlagTest extends TestCase
 
     /**
      * Baut eine minimale echte Slim-App (ohne DB/Session/Middleware) und registriert die
-     * Routen aus src/Routes.php, um im echten RouteCollector zu pruefen, welche
-     * Newsletter-Routen abhaengig vom Feature-Flag existieren.
+     * Routen aus src/Routes.php, um im echten RouteCollector zu prüfen, welche
+     * Newsletter-Routen abhängig vom Feature-Flag existieren.
      *
      * Hinweis: AppFactory::setContainer() mutiert Slims prozess-globalen Factory-Zustand,
      * genau wie in WebmailFeatureFlagTest. Beide Tests setzen den Container selbst.
@@ -87,7 +87,7 @@ final class NewsletterFeatureFlagTest extends TestCase
         $content = file_get_contents(dirname(__DIR__) . '/../src/Navigation/NavigationBuilder.php');
         $this->assertIsString($content);
 
-        // Beide Links (Archiv + Verwaltung) muessen hinter dem Newsletter-Feature-Flag liegen.
+        // Beide Links (Archiv + Verwaltung) müssen hinter dem Newsletter-Feature-Flag liegen.
         $this->assertStringContainsString("'url' => '/newsletters/archive'", $content);
         $this->assertStringContainsString("'url' => '/newsletters'", $content);
         $this->assertSame(2, substr_count($content, "\$c->module('newsletter')"));
@@ -100,7 +100,7 @@ final class NewsletterFeatureFlagTest extends TestCase
 
         $this->assertStringContainsString('{% if settings.modules.newsletter %}', $template);
 
-        // Modal und Script duerfen nur bei aktivem Flag ausgeliefert werden.
+        // Modal und Script dürfen nur bei aktivem Flag ausgeliefert werden.
         $gatePos = strpos($template, '{% if settings.modules.newsletter %}');
         $modalPos = strpos($template, 'id="newsletterActionModal"');
         $scriptPos = strpos($template, '/js/newsletters.js');
@@ -131,7 +131,7 @@ final class NewsletterFeatureFlagTest extends TestCase
         $js = file_get_contents(dirname(__DIR__) . '/../public/js/roles.js');
         $this->assertIsString($js);
 
-        // Feature-Flags koennen Checkboxen ausblenden; direkte .checked-Zuweisung
+        // Feature-Flags können Checkboxen ausblenden; direkte .checked-Zuweisung
         // auf getElementById(...) wirft dann TypeError und bricht das Edit-Modal.
         $this->assertDoesNotMatchRegularExpression(
             '/document\.getElementById\([^)]*\)\.checked\s*=/',

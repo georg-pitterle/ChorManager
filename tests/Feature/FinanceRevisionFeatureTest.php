@@ -131,7 +131,7 @@ final class FinanceRevisionFeatureTest extends TestCase
     }
 
     /**
-     * Die Betragsnormalisierung lief ueber jedes protokollierte Feld. Eine
+     * Die Betragsnormalisierung lief über jedes protokollierte Feld. Eine
      * Beschreibung wie "1.100" ist rein numerisch und wurde dabei auf "1.1"
      * gekuerzt - im Journal stand dann ein Text, den niemand eingegeben hat.
      */
@@ -151,8 +151,8 @@ final class FinanceRevisionFeatureTest extends TestCase
     }
 
     /**
-     * Zwei verschiedene Beschreibungen duerfen nach der Normalisierung nicht
-     * gleich aussehen - sonst faellt die Aenderung aus dem Journal heraus.
+     * Zwei verschiedene Beschreibungen dürfen nach der Normalisierung nicht
+     * gleich aussehen - sonst fällt die Änderung aus dem Journal heraus.
      */
     public function testJournalRecordsTextChangesThatOnlyDifferInTrailingZeros(): void
     {
@@ -302,8 +302,8 @@ final class FinanceRevisionFeatureTest extends TestCase
 
     /**
      * Der Sperrvergleich lief auf Zeichenketten-Ebene. Dort steht "2026-5-1"
-     * hinter "2026-06-30", weil die "5" groesser als die "0" ist - ein nicht
-     * normalisiertes Zahldatum waere trotz Sperre durchgelaufen.
+     * hinter "2026-06-30", weil die "5" größer als die "0" ist - ein nicht
+     * normalisiertes Zahldatum wäre trotz Sperre durchgelaufen.
      */
     public function testLockAlsoCoversPaymentDatesThatAreNotNormalized(): void
     {
@@ -316,7 +316,7 @@ final class FinanceRevisionFeatureTest extends TestCase
 
     /**
      * Ein unlesbares Datum ist kein Zeitraum und sperrt deshalb nichts; die
-     * Formatpruefung der Eingabe faengt solche Werte davor ab.
+     * Formatprüfung der Eingabe fängt solche Werte davor ab.
      */
     public function testUnparsableDatesAreNotTreatedAsLocked(): void
     {

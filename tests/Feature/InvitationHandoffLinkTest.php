@@ -56,7 +56,8 @@ class InvitationHandoffLinkTest extends TestCase
 
     public function testHandoffLinkUsesConfiguredLabel(): void
     {
-        $_ENV[InvitationHandoffLink::ENV_URL] = 'http://intranet.example.org/uebergabe.pdf';
+        // Der Pfad einer Adresse bleibt ASCII.
+        $_ENV[InvitationHandoffLink::ENV_URL] = 'http://intranet.example.org/uebergabe.pdf'; // naming:ascii
         $_ENV[InvitationHandoffLink::ENV_LABEL] = 'Übergabedokument des Vorstands';
 
         $handoff = InvitationHandoffLink::resolve();

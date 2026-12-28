@@ -160,8 +160,8 @@ final class UserEditPolicyTest extends TestCase
     }
 
     /**
-     * Die gemeinsame Stimmgruppe allein darf keinen Bearbeiten-Einstieg oeffnen:
-     * UserController::update() verlangt zusaetzlich can_manage_own_voice_group.
+     * Die gemeinsame Stimmgruppe allein darf keinen Bearbeiten-Einstieg öffnen:
+     * UserController::update() verlangt zusätzlich can_manage_own_voice_group.
      */
     public function testSharedVoiceGroupWithoutCapabilityFlagCannotEdit(): void
     {
@@ -189,7 +189,7 @@ final class UserEditPolicyTest extends TestCase
 
     /**
      * can_manage_project_members darf die Projektzuordnung pflegen und deshalb das
-     * Bearbeiten-Formular oeffnen - sonst bliebe die Zuordnung ueber die
+     * Bearbeiten-Formular öffnen - sonst bliebe die Zuordnung über die
      * Mitgliederliste unerreichbar.
      */
     public function testProjectMemberManagerMayOpenTheEditForm(): void
@@ -207,7 +207,7 @@ final class UserEditPolicyTest extends TestCase
     /**
      * ... schreiben darf es dort aber nur die Projekte. Name, E-Mail, Rollen und
      * Stimmgruppen bleiben tabu: eine fremde E-Mail-Adresse plus Passwort-Reset
-     * waere sonst ein Uebernahmepfad auf das Zielkonto.
+     * wäre sonst ein Übernahmepfad auf das Zielkonto.
      */
     public function testProjectMemberManagerMayNotEditProfileFields(): void
     {

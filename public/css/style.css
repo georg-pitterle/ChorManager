@@ -3286,9 +3286,9 @@ a:hover {
    Ursprünglich für lange Formulare in einem scrollenden Dialog gebaut. Am Telefon ist der
    sichtbare Bereich des Dialogs nur rund 220 bis 650 px hoch, der Inhalt des
    Vorlagen-Formulars dagegen rund 1400 px - "Speichern" als letztes Element lag
-   damit weit unterhalb des Sichtfensters. Sticky haelt die Leiste immer erreichbar,
-   ohne die Knöpfe aus dem Formular herausloesen zu muessen (im Dialog wird nur der
-   Inhalt nachgeladen, eine modal-footer-Leiste steht dort nicht zur Verfuegung). */
+   damit weit unterhalb des Sichtfensters. Sticky hält die Leiste immer erreichbar,
+   ohne die Knöpfe aus dem Formular herauslösen zu müssen (im Dialog wird nur der
+   Inhalt nachgeladen, eine modal-footer-Leiste steht dort nicht zur Verfügung). */
 .form-action-bar {
     position: sticky;
     bottom: 0;
@@ -3321,11 +3321,11 @@ a:hover {
 /* Formular als Flex-Huelle in einem Dialog.
 
    Bootstrap verteilt Kopf, Koerper und Fussleiste über .modal-content
-   (display: flex, flex-direction: column) und laesst nur den Koerper scrollen.
-   Umschliesst ein <form> die drei, ist das Formular das einzige Flex-Kind: Die
-   Hoehenbeschraenkung endet dort, der Koerper waechst auf volle Inhaltshoehe und
+   (display: flex, flex-direction: column) und lässt nur den Körper scrollen.
+   Umschließt ein <form> die drei, ist das Formular das einzige Flex-Kind: Die
+   Höhenbeschränkung endet dort, der Körper wächst auf volle Inhaltshöhe und
    schiebt die Fussleiste mitsamt den Knöpfen aus dem Bild - trotz
-   modal-dialog-scrollable scrollt dann nichts. Gemessen im Erstellen-Dialog fuer
+   modal-dialog-scrollable scrollt dann nichts. Gemessen im Erstellen-Dialog für
    Newsletter-Vorlagen: Koerper 1261 px in einem 711 px hohen Dialog, Fussleiste bei
    y=1333 in einem 727 px hohen Fenster.
 
@@ -3334,8 +3334,8 @@ a:hover {
 .modal-form-shell {
     display: flex;
     flex-direction: column;
-    /* Erlaubt dem Flex-Kind, unter seine Inhaltshoehe zu schrumpfen. Ohne das bleibt
-       die Mindesthoehe die Inhaltshoehe und overflow im Koerper greift nie. */
+    /* Erlaubt dem Flex-Kind, unter seine Inhaltshöhe zu schrumpfen. Ohne das bleibt
+       die Mindesthöhe die Inhaltshöhe und overflow im Körper greift nie. */
     min-height: 0;
     max-height: 100%;
     overflow: hidden;

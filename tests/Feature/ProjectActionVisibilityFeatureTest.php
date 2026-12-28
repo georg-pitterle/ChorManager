@@ -114,8 +114,8 @@ class ProjectActionVisibilityFeatureTest extends TestCase
 
         // Gegen die echte Datenbank gibt es neben den beiden selbst angelegten
         // Projekten auch Bestandsprojekte. Das breite Recht muss trotzdem
-        // WIRKLICH jedes Projekt liefern - geprueft ueber die beiden eigenen
-        // Ids und ueber die Gesamtzahl, die exakt der Projekttabelle entspricht.
+        // WIRKLICH jedes Projekt liefern - geprüft über die beiden eigenen
+        // Ids und über die Gesamtzahl, die exakt der Projekttabelle entspricht.
         $this->assertIsArray($memberManagedProjectIds);
         $this->assertContains($this->ownProjectId, $memberManagedProjectIds);
         $this->assertContains($this->foreignProjectId, $memberManagedProjectIds);
@@ -189,7 +189,7 @@ class ProjectActionVisibilityFeatureTest extends TestCase
     public function testEvaluationOffersTheManageButtonOnlyWhereTheMemberPolicyAllowsIt(): void
     {
         $_SESSION['user_id'] = $this->managerUserId;
-        // Die Auswertung selbst ist projektuebergreifend sichtbar ...
+        // Die Auswertung selbst ist projektübergreifend sichtbar ...
         $_SESSION['can_manage_attendance_all'] = true;
         // ... die Mitgliederpflege dagegen nur für die eigenen Projekte.
         $_SESSION['can_manage_project_members'] = false;

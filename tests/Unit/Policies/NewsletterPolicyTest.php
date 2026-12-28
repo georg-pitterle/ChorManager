@@ -32,7 +32,7 @@ final class NewsletterPolicyTest extends TestCase
      * als 1 aus der Datenbank, und ein strikter Vergleich hätte hier still
      * verweigert, während die Middleware dieselbe Sitzung passieren lässt.
      */
-    public function testEineEinsAusDerRollenspalteZaehlt(): void
+    public function testEineEinsAusDerRollenspalteZaehlt(): void // naming:ascii - Methodenname bleibt ASCII.
     {
         $this->assertTrue((new NewsletterPolicy(['can_manage_newsletters' => 1]))->canManage());
         $this->assertTrue((new NewsletterPolicy(['can_manage_newsletters' => '1']))->canManage());

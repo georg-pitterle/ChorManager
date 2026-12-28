@@ -16,7 +16,7 @@ Gilt projektweit für **jeden** Bereich: `src/`, `templates/`, `public/`, `tests
 - Log-`event`-Keys, Feature-Flags, Env-Variablen
 
 Keine deutschen Wörter, keine Mischformen (`getMitglieder`, `kassabuch_entry`, `termine.twig`) und
-keine Transliterationen (`pruefung`, `groesse`) in Bezeichnern.
+keine Transliterationen (`pruefung`, `groesse`) in Bezeichnern. <!-- naming:ascii - die Beispiele zeigen gerade die verbotene Schreibweise -->
 
 ## Deutsch: alles, was Inhalt ist
 

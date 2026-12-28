@@ -208,7 +208,7 @@ class SponsoringPermissionsFeatureTest extends TestCase
         $middleware = new RoleMiddleware(gates: ['requiresSponsoringManagement']);
 
         // Die Route liegt hinter der Verwaltungs-Middleware; der Controller
-        // wird fuer einen Beitragenden gar nicht erst erreicht.
+        // wird für einen Beitragenden gar nicht erst erreicht.
         $response = $middleware->process(
             $this->makeRequest('POST', '/sponsoring/packages', ['name' => $name]),
             $this->passThrough()
@@ -600,7 +600,7 @@ class SponsoringPermissionsFeatureTest extends TestCase
             $rows = $this->attachmentOverviewRows();
             $ids = array_column($rows, 'id');
 
-            // Sonst waere die Übersicht der bequemste Weg an fremde Vertraege.
+            // Sonst wäre die Übersicht der bequemste Weg an fremde Verträge.
             $this->assertContains((int) $ownFile->id, $ids);
             $this->assertNotContains((int) $foreignFile->id, $ids);
 
@@ -700,7 +700,7 @@ class SponsoringPermissionsFeatureTest extends TestCase
             $this->assertNotContains('Fremder Anruf', $recentSummaries);
             $this->assertCount(1, $followUpOwners);
 
-            // Summen ueber alle Vereinbarungen bleiben dem Vollrecht vorbehalten.
+            // Summen über alle Vereinbarungen bleiben dem Vollrecht vorbehalten.
             $this->assertFalse($data['sees_totals']);
             $this->assertNull($data['total_amount']);
             $this->assertNull($data['requested_amount']);

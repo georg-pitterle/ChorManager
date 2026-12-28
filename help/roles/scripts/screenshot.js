@@ -7,7 +7,7 @@
  * Nutzung:
  *   node help/roles/scripts/screenshot.js
  *
- * Optional per Umgebungsvariable ueberschreibbar:
+ * Optional per Umgebungsvariable überschreibbar:
  *   BASE_URL   Basis-URL der Dev-Umgebung (Default: https://chormanager.ddev.site)
  *   LOGIN_EMAIL, LOGIN_PASSWORD  Seed-Anmeldedaten
  */
@@ -35,11 +35,11 @@ async function shot(page, name) {
  * page.screenshot({ fullPage: true }) stitcht mehrere Scroll-Positionen
  * zusammen. Position:fixed-Elemente (Navbar, Modal-Backdrop, das Modal
  * selbst) werden dabei bei jeder Scroll-Position neu eingezeichnet und
- * erscheinen im Ergebnisbild mehrfach uebereinander. Ein Element-Screenshot
+ * erscheinen im Ergebnisbild mehrfach übereinander. Ein Element-Screenshot
  * auf .modal-content hilft ebenfalls nicht: Bootstrap scrollt bei langen
  * Formularen den .modal-Container selbst, wodurch das Element zwar die
- * volle Inhaltshoehe hat, aber nur der aktuell sichtbare Ausschnitt
- * tatsaechlich gerendert ist - der Rest bleibt weiss.
+ * volle Inhaltshöhe hat, aber nur der aktuell sichtbare Ausschnitt
+ * tatsächlich gerendert ist - der Rest bleibt weiß.
  * Bei offenem Modal daher immer ein einfaches Viewport-Screenshot
  * (kein fullPage) verwenden: genau ein Frame, keine Scroll-Stitching,
  * zeigt exakt das, was auch die Nutzerin sieht.
@@ -150,8 +150,8 @@ async function main() {
         );
 
         // 5. Modal: Rolle löschen. Alle Seed-Rollen sind Mitgliedern zugewiesen und
-        //    haben deshalb keinen Loeschen-Button - fuer den Screenshot legen wir eine
-        //    unbesetzte Beispielrolle an und loeschen sie im selben Zug wieder.
+        //    haben deshalb keinen Löschen-Button - für den Screenshot legen wir eine
+        //    unbesetzte Beispielrolle an und löschen sie im selben Zug wieder.
         await createExampleRole(page, EXAMPLE_ROLE_NAME);
         const exampleRow = page.locator('.role-overview-role', { hasText: EXAMPLE_ROLE_NAME });
         await exampleRow.waitFor({ state: 'visible' });

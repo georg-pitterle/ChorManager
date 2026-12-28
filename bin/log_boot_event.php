@@ -7,7 +7,7 @@
  *
  * Bewusst ein eigenes Skript statt eines echo im Entrypoint: die Zeile muss
  * exakt dieselbe JSON-Form haben wie alle uebrigen Logzeilen der Anwendung,
- * sonst faellt sie beim Parsen in Alloy durch und die Alarmregeln greifen nicht.
+ * sonst fällt sie beim Parsen in Alloy durch und die Alarmregeln greifen nicht.
  */
 
 declare(strict_types=1);

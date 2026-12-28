@@ -24,7 +24,7 @@ use Tests\Unit\Bootstrap;
  *
  * Vorher setzten diese Pfade einen Location-Header neben den Status 403 oder
  * gaben gar keinen Körper zurück. Browser folgen einer Weiterleitung nur bei
- * 3xx - der Nutzer landete also auf einer weissen Seite, und die in die Sitzung
+ * 3xx - der Nutzer landete also auf einer weißen Seite, und die in die Sitzung
  * gelegte Begründung bekam nie eine Seite, auf der sie erscheinen konnte.
  */
 class ForbiddenResponseRendersReasonFeatureTest extends TestCase
@@ -233,7 +233,7 @@ class ForbiddenResponseRendersReasonFeatureTest extends TestCase
         );
 
         $body = (string) $response->getBody();
-        $this->assertNotSame('', $body, 'Ein 403 ohne Körper ist eine weisse Seite');
+        $this->assertNotSame('', $body, 'Ein 403 ohne Körper ist eine weiße Seite');
         $this->assertStringContainsString('Zugriff verweigert', $body);
     }
 

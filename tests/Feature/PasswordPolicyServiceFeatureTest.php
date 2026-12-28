@@ -34,7 +34,7 @@ class PasswordPolicyServiceFeatureTest extends TestCase
     {
         $this->assertFalse(
             method_exists(InputValidator::class, 'validatePassword'),
-            'Passwortpruefungen gehoeren ausschliesslich in PasswordPolicyService.'
+            'Passwortprüfungen gehören ausschließlich in PasswordPolicyService.'
         );
         $this->assertSame(12, PasswordPolicyService::MIN_LENGTH);
     }

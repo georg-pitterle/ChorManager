@@ -495,11 +495,11 @@ final class DependenciesContainerWiringTest extends TestCase
 
         $this->assertInstanceOf(AttachmentAccessRegistry::class, $registry);
 
-        // instanceof allein traegt hier nicht: ein Tippfehler in der Fabrik
-        // (settings['module'] statt settings['modules']) haette der Registry ein
-        // leeres Array gereicht. Sie haette dann in der laufenden Anwendung
+        // instanceof allein trägt hier nicht: ein Tippfehler in der Fabrik
+        // (settings['module'] statt settings['modules']) hätte der Registry ein
+        // leeres Array gereicht. Sie hätte dann in der laufenden Anwendung
         // stillschweigend JEDEN Finanz-, Aufgaben- und Sponsoring-Anhang
-        // gesperrt, und keine Zeile der Suite waere rot geworden - die uebrigen
+        // gesperrt, und keine Zeile der Suite wäre rot geworden - die übrigen
         // Registry-Tests bauen sie mit einem eigenen Modul-Array.
         $modules = $this->propertyOf($registry, 'modules');
         $this->assertIsArray($modules);

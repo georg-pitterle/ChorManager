@@ -199,7 +199,7 @@ class SponsorshipStatusFeatureTest extends TestCase
             $controller = new SponsoringDashboardController($twig, new NameFormatterService(), new SponsoringPolicy($_SESSION));
             $controller->index($this->makeRequest('GET', '/sponsoring'), $this->makeResponse());
 
-            // Der Sponsor selbst traegt keinen Status mehr - die Kennzahl kommt
+            // Der Sponsor selbst trägt keinen Status mehr - die Kennzahl kommt
             // aus seiner zugesagten Vereinbarung.
             $this->assertGreaterThanOrEqual(1, $captured['total_active']);
             $this->assertGreaterThanOrEqual(1200.0, $captured['total_amount']);

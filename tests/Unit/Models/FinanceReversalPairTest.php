@@ -88,7 +88,7 @@ final class FinanceReversalPairTest extends TestCase
         return $finance;
     }
 
-    public function testEineUnberuehrteBuchungGehoertZuKeinemStornoPaar(): void
+    public function testEineUnberuehrteBuchungGehoertZuKeinemStornoPaar(): void // naming:ascii - Methodenname bleibt ASCII.
     {
         $booking = $this->makeBooking();
 
@@ -97,7 +97,7 @@ final class FinanceReversalPairTest extends TestCase
         self::assertFalse($booking->isPartOfReversalPair());
     }
 
-    public function testDieStornierteBuchungUndIhrStornoGehoerenBeideZumPaar(): void
+    public function testDieStornierteBuchungUndIhrStornoGehoerenBeideZumPaar(): void // naming:ascii - Methodenname bleibt ASCII.
     {
         $booking = $this->makeBooking();
         $reversal = $this->makeBooking((int) $booking->id);

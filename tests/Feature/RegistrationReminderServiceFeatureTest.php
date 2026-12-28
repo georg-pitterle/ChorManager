@@ -255,9 +255,9 @@ class RegistrationReminderServiceFeatureTest extends TestCase
             'ends_at' => Carbon::now()->addDays(30)->addHours(2),
         ]);
 
-        // Der Rueckgabewert von processDue() zaehlt system-weit alle faelligen
-        // Termine, nicht nur diesen - mit echten Seed-Daten waeren auch andere,
-        // tatsaechlich faellige Termine faellig. Geprueft wird daher gezielt an
+        // Der Rückgabewert von processDue() zählt system-weit alle fälligen
+        // Termine, nicht nur diesen - mit echten Seed-Daten wären auch andere,
+        // tatsächlich fällige Termine fällig. Geprüft wird daher gezielt an
         // diesem Termin: weder Markierung noch Erinnerungsmail.
         $this->service()->processDue('https://chor.example');
 
@@ -283,8 +283,8 @@ class RegistrationReminderServiceFeatureTest extends TestCase
     }
 
     /**
-     * Frueher wurde registration_reminder_sent_at unbedingt nach der Empfaengerschleife gesetzt.
-     * Scheiterte das Einreihen fuer alle Empfaenger, galt das Event trotzdem als erledigt und
+     * Früher wurde registration_reminder_sent_at unbedingt nach der Empfängerschleife gesetzt.
+     * Scheiterte das Einreihen für alle Empfänger, galt das Event trotzdem als erledigt und
      * niemand bekam je eine Erinnerung.
      */
     public function testEventStaysUnmarkedWhenEveryEnqueueFails(): void
@@ -350,8 +350,8 @@ class RegistrationReminderServiceFeatureTest extends TestCase
         $claimedAt = Carbon::now();
         $this->event->update(['registration_reminder_sent_at' => $claimedAt]);
 
-        // Wie bei testEventOutsideWindowIsSkipped(): der Rueckgabewert von
-        // processDue() ist system-weit, daher gezielt an diesem Termin geprueft.
+        // Wie bei testEventOutsideWindowIsSkipped(): der Rückgabewert von
+        // processDue() ist system-weit, daher gezielt an diesem Termin geprüft.
         $this->service()->processDue('https://chor.example');
 
         $this->assertCount(0, $this->reminderMailsForThisEvent());

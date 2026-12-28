@@ -23,7 +23,7 @@ class EventTypeController
     /**
      * Die Farben, die das Formular zur Auswahl stellt - und damit die einzigen,
      * für die Bootstrap eine `bg-*`-Klasse kennt. Ein abweichender Wert kommt
-     * nicht aus der Oberfläche; gespeichert ergäbe er `bg-neongruen` und das
+     * nicht aus der Oberfläche; gespeichert ergäbe er `bg-neongruen` und das (naming:ascii)
      * Abzeichen der Terminart bliebe für immer ungefärbt.
      *
      * @var list<string>

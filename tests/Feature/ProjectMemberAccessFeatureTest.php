@@ -20,7 +20,7 @@ class ProjectMemberAccessFeatureTest extends TestCase
     }
 
     /**
-     * Die Abweisung rendert eine Begruendung statt eines leeren Bodys, behaelt
+     * Die Abweisung rendert eine Begründung statt eines leeren Bodys, behält
      * aber den 403-Status.
      */
     private function twigExpectingTheDenialPage(): Twig

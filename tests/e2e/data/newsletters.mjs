@@ -38,13 +38,13 @@ export const EDITOR_SECOND = {
 export const PROJECT_MEMBERS = [
     { firstName: 'Miriam', lastName: 'Fröhlich', email: 'nl.miriam.froehlich@chor.local', group: 'Alt', sub: 'Alt 1' },
     { firstName: 'Susanne', lastName: 'Käufer', email: 'nl.susanne.kaeufer@chor.local', group: 'Alt', sub: 'Alt 2' },
-    { firstName: 'Bernd', lastName: 'Größing', email: 'nl.bernd.groessing@chor.local', group: 'Bass', sub: 'Bass 1' },
+    { firstName: 'Bernd', lastName: 'Größing', email: 'nl.bernd.groessing@chor.local', group: 'Bass', sub: 'Bass 1' }, // naming:ascii - E-Mail bleibt ASCII.
 ];
 
 export const OUTSIDER = {
     firstName: 'Ottilie',
     lastName: 'Draußen',
-    email: 'nl.ottilie.draussen@chor.local',
+    email: 'nl.ottilie.draussen@chor.local', // naming:ascii - E-Mail bleibt ASCII.
     group: 'Sopran',
     sub: 'Sopran 2',
 };

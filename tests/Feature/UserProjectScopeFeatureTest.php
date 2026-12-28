@@ -26,7 +26,7 @@ class UserProjectScopeFeatureTest extends TestCase
     private int $targetUserId = 0;
     private string $targetEmail = '';
 
-    /** Reale Rolle bei hierarchy_level 10, benoetigt fuer die Rollenkappung in update(). */
+    /** Reale Rolle bei hierarchy_level 10, benötigt für die Rollenkappung in update(). */
     private int $roleId = 0;
 
     protected function setUp(): void
@@ -58,14 +58,14 @@ class UserProjectScopeFeatureTest extends TestCase
     }
 
     /**
-     * can_manage_project_members wirkt projektuebergreifend: der Verwalter darf
+     * can_manage_project_members wirkt projektübergreifend: der Verwalter darf
      * auch Projekte zuweisen, in denen er selbst nicht Mitglied ist. Andernfalls
      * bliebe ein frisch angelegtes Projekt ohne Mitglieder unerreichbar.
      *
-     * Geschrieben wird dabei ausschliesslich die Projektzuordnung. Name, E-Mail,
+     * Geschrieben wird dabei ausschließlich die Projektzuordnung. Name, E-Mail,
      * Rollen und Stimmgruppen bleiben unangetastet, auch wenn das Formular sie
-     * mitschickt - eine fremde E-Mail-Adresse plus Passwort-Reset waere sonst ein
-     * Uebernahmepfad auf das Zielkonto.
+     * mitschickt - eine fremde E-Mail-Adresse plus Passwort-Reset wäre sonst ein
+     * Übernahmepfad auf das Zielkonto.
      */
     public function testUpdateAssignsEveryProjectForProjectMemberManagers(): void
     {
@@ -119,7 +119,7 @@ class UserProjectScopeFeatureTest extends TestCase
 
         $request = $this->makeRequest('POST', '/users/' . $this->targetUserId, [
             'first_name' => 'Gekapert',
-            'last_name' => 'Uebernommen',
+            'last_name' => 'Übernommen',
             'email' => 'angreifer@example.test',
             'password' => '',
             'roles' => [$this->roleId],

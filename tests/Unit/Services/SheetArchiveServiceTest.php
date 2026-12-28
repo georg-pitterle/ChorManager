@@ -139,7 +139,7 @@ class SheetArchiveServiceTest extends TestCase
      * Eine rein numerische Stimmkategorie ("42" als Regalnummer) ist erlaubt -
      * validateLineItems() lässt \p{N} durch. Beim Zusammenlegen wird die
      * Kategorie aber zum Array-Schlüssel, und PHP macht aus dem Zahlen-String
-     * stillschweigend einen int. Das Zurueckschreiben rief dann trim() mit einem
+     * stillschweigend einen int. Das Zurückschreiben rief dann trim() mit einem
      * int auf, und das ist unter strict_types ein TypeError - also ein Error, den
      * das catch (\Exception) im SheetArchiveController nicht fängt: 500 ohne
      * JSON-Antwort, und die Kopfdaten des Archivs standen schon in der Datenbank,

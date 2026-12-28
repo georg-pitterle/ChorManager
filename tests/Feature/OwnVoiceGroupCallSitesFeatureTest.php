@@ -31,10 +31,10 @@ class OwnVoiceGroupCallSitesFeatureTest extends TestCase
     use TestHttpHelpers;
     use BuildsControllers;
 
-    /** Haengt an jeden Rollennamen, damit er in der geteilten Datenbank eindeutig bleibt. */
+    /** Hängt an jeden Rollennamen, damit er in der geteilten Datenbank eindeutig bleibt. */
     private string $suffix = '';
 
-    /** Reale Rolle bei hierarchy_level 0, benoetigt fuer den update()-Kappungspfad unten. */
+    /** Reale Rolle bei hierarchy_level 0, benötigt für den update()-Kappungspfad unten. */
     private int $roleIdLevelZero = 0;
 
     protected function setUp(): void
@@ -47,7 +47,7 @@ class OwnVoiceGroupCallSitesFeatureTest extends TestCase
 
         // Einzelne Rolle bei hierarchy_level 0, verwendet von den update()-Tests unten:
         // ein Akteur mit role_level 0 darf dem Ziel nur Rollen belassen, die es bereits
-        // auf/unter diesem Level haelt, deshalb muss das Ziel diese Rolle schon besitzen,
+        // auf/unter diesem Level hält, deshalb muss das Ziel diese Rolle schon besitzen,
         // damit das "erlaubt"-Szenario bis zur Persistenzschicht kommt statt vorher am
         // "keine Rolle ausgewaehlt" zu scheitern.
         $this->roleIdLevelZero = (int) Role::create([
@@ -68,9 +68,9 @@ class OwnVoiceGroupCallSitesFeatureTest extends TestCase
     }
 
     /**
-     * Legt einen echten Nutzer an. Noetig fuer die invite()-Tests: die eingeladene
-     * Person bekommt einen echten Fremdschluessel-Eintrag in invitation_tokens, den
-     * eine nur im Speicher existierende Id nicht erfuellen wuerde.
+     * Legt einen echten Nutzer an. Nötig für die invite()-Tests: die eingeladene
+     * Person bekommt einen echten Fremdschlüssel-Eintrag in invitation_tokens, den
+     * eine nur im Speicher existierende Id nicht erfüllen würde.
      */
     private function createRealUser(): int
     {
@@ -546,7 +546,7 @@ class OwnVoiceGroupCallSitesFeatureTest extends TestCase
 
     /**
      * Die Einladung setzt das Passwort des Zielkontos neu. Zusammen mit einer
-     * aenderbaren Adresse waere das ein Uebernahmepfad, deshalb bleibt sie der
+     * änderbaren Adresse wäre das ein Übernahmepfad, deshalb bleibt sie der
      * Mitgliederverwaltung vorbehalten - auch innerhalb der eigenen Stimmgruppe.
      */
     public function testInviteDeniesVoiceGroupRepWithOnlyFlagEvenForOwnGroupMember(): void
@@ -582,7 +582,7 @@ class OwnVoiceGroupCallSitesFeatureTest extends TestCase
         $_SESSION['voice_group_ids'] = [];
 
         // sendInvitationEmail() legt einen echten invitation_tokens-Eintrag an, dessen
-        // Fremdschluessel auf einen echten users-Datensatz zeigen muss.
+        // Fremdschlüssel auf einen echten users-Datensatz zeigen muss.
         $targetId = $this->createRealUser();
         $target = $this->makeUserWithVoiceGroups($targetId, [1]);
 

@@ -23,7 +23,7 @@ class UserHierarchyProtectionFeatureTest extends TestCase
     use TestHttpHelpers;
     use BuildsControllers;
 
-    /** Haengt an jeden Rollennamen, damit er in der geteilten Datenbank eindeutig bleibt. */
+    /** Hängt an jeden Rollennamen, damit er in der geteilten Datenbank eindeutig bleibt. */
     private string $suffix = '';
 
     /** Id des Ziel-Mitglieds als reines Stellvertreter-Objekt, nie geladen aus der DB. */
@@ -44,7 +44,7 @@ class UserHierarchyProtectionFeatureTest extends TestCase
         // Rein synthetischer Stellvertreter: UserQuery ist gestubbt und liefert
         // das in makeTarget() gebaute User-Objekt, ohne die reale users-Tabelle
         // anzufassen. Ein Bereich weit oberhalb realer Auto-Increment-Werte
-        // schliesst jede Kollision mit Bestandsdaten aus.
+        // schließt jede Kollision mit Bestandsdaten aus.
         $this->targetUserId = random_int(500000, 999999);
         $this->targetEmail = 'target' . $this->suffix . '@example.test';
 

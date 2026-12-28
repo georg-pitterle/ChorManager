@@ -58,7 +58,7 @@ async function shotCapped(page, name, maxHeight = 1500) {
 // Einzelner Seitenabschnitt: beginnt an dessen Oberkante statt am Seitenanfang,
 // damit Bereiche weit unten auf der Seite ohne Riesenbild dokumentiert werden.
 // Der Abschnitt wird bewusst unter die fixierte Topbar gescrollt - sonst
-// verdeckt diese die Ueberschrift des Abschnitts.
+// verdeckt diese die Überschrift des Abschnitts.
 const NAV_OFFSET = 100;
 
 async function shotSection(page, name, locator, maxHeight = 900) {

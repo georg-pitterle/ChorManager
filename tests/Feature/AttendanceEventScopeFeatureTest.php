@@ -25,8 +25,8 @@ use Slim\Views\Twig;
 use Tests\Unit\Bootstrap;
 
 /**
- * Anwesenheit und Anmeldung zeigen personenbezogene Daten: sichtbar sind sie nur fuer
- * Mitglieder der Zielgruppe eines Termins und fuer die Verwalter der betroffenen Personen.
+ * Anwesenheit und Anmeldung zeigen personenbezogene Daten: sichtbar sind sie nur für
+ * Mitglieder der Zielgruppe eines Termins und für die Verwalter der betroffenen Personen.
  */
 final class AttendanceEventScopeFeatureTest extends TestCase
 {
@@ -126,13 +126,13 @@ final class AttendanceEventScopeFeatureTest extends TestCase
         $_SESSION = $managerSession;
         $this->assertTrue(
             (new AttendanceScopeService($_SESSION))->canAccessEvent($this->createEventForUser($managedMember)),
-            'Termine betreuter Mitglieder muessen sichtbar sein.'
+            'Termine betreuter Mitglieder müssen sichtbar sein.'
         );
 
         $_SESSION = $managerSession;
         $this->assertFalse(
             (new AttendanceScopeService($_SESSION))->canAccessEvent($this->createEventForUser($foreignMember)),
-            'Termine ohne betreutes Mitglied duerfen nicht sichtbar sein.'
+            'Termine ohne betreutes Mitglied dürfen nicht sichtbar sein.'
         );
     }
 

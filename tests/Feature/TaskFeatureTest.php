@@ -191,8 +191,8 @@ class TaskFeatureTest extends TestCase
         $project = Project::create(['name' => 'Anhang-Löschtest ' . bin2hex(random_bytes(4))]);
         $user = User::create([
             'first_name' => 'Task',
-            'last_name' => 'Loescher',
-            'email' => 'task.loescher.' . bin2hex(random_bytes(4)) . '@example.test',
+            'last_name' => 'Löscher',
+            'email' => 'task.loescher.' . bin2hex(random_bytes(4)) . '@example.test', // naming:ascii - E-Mail bleibt ASCII.
             'password' => PasswordHasher::hash('irrelevant'),
             'is_active' => 1,
         ]);
@@ -540,10 +540,10 @@ class TaskFeatureTest extends TestCase
     }
 
     /**
-     * Seit 20260830120000 haengt die Zuweisung nicht mehr an tasks.assigned_to.
-     * Geprueft wird deshalb am laufenden Schema, dass beide Leserichtungen
-     * indiziert sind: die Zugewiesenen einer Aufgabe ueber den
-     * Primaerschluessel, die Aufgaben einer Person ueber den Fremdschluessel.
+     * Seit 20260830120000 hängt die Zuweisung nicht mehr an tasks.assigned_to.
+     * Geprüft wird deshalb am laufenden Schema, dass beide Leserichtungen
+     * indiziert sind: die Zugewiesenen einer Aufgabe über den
+     * Primärschlüssel, die Aufgaben einer Person über den Fremdschlüssel.
      */
     public function testTaskAssigneesTableIsIndexedInBothDirections(): void
     {

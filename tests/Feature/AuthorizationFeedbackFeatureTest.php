@@ -16,11 +16,11 @@ use Twig\Environment;
 use Twig\Loader\FilesystemLoader;
 
 /**
- * Rueckmeldung bei verweigertem Zugriff:
+ * Rückmeldung bei verweigertem Zugriff:
  *  - jede Abweisung landet als authz.denied im Log, auch wenn sie erst in der
- *    Policy hinter der Middleware faellt,
+ *    Policy hinter der Middleware fällt,
  *  - der Nutzer sieht sofort eine Meldung statt einer leeren 403-Seite bzw.
- *    einer Flash-Meldung, die erst beim uebernaechsten Request auftaucht.
+ *    einer Flash-Meldung, die erst beim übernächsten Request auftaucht.
  */
 class AuthorizationFeedbackFeatureTest extends TestCase
 {

@@ -2,7 +2,7 @@
 //
 // Warum ein Runner statt "E2E_VIEWPORT=mobile npx playwright test" im npm-Script:
 // diese Schreibweise ist POSIX-Shell-Syntax und schlaegt in PowerShell fehl - das Projekt
-// wird aber auf Windows entwickelt. Zusaetzliche Argumente werden durchgereicht,
+// wird aber auf Windows entwickelt. Zusätzliche Argumente werden durchgereicht,
 // z. B. `npm run e2e:mobile -- --project=scenarios --headed`.
 
 import { spawnSync } from 'node:child_process';

@@ -100,7 +100,7 @@ document.addEventListener('DOMContentLoaded', function () {
         }
     }
 
-    // Seit die Aufgaben ein eigenes Abo bekommen koennen, stehen bis zu zwei
+    // Seit die Aufgaben ein eigenes Abo bekommen können, stehen bis zu zwei
     // Adressen im Fenster - der Kopierknopf wird deshalb je Feld verdrahtet
     // statt einmal fest.
     function wireCopyButton(buttonId, inputId) {

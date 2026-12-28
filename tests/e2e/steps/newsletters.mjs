@@ -1,7 +1,7 @@
 import { expect } from '@playwright/test';
 
 // Verifizierte Selektoren aus templates/newsletters/*.twig und public/js/newsletters*.js:
-//  - Uebersicht: Tabelle #newslettersTable, Statusfilter #newsletter-status,
+//  - Übersicht: Tabelle #newslettersTable, Statusfilter #newsletter-status,
 //    Projektfilter #newsletter-status-project ("" = alle, "none" = ohne Projekt)
 //  - Alle Aktionen laufen über EIN gemeinsames Modal (#newsletterActionModal). Der Inhalt wird
 //    per fetch nachgeladen und in #newsletterActionContent eingehängt (public/js/newsletters.js),
@@ -176,7 +176,7 @@ async function pickInTomSelect(block, labels, sourceType) {
     const dropdown = block.locator('.ts-dropdown');
 
     for (const label of labels) {
-        // Tom Select toggelt: Ein Klick auf ein bereits offenes Feld SCHLIESST die Liste. Offen
+        // Tom Select toggelt: Ein Klick auf ein bereits offenes Feld SCHLIESST die Liste. Offen naming:ascii
         // sein kann sie z. B. nach einem Klick, der das Feld fokussiert hat.
         // Der Suchtext filtert dann eine unsichtbare Liste - das Fehlerbild ist eine vorhandene,
         // aber verborgene Option.
@@ -222,7 +222,7 @@ async function pickInTomSelect(block, labels, sourceType) {
 export async function readRecipientCount(page) {
     const badge = page.locator(`${MODAL_CONTENT} #recipient-count-badge`);
     await badge.waitFor({ state: 'visible' });
-    // Die Zahl wird nach jeder Aenderung per fetch neu ermittelt; auf einen stabilen Zahlenwert warten.
+    // Die Zahl wird nach jeder Änderung per fetch neu ermittelt; auf einen stabilen Zahlenwert warten.
     await expect(badge).toHaveText(/^\d+$/, { timeout: 15_000 });
     return Number((await badge.innerText()).trim());
 }
@@ -313,7 +313,7 @@ export async function sendOpenNewsletter(page) {
 }
 
 /**
- * Oeffnet die Bearbeiten-Seite direkt (ohne Modal). Diese Sitzung hält danach die Sperre,
+ * Öffnet die Bearbeiten-Seite direkt (ohne Modal). Diese Sitzung hält danach die Sperre,
  * solange die Seite offen bleibt.
  */
 export async function openEditPage(page, newsletterId) {
@@ -591,7 +591,7 @@ export async function sendTestMailFromEditPage(page) {
 }
 
 /**
- * Titel aller Newsletter in der Uebersicht für den gegebenen Status.
+ * Titel aller Newsletter in der Übersicht für den gegebenen Status.
  */
 export async function listNewsletterTitles(page, { status = 'draft', projectFilter = '' } = {}) {
     const query = new URLSearchParams({ status });

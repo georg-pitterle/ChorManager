@@ -115,7 +115,7 @@ final class UserVoiceGroupManagerBoundaryFeatureTest extends TestCase
 
     public function testVoiceGroupManagerCannotChangeAForeignEmailAddress(): void
     {
-        $this->update(['email' => 'uebernahme@example.test', 'first_name' => 'Geändert']);
+        $this->update(['email' => 'uebernahme@example.test', 'first_name' => 'Geändert']); // naming:ascii - E-Mail bleibt ASCII.
 
         $fresh = $this->target->fresh();
         $this->assertSame($this->originalEmail, (string) $fresh->email, 'Die E-Mail-Adresse darf nicht umgebogen werden.');

@@ -222,7 +222,7 @@ class SongLibraryFeatureTest extends TestCase
         $song = Song::create(['title' => 'Reihentest ' . bin2hex(random_bytes(4))]);
         $_SESSION = ['can_manage_song_library' => true];
 
-        $good = '%PDF-1.4 gueltig';
+        $good = '%PDF-1.4 gültig';
 
         try {
             $this->controller()->uploadAttachments(

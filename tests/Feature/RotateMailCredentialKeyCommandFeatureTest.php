@@ -230,8 +230,8 @@ final class RotateMailCredentialKeyCommandFeatureTest extends TestCase
     }
 
     /**
-     * Ein Konto ohne hinterlegtes IMAP-Passwort hat nichts zu entschluesseln. Zaehlte es als
-     * Fehler, endete jeder Lauf mit Exit-Code 1 und der Rotationslauf waere dauerhaft rot.
+     * Ein Konto ohne hinterlegtes IMAP-Passwort hat nichts zu entschlüsseln. Zählte es als
+     * Fehler, endete jeder Lauf mit Exit-Code 1 und der Rotationslauf wäre dauerhaft rot.
      */
     public function testSkipsAccountsWithoutStoredPassword(): void
     {

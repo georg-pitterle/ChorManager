@@ -19,7 +19,7 @@ use Tests\Unit\Bootstrap;
  * (Henne-Ei-Problem).
  *
  * Deshalb gilt:
- *  - can_manage_project_members und can_manage_tasks wirken projektuebergreifend,
+ *  - can_manage_project_members und can_manage_tasks wirken projektübergreifend,
  *    ohne eigene Mitgliedschaft.
  *  - can_assign_own_voice_group_to_project bleibt auf die eigenen Projekte
  *    beschraenkt; dieses Recht ist bewusst eng gefasst.
@@ -94,8 +94,8 @@ class ProjectAccessWithoutMembershipFeatureTest extends TestCase
 
         // Gegen die echte Datenbank gibt es neben den beiden selbst angelegten
         // Projekten auch Bestandsprojekte. Das breite Recht muss trotzdem
-        // WIRKLICH jedes Projekt liefern - geprueft ueber die beiden eigenen
-        // Ids und ueber die Gesamtzahl, die exakt der Projekttabelle entspricht.
+        // WIRKLICH jedes Projekt liefern - geprüft über die beiden eigenen
+        // Ids und über die Gesamtzahl, die exakt der Projekttabelle entspricht.
         $accessibleProjectIds = $policy->getAccessibleProjectIds();
 
         $this->assertContains($this->projectWithMemberId, $accessibleProjectIds);

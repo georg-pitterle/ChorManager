@@ -67,7 +67,7 @@ export async function financeModuleEnabled(page) {
  *
  * Bewusst nicht nachgerechnet: Der Beginn steckt im Setting fiscal_year_start
  * (Migration seedet 01.10.), und der Kassier kann ihn jederzeit ändern. Ein im
- * Test hartkodiertes Fenster wäre ab der nächsten Aenderung falsch - und die
+ * Test hartkodiertes Fenster wäre ab der nächsten Änderung falsch - und die
  * Buchungen lägen dann unbemerkt außerhalb des geprüften Jahres.
  */
 export async function readFiscalWindow(page) {

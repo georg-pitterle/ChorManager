@@ -1,4 +1,4 @@
-// Feature-Flags koennen einzelne Checkboxen serverseitig ausblenden;
+// Feature-Flags können einzelne Checkboxen serverseitig ausblenden;
 // dann darf die Zuweisung nicht auf ein fehlendes Element treffen.
 function setCheckedIfPresent(id, checked) {
     const checkbox = document.getElementById(id);

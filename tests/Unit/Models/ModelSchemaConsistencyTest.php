@@ -541,7 +541,7 @@ final class ModelSchemaConsistencyTest extends TestCase
      * Schützt davor, dass der Relationstest oben leer durchläuft, weil die
      * Reflexion keine einzige Relation mehr erkennt.
      */
-    public function testDieReflexionFindetRelationenUeberhaupt(): void
+    public function testDieReflexionFindetRelationenUeberhaupt(): void // naming:ascii - Methodenname bleibt ASCII.
     {
         $found = 0;
 

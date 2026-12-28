@@ -17,9 +17,9 @@ use Tests\Unit\Bootstrap;
 
 /**
  * Das Hierarchie-Level hat bisher ab 80 Rechte implizit mitgeliefert (Mitglieder-,
- * Projektmitglieder- und Aufgabenverwaltung) und zusaetzlich den Stimmgruppen-Scope
+ * Projektmitglieder- und Aufgabenverwaltung) und zusätzlich den Stimmgruppen-Scope
  * bei Anwesenheit/Anmeldung ausgehebelt. Das Level entscheidet ab jetzt nur noch
- * darueber, wessen Zuordnungen man aendern darf.
+ * darüber, wessen Zuordnungen man ändern darf.
  */
 final class RoleLevelWithoutImplicitPermissionsFeatureTest extends TestCase
 {

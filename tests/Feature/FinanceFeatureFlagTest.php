@@ -83,7 +83,7 @@ final class FinanceFeatureFlagTest extends TestCase
 
     /**
      * Baut den echten DI-Container mit den Definitionen aus src/Settings.php und
-     * liefert das modules-Array, wie es die Anwendung zur Laufzeit sehen wuerde.
+     * liefert das modules-Array, wie es die Anwendung zur Laufzeit sehen würde.
      *
      * @param array<string, string> $env
      * @return array<string, bool>

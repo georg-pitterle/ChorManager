@@ -19,7 +19,7 @@ use Tests\Unit\Bootstrap;
  *
  * Die vier kanonischen Stimmgruppen (Sopran, Alt, Tenor, Bass) stammen aus der
  * initialen Migration und sind damit fixer Bestandteil jedes migrierten
- * Schemas, nicht variable Bestandsdaten - deshalb duerfen die folgenden Tests
+ * Schemas, nicht variable Bestandsdaten - deshalb dürfen die folgenden Tests
  * sich direkt auf sie stuetzen, statt sie selbst anzulegen.
  */
 class VoiceGroupOrderingFeatureTest extends TestCase
@@ -79,7 +79,7 @@ class VoiceGroupOrderingFeatureTest extends TestCase
 
         // Eigene Stimmgruppe statt einer kanonischen: die Untergruppen werden
         // bewusst in umgekehrt-alphabetischer Reihenfolge angelegt, um zu
-        // beweisen, dass die Relation wirklich sortiert statt zufaellig richtig zu liegen.
+        // beweisen, dass die Relation wirklich sortiert statt zufällig richtig zu liegen.
         $groupId = (int) Capsule::table('voice_groups')->insertGetId([
             'name' => 'Testgruppe ' . $suffix,
         ]);

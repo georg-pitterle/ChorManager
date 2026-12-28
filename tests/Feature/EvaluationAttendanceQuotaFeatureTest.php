@@ -242,10 +242,10 @@ final class EvaluationAttendanceQuotaFeatureTest extends TestCase
     }
 
     /**
-     * Bezugsgroesse der Quote ist jeder stattgefundene Pflichttermin, nicht nur
-     * der, fuer den jemand eine Liste gefuehrt hat. Wer bei zwei von vier Proben
-     * da war, steht bei 50 % - auch wenn zwei Listen nie ausgefuellt wurden.
-     * Waere die Erfassung die Basis, ergaeben dieselben zwei Haken 100 %.
+     * Bezugsgröße der Quote ist jeder stattgefundene Pflichttermin, nicht nur
+     * der, für den jemand eine Liste geführt hat. Wer bei zwei von vier Proben
+     * da war, steht bei 50 % - auch wenn zwei Listen nie ausgefüllt wurden.
+     * Wäre die Erfassung die Basis, ergäben dieselben zwei Haken 100 %.
      */
     public function testQuotaCountsEveryPastEventNotOnlyTheRecordedOnes(): void
     {

@@ -2,10 +2,10 @@
 
 document.addEventListener('DOMContentLoaded', function () {
     // Den Hinweis bringt die Spalte selbst als data-empty-text mit. Vorher stand
-    // hier eine eigene Zuordnung, verschluesselt nach den deutschen Statuswerten -
+    // hier eine eigene Zuordnung, verschlüsselt nach den deutschen Statuswerten -
     // dieselben Texte wie in der Vorlage, nur ein zweites Mal, und das JavaScript
     // musste die Zustaende kennen. Seit die Werte englische Bezeichner sind,
-    // haette diese Zuordnung ohnehin ins Leere gegriffen.
+    // hätte diese Zuordnung ohnehin ins Leere gegriffen.
     function getEmptyTextForZone(zone) {
         return zone.dataset.emptyText || 'Keine Aufgaben';
     }

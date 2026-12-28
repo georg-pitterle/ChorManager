@@ -27,7 +27,7 @@ use Tests\Unit\Bootstrap;
 
 /**
  * Terminverwaltung war bis dahin an can_manage_users gekoppelt: wer Termine anlegen
- * durfte, bekam zwangslaeufig auch Mitglieder-, Rollen- und Projektverwaltung.
+ * durfte, bekam zwangsläufig auch Mitglieder-, Rollen- und Projektverwaltung.
  * can_manage_events trennt das als eigenstaendiges Recht ohne Admin-Fallback.
  */
 final class EventManagementPermissionFeatureTest extends TestCase

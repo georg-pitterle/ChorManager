@@ -54,9 +54,9 @@ class ProjectMemberPolicyFeatureTest extends TestCase
 
     public function testProjectMemberManagerReachesProjectsWithoutOwnMembership(): void
     {
-        // can_manage_project_members gilt projektuebergreifend und haengt nicht an
-        // der eigenen Projektmitgliedschaft - sonst waere ein neu angelegtes Projekt
-        // ohne Mitglieder fuer niemanden erreichbar (Henne-Ei-Problem).
+        // can_manage_project_members gilt projektübergreifend und hängt nicht an
+        // der eigenen Projektmitgliedschaft - sonst wäre ein neu angelegtes Projekt
+        // ohne Mitglieder für niemanden erreichbar (Henne-Ei-Problem).
         $_SESSION['user_id'] = 999;
         $_SESSION['can_manage_users'] = false;
         $_SESSION['can_manage_project_members'] = true;

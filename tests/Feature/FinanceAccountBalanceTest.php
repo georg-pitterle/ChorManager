@@ -22,8 +22,8 @@ final class FinanceAccountBalanceTest extends TestCase
         Bootstrap::setupTestDatabase();
         Capsule::connection()->beginTransaction();
 
-        // Selbstreferenz der Stornobuchungen zuerst loesen, sonst blockiert der
-        // Fremdschluessel reversal_of_id das Leeren der Tabelle.
+        // Selbstreferenz der Stornobuchungen zuerst lösen, sonst blockiert der
+        // Fremdschlüssel reversal_of_id das Leeren der Tabelle.
         Finance::query()->whereNotNull('reversal_of_id')->update(['reversal_of_id' => null]);
         Finance::query()->delete();
         FinanceAccount::query()->delete();
@@ -253,8 +253,8 @@ final class FinanceAccountBalanceTest extends TestCase
 
     /**
      * Ein Konto, dessen Stichtag nach dem Berichtsende liegt, gab es im
-     * Berichtszeitraum noch nicht. Sein Anfangsbestand ist eine Aussage ueber
-     * einen spaeteren Tag und hat im abgeschlossenen Vorjahr nichts verloren -
+     * Berichtszeitraum noch nicht. Sein Anfangsbestand ist eine Aussage über
+     * einen späteren Tag und hat im abgeschlossenen Vorjahr nichts verloren -
      * sonst weist der Kassabericht 2025 Geld aus, das erst 2026 existierte.
      */
     public function testStatementIgnoresAccountsOpenedAfterTheReportPeriod(): void
@@ -274,7 +274,7 @@ final class FinanceAccountBalanceTest extends TestCase
     }
 
     /**
-     * Faellt der Stichtag noch in den Berichtszeitraum, gilt der Anfangsbestand
+     * Fällt der Stichtag noch in den Berichtszeitraum, gilt der Anfangsbestand
      * wieder - und der Bericht muss aufgehen.
      */
     public function testStatementKeepsTheOpeningBalanceWhenTheAccountOpensInThePeriod(): void

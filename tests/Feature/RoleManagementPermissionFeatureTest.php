@@ -25,7 +25,7 @@ use Tests\Unit\Bootstrap;
 
 /**
  * Rollenverwaltung war an can_manage_users gekoppelt: wer Mitglieder verwalten durfte,
- * konnte sich ueber die Rollen jedes beliebige Recht selbst geben. can_manage_roles trennt
+ * konnte sich über die Rollen jedes beliebige Recht selbst geben. can_manage_roles trennt
  * das Vergeben von Rechten (Rollen anlegen/bearbeiten) vom Zuweisen von Rollen an Mitglieder.
  */
 final class RoleManagementPermissionFeatureTest extends TestCase

@@ -10,7 +10,7 @@ use Slim\Views\Twig;
 
 /**
  * Deckt das gemeinsame Mail-Layout ab: alle Systemmails teilen Huelle, Kopfbereich und Fuss.
- * Unterschieden werden sie nur ueber das Eyebrow-Label und die Toenung der Hinweisbox.
+ * Unterschieden werden sie nur über das Eyebrow-Label und die Tönung der Hinweisbox.
  */
 class EmailTemplateFeatureTest extends TestCase
 {
@@ -111,7 +111,7 @@ class EmailTemplateFeatureTest extends TestCase
     }
 
     /**
-     * Der Aktionsbutton traegt anthrazitfarbene Schrift. Weiss auf Amber erreicht nur 2,0:1.
+     * Der Aktionsbutton trägt anthrazitfarbene Schrift. Weiß auf Amber erreicht nur 2,0:1.
      */
     #[\PHPUnit\Framework\Attributes\DataProvider('mailTemplateProvider')]
     public function testActionButtonUsesAccessibleTextColor(string $template, string $contextMethod): void
@@ -123,7 +123,7 @@ class EmailTemplateFeatureTest extends TestCase
     }
 
     /**
-     * Mails duerfen zur Laufzeit nichts nachladen: keine CDNs, keine Web-Fonts, kein Skript.
+     * Mails dürfen zur Laufzeit nichts nachladen: keine CDNs, keine Web-Fonts, kein Skript.
      */
     #[\PHPUnit\Framework\Attributes\DataProvider('mailTemplateProvider')]
     public function testMailsLoadNoExternalResources(string $template, string $contextMethod): void
@@ -227,7 +227,7 @@ class EmailTemplateFeatureTest extends TestCase
     }
 
     /**
-     * Ohne Branding-Kontext darf keine Mail brechen - der Standard traegt.
+     * Ohne Branding-Kontext darf keine Mail brechen - der Standard trägt.
      */
     #[\PHPUnit\Framework\Attributes\DataProvider('mailTemplateProvider')]
     public function testMailsRenderWithoutBrandingContext(string $template, string $contextMethod): void

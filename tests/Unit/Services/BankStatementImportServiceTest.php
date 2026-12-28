@@ -360,8 +360,8 @@ final class BankStatementImportServiceTest extends TestCase
     public function testDetectsTheOwnIbanEvenWhenItStandsInBothColumns(): void
     {
         $result = $this->service->parse($this->csv(
-            '01.03.2026;01.03.2026;-3,90;EUR;Chor;AT111111111111111111;;Chor;AT111111111111111111;;Gebuehr;Kontofuehrung',
-            '01.04.2026;01.04.2026;-3,90;EUR;Chor;AT111111111111111111;;Chor;AT111111111111111111;;Gebuehr;Kontofuehrung'
+            '01.03.2026;01.03.2026;-3,90;EUR;Chor;AT111111111111111111;;Chor;AT111111111111111111;;Gebühr;Kontoführung',
+            '01.04.2026;01.04.2026;-3,90;EUR;Chor;AT111111111111111111;;Chor;AT111111111111111111;;Gebühr;Kontoführung'
         ));
 
         $this->assertSame([], $result['errors']);

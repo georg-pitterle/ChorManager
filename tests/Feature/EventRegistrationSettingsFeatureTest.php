@@ -139,11 +139,11 @@ class EventRegistrationSettingsFeatureTest extends TestCase
     }
 
     /**
-     * Serienuebernahme: registration_enabled/attendance_required gelten fuer alle
+     * Serienübernahme: registration_enabled/attendance_required gelten für alle
      * Termine ab dem bearbeiteten. Der Anmeldeschluss bleibt pro Termin eigen,
-     * wird aber als Vorlauf zum jeweiligen Beginn uebernommen.
+     * wird aber als Vorlauf zum jeweiligen Beginn übernommen.
      *
-     * Frueher blieb er bei einer Serienaenderung komplett unangetastet. Das war
+     * Früher blieb er bei einer Serienänderung komplett unangetastet. Das war
      * als "per-event" gedacht, hat den eingegebenen Wert aber kommentarlos
      * verworfen - inklusive Erfolgsmeldung.
      */
@@ -234,7 +234,7 @@ class EventRegistrationSettingsFeatureTest extends TestCase
             $this->assertTrue((bool) $freshFuture->attendance_required);
 
             // ...und den Anmeldeschluss als Vorlauf zum jeweiligen Terminbeginn.
-            // Frueher blieb er unangetastet - der eingegebene Wert verschwand
+            // Früher blieb er unangetastet - der eingegebene Wert verschwand
             // dann kommentarlos, obwohl die Erfolgsmeldung erschien.
             //
             // Geprüft wird der Vorlauf nach der Uhr an der Wand, nicht in
@@ -279,8 +279,8 @@ class EventRegistrationSettingsFeatureTest extends TestCase
             // Und jeder Folgetermin bekommt denselben Vorlauf nach der Uhr.
             $this->assertSame($requestedGap, $futureGap);
 
-            // Jeder Termin behaelt einen eigenen Anmeldeschluss; sie fallen
-            // ausdruecklich nicht auf denselben Zeitpunkt zusammen.
+            // Jeder Termin behält einen eigenen Anmeldeschluss; sie fallen
+            // ausdrücklich nicht auf denselben Zeitpunkt zusammen.
             $this->assertNotSame(
                 Carbon::parse($freshCurrent->registration_deadline)->format('Y-m-d H:i'),
                 Carbon::parse($freshFuture->registration_deadline)->format('Y-m-d H:i')

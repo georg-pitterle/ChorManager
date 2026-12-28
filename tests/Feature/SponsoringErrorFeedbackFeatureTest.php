@@ -133,7 +133,7 @@ class SponsoringErrorFeedbackFeatureTest extends TestCase
         $this->assertFalse($this->hasEvent($handler, 'sponsor_package.update.failed'));
     }
 
-    public function testUnbekanntePaketLoeschungMeldetSichBenennendOhneProtokolleintrag(): void
+    public function testUnbekanntePaketLoeschungMeldetSichBenennendOhneProtokolleintrag(): void // naming:ascii - Methodenname bleibt ASCII.
     {
         [$logger, $handler] = $this->logger();
         $controller = new SponsorPackageController($this->emptyTwig(), new SponsoringPolicy($_SESSION), $logger);

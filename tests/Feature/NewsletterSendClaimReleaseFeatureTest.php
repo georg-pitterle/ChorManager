@@ -30,7 +30,7 @@ use Tests\Unit\Bootstrap;
  * Doppelklick ihn nicht zweimal verschickt. Ein `TypeError` aus einer Vorlage
  * oder einem Platzhalter ist ein `Error`, keine `Exception` - blieb er
  * ungefangen, stand der Newsletter dauerhaft als versendet da, ohne dass je
- * eine Mail eingereiht wurde. Über die Oberfläche liess er sich danach weder
+ * eine Mail eingereiht wurde. Über die Oberfläche ließ er sich danach weder
  * senden noch bearbeiten.
  */
 final class NewsletterSendClaimReleaseFeatureTest extends TestCase

@@ -12,7 +12,7 @@ use Tests\Unit\Bootstrap;
 
 /**
  * Die MySQL-Session lief mit einem fixen UTC-Offset. Nach einem Wechsel zwischen Sommer- und
- * Winterzeit las MySQL damit alle TIMESTAMP-Spalten um eine Stunde verschoben zurueck, weil der
+ * Winterzeit las MySQL damit alle TIMESTAMP-Spalten um eine Stunde verschoben zurück, weil der
  * Offset des aktuellen Laufs auf historische Werte angewendet wurde. Die Session muss deshalb die
  * benannte Zeitzone verwenden, solange die MySQL-Zeitzonentabellen geladen sind.
  */
@@ -56,7 +56,7 @@ final class DatabaseTimezoneFeatureTest extends TestCase
         $this->assertArrayNotHasKey(
             'timezone',
             $settings,
-            'Ein fixer Offset im Connection-Setup wuerde die benannte Zeitzone wieder ueberschreiben.'
+            'Ein fixer Offset im Connection-Setup würde die benannte Zeitzone wieder überschreiben.'
         );
     }
 
@@ -73,13 +73,13 @@ final class DatabaseTimezoneFeatureTest extends TestCase
     }
 
     /**
-     * Kernbeleg fuer den Fix: ein Zeitstempel aus der Gegenzeit (Winter bzw. Sommer) muss mit
-     * dem damals gueltigen Offset zurueckkommen, nicht mit dem des aktuellen Laufs.
+     * Kernbeleg für den Fix: ein Zeitstempel aus der Gegenzeit (Winter bzw. Sommer) muss mit
+     * dem damals gültigen Offset zurückkommen, nicht mit dem des aktuellen Laufs.
      */
     public function testTimestampsFromTheOtherDstPeriodKeepTheirOffset(): void
     {
         if (Timezone::resolveAppTimezone() !== 'Europe/Vienna') {
-            $this->markTestSkipped('Die erwarteten Offsets gelten nur fuer Europe/Vienna.');
+            $this->markTestSkipped('Die erwarteten Offsets gelten nur für Europe/Vienna.');
         }
 
         $capsule = new Capsule();

@@ -174,7 +174,7 @@ test('Newsletter-Versand: Vorlagen und Empfängerkombinationen', async ({ page, 
         });
         expect(
             await readRecipientCount(editorPage),
-            'Ueberschneidende Quellen dürfen niemanden doppelt erfassen'
+            'Überschneidende Quellen dürfen niemanden doppelt erfassen'
         ).toBe(PROJECT_MEMBERS.length);
         await sendOpenNewsletter(editorPage);
 
@@ -256,7 +256,7 @@ test('Newsletter-Sperre: zwei Redakteure am selben Entwurf', async ({ page, brow
         });
         expect(newsletterId, 'Der Entwurf muss eine ID bekommen haben').toBeGreaterThan(0);
 
-        // Erst die Uebersicht verlassen: Das noch offene Modal gibt seine Sperre beim Entladen
+        // Erst die Übersicht verlassen: Das noch offene Modal gibt seine Sperre beim Entladen
         // per Beacon frei. Würde direkt von dort auf die Bearbeiten-Seite gewechselt, könnte
         // die Freigabe die frisch gesetzte Sperre wieder aufheben (Wettlauf).
         await pageA.goto('/dashboard');
@@ -268,7 +268,7 @@ test('Newsletter-Sperre: zwei Redakteure am selben Entwurf', async ({ page, brow
 
         // Vorbedingung beweisen statt annehmen: Die Sperre gehört jetzt dieser Sitzung.
         const lockInfo = await (await pageA.request.get(`/newsletters/${newsletterId}/check-lock`)).json();
-        expect(lockInfo.locked, 'Das Oeffnen der Bearbeiten-Seite muss den Entwurf sperren').toBe(true);
+        expect(lockInfo.locked, 'Das Öffnen der Bearbeiten-Seite muss den Entwurf sperren').toBe(true);
         expect(lockInfo.is_me, 'Die Sperre muss der ersten Sitzung gehören').toBe(true);
 
         // Zweiter Redakteur während der laufenden Bearbeitung: ausgesperrt.

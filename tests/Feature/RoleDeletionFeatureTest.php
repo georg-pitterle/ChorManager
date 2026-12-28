@@ -13,16 +13,16 @@ use Slim\Views\Twig;
 use Tests\Unit\Bootstrap;
 
 /**
- * Rollen loeschen darf nur, wer Rollen verwalten darf. Zusaetzlich muss die Rolle frei
+ * Rollen löschen darf nur, wer Rollen verwalten darf. Zusätzlich muss die Rolle frei
  * sein: solange ihr noch ein Mitglied zugewiesen ist - auch ein archiviertes - bleibt sie
  * bestehen, sonst stuende ein reaktiviertes Mitglied ohne Rolle da. Das Hierarchie-Level
- * schuetzt hoeher eingestufte Rollen wie beim Bearbeiten.
+ * schützt höher eingestufte Rollen wie beim Bearbeiten.
  */
 final class RoleDeletionFeatureTest extends TestCase
 {
     use TestHttpHelpers;
 
-    /** Haengt an jeden Rollennamen, damit er in der geteilten Datenbank eindeutig bleibt. */
+    /** Hängt an jeden Rollennamen, damit er in der geteilten Datenbank eindeutig bleibt. */
     private string $suffix = '';
 
     protected function setUp(): void
@@ -115,7 +115,7 @@ final class RoleDeletionFeatureTest extends TestCase
     public function testDeleteRejectsRoleAboveActorLevel(): void
     {
         $_SESSION['role_level'] = 50;
-        $role = Role::create(['name' => $this->roleName('Hoeher'), 'hierarchy_level' => 80]);
+        $role = Role::create(['name' => $this->roleName('Höher'), 'hierarchy_level' => 80]);
 
         $this->assertSame(302, $this->delete((int) $role->id));
         $this->assertNotNull($_SESSION['error'] ?? null);
@@ -126,8 +126,8 @@ final class RoleDeletionFeatureTest extends TestCase
     {
         $_SESSION['role_level'] = 100;
 
-        // Bewusst weit ueber jeder real vergebenen Rollen-Id, damit der Test
-        // unabhaengig vom Bestand der geteilten Datenbank eine sicher nicht
+        // Bewusst weit über jeder real vergebenen Rollen-Id, damit der Test
+        // unabhängig vom Bestand der geteilten Datenbank eine sicher nicht
         // existierende Id trifft.
         $missingRoleId = (int) (Role::query()->max('id') ?? 0) + 100000;
 

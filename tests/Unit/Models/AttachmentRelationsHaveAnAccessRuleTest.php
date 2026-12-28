@@ -71,7 +71,7 @@ final class AttachmentRelationsHaveAnAccessRuleTest extends TestCase
      * Die Trait soll nicht leer durchlaufen, weil sie niemand mehr nutzt -
      * gleiche Absicherung wie in EntityRelationTraitsTest.
      */
-    public function testEsGibtUeberhauptAnhangBeziehungen(): void
+    public function testEsGibtUeberhauptAnhangBeziehungen(): void // naming:ascii - Methodenname bleibt ASCII.
     {
         self::assertGreaterThanOrEqual(5, count(self::attachmentEntityTypes()));
     }

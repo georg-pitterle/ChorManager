@@ -18,7 +18,7 @@ use Tests\Unit\Bootstrap;
 
 /**
  * Legt Termin, Projekt, Rolle, Stimmgruppe und Mitglieder selbst an, damit die
- * Erwartungen nicht vom aktuellen Dev-Seed-Stand abhaengen.
+ * Erwartungen nicht vom aktuellen Dev-Seed-Stand abhängen.
  */
 class EventEligibleUsersScopeFeatureTest extends TestCase
 {
@@ -120,7 +120,7 @@ class EventEligibleUsersScopeFeatureTest extends TestCase
         $roleMember = $this->createUser();
         $roleMember->roles()->attach($role->id);
 
-        // Dieses Mitglied haengt an beiden Quellen und darf trotzdem nur einmal auftauchen.
+        // Dieses Mitglied hängt an beiden Quellen und darf trotzdem nur einmal auftauchen.
         $bothMember = $this->createUser();
         $bothMember->roles()->attach($role->id);
 

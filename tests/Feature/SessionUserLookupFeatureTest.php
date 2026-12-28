@@ -76,7 +76,7 @@ class SessionUserLookupFeatureTest extends TestCase
             'imap_port' => 993,
             'imap_encryption' => 'ssl',
             'imap_username' => 'anna',
-            'imap_password_enc' => 'verschluesselt',
+            'imap_password_enc' => 'verschlüsselt',
         ]);
     }
 
@@ -107,7 +107,7 @@ class SessionUserLookupFeatureTest extends TestCase
         );
     }
 
-    public function testSitzungsLookupLiefertAlleFuerDenRechteSchnappschussNoetigenDaten(): void
+    public function testSitzungsLookupLiefertAlleFuerDenRechteSchnappschussNoetigenDaten(): void // naming:ascii - Methodenname bleibt ASCII.
     {
         $user = $this->query()->findForSession($this->userId);
 
@@ -147,7 +147,7 @@ class SessionUserLookupFeatureTest extends TestCase
         );
     }
 
-    public function testLoginLookupBehaeltDenHashUndLaedtNurDieSitzungsRelationen(): void
+    public function testLoginLookupBehaeltDenHashUndLaedtNurDieSitzungsRelationen(): void // naming:ascii - Methodenname bleibt ASCII.
     {
         $user = $this->query()->findByEmail($this->email);
 
@@ -220,7 +220,7 @@ class SessionUserLookupFeatureTest extends TestCase
      * wieder eine gültige Sitzung. Am Verhalten ändert das nichts - alle drei
      * behandeln "nicht gefunden" und "deaktiviert" ohnehin gleich.
      */
-    public function testSitzungsLookupUebergehtDeaktivierteMitglieder(): void
+    public function testSitzungsLookupUebergehtDeaktivierteMitglieder(): void // naming:ascii - Methodenname bleibt ASCII.
     {
         User::where('id', $this->userId)->update(['is_active' => 0]);
 

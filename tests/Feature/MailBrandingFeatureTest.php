@@ -10,7 +10,7 @@ use PHPUnit\Framework\TestCase;
 
 /**
  * Die Markenfarbe ist pro Installation frei konfigurierbar. Die davon abgeleiteten Toene
- * muessen ihre Rolle deshalb bei jedem Farbwert erfuellen, nicht nur beim Standard-Amber.
+ * müssen ihre Rolle deshalb bei jedem Farbwert erfüllen, nicht nur beim Standard-Amber.
  */
 class MailBrandingFeatureTest extends TestCase
 {

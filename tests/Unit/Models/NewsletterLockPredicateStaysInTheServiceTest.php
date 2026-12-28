@@ -50,7 +50,7 @@ final class NewsletterLockPredicateStaysInTheServiceTest extends TestCase
      */
     private const MODEL_LOCK_CALLS = ['hasLockMarker()', 'isLocked()'];
 
-    public function testDasModellBehaeltSeineSchlichteAuskunft(): void
+    public function testDasModellBehaeltSeineSchlichteAuskunft(): void // naming:ascii - Methodenname bleibt ASCII.
     {
         $newsletter = new Newsletter();
 

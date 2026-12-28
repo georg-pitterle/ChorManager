@@ -24,7 +24,7 @@ use PHPUnit\Framework\TestCase;
  */
 final class EventPolicyTest extends TestCase
 {
-    public function testDieZielgruppeSiehtDenTerminAendertIhnAberNicht(): void
+    public function testDieZielgruppeSiehtDenTerminAendertIhnAberNicht(): void // naming:ascii - Methodenname bleibt ASCII.
     {
         $policy = new EventPolicy(['user_id' => 7], $this->audienceFor(eligible: true));
 
@@ -34,7 +34,7 @@ final class EventPolicyTest extends TestCase
         $this->assertSame(7, $policy->currentUserId());
     }
 
-    public function testWerNichtZurZielgruppeGehoertSiehtDenTerminNicht(): void
+    public function testWerNichtZurZielgruppeGehoertSiehtDenTerminNicht(): void // naming:ascii - Methodenname bleibt ASCII.
     {
         $policy = new EventPolicy(['user_id' => 7], $this->audienceFor(eligible: false));
 
@@ -51,7 +51,7 @@ final class EventPolicyTest extends TestCase
      * Review-Lauf 80. Diese Prüfung hält die Antwort fest: Wird die Freigabe
      * später einmal eingeengt, fällt sie hier auf und nicht erst im Betrieb.
      */
-    public function testDieTerminverwaltungSiehtUndAendertAuchFremdeTermine(): void
+    public function testDieTerminverwaltungSiehtUndAendertAuchFremdeTermine(): void // naming:ascii - Methodenname bleibt ASCII.
     {
         $audience = $this->createMock(EventAudienceService::class);
         $audience->expects($this->never())->method('isUserEligible');
@@ -88,7 +88,7 @@ final class EventPolicyTest extends TestCase
      * Sitzung trägt es als 1, und RoleMiddleware liest denselben Schlüssel
      * ebenfalls nur truthy.
      */
-    public function testDasRechtZaehltAuchAlsEins(): void
+    public function testDasRechtZaehltAuchAlsEins(): void // naming:ascii - Methodenname bleibt ASCII.
     {
         $policy = new EventPolicy(
             ['user_id' => 7, 'can_manage_events' => '1'],

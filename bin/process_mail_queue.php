@@ -7,8 +7,8 @@ use App\Util\CliBootstrap;
 use Illuminate\Database\Capsule\Manager as Capsule;
 use Symfony\Component\Console\Application;
 
-// Ueber das gemeinsame CLI-Bootstrap laden: es setzt die App-Zeitzone, damit der Worker faellige
-// Eintraege gegen dieselbe Uhrzeit prueft, in der die Oberflaeche sie einreiht.
+// Über das gemeinsame CLI-Bootstrap laden: es setzt die App-Zeitzone, damit der Worker fällige
+// Einträge gegen dieselbe Uhrzeit prüft, in der die Oberfläche sie einreiht.
 require __DIR__ . '/bootstrap_cli.php';
 
 // CliBootstrap baut den Container und liest dabei die .env ein. Ohne das lief der Worker mit den

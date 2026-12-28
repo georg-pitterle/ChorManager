@@ -17,7 +17,7 @@ web_environment: []
 corepack_enable: false
 default_container_timeout: "240"
 # Die Playwright-Pakete sind genau die Liste, die `npx playwright install-deps
-# chromium` anfordert. Sie gehoeren ins Image und nicht in einen Post-Start-
+# chromium` anfordert. Sie gehören ins Image und nicht in einen Post-Start-
 # Schritt: sonst fehlen nach jedem Rebuild die Bibliotheken (libnspr4 & Co.) und
 # die Screenshot-Skripte unter help/*/scripts/ brechen ab.
 webimage_extra_packages: [libasound2t64, libatk-bridge2.0-0t64, libatk1.0-0t64,

@@ -35,8 +35,8 @@ final class FinancePaymentDatePeriodTest extends TestCase
         Bootstrap::setupTestDatabase();
         Capsule::connection()->beginTransaction();
 
-        // Selbstreferenz der Stornobuchungen zuerst loesen, sonst blockiert der
-        // Fremdschluessel reversal_of_id das Leeren der Tabelle.
+        // Selbstreferenz der Stornobuchungen zuerst lösen, sonst blockiert der
+        // Fremdschlüssel reversal_of_id das Leeren der Tabelle.
         Finance::query()->whereNotNull('reversal_of_id')->update(['reversal_of_id' => null]);
         Finance::query()->delete();
         Setting::updateOrCreate(['setting_key' => 'fiscal_year_start'], ['setting_value' => '01.09.']);

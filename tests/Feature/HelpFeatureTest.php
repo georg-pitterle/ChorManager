@@ -39,7 +39,7 @@ class HelpFeatureTest extends TestCase
         );
         file_put_contents(
             $this->docsDir . '/no-heading/docs/no-heading.md',
-            "Nur Fliesstext ohne Ueberschrift.\n"
+            "Nur Fließtext ohne Überschrift.\n"
         );
         file_put_contents($this->docsDir . '/modul-a/docs/modul-a.md', "# Modul A\n\nEinleitung.\n");
         file_put_contents($this->docsDir . '/modul-a/docs/modul-a-eins.md', "# Eins\n\nInhalt Eins.\n");

@@ -8,7 +8,7 @@
  * Nutzung:
  *   node help/repertoire/scripts/screenshot.js
  *
- * Optional per Umgebungsvariable ueberschreibbar:
+ * Optional per Umgebungsvariable überschreibbar:
  *   BASE_URL   Basis-URL der Dev-Umgebung (Default: https://chormanager.ddev.site)
  *   LOGIN_EMAIL, LOGIN_PASSWORD  Seed-Anmeldedaten
  */
@@ -26,7 +26,7 @@ const IMAGES_DIR = path.join(__dirname, '..', 'screenshots');
 const VIEWPORT = { width: 1440, height: 900 };
 
 /**
- * Lange Listen und Detailseiten auf eine brauchbare Hoehe beschneiden:
+ * Lange Listen und Detailseiten auf eine brauchbare Höhe beschneiden:
  * Kopfbereich, Toolbar und einige Zeilen zeigen den Aufbau vollstaendig.
  */
 async function shotCapped(page, name, maxHeight = 1400) {
@@ -41,7 +41,7 @@ async function shotCapped(page, name, maxHeight = 1400) {
 /**
  * Bei offenem Modal nur ein einzelnes Viewport-Bild: fullPage stitcht mehrere
  * Scroll-Positionen zusammen und zeichnet position:fixed-Elemente (Navbar,
- * Backdrop, Modal) dabei mehrfach uebereinander.
+ * Backdrop, Modal) dabei mehrfach übereinander.
  */
 async function shotModal(page, name) {
     const filePath = path.join(IMAGES_DIR, `${name}.png`);
@@ -52,15 +52,15 @@ async function shotModal(page, name) {
 /**
  * Einzelner Seitenabschnitt (z. B. "Kategorien und Anhänge"): der Abschnitt
  * wird in den sichtbaren Bereich gescrollt und als Element aufgenommen, damit
- * das Bild nur den erklaerten Teil zeigt.
+ * das Bild nur den erklärten Teil zeigt.
  */
 async function shotSection(page, name, selector) {
     const section = page.locator(selector);
     await section.scrollIntoViewIfNeeded();
 
-    // Ist der Abschnitt hoeher als der Viewport, stitcht Playwright mehrere
+    // Ist der Abschnitt höher als der Viewport, stitcht Playwright mehrere
     // Scroll-Positionen zusammen und zeichnet die fixierte Navbar dabei mitten
-    // ins Bild. Fuer die Aufnahme deshalb ausblenden.
+    // ins Bild. Für die Aufnahme deshalb ausblenden.
     const styleHandle = await page.addStyleTag({
         content: '.app-topbar { display: none !important; }',
     });
@@ -147,7 +147,7 @@ async function main() {
     try {
         await login(page);
 
-        // 1. Repertoireuebersicht
+        // 1. Repertoireübersicht
         await page.goto(`${BASE_URL}/song-library`, { waitUntil: 'networkidle' });
         await page.locator('#songsTable').waitFor({ state: 'visible' });
         await shotCapped(page, '01-list');
@@ -212,7 +212,7 @@ async function main() {
         );
         await shotSection(page, '05-sheet-archive', 'section[aria-labelledby="song-archive-title"]');
 
-        // 6. Kategorien und Anhaenge
+        // 6. Kategorien und Anhänge
         await shotSection(page, '06-files', 'section[aria-labelledby="song-meta-title"]');
 
         // 7. Projektzuordnungen

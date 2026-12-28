@@ -167,7 +167,7 @@ final class PasswordResetConsumptionRateLimitFeatureTest extends TestCase
      */
     public function testAValidLinkStillWorksBelowTheLimit(): void
     {
-        $email = 'gueltig-' . bin2hex(random_bytes(4)) . '@example.test';
+        $email = 'gueltig-' . bin2hex(random_bytes(4)) . '@example.test'; // naming:ascii - E-Mail bleibt ASCII.
         $token = bin2hex(random_bytes(32));
 
         User::create([

@@ -118,7 +118,7 @@ class ProjectListOrderFeatureTest extends TestCase
     public function testEveryProjectListUsesTheSharedOrder(): void
     {
         // Die Reihenfolge liegt am Model, damit auch Abfragen mit eigenen
-        // Bedingungen sie bekommen. Wer sie abschreibt, faellt hier auf.
+        // Bedingungen sie bekommen. Wer sie abschreibt, fällt hier auf.
         $this->assertSame(
             $this->expectedOrder(),
             $this->ownIdsIn(Project::query()->chronological()->get())
@@ -127,7 +127,7 @@ class ProjectListOrderFeatureTest extends TestCase
 
     public function testNoControllerSortsProjectsAlphabeticallyAnymore(): void
     {
-        // Acht Stellen sortierten ihre Projektliste frueher selbst nach Namen -
+        // Acht Stellen sortierten ihre Projektliste früher selbst nach Namen -
         // dieselbe Person sah die Projekte je nach Seite in anderer Ordnung.
         $sources = array_merge(
             glob(dirname(__DIR__, 2) . '/src/Controllers/*.php') ?: [],
@@ -148,7 +148,7 @@ class ProjectListOrderFeatureTest extends TestCase
                 $this->assertStringNotContainsString(
                     $forbidden,
                     $content,
-                    basename($path) . ' sortiert Projekte selbst statt ueber chronological()'
+                    basename($path) . ' sortiert Projekte selbst statt über chronological()'
                 );
             }
         }

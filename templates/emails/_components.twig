@@ -1,4 +1,4 @@
-{# Wiederverwendbare Mail-Bausteine. Macros sehen den aeusseren Kontext nicht, deshalb werden
+{# Wiederverwendbare Mail-Bausteine. Macros sehen den äußeren Kontext nicht, deshalb werden
    Markenfarbe und Schriftstapel als Parameter durchgereicht. #}
 
 {% macro action_button(url, label, brand_color, vml_width) %}
@@ -45,7 +45,7 @@
     </table>
 {% endmacro %}
 
-{# Rohe Adresse zum Kopieren. Monospace markiert sie als Zeichenkette, nicht als Fliesstext. #}
+{# Rohe Adresse zum Kopieren. Monospace markiert sie als Zeichenkette, nicht als Fließtext. #}
 {% macro fallback_url(url) %}
     {% set mono_stack = "ui-monospace,SFMono-Regular,Menlo,Consolas,'Liberation Mono',monospace" %}
     <p class="cm-muted" style="margin:0 0 8px 0; font-size:13px; line-height:1.5; color:#667085">

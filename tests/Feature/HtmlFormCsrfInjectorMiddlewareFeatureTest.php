@@ -182,10 +182,10 @@ class HtmlFormCsrfInjectorMiddlewareFeatureTest extends TestCase
         $_SESSION = [];
 
         // Grosse Formulare sind in diesem Projekt real: die Rollenverwaltung rendert je
-        // Berechtigung einen Kontrollkaestchen-Block in ein einziges Formular und traegt
-        // selbst kein `_csrf`-Feld. Ueberschreitet der Formularinhalt die Grenze des
-        // PCRE-Stapelspeichers, lieferte der frueher verwendete Ausdruck `null` - die
-        // Middleware gab die Antwort unveraendert zurueck und jede Absendung dieses
+        // Berechtigung einen Kontrollkästchen-Block in ein einziges Formular und trägt
+        // selbst kein `_csrf`-Feld. Überschreitet der Formularinhalt die Grenze des
+        // PCRE-Stapelspeichers, lieferte der früher verwendete Ausdruck `null` - die
+        // Middleware gab die Antwort unverändert zurück und jede Absendung dieses
         // Formulars wurde danach mit 403 abgewiesen.
         $block = '<div class="form-check">'
             . '<input class="form-check-input" type="checkbox" name="can_manage_x" id="x">'
@@ -311,8 +311,8 @@ class HtmlFormCsrfInjectorMiddlewareFeatureTest extends TestCase
      * Die CsrfMiddleware prüft das seit Lauf 61 für den Antwortkopf
      * (`ResponseStorage::mayBeStored`) - der Einschub hier schreibt denselben
      * Token in den **Rumpf** und war die gefährlichere der beiden Stellen: Ein
-     * gemeinsamer Zwischenspeicher darf eine `public`-Antwort dem naechsten
-     * Abruf ausliefern, und dann traegt das Formular einer fremden Person den
+     * gemeinsamer Zwischenspeicher darf eine `public`-Antwort dem nächsten
+     * Abruf ausliefern, und dann trägt das Formular einer fremden Person den
      * Token einer anderen Sitzung - genau das, wogegen er schützt.
      */
     public function testAResponseThatMayBeStoredGetsNoTokenInItsBody(): void

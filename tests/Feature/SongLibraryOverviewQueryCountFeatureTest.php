@@ -103,14 +103,14 @@ final class SongLibraryOverviewQueryCountFeatureTest extends TestCase
     private function seedLibrary(int $count): void
     {
         $tag = bin2hex(random_bytes(4));
-        $category = Category::create(['name' => 'Zaehlkategorie ' . $tag, 'sort_order' => 900000]);
+        $category = Category::create(['name' => 'Zählkategorie ' . $tag, 'sort_order' => 900000]);
 
         for ($index = 0; $index < $count; $index++) {
-            $song = Song::create(['title' => 'Zaehllied ' . $tag . ' ' . $index]);
+            $song = Song::create(['title' => 'Zähllied ' . $tag . ' ' . $index]);
             $song->categories()->sync([(int) $category->id]);
 
             $project = Project::create([
-                'name' => 'Zaehlprojekt ' . $tag . ' ' . $index,
+                'name' => 'Zählprojekt ' . $tag . ' ' . $index,
                 'start_date' => '2027-01-0' . (($index % 9) + 1),
             ]);
             $project->assignedSongs()->attach((int) $song->id);

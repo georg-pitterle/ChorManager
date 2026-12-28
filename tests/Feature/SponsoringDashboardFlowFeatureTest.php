@@ -20,7 +20,7 @@ class SponsoringDashboardFlowFeatureTest extends TestCase
     {
         parent::setUp();
         $_SESSION = [];
-        // Diese Ablaeufe pruefen Validierung und Weiterleitung, nicht die
+        // Diese Abläufe prüfen Validierung und Weiterleitung, nicht die
         // Rechte - deshalb laufen sie mit dem Vollrecht.
         $_SESSION['can_manage_sponsoring'] = true;
     }
@@ -173,8 +173,8 @@ class SponsoringDashboardFlowFeatureTest extends TestCase
         Bootstrap::setupTestDatabase();
 
         // Der Sponsor muss es geben: update() laedt ihn zuerst, weil die
-        // Rechtepruefung den Datensatz braucht.
-        $sponsor = Sponsor::create(['name' => 'Namenspruefung ' . bin2hex(random_bytes(4))]);
+        // Rechteprüfung den Datensatz braucht.
+        $sponsor = Sponsor::create(['name' => 'Namensprüfung ' . bin2hex(random_bytes(4))]);
 
         $controller = $this->sponsorController(['view' => Twig::create(dirname(__DIR__, 2) . '/templates')]);
         $request = $this->makeRequest('POST', '/sponsoring/sponsors/' . $sponsor->id, [

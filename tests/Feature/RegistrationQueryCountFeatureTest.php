@@ -40,7 +40,7 @@ class RegistrationQueryCountFeatureTest extends TestCase
         Bootstrap::setupTestDatabase();
 
         $this->user = User::create([
-            'first_name' => 'Zaehl',
+            'first_name' => 'Zähl',
             'last_name' => 'Person',
             'email' => 'querycount.' . bin2hex(random_bytes(5)) . '@example.test',
             'password' => PasswordHasher::hash('irrelevant'),
@@ -118,7 +118,7 @@ class RegistrationQueryCountFeatureTest extends TestCase
             // Ohne Zielgruppen-Quelle gilt der Termin für alle aktiven Mitglieder -
             // alle Termine teilen sich also dieselbe Zielgruppe.
             $event = Event::create([
-                'title' => 'Zaehltermin ' . $i,
+                'title' => 'Zähltermin ' . $i,
                 'starts_at' => Carbon::now()->addDays($i + 2)->format('Y-m-d') . ' 19:00:00',
                 'ends_at' => Carbon::now()->addDays($i + 2)->format('Y-m-d') . ' 21:00:00',
                 'registration_enabled' => true,

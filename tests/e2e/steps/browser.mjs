@@ -1,4 +1,4 @@
-// Gemeinsame Browser-/Kontext-Optionen fuer Config, global-setup und Szenarien.
+// Gemeinsame Browser-/Kontext-Optionen für Config, global-setup und Szenarien.
 //
 // Warum zentral: browser.newContext() erbt NICHT das `use` aus playwright.config.mjs.
 // Ein manuell erzeugter Kontext bekaeme sonst Playwrights Default-Viewport (1280x720)
@@ -15,8 +15,8 @@ export { BASE_URL };
 export const MOBILE = process.env.E2E_VIEWPORT === 'mobile';
 
 // Zuschau-Modus: --headed oder --ui auf der Kommandozeile, alternativ E2E_WATCH=1.
-// Die Erkennung laeuft im Hauptprozess (Config-Load). Test-Worker sind Kindprozesse und
-// sehen `--headed` nicht in ihrer eigenen argv - deshalb wird die Entscheidung ueber die
+// Die Erkennung läuft im Hauptprozess (Config-Load). Test-Worker sind Kindprozesse und
+// sehen `--headed` nicht in ihrer eigenen argv - deshalb wird die Entscheidung über die
 // Umgebungsvariable an sie vererbt, damit Worker und Hauptprozess denselben Viewport nutzen.
 export const WATCH_MODE = process.env.E2E_WATCH === '1'
     || process.argv.includes('--headed')
@@ -31,22 +31,22 @@ if (WATCH_MODE) {
 // getestet werden.
 //
 // BEWUSST OHNE `isMobile`/`deviceScaleFactor` aus dem Profil: mit isMobile=true meldet
-// Chromium einen visuellen Viewport von 788x1458, waehrend das CSS-Layout 393px breit
-// bleibt (verifiziert). Playwright scrollt Elemente dann an eine Position, die es fuer
-// sichtbar haelt, das Element gilt nie als "stable" - jeder Klick auf einen Modal-Button
+// Chromium einen visuellen Viewport von 788x1458, während das CSS-Layout 393px breit
+// bleibt (verifiziert). Playwright scrollt Elemente dann an eine Position, die es für
+// sichtbar hält, das Element gilt nie als "stable" - jeder Klick auf einen Modal-Button
 // lief in den Timeout. `hasTouch` liefert die Touch-Events auch ohne diese Emulation.
 const MOBILE_DEVICE = devices['Pixel 5'];
 
-// Zuschauen: viewport null = die Seite nutzt die echte Fenstergroesse. Nur so wirkt
-// --start-maximized; ein fixer Viewport zwingt das Fenster zurueck auf seine Groesse.
-// Mobil bleibt der Viewport auch beim Zuschauen fix - ein maximiertes Fenster waere
+// Zuschauen: viewport null = die Seite nutzt die echte Fenstergröße. Nur so wirkt
+// --start-maximized; ein fixer Viewport zwingt das Fenster zurück auf seine Größe.
+// Mobil bleibt der Viewport auch beim Zuschauen fix - ein maximiertes Fenster wäre
 // schlicht kein Telefon mehr.
-// Headless-Desktop: fixe Groesse, damit Layout und Screenshots deterministisch bleiben.
+// Headless-Desktop: fixe Größe, damit Layout und Screenshots deterministisch bleiben.
 export const VIEWPORT = MOBILE
     ? MOBILE_DEVICE.viewport
     : (WATCH_MODE ? null : { width: 1600, height: 900 });
 
-// Nur die Kontext-Optionen des Geraeteprofils uebernehmen: `devices[...]` enthaelt zusaetzlich
+// Nur die Kontext-Optionen des Geräteprofils übernehmen: `devices[...]` enthält zusätzlich
 // `defaultBrowserType`, das browser.newContext() nicht kennt.
 export const DEVICE_OPTIONS = MOBILE
     ? { viewport: VIEWPORT, hasTouch: MOBILE_DEVICE.hasTouch }
@@ -66,7 +66,7 @@ export const CONTEXT_OPTIONS = {
 
 /**
  * Erzeugt einen Kontext mit denselben Optionen wie der Hauptkontext.
- * `overrides` ergaenzt oder ueberschreibt einzelne Optionen (z. B. storageState).
+ * `overrides` ergänzt oder überschreibt einzelne Optionen (z. B. storageState).
  */
 export async function newBrowserContext(browser, overrides = {}) {
     return browser.newContext({ ...CONTEXT_OPTIONS, ...overrides });

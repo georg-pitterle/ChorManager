@@ -328,7 +328,7 @@ final class FinanceImportFeatureTest extends TestCase
     {
         $csv = "Buchungsdatum;Valutadatum;Betrag;Währung;Auftraggebername;Auftraggeber IBAN/Kto.Nr.;"
             . "Auftraggeber BIC/BLZ;Empfängername;Empfänger IBAN/Kto.Nr.;Empfänger BIC/BLZ;Text;Verwendungszweck\n"
-            . "31.02.2026;31.02.2026;-10,00;EUR;Chorkuma;AT91;BTV;Kaputt;AT42;HYP;Text;Ungueltiges Datum\n";
+            . "31.02.2026;31.02.2026;-10,00;EUR;Chorkuma;AT91;BTV;Kaputt;AT42;HYP;Text;Ungültiges Datum\n";
 
         $this->preview('auszug.csv', $csv);
         $this->confirm([0]);

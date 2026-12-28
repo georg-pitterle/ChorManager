@@ -8,7 +8,7 @@ use App\Services\Mailer;
 use PHPUnit\Framework\TestCase;
 
 /**
- * Der Mailkopf traegt das Logo als `data:`-URI aus der Vorlage. Gmail entfernt solche
+ * Der Mailkopf trägt das Logo als `data:`-URI aus der Vorlage. Gmail entfernt solche
  * Quellen; verschickt werden darf es deshalb nur als eingebetteter Anhang.
  */
 final class MailerInlineLogoFeatureTest extends TestCase

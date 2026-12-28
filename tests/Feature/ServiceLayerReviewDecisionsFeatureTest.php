@@ -291,7 +291,7 @@ final class ServiceLayerReviewDecisionsFeatureTest extends TestCase
 
     /**
      * Ausserhalb des Produktivbetriebs bleibt der Rückfall auf die Anfrage
-     * erhalten - sonst liesse sich lokal nichts mehr starten.
+     * erhalten - sonst ließe sich lokal nichts mehr starten.
      */
     public function testDevelopmentKeepsTheRequestFallback(): void
     {

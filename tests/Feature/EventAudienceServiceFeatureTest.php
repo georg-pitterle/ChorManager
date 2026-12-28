@@ -15,8 +15,8 @@ use PHPUnit\Framework\TestCase;
 use Tests\Unit\Bootstrap;
 
 /**
- * Legt alle Fixtures selbst an und rollt sie nach jedem Test zurueck, damit die
- * Tests nicht vom aktuellen Dev-Seed-Stand der Datenbank abhaengen.
+ * Legt alle Fixtures selbst an und rollt sie nach jedem Test zurück, damit die
+ * Tests nicht vom aktuellen Dev-Seed-Stand der Datenbank abhängen.
  */
 class EventAudienceServiceFeatureTest extends TestCase
 {

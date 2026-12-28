@@ -21,8 +21,8 @@ if (file_exists($envPath)) {
 
 // Fehlt im Produktivbetrieb die Basisadresse, bricht der Start ab: Jeder Link in
 // einer Mail stammte sonst aus dem frei waehlbaren Host-Kopf der Anfrage. Die
-// Pruefung steht bewusst hier, damit die Fehlkonfiguration sofort auffaellt und
-// nicht erst beim ersten Passwort-Zuruecksetzen.
+// Prüfung steht bewusst hier, damit die Fehlkonfiguration sofort auffällt und
+// nicht erst beim ersten Passwort-Zurücksetzen.
 AppUrlResolver::assertConfiguredForProduction();
 
 date_default_timezone_set(Timezone::resolveAppTimezone());

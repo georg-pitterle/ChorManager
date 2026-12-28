@@ -17,7 +17,7 @@ use Slim\Psr7\Response;
 
 /**
  * Deckt die restlichen Audit-Log-Events ab: abgewiesene Zugriffe (authz.denied)
- * an der einen gemeinsamen Pruefstelle in RoleMiddleware sowie die uebrigen
+ * an der einen gemeinsamen Prüfstelle in RoleMiddleware sowie die übrigen
  * Ereignisse aus dem Spec, die bislang fehlten.
  */
 final class AuthorizationLoggingTest extends TestCase
@@ -41,8 +41,8 @@ final class AuthorizationLoggingTest extends TestCase
         // Benutzer ohne can_manage_roles ruft /roles auf.
         // Erwartet: ein Record mit event=authz.denied, der das fehlende Recht
         // nennt. Die Route wird nicht im context wiederholt (context['route']
-        // waere byte-identisch mit extra['path']), sondern kommt wie bei jedem
-        // anderen Event ueber den RequestContextProcessor.
+        // wäre byte-identisch mit extra['path']), sondern kommt wie bei jedem
+        // anderen Event über den RequestContextProcessor.
         [$logger, $handler] = $this->logger();
         $response = $this->callRouteWithoutPermission($logger, '/roles', requiresRoleManagement: true);
 
@@ -80,12 +80,12 @@ final class AuthorizationLoggingTest extends TestCase
         bool $requiresRoleManagement
     ): ResponseInterface {
         // Stellt denselben Kontext her, den die echte Middleware-Kette liefert:
-        // RequestContextMiddleware fuellt normalerweise den RequestContext, den
-        // der RequestContextProcessor an jeden Record dieses Loggers haengt -
-        // genau der Mechanismus, den RoleMiddleware sich fuer extra['path']
+        // RequestContextMiddleware füllt normalerweise den RequestContext, den
+        // der RequestContextProcessor an jeden Record dieses Loggers hängt -
+        // genau der Mechanismus, den RoleMiddleware sich für extra['path']
         // zunutze macht statt eines eigenen context['route']. Die Middleware
         // selbst wird hier bewusst nicht durchlaufen (sie startet nebenbei die
-        // PHP-Session), stattdessen wird der Kontext direkt befuellt.
+        // PHP-Session), stattdessen wird der Kontext direkt befüllt.
         $context = new RequestContext();
         $context->assign(['path' => $route]);
         $logger->pushProcessor(new RequestContextProcessor($context));

@@ -7,7 +7,7 @@
  * Nutzung:
  *   node help/evaluations/scripts/screenshot.js
  *
- * Optional per Umgebungsvariable ueberschreibbar:
+ * Optional per Umgebungsvariable überschreibbar:
  *   BASE_URL   Basis-URL der Dev-Umgebung (Default: https://chormanager.ddev.site)
  *   LOGIN_EMAIL, LOGIN_PASSWORD  Seed-Anmeldedaten
  */
@@ -20,7 +20,7 @@ const { prepareSidebarForScreenshots } = require('../../screenshot-support');
 const BASE_URL = process.env.BASE_URL || 'https://chormanager.ddev.site';
 const LOGIN_EMAIL = process.env.LOGIN_EMAIL || 'seed.001@chor.local';
 const LOGIN_PASSWORD = process.env.LOGIN_PASSWORD || 'seed';
-// Ein einfaches Mitglied ohne Anwesenheitsrecht aus dem zuverlaessigen Kern des Seeds
+// Ein einfaches Mitglied ohne Anwesenheitsrecht aus dem zuverlässigen Kern des Seeds
 // (Kennung durch 7 teilbar, siehe DevSeedService::seedAttendance): zeigt die
 // Mitgliedersicht samt eigenem Eintrag bei "Immer dabei".
 const MEMBER_EMAIL = process.env.MEMBER_EMAIL || 'seed.028@chor.local';
@@ -29,7 +29,7 @@ const IMAGES_DIR = path.join(__dirname, '..', 'screenshots');
 const VIEWPORT = { width: 1440, height: 900 };
 
 /**
- * Die Auswertungen listen im Seed über hundert Zeilen. Ein fullPage-Bild waere
+ * Die Auswertungen listen im Seed über hundert Zeilen. Ein fullPage-Bild wäre
  * mehrere tausend Pixel hoch; Kopfbereich, Projektauswahl und einige Zeilen
  * zeigen den Aufbau vollstaendig.
  */
@@ -44,8 +44,8 @@ async function shotCapped(page, name, maxHeight = 1400) {
 }
 
 /**
- * Ab einer Ueberschrift abwaerts, auf maxHeight beschnitten: zeigt den Verwaltungsteil
- * der Anwesenheitsquoten ohne die Mitgliederbereiche darueber zu wiederholen.
+ * Ab einer Überschrift abwärts, auf maxHeight beschnitten: zeigt den Verwaltungsteil
+ * der Anwesenheitsquoten ohne die Mitgliederbereiche darüber zu wiederholen.
  */
 async function shotSection(page, name, headingSelector, maxHeight = 1300) {
     const top = await page.locator(headingSelector).evaluate(
@@ -105,7 +105,7 @@ async function main() {
         await shotCapped(page, '02-registrations');
 
         // 3. Dieselbe Auswertung mit vergangenen Terminen: nur dort steht in der
-        // Spalte "Anwesend (Ist)" ueberhaupt ein Wert.
+        // Spalte "Anwesend (Ist)" überhaupt ein Wert.
         await page.goto(`${BASE_URL}/evaluations/registrations?include_past=1`, { waitUntil: 'networkidle' });
         await page.locator('table').first().waitFor({ state: 'visible' });
         await shotCapped(page, '03-registrations-past');

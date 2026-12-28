@@ -48,8 +48,8 @@ class ClientIpResolverFeatureTest extends TestCase
 
     /**
      * Der Client kann beliebig viele X-Forwarded-For-Eintraege selbst vorgeben. Nur der
-     * rechteste, nicht vertrauenswuerdige Eintrag stammt vom eigenen Proxy - alles links
-     * davon ist faelschbar und darf das Login-Rate-Limit nicht umgehen koennen.
+     * rechteste, nicht vertrauenswürdige Eintrag stammt vom eigenen Proxy - alles links
+     * davon ist fälschbar und darf das Login-Rate-Limit nicht umgehen können.
      */
     public function testIgnoresSpoofedForwardedEntriesLeftOfTheProxyChain(): void
     {

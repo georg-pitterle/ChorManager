@@ -103,7 +103,7 @@ final class RegistrationDeadlineAfterStartFeatureTest extends TestCase
         $this->assertNull(Event::where('title', 'Anmeldeschluss Serie')->first());
     }
 
-    public function testAendernWeistEinenSchlussNachDemBeginnAbUndLaesstDenAltenStehen(): void
+    public function testAendernWeistEinenSchlussNachDemBeginnAbUndLaesstDenAltenStehen(): void // naming:ascii - Methodenname bleibt ASCII.
     {
         $start = Carbon::now()->addDays(5)->setTime(19, 0);
         $keptDeadline = $start->copy()->subDays(2);
@@ -253,7 +253,7 @@ final class RegistrationDeadlineAfterStartFeatureTest extends TestCase
      * Beim Bearbeiten bleibt der bisherige Schluss stehen - wie bei einer Frist
      * nach dem Beginn wird nichts geschrieben, nicht einmal teilweise.
      */
-    public function testAendernWeistEinenUnlesbarenSchlussAbUndLaesstDenAltenStehen(): void
+    public function testAendernWeistEinenUnlesbarenSchlussAbUndLaesstDenAltenStehen(): void // naming:ascii - Methodenname bleibt ASCII.
     {
         $start = Carbon::now()->addDays(5)->setTime(19, 0);
         $keptDeadline = $start->copy()->subDays(2);

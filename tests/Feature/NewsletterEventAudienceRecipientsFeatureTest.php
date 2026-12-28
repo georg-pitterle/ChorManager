@@ -24,7 +24,7 @@ use Tests\Unit\Bootstrap;
  * füllt sich erst, nachdem der Termin stattgefunden hat und jemand die Liste
  * eingetragen hat. In der Auswahl stehen aber alle Termine: Wer einen
  * bevorstehenden nahm - der übliche Fall, "Infos zur Probe am Freitag" -,
- * bekam kommentarlos null Empfänger. Der Newsletter liess sich dann gar nicht
+ * bekam kommentarlos null Empfänger. Der Newsletter ließ sich dann gar nicht
  * senden, ohne dass irgendwo stand, woran es lag.
  *
  * Massgeblich ist jetzt dieselbe Zielgruppe, über die auch die Einladung und

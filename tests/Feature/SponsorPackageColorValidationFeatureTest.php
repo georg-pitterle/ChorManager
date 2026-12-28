@@ -16,7 +16,7 @@ use Tests\Unit\Bootstrap;
  * Die Farbe eines Sponsoring-Pakets landet in der Vorlage als `bg-{{ pkg.color }}`.
  *
  * Bootstrap kennt dafür genau sieben Klassen, und genau die bietet das Formular
- * an. Ungeprüft gespeichert ergab ein selbstgebauter Beitrag `bg-neongruen`, und
+ * an. Ungeprüft gespeichert ergab ein selbstgebauter Beitrag `bg-neongruen`, und (naming:ascii)
  * das Abzeichen des Pakets blieb dauerhaft ungefärbt - dieselbe Begründung, aus
  * der EventTypeController seine Farbe seit jeher normalisiert.
  */
@@ -52,7 +52,7 @@ final class SponsorPackageColorValidationFeatureTest extends TestCase
             $this->makeRequest('POST', '/sponsoring/packages', [
                 'name' => $name,
                 'min_amount' => '250',
-                'color' => 'neongruen',
+                'color' => 'neongruen', // naming:ascii - geprüfter Wert bleibt, wie er ankommt.
             ]),
             $this->makeResponse()
         );

@@ -245,8 +245,8 @@ class UploadCompressionFeatureTest extends TestCase
     }
 
     /**
-     * validateImageSize() lehnt 0-Byte-Dateien ab, validateFileSize() liess sie durch. Der
-     * generische Upload-Pfad muss dieselbe Grenze ziehen, sonst landen leere Anhaenge in der DB.
+     * validateImageSize() lehnt 0-Byte-Dateien ab, validateFileSize() ließ sie durch. Der
+     * generische Upload-Pfad muss dieselbe Grenze ziehen, sonst landen leere Anhänge in der DB.
      */
     public function testValidateFileSizeRejectsEmptyFiles(): void
     {

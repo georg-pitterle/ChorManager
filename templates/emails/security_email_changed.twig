@@ -21,7 +21,7 @@
         {{ ui.detail_row("Geändert am", changed_at, false) }}
     </table>
 
-    {# Neutrale Toenung wie bei der Passwort-Zuruecksetzung: Der Vorgang ist in
+    {# Neutrale Tönung wie bei der Passwort-Zurücksetzung: Der Vorgang ist in
        aller Regel gewollt, und eine Alarmfarbe erschreckt den Normalfall. #}
     {% embed "emails/_hint_box.twig" with {tone: "neutral"} %}
         {% block body %}

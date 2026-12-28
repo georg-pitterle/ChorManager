@@ -2,13 +2,13 @@
 
 /**
  * Erstellt Screenshots aller relevanten Ansichten des Termine-Moduls
- * (Events, Anwesenheit, Anmeldungen, Termin-Typen) fuer die Hilfe-Dokumentation
+ * (Events, Anwesenheit, Anmeldungen, Termin-Typen) für die Hilfe-Dokumentation
  * (help/events/docs/).
  *
  * Nutzung:
  *   node help/events/scripts/screenshot.js
  *
- * Optional per Umgebungsvariable ueberschreibbar:
+ * Optional per Umgebungsvariable überschreibbar:
  *   BASE_URL   Basis-URL der Dev-Umgebung (Default: https://chormanager.ddev.site)
  *   LOGIN_EMAIL, LOGIN_PASSWORD  Seed-Anmeldedaten
  */
@@ -55,7 +55,7 @@ async function login(page) {
 /**
  * Bootstrap-Modals und -Tabs blenden per CSS-Transition ein. Der DOM-Zustand
  * ("show"-Klasse) ist sofort da, das Rendering ist es aber erst nach Ende der
- * Transition. Bootstrap feuert dafuer eigene Events (shown.bs.modal, shown.bs.tab,
+ * Transition. Bootstrap feuert dafür eigene Events (shown.bs.modal, shown.bs.tab,
  * hidden.bs.modal) - darauf warten wir, statt auf eine feste Zeit zu setzen.
  */
 async function clickAndWaitForEvent(page, triggerLocator, eventTargetSelector, eventName) {
@@ -191,7 +191,7 @@ async function main() {
             'hidden.bs.modal'
         );
 
-        // 7c. Loeschabfrage mit dem Hinweis auf die betroffenen Termine
+        // 7c. Löschabfrage mit dem Hinweis auf die betroffenen Termine
         const deleteTypeTrigger = page.locator('[data-bs-target^="#deleteTypeModal"]').first();
         const deleteTypeTarget = await deleteTypeTrigger.getAttribute('data-bs-target');
         await clickAndWaitForEvent(page, deleteTypeTrigger, deleteTypeTarget, 'shown.bs.modal');

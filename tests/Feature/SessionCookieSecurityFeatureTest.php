@@ -8,8 +8,8 @@ use App\Util\SessionConfig;
 use PHPUnit\Framework\TestCase;
 
 /**
- * Der Einstiegspunkt las die Umgebung frueher ueber getenv('APP_ENV'). Dotenv::safeLoad() fuellt
- * aber nur $_ENV und $_SERVER, sodass ein ausschliesslich in der .env gesetztes APP_ENV=production
+ * Der Einstiegspunkt las die Umgebung früher über getenv('APP_ENV'). Dotenv::safeLoad() füllt
+ * aber nur $_ENV und $_SERVER, sodass ein ausschließlich in der .env gesetztes APP_ENV=production
  * unsichtbar blieb und das Session-Cookie ohne Secure-Flag ausgeliefert wurde.
  */
 final class SessionCookieSecurityFeatureTest extends TestCase

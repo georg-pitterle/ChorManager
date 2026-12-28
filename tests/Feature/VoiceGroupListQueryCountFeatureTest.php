@@ -143,13 +143,13 @@ final class VoiceGroupListQueryCountFeatureTest extends TestCase
      */
     private function countQueries(int $listCount): int
     {
-        $group = $this->makeVoiceGroup('Zaehlgruppe');
+        $group = $this->makeVoiceGroup('Zählgruppe');
         $representative = $this->makeMember($group, null, true, 'Vertretung');
         $this->makeMember($group, null, true, 'Zweitstimme');
         $_SESSION = $this->representativeSession($representative, $group);
 
         for ($i = 0; $i < $listCount; $i++) {
-            $this->makeColumn($this->makeList($group, null, 'Zaehlliste ' . $i));
+            $this->makeColumn($this->makeList($group, null, 'Zählliste ' . $i));
         }
 
         $connection = Capsule::connection();

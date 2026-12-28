@@ -427,7 +427,7 @@ final class SponsoringPagesFeatureTest extends TestCase
      * "organization" da, ohne dass irgendetwas scheitert. Deshalb hier gegen
      * das erzeugte HTML.
      */
-    public function testDieUebersichtZeigtDenTypAlsKnappeBeschriftung(): void
+    public function testDieUebersichtZeigtDenTypAlsKnappeBeschriftung(): void // naming:ascii - Methodenname bleibt ASCII.
     {
         $this->makeSponsor();
 
@@ -455,7 +455,7 @@ final class SponsoringPagesFeatureTest extends TestCase
      * zwar für jeden Typ - vorher stand dort eine Aufzählung von Hand, in der
      * ein Typ hätte fehlen können.
      */
-    public function testDasAuswahlfeldDerUebersichtKenntJedenTyp(): void
+    public function testDasAuswahlfeldDerUebersichtKenntJedenTyp(): void // naming:ascii - Methodenname bleibt ASCII.
     {
         $html = $this->renderIndex();
 

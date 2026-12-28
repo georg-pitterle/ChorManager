@@ -142,8 +142,8 @@ class MasterDataDeleteFeedbackFeatureTest extends TestCase
         $record = $this->recordFor($handler, 'event_type.create.failed');
         $this->assertNotNull($record);
 
-        // Der Text steht unter `{scope}_message`; `{scope}_error` traegt nur die
-        // Kennung des Modals und haette die Pruefung leerlaufen lassen.
+        // Der Text steht unter `{scope}_message`; `{scope}_error` trägt nur die
+        // Kennung des Modals und hätte die Prüfung leerlaufen lassen.
         $shown = (string) ($_SESSION['event_type_create_message'] ?? '');
         $this->assertNotSame('', $shown);
         $this->assertStringNotContainsString('SQLSTATE', $shown);
@@ -195,7 +195,7 @@ class MasterDataDeleteFeedbackFeatureTest extends TestCase
 
         $request = $this->makeRequest('POST', '/event-types/' . $eventType->id . '/update', [
             'name' => (string) $eventType->name,
-            'color' => 'neongruen',
+            'color' => 'neongruen', // naming:ascii - geprüfter Wert bleibt, wie er ankommt.
         ]);
         $result = $controller->update($request, $this->makeResponse(), ['id' => (string) $eventType->id]);
 

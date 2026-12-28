@@ -11,7 +11,7 @@ use PHPUnit\Framework\TestCase;
 /**
  * Der Web-Einstieg (public/index.php) setzt die App-Zeitzone, die CLI-Skripte liefen dagegen in
  * der Zeitzone aus der php.ini. Dadurch verglich der Mail-Worker faellige Warteschlangen-Eintraege
- * gegen eine um den Zonenversatz zurueckliegende Uhrzeit und liess ueber die Oberflaeche
+ * gegen eine um den Zonenversatz zurückliegende Uhrzeit und ließ über die Oberfläche
  * eingereihte Mails bis zu zwei Stunden liegen.
  */
 final class CliBootstrapTimezoneFeatureTest extends TestCase
@@ -22,7 +22,7 @@ final class CliBootstrapTimezoneFeatureTest extends TestCase
     }
 
     /**
-     * Fuehrt PHP in einem eigenen Prozess aus, damit die Zeitzone dieses Testlaufs das Ergebnis
+     * Führt PHP in einem eigenen Prozess aus, damit die Zeitzone dieses Testlaufs das Ergebnis
      * nicht verfaelscht.
      */
     private function runInSeparateProcess(string $code): string
@@ -59,12 +59,12 @@ final class CliBootstrapTimezoneFeatureTest extends TestCase
         $this->assertStringContainsString(
             "require __DIR__ . '/bootstrap_cli.php';",
             $worker,
-            'Der Mail-Worker muss ueber das gemeinsame CLI-Bootstrap starten (Zeitzone).'
+            'Der Mail-Worker muss über das gemeinsame CLI-Bootstrap starten (Zeitzone).'
         );
         $this->assertStringContainsString(
             'CliBootstrap::container()',
             $worker,
-            'Der Mail-Worker muss den Container ueber CliBootstrap beziehen, damit die .env geladen wird.'
+            'Der Mail-Worker muss den Container über CliBootstrap beziehen, damit die .env geladen wird.'
         );
         $this->assertStringNotContainsString(
             'new ContainerBuilder()',

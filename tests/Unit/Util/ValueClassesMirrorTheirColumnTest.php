@@ -262,7 +262,7 @@ final class ValueClassesMirrorTheirColumnTest extends TestCase
      * Schützt davor, dass die Prüfungen oben leer durchlaufen, weil keine
      * einzige Zuordnung mehr dasteht.
      */
-    public function testEsGibtUeberhauptEinenEnumSpiegelZuPruefen(): void
+    public function testEsGibtUeberhauptEinenEnumSpiegelZuPruefen(): void // naming:ascii - Methodenname bleibt ASCII.
     {
         self::assertNotSame([], self::ENUM_MIRRORING_CLASSES);
 

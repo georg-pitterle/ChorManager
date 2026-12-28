@@ -96,7 +96,7 @@ final class FinanceCsvExportTest extends TestCase
         $this->assertStringContainsString('attachment;', $this->lastResponse->getHeaderLine('Content-Disposition'));
         $this->assertStringContainsString('Kassabuch_2025-09-01_2026-08-31.csv', $this->lastResponse->getHeaderLine('Content-Disposition'));
 
-        // fputcsv setzt Felder mit Leerzeichen in Anfuehrungszeichen - gueltiges CSV.
+        // fputcsv setzt Felder mit Leerzeichen in Anführungszeichen - gültiges CSV.
         $header = explode("\n", $csv)[0];
         $this->assertStringContainsString('"Lfd. Nr.";Rechnungsdatum;Zahldatum;Beschreibung', $header);
         $this->assertStringContainsString('Konto;Zahlungsart;"Storno zu";Anhänge', $header);
@@ -227,7 +227,7 @@ final class FinanceCsvExportTest extends TestCase
         $routes = (string) file_get_contents(dirname(__DIR__, 2) . '/src/Routes.php');
         $this->assertStringContainsString("'/finances/export'", $routes);
 
-        // Die Export-Route muss in der Lesegruppe stehen, damit Rechnungspruefer
+        // Die Export-Route muss in der Lesegruppe stehen, damit Rechnungsprüfer
         // ohne Schreibrecht an die Rohdaten kommen.
         $readGroup = substr($routes, (int) strpos($routes, 'financeReadGroup'));
         $readGroup = substr($readGroup, 0, (int) strpos($readGroup, 'requiresFinanceRead'));
