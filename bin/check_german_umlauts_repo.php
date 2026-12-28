@@ -12,12 +12,18 @@ require __DIR__ . '/bootstrap_cli.php';
  * Der Hook `.claude/hooks/check-german-umlauts.sh` prüft nur, was gerade geschrieben
  * wird. Alles, was vor ihm da war oder an ihm vorbei kam, hat er nie gesehen - beim
  * Review-Lauf 118 standen so 283 Treffer in 116 Dateien im Bestand. Dieses Skript
- * schliesst die Lücke und läuft wie `check_lf_repo.php` in `composer test` mit.
+ * schließt die Lücke und läuft wie `check_lf_repo.php` in `composer test` mit.
  *
  * Die Wortstämme kommen aus derselben Datei wie beim Hook, damit nicht zwei Listen
- * auseinanderlaufen. Eine Zeile mit dem Marker `naming:ascii` bleibt aussen vor -
+ * auseinanderlaufen. Eine Zeile mit dem Marker `naming:ascii` bleibt außen vor -
  * für Werte, die technisch ASCII bleiben müssen (E-Mail-Adressen, Passwörter,
  * Vergleiche gegen transliterierten Text).
+ *
+ * Geprüft wird, was `git ls-files` nennt, also nur Versioniertes - wie bei
+ * `check_lf_repo.php`. Eine neue Datei fällt dem Netz deshalb erst auf, wenn sie
+ * eingecheckt ist; beim ersten Lauf nach dieser Regel ging genau so eine frische
+ * Migration durch. Vor dem Schreiben deckt der Hook sie ab, nach dem Einchecken dieses
+ * Skript - dazwischen liegt die Lücke.
  */
 
 $logger = CliBootstrap::logger();
@@ -25,16 +31,16 @@ $logger = CliBootstrap::logger();
 $root = dirname(__DIR__);
 $patternFile = $root . '/.claude/hooks/check-german-umlauts.patterns';
 
-// Die Musterdatei selbst besteht aus den gesuchten Wortstämmen; sie zu prüfen hiesse,
-// sie bei sich selbst zu ertappen. Dasselbe gilt für dieses Skript und für die Liste
-// der erlaubten Ausnahmen weiter unten.
 $exemptPaths = [
+    // Diese Datei besteht aus den gesuchten Wortstämmen; sie zu prüfen hieße, sie bei
+    // sich selbst zu ertappen. Dieses Skript steht bewusst nicht daneben: Es liest die
+    // Stämme aus der Datei, trägt also keine eigenen - und hält sich an dieselbe Regel
+    // wie alles andere.
     '.claude/hooks/check-german-umlauts.patterns',
-    'bin/check_german_umlauts_repo.php',
     // Plan und Spezifikation der Joomla-Übernahme zitieren ein Einfuhr-Skript, dessen
-    // Kennungen und Statuswerte damals in ASCII geschrieben wurden (`PRUEFEN`,
-    // `uebernehmen`, `$zaehler`). Sie stehen dort in PHP-Blöcken; sie umzuschreiben
-    // hiesse, den Code falsch zu zitieren, und ein Marker je Zeile zerschnitte die
+    // Kennungen und Statuswerte damals in ASCII geschrieben wurden (`PRUEFEN`, naming:ascii
+    // `uebernehmen`, `$zaehler`). Sie stehen dort in PHP-Blöcken; sie umzuschreiben naming:ascii
+    // hieße, den Code falsch zu zitieren, und ein Marker je Zeile zerschnitte die
     // Beispiele. Neue Dateien unter docs/ werden weiterhin geprüft.
     'docs/superpowers/plans/2026-07-26-joomla-migration.md',
     'docs/superpowers/specs/2026-07-26-joomla-migration-design.md',
@@ -131,7 +137,7 @@ if ($violationCount > 0) {
             'event' => 'umlaut_repo_check.transliteration_detected',
             'count' => $violationCount,
             'first_findings' => $violations,
-            'hint' => 'Muss ein Wert technisch ASCII bleiben, traegt dieselbe Zeile '
+            'hint' => 'Muss ein Wert technisch ASCII bleiben, trägt dieselbe Zeile '
                 . 'den Marker naming:ascii.', // naming:ascii
         ]
     );

@@ -13,7 +13,7 @@ use Phinx\Migration\AbstractMigration;
  * (`InAppNotificationStore::deleteForComment()` für die einzelne Bemerkung,
  * `EntityCleanupService` für das ganze Objekt). Heute gibt es genau einen
  * Löschweg, erreichbar war also nichts - aber der Eintrag trägt die erste Zeile
- * des Kommentars als `body`, und ein zweiter Löschweg liesse diesen Text in der
+ * des Kommentars als `body`, und ein zweiter Löschweg ließe diesen Text in der
  * Glocke aller Beteiligten lesbar stehen, obwohl die Zeile in `comments` längst
  * weg ist. Gefunden im rotierenden Review-Lauf 118.
  *
