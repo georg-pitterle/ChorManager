@@ -1891,6 +1891,7 @@ class DevSeedService
             }
         }
         if ($concert === null) {
+            $this->report['warnings'][] = 'No evening concert available for program seeding.';
             return;
         }
         [$projectId, $event] = $concert;
@@ -1901,6 +1902,7 @@ class DevSeedService
             ->get()
             ->values();
         if ($songs->count() < 3) {
+            $this->report['warnings'][] = 'Not enough project songs available for program seeding.';
             return;
         }
         // Ein Lied ohne Dauer zuerst, damit "nicht angegeben" zu sehen ist; das
@@ -5245,7 +5247,10 @@ class DevSeedService
         foreach ($projects as $projectIndex => $project) {
             $assignCount = max(3, (int) round($songCount * (0.6 + ($projectIndex % 3) * 0.05)));
             $assignCount = min($assignCount, $songCount);
-            $subset = array_slice($songs, $projectIndex % $songCount, $assignCount);
+            // Am Ende der Liste geht es vorn weiter, sonst bekommt ein spätes Projekt nur den Rest.
+            $offset = $projectIndex % $songCount;
+            $rotated = array_merge(array_slice($songs, $offset), array_slice($songs, 0, $offset));
+            $subset = array_slice($rotated, 0, $assignCount);
 
             foreach ($subset as $song) {
                 if (!ProjectSongAssignment::where('project_id', $project->id)->where('song_id', $song->id)->exists()) {
