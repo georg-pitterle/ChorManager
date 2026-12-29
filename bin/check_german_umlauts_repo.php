@@ -15,7 +15,12 @@ require __DIR__ . '/bootstrap_cli.php';
  * schließt die Lücke und läuft wie `check_lf_repo.php` in `composer test` mit.
  *
  * Die Wortstämme kommen aus derselben Datei wie beim Hook, damit nicht zwei Listen
- * auseinanderlaufen. Eine Zeile mit dem Marker `naming:ascii` bleibt außen vor -
+ * auseinanderlaufen. Sie wird von Hand gepflegt und verträgt keinen Kommentar - jede
+ * nichtleere Zeile ist ein Suchbegriff. Was dort nicht hineingehört, steht deshalb hier:
+ * Ein Stamm muss auch gegen englische Bezeichner halten, denn gesucht wird ohne Rücksicht
+ * auf Wortgrenzen und ohne Rücksicht auf Groß- und Kleinschreibung. "stoer" schied deshalb
+ * aus (Review-Lauf 119): Es trifft jedes `...EscalatesToError` mitten im Namen. Lieber ein
+ * Stamm weniger als ein Netz, das man abschaltet, weil es falschen Alarm schlägt. Eine Zeile mit dem Marker `naming:ascii` bleibt außen vor -
  * für Werte, die technisch ASCII bleiben müssen (E-Mail-Adressen, Passwörter,
  * Vergleiche gegen transliterierten Text).
  *

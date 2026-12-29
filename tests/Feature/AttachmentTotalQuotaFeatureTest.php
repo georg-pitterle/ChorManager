@@ -81,7 +81,7 @@ final class AttachmentTotalQuotaFeatureTest extends TestCase
         $this->existingAttachment(500);
 
         $result = $this->service(500)->storeUploads(
-            $this->uploadedFile('Zu-spaet.pdf', '%PDF-1.4 zu spät'),
+            $this->uploadedFile('Zu-spät.pdf', '%PDF-1.4 zu spät'),
             self::ENTITY_TYPE,
             1
         );
@@ -132,7 +132,7 @@ final class AttachmentTotalQuotaFeatureTest extends TestCase
         };
 
         $this->service(500, $logger)->storeUploads(
-            $this->uploadedFile('Zu-spaet.pdf', '%PDF-1.4 zu spät'),
+            $this->uploadedFile('Zu-spät.pdf', '%PDF-1.4 zu spät'),
             self::ENTITY_TYPE,
             1
         );

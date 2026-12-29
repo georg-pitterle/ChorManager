@@ -47,7 +47,7 @@ class ClientIpResolverFeatureTest extends TestCase
     }
 
     /**
-     * Der Client kann beliebig viele X-Forwarded-For-Eintraege selbst vorgeben. Nur der
+     * Der Client kann beliebig viele X-Forwarded-For-Einträge selbst vorgeben. Nur der
      * rechteste, nicht vertrauenswürdige Eintrag stammt vom eigenen Proxy - alles links
      * davon ist fälschbar und darf das Login-Rate-Limit nicht umgehen können.
      */

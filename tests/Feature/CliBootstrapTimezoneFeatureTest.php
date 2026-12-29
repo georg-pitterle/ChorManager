@@ -10,7 +10,7 @@ use PHPUnit\Framework\TestCase;
 
 /**
  * Der Web-Einstieg (public/index.php) setzt die App-Zeitzone, die CLI-Skripte liefen dagegen in
- * der Zeitzone aus der php.ini. Dadurch verglich der Mail-Worker faellige Warteschlangen-Eintraege
+ * der Zeitzone aus der php.ini. Dadurch verglich der Mail-Worker fällige Warteschlangen-Einträge
  * gegen eine um den Zonenversatz zurückliegende Uhrzeit und ließ über die Oberfläche
  * eingereihte Mails bis zu zwei Stunden liegen.
  */

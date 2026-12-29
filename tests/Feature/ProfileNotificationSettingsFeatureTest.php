@@ -85,7 +85,7 @@ final class ProfileNotificationSettingsFeatureTest extends TestCase
     {
         $type = NotificationType::PROJECT_MEMBER_ADDED;
 
-        // Alles ausser diesem Anlass bleibt angehakt.
+        // Alles außer diesem Anlass bleibt angehakt.
         $this->submit($this->allCheckedExcept($type, NotificationChannel::MAIL));
 
         $this->assertFalse($this->service()->wantsNotification((int) $this->user->id, $type));

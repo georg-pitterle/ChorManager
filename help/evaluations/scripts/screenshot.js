@@ -31,7 +31,7 @@ const VIEWPORT = { width: 1440, height: 900 };
 /**
  * Die Auswertungen listen im Seed über hundert Zeilen. Ein fullPage-Bild wäre
  * mehrere tausend Pixel hoch; Kopfbereich, Projektauswahl und einige Zeilen
- * zeigen den Aufbau vollstaendig.
+ * zeigen den Aufbau vollständig.
  */
 async function shotCapped(page, name, maxHeight = 1400) {
     const fullHeight = await page.evaluate(() => Math.ceil(document.documentElement.scrollHeight));

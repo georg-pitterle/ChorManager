@@ -146,7 +146,7 @@ class AttendanceRequiredFeatureTest extends TestCase
             'is_active' => true,
         ]);
         $outScope = User::create([
-            'first_name' => 'AusserhalbScope',
+            'first_name' => 'AußerhalbScope',
             'last_name' => 'Anwesenheitsfremd',
             'email' => 'attendance-scope-out@example.test',
             'password' => PasswordHasher::hash('test123'),

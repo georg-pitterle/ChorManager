@@ -89,7 +89,7 @@ class AppSettingController
      * Der aktuelle Zustand je Anlass, aufgelöst zum Ankreuzen.
      *
      * Fehlt der Eintrag, gilt die Vorgabe des Anlasses - so muss die Verwaltung
-     * nicht erst jeden einzeln bestaetigen, damit er funktioniert.
+     * nicht erst jeden einzeln bestätigen, damit er funktioniert.
      *
      * @param array<string, list<array{type: string, label: string, description: string}>> $groups
      * @param array<string, mixed> $storedSettings

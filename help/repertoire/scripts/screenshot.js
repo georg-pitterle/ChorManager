@@ -27,7 +27,7 @@ const VIEWPORT = { width: 1440, height: 900 };
 
 /**
  * Lange Listen und Detailseiten auf eine brauchbare Höhe beschneiden:
- * Kopfbereich, Toolbar und einige Zeilen zeigen den Aufbau vollstaendig.
+ * Kopfbereich, Toolbar und einige Zeilen zeigen den Aufbau vollständig.
  */
 async function shotCapped(page, name, maxHeight = 1400) {
     const fullHeight = await page.evaluate(() => Math.ceil(document.documentElement.scrollHeight));
@@ -113,7 +113,7 @@ async function clickAndWaitForEvent(page, triggerLocator, eventTargetSelector, e
 
 /**
  * Aufklapp-Bereiche (Notenarchiv, Downloads-Projekte) sind Bootstrap-Collapses.
- * Nach dem Klick auf das vollstaendig ausgeklappte Element warten.
+ * Nach dem Klick auf das vollständig ausgeklappte Element warten.
  */
 async function expandCollapse(page, triggerLocator, collapseSelector) {
     await triggerLocator.click();

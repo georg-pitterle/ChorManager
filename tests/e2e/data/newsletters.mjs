@@ -208,7 +208,7 @@ export const LATE_EARLY_MEMBER = {
 export const LATE_JOINER = {
     firstName: 'Naomi',
     lastName: 'Spätdazu',
-    email: 'nl.naomi.spaetdazu@chor.local',
+    email: 'nl.naomi.spaetdazu@chor.local', // naming:ascii - E-Mail bleibt ASCII.
     group: 'Tenor',
     sub: 'Tenor 1',
 };

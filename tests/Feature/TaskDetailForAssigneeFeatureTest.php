@@ -71,7 +71,7 @@ final class TaskDetailForAssigneeFeatureTest extends TestCase
         ]);
 
         $this->assignee = User::create([
-            'email' => 'zustaendig.' . $suffix . '@example.test',
+            'email' => 'zustaendig.' . $suffix . '@example.test', // naming:ascii - E-Mail bleibt ASCII.
             'password' => PasswordHasher::hash('irrelevant'),
             'first_name' => 'Zara',
             'last_name' => 'Zuständig',

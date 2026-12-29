@@ -193,7 +193,7 @@ final class TaskAssigneeStatusFeatureTest extends TestCase
     {
         $suffix = bin2hex(random_bytes(4));
 
-        $project = Project::create(['name' => 'Zustaendigkeit ' . $suffix]);
+        $project = Project::create(['name' => 'Zuständigkeit ' . $suffix]);
         $user = $this->makeUser('assignee.' . $suffix);
         $stranger = $this->makeUser('stranger.' . $suffix);
 

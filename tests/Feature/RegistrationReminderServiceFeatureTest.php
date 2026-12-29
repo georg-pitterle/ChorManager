@@ -133,7 +133,7 @@ class RegistrationReminderServiceFeatureTest extends TestCase
     }
 
     /**
-     * Ein Fehler ausserhalb der Exception-Hierarchie darf den Anspruch auf den
+     * Ein Fehler außerhalb der Exception-Hierarchie darf den Anspruch auf den
      * Termin nicht festhalten.
      *
      * processDue() markiert den Termin, bevor die erste Mail eingereiht wird,
@@ -154,7 +154,7 @@ class RegistrationReminderServiceFeatureTest extends TestCase
                 int $userId,
                 ?array $entity = null
             ): MailQueue {
-                throw new \Error('Fehler ausserhalb der Exception-Hierarchie.');
+                throw new \Error('Fehler außerhalb der Exception-Hierarchie.');
             }
         };
 

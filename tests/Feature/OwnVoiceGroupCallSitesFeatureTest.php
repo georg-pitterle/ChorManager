@@ -49,7 +49,7 @@ class OwnVoiceGroupCallSitesFeatureTest extends TestCase
         // ein Akteur mit role_level 0 darf dem Ziel nur Rollen belassen, die es bereits
         // auf/unter diesem Level hält, deshalb muss das Ziel diese Rolle schon besitzen,
         // damit das "erlaubt"-Szenario bis zur Persistenzschicht kommt statt vorher am
-        // "keine Rolle ausgewaehlt" zu scheitern.
+        // "keine Rolle ausgewählt" zu scheitern.
         $this->roleIdLevelZero = (int) Role::create([
             'name' => 'Rolle Level 0 ' . $this->suffix,
             'hierarchy_level' => 0,

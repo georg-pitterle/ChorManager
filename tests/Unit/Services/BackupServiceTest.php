@@ -526,7 +526,7 @@ final class BackupServiceTest extends TestCase
         try {
             $service->delete($id);
 
-            $this->assertFileExists($outsidePath, 'Die Datei ausserhalb des Backup-Verzeichnisses wurde entfernt.');
+            $this->assertFileExists($outsidePath, 'Die Datei außerhalb des Backup-Verzeichnisses wurde entfernt.');
         } finally {
             if (file_exists($outsidePath)) {
                 unlink($outsidePath);

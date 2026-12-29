@@ -86,7 +86,7 @@ final class MailDeliveryServiceFeatureTest extends TestCase
     }
 
     /**
-     * Ein Fehler ausserhalb der Exception-Hierarchie darf den Durchlauf nicht
+     * Ein Fehler außerhalb der Exception-Hierarchie darf den Durchlauf nicht
      * abbrechen.
      *
      * Ein TypeError aus dem Mailer oder einer seiner Abhängigkeiten ist ein
@@ -106,7 +106,7 @@ final class MailDeliveryServiceFeatureTest extends TestCase
         $mailer->method('sendHtmlMailDetailed')->willReturnCallback(
             static function (string $to, string $subject) use ($failing): array {
                 if ($subject === $failing->subject) {
-                    throw new \Error('Fehler ausserhalb der Exception-Hierarchie.');
+                    throw new \Error('Fehler außerhalb der Exception-Hierarchie.');
                 }
 
                 return [

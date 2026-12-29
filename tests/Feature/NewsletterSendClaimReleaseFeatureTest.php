@@ -68,7 +68,7 @@ final class NewsletterSendClaimReleaseFeatureTest extends TestCase
                 bool $includeBrowseLink = true,
                 array $linkedFiles = []
             ): string {
-                throw new \Error('Rendering ist an einem Fehler ausserhalb der Exception-Hierarchie gescheitert.');
+                throw new \Error('Rendering ist an einem Fehler außerhalb der Exception-Hierarchie gescheitert.');
             }
         };
 

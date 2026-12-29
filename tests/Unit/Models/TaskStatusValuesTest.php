@@ -60,7 +60,7 @@ final class TaskStatusValuesTest extends TestCase
      * 'In Bearbeitung' stand als `data-drop-zone` im HTML und lief von dort
      * durch das JavaScript zurück über die Statusroute.
      */
-    public function testZustaendeUndDringlichkeitenSindEnglischeBezeichner(): void
+    public function testZustaendeUndDringlichkeitenSindEnglischeBezeichner(): void // naming:ascii - Methodenname bleibt ASCII.
     {
         foreach ([...Task::STATUSES, ...Task::PRIORITIES] as $value) {
             self::assertMatchesRegularExpression(
