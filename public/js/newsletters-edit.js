@@ -20,6 +20,44 @@ function shouldRenewLock(visibilityState, formStillInDocument) {
 }
 
 /**
+ * Steht im Editor Text, den der Server noch nicht hat?
+ *
+ * Solange kein Sicherungsstand bekannt ist, ist `lastSavedSnapshot` null, und der Vergleich
+ * fällt von selbst auf "ja" - `createSnapshot()` gibt immer eine Zeichenkette zurück. Das ist
+ * die sichere Richtung: Wer nicht weiß, ob gesichert wurde, verwirft nicht. Eine eigene
+ * Abfrage auf null stand hier und war totes Beiwerk; sie ließ sich entfernen, ohne dass ein
+ * Wächter das merkte.
+ */
+function hasUnsavedChanges(currentSnapshot, lastSavedSnapshot) {
+    return currentSnapshot !== lastSavedSnapshot;
+}
+
+/**
+ * Was passiert, wenn jemand anderes den offenen Entwurf übernommen hat?
+ *
+ * Bis Review-Lauf 119 immer dasselbe: `window.location.reload()` - und damit war jedes
+ * Zeichen seit dem letzten geglückten Speichern weg. Ein Schutz über `beforeunload` fehlt,
+ * und das Speichern kann in genau diesem Augenblick nicht mehr greifen, weil die Sperre
+ * nicht mehr dieser Sitzung gehört: `NewsletterController::update()` antwortet mit 403.
+ * Erreichbar war das vor allem über einen Tab-Wechsel, der die Sperre abgibt.
+ *
+ * - "keep": Es steht ungespeicherter Text da. Die Seite bleibt, wie sie ist, der Text
+ *   bleibt im Feld, und ein Hinweis nennt die übernehmende Person. Nichts wird verworfen.
+ * - "reload" / "close": Nichts zu verlieren - die Seite holt sich den neuen Stand, der
+ *   Fenster-Weg schließt sich wie bisher.
+ *
+ * Antwort 3A aus Lauf 119. Die Alternative, die Sperre über den Tab-Wechsel hinaus zu
+ * halten, ist an der Freigabe gescheitert (siehe den Kommentar dort).
+ */
+function takeoverAction(unsavedChanges, isModalView) {
+    if (unsavedChanges) {
+        return "keep";
+    }
+
+    return isModalView ? "close" : "reload";
+}
+
+/**
  * Baut ein minimales HTML-Dokument für den eingebetteten Vorschau-Rahmen, wenn preview-render
  * fehlschlägt. Die Fehlermeldung stammt aus der JSON-Antwort des Endpunkts (statische, vom
  * Server formulierte Texte) oder fällt auf einen Standardtext zurück; textContent entschärft
@@ -119,6 +157,19 @@ function initNewsletterEdit() {
     let lastSavedSnapshot = null;
 
     /**
+     * Die laufenden Intervalle dieser Seite: Verlängern, Abgleich der Sperre, Speichern im
+     * Hintergrund. Gesammelt, weil die Übernahme durch jemand anderes sie alle beendet -
+     * danach ist hier nichts mehr zu tun, und jedes weitere Speichern liefe in die 403 von
+     * update() und übermalte den Hinweis mit einem Fehlerstreifen.
+     */
+    const editingIntervals = [];
+
+    function stopEditingIntervals() {
+        editingIntervals.forEach(clearInterval);
+        editingIntervals.length = 0;
+    }
+
+    /**
      * Hat die Bearbeiten-SEITE ihre Sperre gerade abgegeben?
      *
      * Verborgen heißt abgegeben (siehe die Freigabe weiter unten). Das Speichern im
@@ -149,6 +200,93 @@ function initNewsletterEdit() {
         editForm.querySelectorAll('.newsletter-edit-alert').forEach(alertEl => {
             alertEl.remove();
         });
+    }
+
+    /**
+     * Der Hinweis nach einer Übernahme durch jemand anderes.
+     *
+     * Bewusst nicht der Streifen von showEditAlert(): Der ist die Rückmeldung eines
+     * Speichervorgangs und wird von jedem nächsten ersetzt oder von clearEditAlert()
+     * weggeräumt. Dieser hier ist ein Endzustand - er muss stehen bleiben, auch wenn danach
+     * noch ein Speichern scheitert, und er trägt den Knopf, mit dem der Text in die
+     * Zwischenablage geht. Deshalb eigene Klasse und kein Schließen-Knopf.
+     */
+    function showTakeoverNotice(lockedByUser) {
+        if (editForm.querySelector(".newsletter-takeover-notice")) {
+            return;
+        }
+
+        const wrapper = document.createElement("div");
+        wrapper.className = "alert alert-warning newsletter-takeover-notice";
+        wrapper.setAttribute("role", "alert");
+
+        const text = document.createElement("div");
+        text.textContent = lockedByUser
+            ? `${lockedByUser} bearbeitet diesen Newsletter jetzt. Deine letzten Änderungen `
+                + "konnten nicht mehr gespeichert werden - sie stehen noch in diesem Fenster. "
+                + "Bitte sichere sie, bevor du die Seite neu lädst."
+            : "Jemand anderes bearbeitet diesen Newsletter jetzt. Deine letzten Änderungen "
+                + "konnten nicht mehr gespeichert werden - sie stehen noch in diesem Fenster. "
+                + "Bitte sichere sie, bevor du die Seite neu lädst.";
+        wrapper.appendChild(text);
+
+        const copyBtn = document.createElement("button");
+        copyBtn.type = "button";
+        copyBtn.className = "btn btn-sm btn-outline-dark mt-2";
+        copyBtn.textContent = "Text in die Zwischenablage";
+        copyBtn.addEventListener("click", async function () {
+            const copied = await copyDraftToClipboard();
+            copyBtn.textContent = copied
+                ? "Kopiert"
+                : "Kopieren nicht möglich - bitte von Hand markieren";
+            copyBtn.disabled = copied;
+        });
+        wrapper.appendChild(copyBtn);
+
+        editForm.prepend(wrapper);
+    }
+
+    /**
+     * Legt Betreff und Inhalt des Entwurfs in die Zwischenablage.
+     *
+     * Zwei Fassungen, wo der Browser sie annimmt: HTML, damit das Einfügen in den Editor die
+     * Formatierung behält, und Text für alles andere. Kennt der Browser `ClipboardItem`
+     * nicht, geht wenigstens der Text hinaus.
+     */
+    async function copyDraftToClipboard() {
+        const editor = tinymce.get("content_html");
+        const title = titleInput ? titleInput.value : "";
+        const html = editor ? editor.getContent() : "";
+        const plain = [title, editor ? editor.getContent({ format: "text" }) : ""]
+            .filter(Boolean)
+            .join("\n\n");
+
+        // Der Betreff ist Eingabe und wird nicht in HTML hineingeschrieben, sondern über
+        // textContent entschärft - wie bei errorPreviewDocument() weiter oben. Er landet zwar
+        // nur in der eigenen Zwischenablage, aber aus ihr auch wieder in den Entwurf.
+        const heading = document.createElement("h1");
+        heading.textContent = title;
+
+        try {
+            if (typeof ClipboardItem === "function" && navigator.clipboard?.write) {
+                await navigator.clipboard.write([
+                    new ClipboardItem({
+                        "text/html": new Blob([heading.outerHTML + html], { type: "text/html" }),
+                        "text/plain": new Blob([plain], { type: "text/plain" }),
+                    }),
+                ]);
+
+                return true;
+            }
+
+            await navigator.clipboard.writeText(plain);
+
+            return true;
+        } catch (_error) {
+            // Ohne Recht auf die Zwischenablage bleibt das Markieren von Hand - der Text
+            // steht ja noch im Fenster.
+            return false;
+        }
     }
 
     function showEditAlert(type, message) {
@@ -728,6 +866,7 @@ function initNewsletterEdit() {
 
             renewLock();
         }, 600000);
+        editingIntervals.push(renewIntervalId);
 
         const lockIntervalId = setInterval(async function () {
             if (!document.body.contains(editForm)) {
@@ -745,14 +884,26 @@ function initNewsletterEdit() {
                 return;
             }
 
+            const action = takeoverAction(hasUnsavedChanges(createSnapshot(), lastSavedSnapshot), isModalView);
+
+            if (action === "keep") {
+                // Hier endet das Bearbeiten: Weiterschreiben ließe sich ohnehin nicht mehr
+                // speichern. Die Intervalle werden still, der Text bleibt stehen.
+                stopEditingIntervals();
+                showTakeoverNotice(data.locked_by_user);
+
+                return;
+            }
+
             alert(`Newsletter wird jetzt von ${data.locked_by_user} bearbeitet`);
-            if (isModalView && typeof window.newsletterModalCloseAndRefresh === "function") {
+            if (action === "close" && typeof window.newsletterModalCloseAndRefresh === "function") {
                 window.newsletterModalCloseAndRefresh();
                 return;
             }
 
             window.location.reload();
         }, 30000);
+        editingIntervals.push(lockIntervalId);
     }
 
     // Setzt den Anfangszustand (u. a. die Versenden-Sperre ohne Empfänger).
@@ -797,12 +948,18 @@ function initNewsletterEdit() {
 
         saveNewsletter(false);
     }, 30000);
+    editingIntervals.push(saveIntervalId);
 
     runInitialSync();
 }
 
 if (typeof module !== "undefined" && module.exports) {
-    module.exports = { saveFeedback: saveFeedback, shouldRenewLock: shouldRenewLock };
+    module.exports = {
+        saveFeedback: saveFeedback,
+        shouldRenewLock: shouldRenewLock,
+        hasUnsavedChanges: hasUnsavedChanges,
+        takeoverAction: takeoverAction,
+    };
 } else if (document.readyState === "loading") {
     document.addEventListener("DOMContentLoaded", initNewsletterEdit);
 } else {
