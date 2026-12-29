@@ -31,4 +31,13 @@ final class RequestFormat
 
         return str_contains(strtolower($request->getHeaderLine('Accept')), 'application/json');
     }
+
+    /**
+     * Nennt der Aufrufer HTML ausdrücklich? Das tut der Browser beim Aufruf einer Seite;
+     * ein `fetch` aus den eigenen Skripten schickt nur den Platzhalter für alles.
+     */
+    public static function asksForHtml(Request $request): bool
+    {
+        return str_contains(strtolower($request->getHeaderLine('Accept')), 'text/html');
+    }
 }

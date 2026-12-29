@@ -30,6 +30,7 @@ use Slim\Psr7\Factory\ServerRequestFactory;
 final class PageViewMiddlewareTest extends TestCase
 {
     private const BROWSER = 'Mozilla/5.0 (X11; Linux x86_64; rv:133.0) Gecko/20100101 Firefox/133.0';
+    private const ACCEPT_PAGE = 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8';
 
     private TestHandler $handler;
 
@@ -113,8 +114,17 @@ final class PageViewMiddlewareTest extends TestCase
             'Weiterleitung' => ['GET', '/redirect', []],
             'JSON-Abruf' => ['GET', '/api', []],
             'Fehlerseite' => ['GET', '/broken', []],
-            'HTML-Fragment per fetch' => ['GET', '/events/1', ['Sec-Fetch-Dest' => 'empty']],
-            'Vorschau im iframe' => ['GET', '/events/1', ['Sec-Fetch-Dest' => 'iframe']],
+            'HTML-Fragment per fetch' => [
+                'GET',
+                '/events/1',
+                ['Sec-Fetch-Dest' => 'empty', 'Sec-Fetch-Mode' => 'cors', 'Accept' => '*/*'],
+            ],
+            'HTML-Fragment per fetch ohne weitere Köpfe' => ['GET', '/events/1', ['Sec-Fetch-Dest' => 'empty']],
+            'Vorschau im iframe' => [
+                'GET',
+                '/events/1',
+                ['Sec-Fetch-Dest' => 'iframe', 'Sec-Fetch-Mode' => 'navigate', 'Accept' => self::ACCEPT_PAGE],
+            ],
             'HTML-Fragment per XMLHttpRequest' => ['GET', '/events/1', ['X-Requested-With' => 'XMLHttpRequest']],
         ];
     }
@@ -138,6 +148,22 @@ final class PageViewMiddlewareTest extends TestCase
     public function testBrowserNavigationIsLogged(): void
     {
         $this->app()->handle($this->request('GET', '/events/1')->withHeader('Sec-Fetch-Dest', 'document'));
+
+        self::assertCount(1, $this->handler->getRecords());
+    }
+
+    /**
+     * Steuert der Service Worker die Seite, reicht er den Aufruf per fetch() weiter. Der
+     * Browser meldet dann `empty` statt `document`; gemessen mit Chromium und public/sw.js.
+     */
+    public function testNavigationPassedOnByTheServiceWorkerIsLogged(): void
+    {
+        $request = $this->request('GET', '/events/1')
+            ->withHeader('Sec-Fetch-Dest', 'empty')
+            ->withHeader('Sec-Fetch-Mode', 'navigate')
+            ->withHeader('Accept', self::ACCEPT_PAGE);
+
+        $this->app()->handle($request);
 
         self::assertCount(1, $this->handler->getRecords());
     }

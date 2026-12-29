@@ -109,11 +109,16 @@ final class PageViewMiddleware implements MiddlewareInterface
      * oder zeigen Vorschauen im iframe. Browser kennzeichnen eine echte Navigation mit
      * `Sec-Fetch-Dest: document`; fehlt der Kopf (ältere Browser), bleibt die Kennung,
      * die die eigenen Skripte mitschicken und RequestFormat auswertet.
+     *
+     * Steuert der Service Worker die Seite (public/sw.js), reicht er die Navigation per
+     * `fetch` weiter, und der Browser meldet `empty`. Der `Accept`-Kopf der Navigation
+     * bleibt dabei erhalten; ein Skript-Abruf nennt dort kein `text/html`.
      */
     private function isNavigation(ServerRequestInterface $request): bool
     {
         $destination = strtolower(trim($request->getHeaderLine('Sec-Fetch-Dest')));
-        if ($destination !== '' && $destination !== 'document') {
+        $passedOnByServiceWorker = $destination === 'empty' && RequestFormat::asksForHtml($request);
+        if ($destination !== '' && $destination !== 'document' && !$passedOnByServiceWorker) {
             return false;
         }
 

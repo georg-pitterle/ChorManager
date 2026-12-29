@@ -459,8 +459,9 @@ the percentiles on a low-traffic instance.
 
 `app` writes one line `event: "page_view"` per HTML page a member navigates to:
 GET, status 2xx, `text/html`, not fetched by a script (`Sec-Fetch-Dest` other than
-`document` or `X-Requested-With: XMLHttpRequest` do not count). Form posts,
-redirects, JSON, downloads and error pages are not page views. Neither are requests
+`document` or `X-Requested-With: XMLHttpRequest` do not count; `empty` does count when
+`Accept` names `text/html`, because that is a navigation the service worker passed on).
+Form posts, redirects, JSON, downloads and error pages are not page views. Neither are requests
 from scripts, monitors and bots: a missing User-Agent, or one containing `curl/`,
 `wget/`, `Uptime-Kuma`, `HeadlessChrome`, `python-`, `Go-http-client`, `okhttp`,
 `libwww`, `crawl`, `spider` or `bot` followed by `/`, `;` or `)`. The User-Agent is
