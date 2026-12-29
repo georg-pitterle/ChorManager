@@ -23,6 +23,7 @@ use App\Controllers\SponsoringDashboardController;
 use App\Controllers\TaskController;
 use App\Controllers\UserNotificationController;
 use App\Controllers\HelpController;
+use App\Queries\CommentQuery;
 use App\Queries\EvaluationQuery;
 use App\Queries\ProjectQuery;
 use App\Queries\VoiceGroupQuery;
@@ -538,7 +539,8 @@ return function (ContainerBuilder $containerBuilder) {
                 $c->get(EventAudienceNotifier::class),
                 $c->get(EventPolicy::class),
                 $c->get(EntityCleanupService::class),
-                $c->get(ProgramQuery::class)
+                $c->get(ProgramQuery::class),
+                $c->get(CommentQuery::class)
             );
         },
         EventSeriesController::class => function (ContainerInterface $c): EventSeriesController {

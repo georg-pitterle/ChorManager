@@ -39,10 +39,12 @@ final class CaughtExceptionsAreLoggedTest extends TestCase
 
     /** @var array<string, int> Controller-Kurzname => Zahl der Fänge ohne Protokollzeile */
     private const KNOWN_SILENT_CATCHES = [
-        // themeCss(): Eine unlesbare Farbe aus den Einstellungen fällt auf die
-        // Vorgabe zurück; die Seite soll deswegen nicht ohne Stil ausgeliefert
-        // werden.
-        'AppSettingController' => 1,
+        // AppSettingController stand hier mit 1 für themeCss(), begründet mit einer
+        // unlesbaren Farbe aus den Einstellungen. Die Begründung trug nicht: Eine
+        // unbrauchbare Farbe wirft nichts, `PrimaryColor::normalize()` gibt dafür die
+        // Vorgabe zurück. Der Fang traf also allein den Fehlschlag beim Lesen der
+        // Einstellung - ein Betriebsfehler. Seit Review-Lauf 119 wird er protokolliert;
+        // der breite Fang bleibt, damit keine Seite ohne Stil ausgeliefert wird.
         // EventController stand hier mit 2 - create() und update() ließen einen
         // unlesbaren Anmeldeschluss stillschweigend auf den Terminbeginn
         // fallen. Seit Review-Lauf 105 (Antwort 2A) kommt er als Formularfehler

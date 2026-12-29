@@ -79,7 +79,10 @@ final class ControllerDataAccessTest extends TestCase
         'DashboardController' => 6,
         'DownloadController' => 1,
         'EvaluationController' => 3,
-        'EventController' => 10,
+        // 10 zu 8 im Review-Lauf 119: Die beiden handgeschriebenen Notiz-Abfragen des
+        // Termins lesen jetzt über CommentQuery - sie standen wortgleich nebeneinander,
+        // nur einmal für einen Termin und einmal für die Liste.
+        'EventController' => 8,
         'EventSeriesController' => 1,
         'EventTypeController' => 1,
         'FileBrowserController' => 4,

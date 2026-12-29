@@ -31,6 +31,7 @@ use App\Policies\SponsoringPolicy;
 use App\Policies\TaskPolicy;
 use App\Policies\VoiceGroupListPolicy;
 use App\Policies\UserEditPolicy;
+use App\Queries\CommentQuery;
 use App\Queries\EvaluationQuery;
 use App\Queries\ProjectQuery;
 use App\Queries\SongQuery;
@@ -123,6 +124,7 @@ trait BuildsControllers
                 new UserQuery(new NameFormatterService())
             ),
             'policy' => static fn (): EventPolicy => new EventPolicy($_SESSION ?? []),
+            'commentQuery' => static fn (): CommentQuery => new CommentQuery(),
         ]);
     }
 

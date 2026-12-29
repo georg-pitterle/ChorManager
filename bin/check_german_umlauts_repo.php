@@ -19,8 +19,15 @@ require __DIR__ . '/bootstrap_cli.php';
  * für Werte, die technisch ASCII bleiben müssen (E-Mail-Adressen, Passwörter,
  * Vergleiche gegen transliterierten Text).
  *
- * Geprüft wird, was `git ls-files` nennt, also nur Versioniertes - wie bei
- * `check_lf_repo.php`. Eine neue Datei fällt dem Netz deshalb erst auf, wenn sie
+ * Geprüft wird jede versionierte Datei, die `git ls-files` nennt; Binäres fällt am
+ * Null-Byte heraus - dieselbe Bauart wie `check_lf_repo.php`. Eine Liste erlaubter
+ * Dateiendungen stand hier bis Review-Lauf 119 davor und ließ jede Datei ohne Endung
+ * ungeprüft: `.ddev/commands/web/ensure-playwright` und `.githooks/pre-commit` sind
+ * Shell-Skripte mit deutschen Kommentaren, und im ersten standen Wortstämme aus der
+ * Liste, während die Prüfung "sauber" meldete. Was Text ist, entscheidet deshalb der
+ * Inhalt und nicht der Name.
+ *
+ * Nur Versioniertes heißt: Eine neue Datei fällt dem Netz erst auf, wenn sie
  * eingecheckt ist; beim ersten Lauf nach dieser Regel ging genau so eine frische
  * Migration durch. Vor dem Schreiben deckt der Hook sie ab, nach dem Einchecken dieses
  * Skript - dazwischen liegt die Lücke.
@@ -44,11 +51,6 @@ $exemptPaths = [
     // Beispiele. Neue Dateien unter docs/ werden weiterhin geprüft.
     'docs/superpowers/plans/2026-07-26-joomla-migration.md',
     'docs/superpowers/specs/2026-07-26-joomla-migration-design.md',
-];
-
-$allowedExtensions = [
-    'php', 'js', 'mjs', 'cjs', 'twig', 'css', 'md', 'json', 'yml', 'yaml',
-    'sh', 'sql', 'txt', 'html', 'xml', 'neon', 'dist', 'bat', 'cmd', 'ps1',
 ];
 
 if (!is_readable($patternFile)) {
@@ -96,11 +98,6 @@ $violationCount = 0;
 foreach ($output as $relativePath) {
     $normalizedPath = str_replace('\\', '/', trim((string) $relativePath));
     if ($normalizedPath === '' || in_array($normalizedPath, $exemptPaths, true)) {
-        continue;
-    }
-
-    $extension = strtolower((string) pathinfo($normalizedPath, PATHINFO_EXTENSION));
-    if (!in_array($extension, $allowedExtensions, true)) {
         continue;
     }
 

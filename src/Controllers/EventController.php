@@ -19,6 +19,7 @@ use App\Models\EventSeries;
 use App\Models\EventType;
 use App\Models\Project;
 use App\Models\User;
+use App\Queries\CommentQuery;
 use App\Queries\ProgramQuery;
 use App\Queries\ProjectQuery;
 use App\Services\Audience\AudienceDescriber;
@@ -88,6 +89,7 @@ class EventController
     private LoggerInterface $logger;
     private ProjectQuery $projectQuery;
     private ProgramQuery $programQuery;
+    private CommentQuery $commentQuery;
 
     private EventWriteService $eventWriter;
     private EventAudienceService $audienceService;
@@ -115,7 +117,8 @@ class EventController
         EventAudienceNotifier $notifier,
         EventPolicy $policy,
         ?EntityCleanupService $cleanup = null,
-        ?ProgramQuery $programQuery = null
+        ?ProgramQuery $programQuery = null,
+        ?CommentQuery $commentQuery = null
     ) {
         $this->view = $view;
         $this->nameFormatter = $nameFormatter;
@@ -129,6 +132,7 @@ class EventController
         $this->policy = $policy;
         $this->cleanup = $cleanup ?? new EntityCleanupService();
         $this->programQuery = $programQuery ?? new ProgramQuery();
+        $this->commentQuery = $commentQuery ?? new CommentQuery();
     }
 
     /**
@@ -1665,38 +1669,29 @@ class EventController
     }
 
     /**
+     * Die Notizen der ganzen Liste in einem Zug - dieselbe Quelle wie beim
+     * einzelnen Termin, siehe CommentQuery.
+     *
      * @param EloquentCollection<int, Event> $events
      */
     private function hydrateVisibleComments(EloquentCollection $events, int $userId): void
     {
-        $eventIds = $events->pluck('id')->map(static fn($id) => (int) $id)->all();
+        $eventIds = $events->pluck('id')->map(static fn($id) => (int) $id)->values()->all();
         if ($eventIds === []) {
             return;
         }
 
-        $comments = Comment::with('user')
-            ->where('entity_type', 'event')
-            ->whereIn('entity_id', $eventIds)
-            ->visibleTo($userId)
-            ->orderBy('created_at', 'desc')
-            ->get()
-            ->groupBy('entity_id');
+        $comments = $this->commentQuery->visibleForEntities('event', $eventIds, $userId);
 
         foreach ($events as $event) {
-            $event->setRelation('comments', $comments->get($event->id) ?? collect());
+            $event->setRelation('comments', $comments[(int) $event->id] ?? new EloquentCollection());
         }
     }
 
     /** @return Collection<int, Comment> */
     private function getVisibleEventComments(int $eventId, int $userId): Collection
     {
-        return Comment::with('user')
-            ->where('entity_type', 'event')
-            ->where('entity_id', $eventId)
-            ->visibleTo($userId)
-            ->orderBy('created_at', 'desc')
-            ->get()
-            ->values();
+        return $this->commentQuery->visibleForEntity('event', $eventId, $userId);
     }
 
     private function findEventNote(int $eventId, int $noteId): ?Comment

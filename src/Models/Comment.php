@@ -36,6 +36,25 @@ class Comment extends Model
     }
 
     /**
+     * Die neueste zuerst, `id` bricht den Gleichstand: `comments.created_at` steht
+     * auf Sekunden genau, und zwei Notizen aus derselben Sekunde sind keine
+     * Ausnahme. Ohne den zweiten Schlüssel wechselt ihre Reihenfolge zwischen zwei
+     * Aufrufen - MySQL gibt sie dann in Index-Reihenfolge heraus, also gerade
+     * andersherum als gewollt.
+     *
+     * Die Reihenfolge steht hier und nicht an den Aufrufern: `HasEntityComments`
+     * hatte den Zweitschlüssel, die handgeschriebenen Abfragen im EventController
+     * nicht (Review-Lauf 119). Beide lesen sie jetzt von hier.
+     *
+     * @param Builder<Comment> $query
+     * @return Builder<Comment>
+     */
+    public function scopeNewestFirst(Builder $query): Builder
+    {
+        return $query->orderBy('created_at', 'desc')->orderBy('id', 'desc');
+    }
+
+    /**
      * Sichtbare Notizen: alle öffentlichen und die eigenen privaten. Eine
      * private Notiz gehört nur der Person, die sie geschrieben hat - ohne
      * angemeldete Person ist deshalb nur der öffentliche Teil sichtbar.

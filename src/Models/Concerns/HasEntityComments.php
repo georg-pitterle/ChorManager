@@ -30,11 +30,11 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 trait HasEntityComments
 {
     /**
-     * Die neueste zuerst, `id` bricht den Gleichstand: `comments.created_at`
-     * steht auf Sekunden genau, und zwei Notizen in derselben Sekunde sind keine
-     * Ausnahme. Ohne den zweiten Schlüssel wechselt ihre Reihenfolge zwischen
-     * zwei Aufrufen. Alle Entitäten teilen sich mit `partials/comments.twig`
-     * dieselbe Darstellung und dürfen nicht unterschiedlich herum stehen.
+     * Die Reihenfolge kommt von `Comment::newestFirst()` - der einen Stelle, an
+     * der sie steht. Alle Entitäten teilen sich mit `partials/comments.twig`
+     * dieselbe Darstellung und dürfen nicht unterschiedlich herum stehen; die
+     * Terminseite liest ihre Notizen über `CommentQuery` und von dort dieselbe
+     * Reihenfolge.
      *
      * @return HasMany<Comment, $this>
      */
@@ -43,7 +43,6 @@ trait HasEntityComments
         return $this->hasMany(Comment::class, 'entity_id', 'id')
             ->where('entity_type', static::ENTITY_TYPE)
             ->where('is_private', false)
-            ->orderBy('created_at', 'desc')
-            ->orderBy('id', 'desc');
+            ->newestFirst();
     }
 }

@@ -288,14 +288,29 @@ class AppSettingController
         return $response->withHeader('Location', '/settings')->withStatus(302);
     }
 
+    /**
+     * Die Farbe des Stils, gelesen bei jedem Seitenaufruf.
+     *
+     * Der breite Fang bleibt: Diese Antwort hängt an jeder Seite, und ohne sie
+     * stünde die Oberfläche ohne Stil da. Er schweigt aber nicht mehr. Bis
+     * Review-Lauf 119 stand er in der Erlaubnisliste von
+     * `CaughtExceptionsAreLoggedTest` mit der Begründung, eine unlesbare Farbe
+     * falle hier auf die Vorgabe zurück - das tut sie, nur wirft
+     * `PrimaryColor::normalize()` dafür gar nichts: Ein unbrauchbarer Wert kommt
+     * als `PrimaryColor::DEFAULT` zurück. Zu fangen bleibt allein der Fehlschlag
+     * beim Lesen der Einstellung, und das ist ein Betriebsfehler, der ins
+     * Protokoll gehört.
+     */
     public function themeCss(Request $request, Response $response): Response
     {
-        $themeColor = PrimaryColor::DEFAULT;
-
         try {
             $themeColor = PrimaryColor::normalize(AppSetting::query()->find(AppSetting::KEY_PRIMARY_COLOR)?->setting_value);
         } catch (\Throwable $exception) {
             $themeColor = PrimaryColor::DEFAULT;
+            $this->logger->error('Reading the theme colour failed; falling back to the default.', [
+                'event' => 'app_setting.theme_css.read_failed',
+                'exception' => $exception,
+            ]);
         }
 
         $themeRgb = PrimaryColor::toRgb($themeColor);
