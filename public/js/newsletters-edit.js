@@ -5,10 +5,15 @@
  *
  * - Das Formular muss noch im Dokument stehen. Beim Schließen des Fensters leert die
  *   Übersicht ihren Inhalt; das Intervall läuft danach ins Leere weiter.
- * - Die Seite darf nicht verborgen sein. Verborgen heißt: Die Sperre ist abgegeben (siehe
- *   die Freigabe an visibilitychange unten). Ein vergessener Hintergrund-Tab holte sie
- *   sonst zehn Minuten später wieder zurück - `renewLock()` legt sie über `acquireLock()`
- *   neu an, es verlängert nicht bloß eine bestehende.
+ * - Die Seite darf nicht verborgen sein. Verborgen heißt hier: Die Sperre ist abgegeben
+ *   (siehe die Freigabe an visibilitychange unten). Ein vergessener Hintergrund-Tab holte
+ *   sie sonst zehn Minuten später wieder zurück - `renewLock()` legt sie über
+ *   `acquireLock()` neu an, es verlängert nicht bloß eine bestehende.
+ *
+ * Eine Schonfrist, die die Sperre über das Verbergen hinaus hielte, stand in Lauf 119 zur
+ * Entscheidung und ist gemessen gescheitert: Sie heißt zwangsläufig, dass eine Sperre die
+ * Seite überlebt, und dann bleibt als Freigabe nur der Abbau des Dokuments - der Weg, der
+ * unter Last verloren geht. Siehe den Kommentar an der Freigabe unten.
  */
 function shouldRenewLock(visibilityState, formStillInDocument) {
     return formStillInDocument && visibilityState !== "hidden";
@@ -41,16 +46,26 @@ function errorPreviewDocument(responseText) {
 /**
  * Meldung für einen Speichervorgang, der ohne neue Antwort des Servers endet. "unchanged": seit
  * dem letzten Sichern hat sich nichts geändert - meist hat das Speichern im Hintergrund den Stand
- * schon gesichert. "failed": Netzwerkfehler, Fehlerstatus oder keine lesbare Antwort. Ein Klick
- * bekommt immer eine Antwort, sonst wirkt der Knopf tot; das Speichern im Hintergrund bleibt still.
+ * schon gesichert. "failed": Netzwerkfehler, Fehlerstatus oder keine lesbare Antwort.
+ *
+ * Ein Klick bekommt immer eine Antwort, sonst wirkt der Knopf tot. Das Speichern im Hintergrund
+ * schweigt, solange es gelingt - alle 30 Sekunden ein Erfolgsstreifen wäre nur Lärm. Ein
+ * **Fehlschlag** meldet sich dagegen auch dort: Er blieb bis Review-Lauf 119 stumm, und genau
+ * das traf die Seite, sobald sie ihre Sperre abgegeben hatte. Wer nichts hört, hält seinen Text
+ * für gesichert.
  */
 function saveFeedback(outcome, isManual) {
-    if (!isManual) {
-        return null;
+    if (outcome === "failed") {
+        return {
+            type: "danger",
+            message: isManual
+                ? "Fehler beim Speichern"
+                : "Automatisches Speichern fehlgeschlagen – bitte auf „Entwurf speichern“ klicken.",
+        };
     }
 
-    if (outcome === "failed") {
-        return { type: "danger", message: "Fehler beim Speichern" };
+    if (!isManual) {
+        return null;
     }
 
     return { type: "success", message: "Newsletter gespeichert" };
@@ -102,6 +117,19 @@ function initNewsletterEdit() {
     }
 
     let lastSavedSnapshot = null;
+
+    /**
+     * Hat die Bearbeiten-SEITE ihre Sperre gerade abgegeben?
+     *
+     * Verborgen heißt abgegeben (siehe die Freigabe weiter unten). Das Speichern im
+     * Hintergrund fragt danach, weil `NewsletterController::update()` ohne Sperre mit 403
+     * abweist - es lief bis Lauf 119 dagegen an, und zwar stumm. Der Fenster-Weg gibt erst
+     * beim Schließen frei und ist deshalb nie betroffen.
+     */
+    function lockGivenUpWhileHidden() {
+        return !isModalView && document.visibilityState === "hidden";
+    }
+
     let saveInProgress = false;
     // Merkt sich die zuletzt angezeigte Warnung, damit ein automatischer
     // Hintergrund-Speicherlauf (alle 30 Sekunden) nicht bei jedem Durchlauf
@@ -110,14 +138,25 @@ function initNewsletterEdit() {
     // Token, erscheint der Hinweis erneut.
     let lastWarningSignature = null;
 
+    /**
+     * Nimmt den Meldungsstreifen weg.
+     *
+     * Eigene Funktion, weil showEditAlert() nur ersetzt und bei leerer Meldung gleich
+     * zurückkommt - ein Fehlerstreifen blieb danach stehen, auch wenn das nächste
+     * Speichern längst gelungen war.
+     */
+    function clearEditAlert() {
+        editForm.querySelectorAll('.newsletter-edit-alert').forEach(alertEl => {
+            alertEl.remove();
+        });
+    }
+
     function showEditAlert(type, message) {
         if (!message) {
             return;
         }
 
-        editForm.querySelectorAll('.newsletter-edit-alert').forEach(alertEl => {
-            alertEl.remove();
-        });
+        clearEditAlert();
 
         const wrapper = document.createElement('div');
         wrapper.className = `alert alert-${type} alert-dismissible fade show newsletter-edit-alert`;
@@ -340,6 +379,8 @@ function initNewsletterEdit() {
         }
 
         lastSavedSnapshot = currentSnapshot;
+        // Ein Fehlerstreifen von vorhin gehört weg, sobald wieder gesichert wurde.
+        clearEditAlert();
 
         const warnings = Array.isArray(data.warnings) ? data.warnings : [];
         const warningSignature = warnings.length > 0 ? warnings.join("|") : null;
@@ -626,7 +667,7 @@ function initNewsletterEdit() {
         // Die Bearbeiten-SEITE hat kein Fenster, das sich schließen lässt - sie endet mit dem
         // Verlassen der Seite. Verlassen heißt hier: `visibilitychange` auf "hidden". Das ist
         // der letzte Zeitpunkt, an dem das Dokument noch vollständig lebt und eine Anfrage
-        // normal hinausgeht; `pagehide` kommt erst beim Abbau, und genau dort ging die
+        // normal hinausgeht; `pagehide` kommt erst beim Abbau, und genau dort geht die
         // Freigabe unter Last verloren.
         //
         // "Verborgen" meint aber auch einen Tab-Wechsel. Wer zurückkommt, bekommt die Sperre
@@ -634,6 +675,13 @@ function initNewsletterEdit() {
         // setzt. Hat in der Zwischenzeit jemand anderes übernommen, antwortet er mit 409, und
         // der Abgleich weiter unten meldet es wie bisher. Das ist die gewollte Lesart: Wer
         // nicht hinsieht, bearbeitet nicht.
+        //
+        // Eine Schonfrist, die die Sperre über das Verbergen hinaus hielte, stand in Lauf 119
+        // zur Entscheidung und ist gemessen gescheitert: Sie hieße, dass eine Sperre die Seite
+        // überlebt, und dann bleibt als Freigabe beim Weggehen nur der Abbau des Dokuments -
+        // der Weg, der unter Last verloren geht. Vier von sechs vollen E2E-Läufen fielen
+        // darüber, der Bestand davor und danach nicht. Was vom Tab-Wechsel bleibt, fängt
+        // stattdessen das Speichern weiter unten ab.
         if (!isModalView) {
             document.addEventListener("visibilitychange", function () {
                 if (!document.body.contains(editForm)) {
@@ -669,12 +717,12 @@ function initNewsletterEdit() {
         }
 
         const renewIntervalId = setInterval(function () {
-            if (!document.body.contains(editForm)) {
+            const formStillInDocument = document.body.contains(editForm);
+            if (!formStillInDocument) {
                 clearInterval(renewIntervalId);
-                return;
             }
 
-            if (!shouldRenewLock(document.visibilityState, true)) {
+            if (!shouldRenewLock(document.visibilityState, formStillInDocument)) {
                 return;
             }
 
@@ -735,6 +783,15 @@ function initNewsletterEdit() {
     const saveIntervalId = setInterval(function () {
         if (!document.body.contains(editForm)) {
             clearInterval(saveIntervalId);
+            return;
+        }
+
+        // Ohne Sperre weist update() mit 403 ab, und bis Lauf 119 blieb das stumm: Der
+        // verborgene Tab schickte alle 30 Sekunden eine Anfrage, die abgewiesen wurde, ohne
+        // dass es jemand sah. Gewartet wird deshalb, bis die Seite wieder sichtbar ist - die
+        // Rückkehr holt die Sperre zurück, der nächste Durchlauf sichert. Misslingt es dann
+        // immer noch, sagt es der Streifen (siehe saveFeedback oben).
+        if (lockGivenUpWhileHidden()) {
             return;
         }
 

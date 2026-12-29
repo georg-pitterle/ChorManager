@@ -17,7 +17,19 @@ test('Newsletter speichern: misslungener Klick meldet einen Fehler', () => {
     assert.deepEqual(saveFeedback('failed', true), { type: 'danger', message: 'Fehler beim Speichern' });
 });
 
-test('Newsletter speichern: das Speichern im Hintergrund bleibt still, auch wenn es misslingt', () => {
+test('Newsletter speichern: das geglückte Speichern im Hintergrund bleibt still', () => {
+    // Alle 30 Sekunden ein Erfolgsstreifen wäre nur Lärm.
     assert.equal(saveFeedback('unchanged', false), null);
-    assert.equal(saveFeedback('failed', false), null);
+    assert.equal(saveFeedback('saved', false), null);
+});
+
+// Der Fehlschlag im Hintergrund blieb bis Review-Lauf 119 ebenfalls stumm. Genau das traf die
+// Bearbeiten-Seite, sobald sie ihre Sperre abgegeben hatte: update() wies mit 403 ab, es wurde
+// nichts mehr gesichert, und wer nichts hört, hält seinen Text für gesichert.
+
+test('Newsletter speichern: der Fehlschlag im Hintergrund meldet sich', () => {
+    const feedback = saveFeedback('failed', false);
+
+    assert.equal(feedback.type, 'danger');
+    assert.match(feedback.message, /Automatisches Speichern fehlgeschlagen/);
 });
