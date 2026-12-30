@@ -228,6 +228,80 @@ class RememberLoginServiceFeatureTest extends TestCase
         $user->delete();
     }
 
+    /**
+     * Die Schonfrist nach dem Tausch ist kurz und endet von selbst. Wer das alte Token darin
+     * noch einmal vorzeigt, schiebt ihr Ende nicht hinaus - sonst hielte ein gestohlenes
+     * Cookie sich durch regelmäßiges Vorzeigen selbst am Leben.
+     */
+    public function testReplacedTokenExpiresAfterTheGracePeriodAndReuseDoesNotExtendIt(): void
+    {
+        Bootstrap::setupTestDatabase();
+
+        $user = $this->createUser();
+        $service = new RememberLoginService();
+        $request = (new ServerRequestFactory())->createServerRequest('GET', '/login');
+        $cookieValue = $service->issueForUser((int) $user->id, $request);
+        [$selector] = explode(':', $cookieValue, 2);
+
+        $token = $service->validateCookieValue($cookieValue);
+        $this->assertNotNull($token);
+        $service->rotateToken($token, $request);
+
+        $deadline = strtotime((string) RememberLogin::where('selector', $selector)->value('expires_at'));
+        $this->assertGreaterThan(time(), $deadline);
+        $this->assertLessThanOrEqual(time() + 60, $deadline);
+
+        // Fünf Sekunden vor dem Ende der Frist noch einmal vorgezeigt.
+        $almostOver = date('Y-m-d H:i:s', time() + 5);
+        RememberLogin::where('selector', $selector)->update(['expires_at' => $almostOver]);
+        $reused = $service->validateCookieValue($cookieValue);
+        $this->assertNotNull($reused);
+        $service->rotateToken($reused, $request);
+        $this->assertSame(
+            $almostOver,
+            date('Y-m-d H:i:s', (int) strtotime(
+                (string) RememberLogin::where('selector', $selector)->value('expires_at')
+            ))
+        );
+
+        RememberLogin::where('selector', $selector)->update(['expires_at' => date('Y-m-d H:i:s', time() - 1)]);
+        $this->assertNull($service->validateCookieValue($cookieValue), 'Nach der Frist ist das alte Token wertlos.');
+
+        RememberLogin::where('user_id', $user->id)->delete();
+        $user->delete();
+    }
+
+    /**
+     * Abmelden beendet die ganze Anmeldekette, auch das eben ersetzte Token in seiner
+     * Schonfrist. Die Anmeldung eines anderen Geräts bleibt stehen.
+     */
+    public function testLogoutAlsoRevokesTheReplacedTokenButNotOtherDevices(): void
+    {
+        Bootstrap::setupTestDatabase();
+
+        $user = $this->createUser();
+        $service = new RememberLoginService();
+        $request = (new ServerRequestFactory())->createServerRequest('GET', '/login');
+        $otherDevice = $service->issueForUser(
+            (int) $user->id,
+            $request,
+            date('Y-m-d H:i:s', time() - 86400)
+        );
+        $replaced = $service->issueForUser((int) $user->id, $request);
+        $token = $service->validateCookieValue($replaced);
+        $this->assertNotNull($token);
+        $current = $service->rotateToken($token, $request);
+
+        $service->invalidateByCookieValue($current);
+
+        $this->assertNull($service->validateCookieValue($current));
+        $this->assertNull($service->validateCookieValue($replaced));
+        $this->assertNotNull($service->validateCookieValue($otherDevice));
+
+        RememberLogin::where('user_id', $user->id)->delete();
+        $user->delete();
+    }
+
     private function createUser(): User
     {
         return User::create([

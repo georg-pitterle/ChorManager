@@ -75,9 +75,10 @@ class RememberLoginRestoreService
         $this->sessionAuthService->setAuthenticatedUser($user);
         User::recordLogin((int) $user->id);
 
-        // Das Token gilt genau einmal: Wer es vorzeigt, bekommt ein neues, und
-        // das alte ist danach wertlos. Ein abgegriffenes Cookie taugt damit nur
-        // bis zum nächsten eigenen Besuch der bestohlenen Person.
+        // Wer das Token vorzeigt, bekommt ein neues, und das alte läuft nach einer
+        // kurzen Schonfrist aus (`RememberLoginService::rotateToken()`). Ein
+        // abgegriffenes Cookie taugt damit nur bis kurz nach dem nächsten eigenen
+        // Besuch der bestohlenen Person.
         $rotatedToken = $this->rememberLoginService->rotateToken($rememberToken, $request);
         $this->rememberLoginService->setRememberCookie($rotatedToken);
 
