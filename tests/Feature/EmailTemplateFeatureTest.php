@@ -9,7 +9,7 @@ use PHPUnit\Framework\TestCase;
 use Slim\Views\Twig;
 
 /**
- * Deckt das gemeinsame Mail-Layout ab: alle Systemmails teilen Huelle, Kopfbereich und Fuss.
+ * Deckt das gemeinsame Mail-Layout ab: alle Systemmails teilen Hülle, Kopfbereich und Fuß.
  * Unterschieden werden sie nur über das Eyebrow-Label und die Tönung der Hinweisbox.
  */
 class EmailTemplateFeatureTest extends TestCase
@@ -97,7 +97,7 @@ class EmailTemplateFeatureTest extends TestCase
     }
 
     /**
-     * Alle Mails nutzen dieselbe Huelle: dunkler Kopf wie die Topbar, Amber-Akzentlinie, Fuss.
+     * Alle Mails nutzen dieselbe Hülle: dunkler Kopf wie die Topbar, Amber-Akzentlinie, Fuß.
      */
     #[\PHPUnit\Framework\Attributes\DataProvider('mailTemplateProvider')]
     public function testEveryMailSharesTheCommonLayout(string $template, string $contextMethod): void
@@ -106,7 +106,7 @@ class EmailTemplateFeatureTest extends TestCase
 
         $this->assertStringContainsString(self::HEADER_COLOR, $html, 'Kopfbereich fehlt.');
         $this->assertStringContainsString(self::BRAND_COLOR, $html, 'Akzentfarbe fehlt.');
-        $this->assertStringContainsString('Automatisch versendet', $html, 'Fussbereich fehlt.');
+        $this->assertStringContainsString('Automatisch versendet', $html, 'Fußbereich fehlt.');
         $this->assertStringContainsString('max-width:600px', $html, 'Kartenbreite fehlt.');
     }
 

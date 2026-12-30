@@ -7,7 +7,7 @@ namespace App\Util;
 /**
  * Sortiert eine nach Namen geschlüsselte Liste in eine vorgegebene Reihenfolge.
  *
- * Die Reihenfolge kommt als Liste von Namen von aussen - üblicherweise aus der
+ * Die Reihenfolge kommt als Liste von Namen von außen - üblicherweise aus der
  * Datenbank, damit eine Gruppierung genauso sortiert ist wie jede andere
  * Auflistung derselben Daten. Namen, die in der Vorgabe fehlen, hängen
  * alphabetisch hinten an; ausgewiesene Sammelschlüssel ("ohne Stimmgruppe",

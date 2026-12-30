@@ -44,8 +44,7 @@ class AuthorizationCodeService
     /**
      * Stellt einen Code aus. Der zurückgegebene Klartext ist die einzige
      * Gelegenheit, ihn weiterzugeben.
-     */
-    /**
+     *
      * @param int|null $authenticatedAt Anmeldezeit der Sitzung als Unix-Zeit. Sie
      *     reist im Code mit, weil der Token-Endpunkt keine Sitzung sieht. `null`
      *     heißt "unbekannt" - dann trägt das Zeugnis später kein `auth_time`.

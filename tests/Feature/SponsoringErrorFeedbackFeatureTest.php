@@ -64,7 +64,7 @@ class SponsoringErrorFeedbackFeatureTest extends TestCase
      * ein Mitglied, das es nicht (mehr) gibt. Die Kennung geht als
      * `created_by_user_id` in die Zeile, der Fremdschlüssel weist sie ab.
      */
-    public function testFehlgeschlagenesAnlegenWirdProtokolliertUndMeldetSichVerstaendlich(): void
+    public function testFehlgeschlagenesAnlegenWirdProtokolliertUndMeldetSichVerstaendlich(): void // naming:ascii - Methodenname bleibt ASCII.
     {
         $sponsor = Sponsor::create(['name' => 'Protokoll-Test ' . bin2hex(random_bytes(4))]);
 

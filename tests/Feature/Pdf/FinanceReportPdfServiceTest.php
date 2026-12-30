@@ -69,7 +69,7 @@ final class FinanceReportPdfServiceTest extends TestCase
             $finances[] = (object) [
                 'invoice_date' => \Carbon\Carbon::parse('2025-10-01'),
                 'running_number' => $i,
-                'description' => "Buchung Nummer $i mit einer etwas laengeren Beschreibung",
+                'description' => "Buchung Nummer $i mit einer etwas längeren Beschreibung",
                 'payment_method' => $i % 2 === 0 ? 'bank_transfer' : 'cash',
                 'type' => $i % 3 === 0 ? 'expense' : 'income',
                 'amount' => 10.0 + $i,

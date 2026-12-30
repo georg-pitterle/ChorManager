@@ -28,7 +28,7 @@ class PasswordPolicyServiceFeatureTest extends TestCase
 
     /**
      * InputValidator hatte eine zweite, schwaechere Passwortregel (6 Zeichen) neben der echten
-     * Policy. Die Passwortlaenge darf nur an einer Stelle definiert sein.
+     * Policy. Die Passwortlänge darf nur an einer Stelle definiert sein.
      */
     public function testPasswordRulesLiveOnlyInThePolicyService(): void
     {

@@ -22,7 +22,7 @@ use Tests\Unit\Bootstrap;
  *  - can_manage_project_members und can_manage_tasks wirken projektübergreifend,
  *    ohne eigene Mitgliedschaft.
  *  - can_assign_own_voice_group_to_project bleibt auf die eigenen Projekte
- *    beschraenkt; dieses Recht ist bewusst eng gefasst.
+ *    beschränkt; dieses Recht ist bewusst eng gefasst.
  */
 class ProjectAccessWithoutMembershipFeatureTest extends TestCase
 {

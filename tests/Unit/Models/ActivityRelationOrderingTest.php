@@ -76,33 +76,27 @@ final class ActivityRelationOrderingTest extends TestCase
     }
 
     /**
-     * Legt die Einträge ohne eigenes `created_at` an - die Spalte bekommt ihren
-     * Standardwert und ist damit für alle drei dieselbe Sekunde.
+     * Alle Einträge tragen dieselbe Sekunde, damit die Reihenfolge am Gleichstand geprüft
+     * wird - derselbe Weg wie bei den Notizen (CommentRelationOrderingTest::addComments()).
+     *
+     * Der Zeitpunkt steht fest statt aus dem Standardwert der Spalte zu kommen: Mit dem
+     * Standardwert fiel der Test um, sobald das Anlegen über eine Sekundengrenze lief
+     * (gesehen in Review-Lauf 120). Die Nachprüfung, dass wirklich eine Sekunde
+     * herauskam, entfällt damit - der Gleichstand steht jetzt im Test selbst.
      */
     private function addActivities(): void
     {
         foreach (array_reverse(self::NEWEST_FIRST) as $description) {
-            Activity::create([
+            $activity = new Activity([
                 'entity_type' => Task::ENTITY_TYPE,
                 'entity_id' => $this->task->id,
                 'user_id' => $this->actor->id,
                 'action' => 'updated',
                 'description' => $description,
             ]);
+            $activity->setAttribute('created_at', '2026-05-01 12:00:00');
+            $activity->save();
         }
-
-        $distinctCreatedAt = Activity::query()
-            ->where('entity_type', Task::ENTITY_TYPE)
-            ->where('entity_id', $this->task->id)
-            ->distinct()
-            ->pluck('created_at')
-            ->all();
-
-        self::assertCount(
-            1,
-            $distinctCreatedAt,
-            'Die Einträge müssen dieselbe created_at tragen, sonst prüft der Test den Gleichstand nicht.'
-        );
     }
 
     public function testDerVerlaufDerAufgabeZeigtDenNeuestenEintragZuerst(): void

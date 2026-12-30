@@ -178,7 +178,7 @@ final class SchemaConstraintFeatureTest extends TestCase
      * song_resources.song_id. Der Test zieht die Regel für das ganze Schema
      * nach, damit die vierte Wiederholung auffällt, bevor sie eingespielt wird.
      *
-     * Eindeutige Indizes bleiben aussen vor: sie tragen eine Zusicherung, die
+     * Eindeutige Indizes bleiben außen vor: sie tragen eine Zusicherung, die
      * ein längerer Index gerade nicht mitliefert.
      */
     public function testNoIndexIsAProperPrefixOfAnother(): void

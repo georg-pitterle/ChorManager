@@ -16,13 +16,28 @@ require __DIR__ . '/bootstrap_cli.php';
  *
  * Die Wortstämme kommen aus derselben Datei wie beim Hook, damit nicht zwei Listen
  * auseinanderlaufen. Sie wird von Hand gepflegt und verträgt keinen Kommentar - jede
- * nichtleere Zeile ist ein Suchbegriff. Was dort nicht hineingehört, steht deshalb hier:
- * Ein Stamm muss auch gegen englische Bezeichner halten, denn gesucht wird ohne Rücksicht
- * auf Wortgrenzen und ohne Rücksicht auf Groß- und Kleinschreibung. "stoer" schied deshalb
- * aus (Review-Lauf 119): Es trifft jedes `...EscalatesToError` mitten im Namen. Lieber ein
- * Stamm weniger als ein Netz, das man abschaltet, weil es falschen Alarm schlägt. Eine Zeile mit dem Marker `naming:ascii` bleibt außen vor -
- * für Werte, die technisch ASCII bleiben müssen (E-Mail-Adressen, Passwörter,
- * Vergleiche gegen transliterierten Text).
+ * nichtleere Zeile ist ein Suchbegriff.
+ *
+ * Gesucht wird wörtlich (`preg_quote`), ohne Rücksicht auf Wortgrenzen und ohne
+ * Rücksicht auf Groß- und Kleinschreibung. Der Hook sucht mit `grep -niF` nach
+ * derselben Datei - ebenfalls wörtlich. Dass beide Seiten dieselbe Lesart haben, ist
+ * Absicht: Stünde dort ein regulärer Ausdruck und hier ein Suchbegriff, ließe ein
+ * Sonderzeichen in der Liste die beiden Netze still auseinanderlaufen.
+ *
+ * Was deshalb nicht in die Liste gehört, steht hier - ein Stamm muss auch gegen
+ * englische Bezeichner und gegen richtig geschriebenes Deutsch halten:
+ *
+ *  - "stoer" (Lauf 119): trifft jedes `...EscalatesToError` mitten im Namen.
+ *  - "reiss" (Lauf 120): trifft `...FailureIsStill...` und `...ThereIsSomething...`,
+ *    also jede Methode, deren Name "...e is s..." enthält.
+ *  - "aussen" (Lauf 120): "Aussendung" und "aussenden" sind richtig geschrieben, und
+ *    im Newsletter-Teil stehen sie zu Recht. Dafür führt die Liste die beiden
+ *    Wendungen, die wirklich vorkommen: "aussen vor" und "von aussen". naming:ascii - zitierte Stämme.
+ *
+ * Lieber ein Stamm weniger als ein Netz, das man abschaltet, weil es falschen Alarm
+ * schlägt. Eine Zeile mit dem Marker `naming:ascii` bleibt außen vor - für Werte, die
+ * technisch ASCII bleiben müssen (E-Mail-Adressen, Passwörter, Vergleiche gegen
+ * transliterierten Text).
  *
  * Geprüft wird jede versionierte Datei, die `git ls-files` nennt; Binäres fällt am
  * Null-Byte heraus - dieselbe Bauart wie `check_lf_repo.php`. Eine Liste erlaubter

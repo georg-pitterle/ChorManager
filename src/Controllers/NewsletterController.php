@@ -1229,7 +1229,7 @@ class NewsletterController
      * ServiceLayerReviewDecisionsFeatureTest.
      *
      * acquireLock() entscheidet wie überall sonst - eine gültige fremde Sperre
-     * lässt sich damit nicht an sich reissen.
+     * lässt sich damit nicht an sich reißen.
      */
     public function renewLock(Request $request, Response $response): Response
     {

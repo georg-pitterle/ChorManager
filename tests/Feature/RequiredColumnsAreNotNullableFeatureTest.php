@@ -33,7 +33,7 @@ use Tests\Unit\Bootstrap;
  *
  * Die vier Spalten der Mail-Strecke und des Finanzjournals kamen mit
  * 20261019130000 dazu. Sie stehen in über Jahre gewachsenen Tabellen und waren
- * deshalb zuerst aussen vor, bis geprüft war, ob dort Nullwerte liegen.
+ * deshalb zuerst außen vor, bis geprüft war, ob dort Nullwerte liegen.
  *
  * `polls.closes_at` kam mit Lauf 79 dazu, und zwar aus einem anderen Grund als
  * die übrigen: Dort hängt kein Index daran, sondern Code. `Poll::isClosed()`

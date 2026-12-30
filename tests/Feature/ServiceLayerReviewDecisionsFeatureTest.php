@@ -34,7 +34,7 @@ final class ServiceLayerReviewDecisionsFeatureTest extends TestCase
 {
     /**
      * Die Basisadresse liest EnvHelper aus $_ENV, $_SERVER und getenv() - in dieser
-     * Reihenfolge. Ein blosses unset() auf $_ENV lässt deshalb DDEV_PRIMARY_URL aus der
+     * Reihenfolge. Ein bloßes unset() auf $_ENV lässt deshalb DDEV_PRIMARY_URL aus der
      * Container-Umgebung durch, und die Prüfungen zur Basisadresse fanden dort eine
      * Adresse vor, wo keine stehen sollte. Grün blieben sie bisher nur, weil
      * AppUrlResolverFeatureTest die Werte vorher aus dem Prozess entfernt hatte - eine
@@ -112,7 +112,7 @@ final class ServiceLayerReviewDecisionsFeatureTest extends TestCase
 
     /**
      * `getLockInfo()` wurde nirgends aufgerufen - weder im Code noch in Vorlagen
-     * noch in Tests - und schrieb beim blossen Nachfragen. Es bleibt entfernt.
+     * noch in Tests - und schrieb beim bloßen Nachfragen. Es bleibt entfernt.
      *
      * `isLockedByOther()` stand aus demselben Grund auf dieser Liste. Es gibt die
      * Methode inzwischen wieder, weil Versand, Testmail und Löschen genau diese

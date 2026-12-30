@@ -3318,19 +3318,19 @@ a:hover {
     }
 }
 
-/* Formular als Flex-Huelle in einem Dialog.
+/* Formular als Flex-Hülle in einem Dialog.
 
-   Bootstrap verteilt Kopf, Koerper und Fussleiste über .modal-content
+   Bootstrap verteilt Kopf, Körper und Fußleiste über .modal-content
    (display: flex, flex-direction: column) und lässt nur den Körper scrollen.
    Umschließt ein <form> die drei, ist das Formular das einzige Flex-Kind: Die
    Höhenbeschränkung endet dort, der Körper wächst auf volle Inhaltshöhe und
-   schiebt die Fussleiste mitsamt den Knöpfen aus dem Bild - trotz
+   schiebt die Fußleiste mitsamt den Knöpfen aus dem Bild - trotz
    modal-dialog-scrollable scrollt dann nichts. Gemessen im Erstellen-Dialog für
-   Newsletter-Vorlagen: Koerper 1261 px in einem 711 px hohen Dialog, Fussleiste bei
+   Newsletter-Vorlagen: Körper 1261 px in einem 711 px hohen Dialog, Fußleiste bei
    y=1333 in einem 727 px hohen Fenster.
 
-   Die Huelle macht das Formular selbst zur Flex-Spalte und reicht die Beschraenkung
-   an den Koerper weiter. */
+   Die Hülle macht das Formular selbst zur Flex-Spalte und reicht die Beschränkung
+   an den Körper weiter. */
 .modal-form-shell {
     display: flex;
     flex-direction: column;

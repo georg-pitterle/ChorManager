@@ -322,7 +322,7 @@ final class ReviewAnswersRun23FeatureTest extends TestCase
 
     /**
      * Gegenprobe: Das Verlängern darf eine fremde, gültige Sperre nicht an sich
-     * reissen - sonst wäre der Endpunkt ein Weg, jeden Entwurf zu übernehmen.
+     * reißen - sonst wäre der Endpunkt ein Weg, jeden Entwurf zu übernehmen.
      */
     public function testRenewingDoesNotStealSomeoneElsesLock(): void
     {

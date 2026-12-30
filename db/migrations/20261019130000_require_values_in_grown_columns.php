@@ -8,7 +8,7 @@ use Phinx\Migration\AbstractMigration;
  * Die vier nullbaren Pflichtspalten der Mail-Strecke und des Finanzjournals.
  *
  * 20261019120000 hat zwölf Spalten auf `NOT NULL` gesetzt, die kein Schreibweg
- * je leer lässt. Diese vier blieben damals bewusst aussen vor: Sie stehen in
+ * je leer lässt. Diese vier blieben damals bewusst außen vor: Sie stehen in
  * Tabellen, die über Jahre gewachsen sind, und ob dort im Bestand Nullwerte
  * liegen, entscheidet nicht die Anwendung, sondern der Verlauf. Geprüft und
  * entschieden ist das jetzt - sie ziehen nach.

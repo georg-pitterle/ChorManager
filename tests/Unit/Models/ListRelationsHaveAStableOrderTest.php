@@ -189,7 +189,7 @@ final class ListRelationsHaveAStableOrderTest extends TestCase
      * Lauf zu Review-Lauf 111). Ein fester Zeitstempel für alle drei prüft
      * denselben zweiten Sortierschlüssel, nur ohne die Uhr.
      */
-    public function testDieVorgaengeEinesSponsorsStehenMitDemJuengstenZuerst(): void
+    public function testDieVorgaengeEinesSponsorsStehenMitDemJuengstenZuerst(): void // naming:ascii - Methodenname bleibt ASCII.
     {
         $sponsor = Sponsor::create([
             'type' => Sponsor::TYPE_ORGANIZATION,

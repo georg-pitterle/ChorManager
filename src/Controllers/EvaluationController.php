@@ -670,7 +670,7 @@ class EvaluationController
      *
      * Zähler und Bezugsgröße stammen weiterhin aus derselben Menge: Gezählt wird
      * ausschließlich über $eligibleUserIds, und der Nenner ist die Länge genau
-     * dieser Liste. Sie kommt jetzt von aussen, weil sie für alle Termine
+     * dieser Liste. Sie kommt jetzt von außen, weil sie für alle Termine
      * gemeinsam bestimmt wird - an der Invariante ändert das nichts, die Menge
      * ist dieselbe wie zuvor.
      *

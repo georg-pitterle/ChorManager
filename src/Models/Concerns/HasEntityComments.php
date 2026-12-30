@@ -17,7 +17,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * so fehlte die Sortierung bei Aufgabe und Projekt eine Zeit lang ganz, während
  * der Termin sie längst hatte.
  *
- * Private Notizen bleiben hier aussen vor: Die Beziehung kennt die angemeldete
+ * Private Notizen bleiben hier außen vor: Die Beziehung kennt die angemeldete
  * Person nicht und könnte eine fremde private Notiz nicht von der eigenen
  * unterscheiden. Ohne diese Grenze hinge es am jeweiligen Aufrufer, ob eine
  * fremde private Notiz in der Ausgabe landet - und `withCount('comments')` in

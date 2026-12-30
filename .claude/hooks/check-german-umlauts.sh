@@ -110,9 +110,12 @@ case "$target" in
     *"$SELF_NAME"*) exit 0 ;;
 esac
 
+# -F, nicht -E: Die Liste ist eine Liste von Suchbegriffen, und bin/check_german_umlauts_repo.php
+# sucht sie wörtlich (preg_quote). Mit -E wären es hier reguläre Ausdrücke - ein Sonderzeichen in
+# der Liste ließe die beiden Netze dann still auseinanderlaufen.
 hits=$(printf '%s\n' "$text" \
     | grep -v 'naming:ascii' \
-    | grep -niE -f "$PATTERN_FILE" \
+    | grep -niF -f "$PATTERN_FILE" \
     | head -10)
 
 [ -z "$hits" ] && exit 0

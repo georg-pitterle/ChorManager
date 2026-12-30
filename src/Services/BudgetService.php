@@ -125,7 +125,7 @@ class BudgetService
     }
 
     /**
-     * Betrag, den computeActual() wegen Stornierung aussen vor lässt.
+     * Betrag, den computeActual() wegen Stornierung außen vor lässt.
      *
      * Genau die Gegenprobe zu computeActual(): dieselbe Gruppe, dieselbe Art,
      * derselbe Zeitraum, aber nur die stornierten Buchungen und ihre

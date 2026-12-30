@@ -211,7 +211,7 @@ class NewsletterService
             } catch (Throwable $e) {
                 // Throwable statt Exception, wie in NotificationService: Ein
                 // Empfänger, an dem es scheitert, darf die übrigen nicht
-                // mitreissen - auch dann nicht, wenn der Fehler ein Error ist.
+                // mitreißen - auch dann nicht, wenn der Fehler ein Error ist.
                 $this->logger->error(
                     'Failed to enqueue newsletter recipient.',
                     [

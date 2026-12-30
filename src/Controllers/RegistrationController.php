@@ -212,7 +212,7 @@ class RegistrationController
         $voiceGroups = VoiceGroupOrder::sortNameKeyedMap($voiceGroups, ['Ohne Stimmgruppe']);
 
         // Fingerabdruck genau der Einträge, die dieses Formular schreiben darf.
-        // Der eigene Eintrag bleibt aussen vor: er hängt am eigenen Formular
+        // Der eigene Eintrag bleibt außen vor: er hängt am eigenen Formular
         // weiter oben und würde den Vertretungs-Hash sonst grundlos entwerten.
         $proxyUserIds = array_values(array_filter(
             $users->pluck('id')->map(static fn($id): int => (int) $id)->all(),

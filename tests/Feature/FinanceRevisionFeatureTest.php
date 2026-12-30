@@ -133,7 +133,7 @@ final class FinanceRevisionFeatureTest extends TestCase
     /**
      * Die Betragsnormalisierung lief über jedes protokollierte Feld. Eine
      * Beschreibung wie "1.100" ist rein numerisch und wurde dabei auf "1.1"
-     * gekuerzt - im Journal stand dann ein Text, den niemand eingegeben hat.
+     * gekürzt - im Journal stand dann ein Text, den niemand eingegeben hat.
      */
     public function testJournalKeepsNumericLookingTextExactlyAsEntered(): void
     {
