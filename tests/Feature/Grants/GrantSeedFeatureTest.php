@@ -165,10 +165,15 @@ final class GrantSeedFeatureTest extends TestCase
 
     public function testTheSeedReportCountsTheGrantData(): void
     {
-        foreach (
-            ['grant_items', 'grant_projects', 'grant_project_plan_items', 'finance_group_grant_items', 'finance_grant_items']
-            as $counter
-        ) {
+        $counters = [
+            'grant_items',
+            'grant_projects',
+            'grant_project_plan_items',
+            'finance_group_grant_items',
+            'finance_grant_items',
+        ];
+
+        foreach ($counters as $counter) {
             $this->assertStringContainsString("'" . $counter . "' => 0", $this->seed, $counter);
         }
     }

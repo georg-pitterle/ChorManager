@@ -70,10 +70,14 @@ class AudienceFilterMigrationFeatureTest extends TestCase
     public function testMappingCoversAllOldTargetTypes(): void
     {
         $content = $this->migration();
-        foreach (
-            ["'role' => 'role'", "'voice_group' => 'voice_group'", "'user' => 'user'", "'project_members' => 'project'"]
-            as $pair
-        ) {
+        $pairs = [
+            "'role' => 'role'",
+            "'voice_group' => 'voice_group'",
+            "'user' => 'user'",
+            "'project_members' => 'project'",
+        ];
+
+        foreach ($pairs as $pair) {
             $this->assertStringContainsString($pair, $content);
         }
     }

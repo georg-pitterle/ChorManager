@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Services;
 
 use App\Models\CalendarSubscriptionToken;
+use Illuminate\Database\Eloquent\Builder;
 
 /**
  * Verwaltet die persönlichen Kalender-Abos.
@@ -15,59 +16,23 @@ use App\Models\CalendarSubscriptionToken;
  * beim Erzeugen. Seit 20260901122000 gilt das ausnahmslos - die Altbestände sind
  * in ihren Hash überführt, die Klartext-Spalte ist weg. Eine einmal angezeigte
  * Adresse lässt sich deshalb nicht wieder hervorholen, nur neu erzeugen.
+ *
+ * Die Bauart des Tokens, das Hashen und das Erneuern stehen seit Review-Lauf 120
+ * in PersonalAccessTokenService - dieselbe Regel trug der Noten-Ordner bis dahin
+ * ein zweites Mal.
+ *
+ * @extends PersonalAccessTokenService<CalendarSubscriptionToken>
  */
-class CalendarSubscriptionService
+class CalendarSubscriptionService extends PersonalAccessTokenService
 {
-    /**
-     * Ein Token ist ein 32-Byte-Zufallswert in Hex-Schreibweise.
-     *
-     * `\z` statt `$`: `$` lässt in PCRE einen abschließenden Zeilenumbruch
-     * durchgehen, "<64 Hex-Zeichen>\n" wäre damit ein gültiger Token.
-     */
-    public const TOKEN_PATTERN = '/^[a-f0-9]{64}\z/';
-
-    /**
-     * Deterministischer Hash - der Feed muss die Zeile über einen Index finden.
-     * Kein Salt und keine Streckung: Der Token ist ein Zufallswert mit 256 Bit
-     * Entropie, kein Passwort, und damit nicht durchprobierbar.
-     */
-    public static function hashToken(string $token): string
-    {
-        return hash('sha256', $token);
-    }
-
-    /**
-     * Erzeugt ein neues Abo und verwirft ein vorhandenes.
-     *
-     * Der zurückgegebene Klartext ist die einzige Gelegenheit, die Adresse
-     * anzuzeigen - danach steht in der Datenbank nur noch der Hash.
-     */
-    public function rotateTokenForUser(int $userId): string
-    {
-        $token = bin2hex(random_bytes(32));
-
-        CalendarSubscriptionToken::where('user_id', $userId)->delete();
-
-        CalendarSubscriptionToken::create([
-            'user_id' => $userId,
-            'token_hash' => self::hashToken($token),
-            'created_at' => date('Y-m-d H:i:s'),
-        ]);
-
-        return $token;
-    }
-
-    public function hasTokenForUser(int $userId): bool
-    {
-        return CalendarSubscriptionToken::where('user_id', $userId)->exists();
-    }
-
     public function findByToken(string $token): ?CalendarSubscriptionToken
     {
-        if (preg_match(self::TOKEN_PATTERN, $token) !== 1) {
-            return null;
-        }
+        return $this->rowForToken($token);
+    }
 
-        return CalendarSubscriptionToken::where('token_hash', self::hashToken($token))->first();
+    /** @return Builder<CalendarSubscriptionToken> */
+    protected function query(): Builder
+    {
+        return CalendarSubscriptionToken::query();
     }
 }

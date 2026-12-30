@@ -79,7 +79,6 @@ final class EventSeriesScopeAndDeletionFeatureTest extends TestCase
                 'attendance_required' => true,
             ]);
         }
-
     }
 
     /** Der Serien-Controller mit derselben Vorlage wie der Termin-Controller. */

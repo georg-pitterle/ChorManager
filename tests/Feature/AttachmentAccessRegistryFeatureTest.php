@@ -267,7 +267,8 @@ final class AttachmentAccessRegistryFeatureTest extends TestCase
             $registry->mayAccess($this->attachment('sponsor', (int) $this->sponsor->id))
         );
         $this->assertFalse($registry->mayAccess(
-            $this->attachment('sponsorship', (int) $this->sponsorship->id)));
+            $this->attachment('sponsorship', (int) $this->sponsorship->id)
+        ));
     }
 
     /**
@@ -289,7 +290,8 @@ final class AttachmentAccessRegistryFeatureTest extends TestCase
             $registry->mayAccess($this->attachment('sponsor', (int) $this->sponsor->id))
         );
         $this->assertTrue($registry->mayAccess(
-            $this->attachment('sponsorship', (int) $this->sponsorship->id)));
+            $this->attachment('sponsorship', (int) $this->sponsorship->id)
+        ));
     }
 
     public function testSongLibraryManagerMayAccessWithoutProjectMembership(): void

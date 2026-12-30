@@ -388,7 +388,8 @@ class UserColumnExposureFeatureTest extends TestCase
         $stale = [];
 
         foreach (array_keys($this->listResults()) as $label) {
-            if (!str_starts_with($label, 'UserQuery::')
+            if (
+                !str_starts_with($label, 'UserQuery::')
                 && !str_starts_with($label, 'ProjectQuery::')
                 && !str_starts_with($label, 'SponsoringQuery::')
             ) {

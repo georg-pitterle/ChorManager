@@ -27,6 +27,7 @@ use Tests\Unit\Bootstrap;
 final class SourceReplacementRefreshesRelationFeatureTest extends TestCase
 {
     use AudienceFixtures;
+
     private User $first;
     private User $second;
 

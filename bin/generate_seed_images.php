@@ -1,7 +1,5 @@
 <?php
 
-declare(strict_types=1);
-
 /**
  * Erzeugt die Bilder, die der Dev-Seed als Anhänge einspielt.
  *
@@ -15,6 +13,8 @@ declare(strict_types=1);
  * Auszuführen ist es nur, wenn die Motive geändert werden sollen. Danach die
  * erzeugten Dateien mit committen.
  */
+
+declare(strict_types=1);
 
 $targetDirectory = dirname(__DIR__) . '/assets/seed';
 

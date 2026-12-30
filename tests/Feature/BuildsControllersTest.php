@@ -53,14 +53,3 @@ final class BuildsControllersTest extends TestCase
         self::assertSame($logger, (new ReflectionProperty($controller, 'logger'))->getValue($controller));
     }
 }
-
-/**
- * Eine Klasse mit genau dem, was der Baustein prüfbar machen soll: ein
- * Mitarbeiter, der fehlen darf.
- */
-final class OptionalCollaboratorFixture
-{
-    public function __construct(public readonly ?NullLogger $collaborator = null)
-    {
-    }
-}

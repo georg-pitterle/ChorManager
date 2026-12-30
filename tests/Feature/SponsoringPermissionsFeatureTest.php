@@ -1170,5 +1170,4 @@ class SponsoringPermissionsFeatureTest extends TestCase
 
         return $twig;
     }
-
 }

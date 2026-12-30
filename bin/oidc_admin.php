@@ -14,7 +14,9 @@
  *   ddev php bin/oidc_admin.php key:list
  *   ddev php bin/oidc_admin.php key:prune [--grace-days=30]
  *
- *   ddev php bin/oidc_admin.php client:create "Nextcloud" --redirect-uri="https://cloud.example.org/apps/user_oidc/code" [--post-logout-uri=...] [--untrusted]
+ *   ddev php bin/oidc_admin.php client:create "Nextcloud"
+ *       --redirect-uri="https://cloud.example.org/apps/user_oidc/code"
+ *       [--post-logout-uri=...] [--untrusted]
  *   ddev php bin/oidc_admin.php client:list
  *   ddev php bin/oidc_admin.php client:delete <client_id>
  *

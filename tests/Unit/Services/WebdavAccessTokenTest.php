@@ -6,6 +6,8 @@ namespace Tests\Unit\Services;
 
 use App\Middleware\CsrfMiddleware;
 use App\Services\WebdavAccessService;
+use Monolog\Handler\TestHandler;
+use Monolog\Logger;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Psr\Http\Message\ResponseInterface;
@@ -66,6 +68,32 @@ final class WebdavAccessTokenTest extends TestCase
     public function testOnlyWellFormedTokensAreAccepted(string $candidate): void
     {
         $this->assertSame(0, preg_match(WebdavAccessService::TOKEN_PATTERN, $candidate));
+    }
+
+    /**
+     * Ein Token, das schon von der Form her keines ist, wird wie ein unbekanntes
+     * protokolliert - und nicht stillschweigend abgewiesen.
+     *
+     * Der häufigste Fall dahinter ist, dass jemand im Klienten sein Kontopasswort
+     * statt des Tokens eingetragen hat. Ohne die Zeile steht im Protokoll nichts,
+     * und die Person meldet nur "das Tablet kommt nicht mehr dran". Die Datenbank
+     * wird dafür nicht gefragt: Die Form entscheidet vorher.
+     */
+    #[DataProvider('rejectedTokenProvider')]
+    public function testAMalformedTokenIsLoggedLikeAnUnknownOne(string $candidate): void
+    {
+        $handler = new TestHandler();
+        $service = new WebdavAccessService(new Logger('test', [$handler]));
+
+        $this->assertNull($service->authenticate('wer@example.test', $candidate)); // naming:ascii - E-Mail bleibt ASCII.
+        $this->assertSame(
+            ['webdav.auth_failed'],
+            array_column(array_column($handler->getRecords(), 'context'), 'event')
+        );
+        $this->assertSame(
+            ['unknown_token'],
+            array_column(array_column($handler->getRecords(), 'context'), 'reason')
+        );
     }
 
     /**

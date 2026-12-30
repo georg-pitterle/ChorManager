@@ -9,6 +9,16 @@
             <property name="lineLimit" value="130"/>
             <property name="absoluteLineLimit" value="0"/>
         </properties>
+        <!--
+            Tests sind von der Zeilenlänge ausgenommen. Ihre langen Zeilen sind fast
+            alle deutsche Zusicherungstexte ("... muss ..., sonst ..."), und die
+            tragen die Begründung, die einen roten Lauf lesbar macht. Beim Aufnehmen
+            von tests/ in Lauf 120 standen dort 191 solche Zeilen in 63 Dateien: Sie
+            umzubrechen hieße, 63 Dateien anzufassen, ohne dass ein Test dadurch
+            besser bewacht. Alles andere aus PSR-12 gilt für Tests wie für den
+            übrigen Code.
+        -->
+        <exclude-pattern>tests/*</exclude-pattern>
     </rule>
 
     <!--
@@ -20,10 +30,24 @@
         <exclude-pattern>db/migrations/*</exclude-pattern>
     </rule>
 
+    <!--
+        PSR-1 will Dateien, die entweder etwas erklären oder etwas tun, nie beides.
+        Ein Kommandozeilen-Skript tut per Definition etwas, und die Wächter über die
+        Migrationen müssen die zu prüfende Migration laden - sie steht im globalen
+        Namensraum und kommt nicht über den Autoloader. Beides ist kein Versehen,
+        das die Regel treffen soll.
+    -->
+    <rule ref="PSR1.Files.SideEffects">
+        <exclude-pattern>bin/*</exclude-pattern>
+        <exclude-pattern>tests/*</exclude-pattern>
+    </rule>
+
     <!-- Directories to check -->
     <file>src/</file>
     <file>db/</file>
     <file>tools/</file>
+    <file>bin/</file>
+    <file>tests/</file>
     <file>public/index.php</file>
 
     <!-- Exclude vendor directory -->

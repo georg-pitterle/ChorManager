@@ -16,7 +16,8 @@ $container = CliBootstrap::container();
 /** @var Capsule $capsule */
 $capsule = $container->get(Capsule::class);
 $row = $capsule->getConnection()->selectOne(
-    'SELECT @@session.time_zone AS tz, NOW() AS now_local, UTC_TIMESTAMP() AS now_utc, TIMESTAMPDIFF(MINUTE, UTC_TIMESTAMP(), NOW()) AS offset_minutes'
+    'SELECT @@session.time_zone AS tz, NOW() AS now_local, UTC_TIMESTAMP() AS now_utc,'
+    . ' TIMESTAMPDIFF(MINUTE, UTC_TIMESTAMP(), NOW()) AS offset_minutes'
 );
 
 $logger->info(

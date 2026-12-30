@@ -168,7 +168,7 @@ final class DevSeedAttachmentFixturesTest extends TestCase
                     $colours[imagecolorat($image, $x, $y)] = true;
                 }
             }
-        
+
             $this->assertGreaterThanOrEqual(
                 4,
                 count($colours),

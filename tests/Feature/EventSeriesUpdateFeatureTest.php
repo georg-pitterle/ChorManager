@@ -328,8 +328,7 @@ final class EventSeriesUpdateFeatureTest extends TestCase
     /** Hält fest, womit der Controller den Versand beauftragt, ohne etwas zu versenden. */
     private function recordingNotifier(): EventAudienceNotifier
     {
-        return new class (new EventAudienceService(), new UserQuery(new NameFormatterService())) extends
-            EventAudienceNotifier {
+        return new class (new EventAudienceService(), new UserQuery(new NameFormatterService())) extends EventAudienceNotifier {
             /** @var list<array{subject: string, context: array<string, mixed>}> */
             public array $calls = [];
 

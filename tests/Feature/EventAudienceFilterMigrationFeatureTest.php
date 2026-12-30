@@ -25,10 +25,14 @@ class EventAudienceFilterMigrationFeatureTest extends TestCase
 
     public function testMappingCoversAllOldSourceTypes(): void
     {
-        foreach (
-            ["'role' => 'role'", "'voice_group' => 'voice_group'", "'user' => 'user'", "'project_members' => 'project'"]
-            as $pair
-        ) {
+        $pairs = [
+            "'role' => 'role'",
+            "'voice_group' => 'voice_group'",
+            "'user' => 'user'",
+            "'project_members' => 'project'",
+        ];
+
+        foreach ($pairs as $pair) {
             $this->assertStringContainsString($pair, $this->migration());
         }
     }

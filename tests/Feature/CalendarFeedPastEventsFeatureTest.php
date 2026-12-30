@@ -27,6 +27,7 @@ use Tests\Unit\Bootstrap;
 final class CalendarFeedPastEventsFeatureTest extends TestCase
 {
     use AudienceFixtures;
+
     private const BASE_URL = 'https://chor.example';
 
     private CalendarFeedService $service;

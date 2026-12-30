@@ -77,7 +77,6 @@ final class RoleLevelWithoutImplicitPermissionsFeatureTest extends TestCase
         $this->assertFalse($_SESSION['can_manage_project_members']);
         $this->assertFalse($_SESSION['can_manage_tasks']);
         $this->assertFalse($_SESSION['can_manage_attendance_all']);
-
     }
 
     public function testHighLevelDoesNotWidenAttendanceScope(): void

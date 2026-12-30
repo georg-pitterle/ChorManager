@@ -515,8 +515,7 @@ final class MailDeliveryLifecycleFeatureTest extends TestCase
                 string $htmlBody,
                 array $attachments = [],
                 array $logContext = []
-            ): array
-            {
+            ): array {
                 $current = MailQueue::query()->where('recipient_email', $to)->latest('id')->first();
                 if ($current instanceof MailQueue) {
                     $this->observedStatus = (string) $current->status;
@@ -613,7 +612,7 @@ final class MailDeliveryLifecycleFeatureTest extends TestCase
      */
     private function createStubMailer(array $result): Mailer
     {
-        return new class($result) extends Mailer {
+        return new class ($result) extends Mailer {
             /** @var array{success: bool, skipped: bool, provider_name: string, provider_message_id: ?string} */
             private array $result;
 
@@ -631,8 +630,7 @@ final class MailDeliveryLifecycleFeatureTest extends TestCase
                 string $htmlBody,
                 array $attachments = [],
                 array $logContext = []
-            ): array
-            {
+            ): array {
                 return $this->result;
             }
 

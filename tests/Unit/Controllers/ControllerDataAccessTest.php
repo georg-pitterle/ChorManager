@@ -253,8 +253,10 @@ final class ControllerDataAccessTest extends TestCase
             }
             $method = $token[1];
             $head = self::chainHead($tokens, $i - 1);
-            if (!isset($models[$head]) || in_array($method, self::SINGLE_RECORD, true)
-                || in_array($method, self::WRITE_METHODS, true)) {
+            if (
+                !isset($models[$head]) || in_array($method, self::SINGLE_RECORD, true)
+                || in_array($method, self::WRITE_METHODS, true)
+            ) {
                 continue;
             }
             if ($method === 'with' && self::followedByFind($tokens, $i + 1)) {
@@ -299,8 +301,10 @@ final class ControllerDataAccessTest extends TestCase
     {
         $models = [];
         foreach ($tokens as $i => $token) {
-            if (is_array($token) && $token[0] === T_NAME_QUALIFIED && str_starts_with($token[1], 'App\\Models\\')
-                && is_array($tokens[$i - 1] ?? null) && $tokens[$i - 1][0] === T_USE) {
+            if (
+                is_array($token) && $token[0] === T_NAME_QUALIFIED && str_starts_with($token[1], 'App\\Models\\')
+                && is_array($tokens[$i - 1] ?? null) && $tokens[$i - 1][0] === T_USE
+            ) {
                 $models[substr($token[1], (int) strrpos($token[1], '\\') + 1)] = true;
             }
         }
@@ -379,11 +383,13 @@ final class ControllerDataAccessTest extends TestCase
             }
             if (is_array($token) && $token[0] === T_STRING) {
                 $previous = $tokens[$i - 1] ?? null;
-                if (is_array($previous) && in_array(
-                    $previous[0],
-                    [T_OBJECT_OPERATOR, T_NULLSAFE_OBJECT_OPERATOR, T_DOUBLE_COLON],
-                    true
-                )) {
+                if (
+                    is_array($previous) && in_array(
+                        $previous[0],
+                        [T_OBJECT_OPERATOR, T_NULLSAFE_OBJECT_OPERATOR, T_DOUBLE_COLON],
+                        true
+                    )
+                ) {
                     $i -= 2;
                     continue;
                 }

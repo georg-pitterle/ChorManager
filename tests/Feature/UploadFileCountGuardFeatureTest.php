@@ -129,7 +129,7 @@ class UploadFileCountGuardFeatureTest extends TestCase
 
         try {
             UploadFileCountGuard::record(self::STARTUP_WARNING);
-        $middleware = new UploadFileCountMiddleware(new Logger('test'));
+            $middleware = new UploadFileCountMiddleware(new Logger('test'));
             $request = $this->makeRequest('POST', 'https://chor.example/tasks/3/attachments');
 
             $result = $middleware->process($request, $this->recordingHandler());

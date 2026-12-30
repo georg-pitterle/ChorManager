@@ -305,5 +305,4 @@ final class SponsorshipPaymentConfirmationFeatureTest extends TestCase
 
         return $twig;
     }
-
 }

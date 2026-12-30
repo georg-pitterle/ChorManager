@@ -25,6 +25,7 @@ use Tests\Unit\Bootstrap;
 final class CalendarFeedIcsEscapingFeatureTest extends TestCase
 {
     use AudienceFixtures;
+
     private const BASE_URL = 'https://chor.example';
 
     private CalendarFeedService $service;

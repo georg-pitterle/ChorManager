@@ -406,7 +406,7 @@ class FileBackupFeatureTest extends TestCase
         $this->assertSame($known, $property->getValue($service));
     }
 
-    private const IMPORT_ID ='backup_manual_20260101T000000Z_0badc0de';
+    private const IMPORT_ID = 'backup_manual_20260101T000000Z_0badc0de';
 
     private static function poolPath(string $seed): string
     {

@@ -97,8 +97,7 @@ final class ReviewAnswersRun23FeatureTest extends TestCase
                 string $htmlBody,
                 array $attachments = [],
                 array $logContext = []
-            ): array
-            {
+            ): array {
                 return $this->result + ['provider_name' => 'smtp', 'provider_message_id' => 'id-1'];
             }
         };

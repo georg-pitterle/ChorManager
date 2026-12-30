@@ -297,7 +297,7 @@ class SecurityHeadersMiddlewareFeatureTest extends TestCase
         $middleware = new SecurityHeadersMiddleware();
         $request = (new ServerRequestFactory())->createServerRequest('GET', 'http://localhost/dashboard');
 
-        $response = $middleware->process($request, new class() implements RequestHandlerInterface {
+        $response = $middleware->process($request, new class () implements RequestHandlerInterface {
             public function handle(Request $request): ResponseInterface
             {
                 return new Response();
@@ -329,7 +329,7 @@ class SecurityHeadersMiddlewareFeatureTest extends TestCase
             'http://localhost/newsletters/7/preview-frame'
         );
 
-        $response = $middleware->process($request, new class() implements RequestHandlerInterface {
+        $response = $middleware->process($request, new class () implements RequestHandlerInterface {
             public function handle(Request $request): ResponseInterface
             {
                 return new Response();
@@ -355,7 +355,7 @@ class SecurityHeadersMiddlewareFeatureTest extends TestCase
             'http://localhost/newsletters/7/preview'
         );
 
-        $response = $middleware->process($request, new class() implements RequestHandlerInterface {
+        $response = $middleware->process($request, new class () implements RequestHandlerInterface {
             public function handle(Request $request): ResponseInterface
             {
                 return new Response();
@@ -374,7 +374,7 @@ class SecurityHeadersMiddlewareFeatureTest extends TestCase
         $middleware = new SecurityHeadersMiddleware();
         $request = (new ServerRequestFactory())->createServerRequest('GET', 'http://localhost/users');
 
-        $response = $middleware->process($request, new class() implements RequestHandlerInterface {
+        $response = $middleware->process($request, new class () implements RequestHandlerInterface {
             public function handle(Request $request): ResponseInterface
             {
                 return new Response();
@@ -390,7 +390,7 @@ class SecurityHeadersMiddlewareFeatureTest extends TestCase
         $middleware = new SecurityHeadersMiddleware();
         $request = (new ServerRequestFactory())->createServerRequest('GET', 'http://localhost/help/attachment.png');
 
-        $response = $middleware->process($request, new class() implements RequestHandlerInterface {
+        $response = $middleware->process($request, new class () implements RequestHandlerInterface {
             public function handle(Request $request): ResponseInterface
             {
                 return (new Response())->withHeader('Cache-Control', 'public, max-age=86400');

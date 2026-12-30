@@ -106,13 +106,13 @@ final class TestRunLockTest extends TestCase
 
         gc_collect_cycles();
 
-        try {
-            $this->expectException(RuntimeException::class);
+    try {
+        $this->expectException(RuntimeException::class);
 
-            TestRunLock::acquire($this->connect(), 'db_test_lockprobe');
-        } finally {
-            TestRunLock::releaseProcessLock('db_test_lockprobe');
-        }
+        TestRunLock::acquire($this->connect(), 'db_test_lockprobe');
+    } finally {
+        TestRunLock::releaseProcessLock('db_test_lockprobe');
+    }
     }
 
     public function testDifferentDatabasesGetDifferentLockNames(): void

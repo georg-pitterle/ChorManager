@@ -171,5 +171,4 @@ final class SponsoringContactOverviewFeatureTest extends TestCase
 
         return $twig;
     }
-
 }
