@@ -78,8 +78,26 @@ final class RememberLoginRestoreServiceFeatureTest extends TestCase
 
         $this->assertTrue($restored);
         $this->assertSame((int) $this->user->id, $_SESSION['user_id'] ?? null);
-        $this->assertNull(RememberLogin::where('selector', $originalSelector)->first());
-        $this->assertSame(1, RememberLogin::where('user_id', $this->user->id)->count());
+        $this->assertSame(
+            1,
+            RememberLogin::where('user_id', $this->user->id)->where('selector', '!=', $originalSelector)->count(),
+            'Die Einlösung stellt genau ein neues Token aus.'
+        );
+    }
+
+    /**
+     * Bricht der Browser die Anfrage ab, in der das Token getauscht wurde, kommt das neue
+     * Cookie nie an. Er zeigt dann das alte noch einmal vor und muss angemeldet bleiben.
+     */
+    public function testLostResponseDoesNotCostTheRememberedLogin(): void
+    {
+        $this->issueCookie();
+        $this->assertTrue($this->service()->restoreFromCookie($this->request()));
+
+        $_SESSION = [];
+
+        $this->assertTrue($this->service()->restoreFromCookie($this->request()));
+        $this->assertSame((int) $this->user->id, $_SESSION['user_id'] ?? null);
     }
 
     public function testMissingCookieDoesNothing(): void

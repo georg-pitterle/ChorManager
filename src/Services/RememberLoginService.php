@@ -16,6 +16,12 @@ class RememberLoginService
 {
     public const COOKIE_NAME = 'remember_login';
 
+    /**
+     * So lange gilt ein ersetztes Token noch weiter. Bricht der Browser die Anfrage ab, in
+     * der getauscht wurde, kommt das neue Cookie nie an, und er zeigt das alte noch einmal vor.
+     */
+    private const ROTATION_GRACE_SECONDS = 60;
+
     private int $rememberDays;
     private int $maxDays;
     private LoggerInterface $logger;
@@ -137,11 +143,20 @@ class RememberLoginService
      * Der Beginn der Kette wandert mit. Ohne diese Übernahme begänne sie bei
      * jeder Drehung neu, und die Obergrenze wäre wirkungslos - genau der
      * Zustand, den sie ersetzt.
+     *
+     * Das alte Token läuft nach der Schonfrist aus, statt sofort zu verschwinden. Eine
+     * kürzere Restlaufzeit bleibt stehen: Wer es in der Frist erneut vorzeigt, verlängert
+     * sie nicht.
      */
     public function rotateToken(RememberLogin $token, Request $request): string
     {
         $chainStartedAt = self::chainStartOf($token);
-        $token->delete();
+
+        $graceEnd = Carbon::now()->addSeconds(self::ROTATION_GRACE_SECONDS);
+        if ($graceEnd->lessThan($token->expires_at)) {
+            $token->expires_at = $graceEnd;
+            $token->save();
+        }
 
         return $this->issueForUser((int) $token->user_id, $request, $chainStartedAt);
     }
@@ -181,6 +196,13 @@ class RememberLoginService
         return (string) $value;
     }
 
+    /**
+     * Beendet die Anmeldekette, zu der das Cookie gehört.
+     *
+     * Gelöscht wird nicht nur das vorgezeigte Token: Das zuletzt ersetzte gilt in seiner
+     * Schonfrist noch und würde die Abmeldung sonst überleben. Zusammen gehören Token
+     * desselben Kontos mit demselben Kettenbeginn.
+     */
     public function invalidateByCookieValue(string $cookieValue): void
     {
         [$selector] = $this->splitCookieValue($cookieValue);
@@ -188,7 +210,15 @@ class RememberLoginService
             return;
         }
 
-        RememberLogin::where('selector', $selector)->delete();
+        /** @var RememberLogin|null $token */
+        $token = RememberLogin::where('selector', $selector)->first();
+        if (!$token) {
+            return;
+        }
+
+        RememberLogin::where('user_id', $token->user_id)
+            ->where('chain_started_at', self::chainStartOf($token))
+            ->delete();
     }
 
     /**
