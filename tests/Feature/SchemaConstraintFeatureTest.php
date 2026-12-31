@@ -158,6 +158,43 @@ final class SchemaConstraintFeatureTest extends TestCase
         );
     }
 
+    /**
+     * Je Person genau ein Kalender-Abo und ein Noten-Ordner-Token.
+     *
+     * Beide Dienste legen beim Erneuern die alte Zeile weg und eine neue an, und
+     * genau eine Zeile je Person ist die Zusage, auf der sie beruhen: Ein
+     * erneuertes Token sperrt jedes Gerät aus, auf dem noch das alte steht - das
+     * ist der Weg, ein verlorenes Tablet loszuwerden. Gehalten hat diese Zusage
+     * bis hierher allein der Code (`PersonalAccessTokenService`); zwei
+     * gleichzeitige Erneuerungen konnten zwei Zeilen hinterlassen, und dann gelten
+     * zwei Token parallel.
+     *
+     * Aufgefallen in Review-Lauf 120, entschieden in der Nacharbeit zu Lauf 121
+     * (Antwort 3a). Die Spalte trug vorher nur einen gewöhnlichen Index, der allein
+     * den Fremdschlüssel bedient hat.
+     *
+     * @param string $table
+     */
+    #[\PHPUnit\Framework\Attributes\DataProvider('personalAccessTokenTableProvider')]
+    public function testPersonalAccessTokensAreUniquePerUser(string $table): void
+    {
+        $this->assertTrue(
+            $this->hasUniqueIndex($table, ['user_id']),
+            $table . '.user_id braucht einen eindeutigen Index: je Person gibt es genau eine Zeile.'
+        );
+    }
+
+    /**
+     * @return array<string, array{string}>
+     */
+    public static function personalAccessTokenTableProvider(): array
+    {
+        return [
+            'Kalender-Abo' => ['calendar_subscription_tokens'],
+            'Noten-Ordner' => ['webdav_access_tokens'],
+        ];
+    }
+
     public function testFinancesArePayableByDateWithoutFullScan(): void
     {
         $this->assertTrue(

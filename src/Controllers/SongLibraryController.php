@@ -85,14 +85,13 @@ class SongLibraryController
     {
         $songId = (int) ($args['id'] ?? 0);
         $song = Song::with([
-            'attachments' => function ($query) {
-                $query->byFileName();
-            },
             // Ohne eigenen Verschluss: Filter und Sortierung stehen in der
-            // jeweiligen Relation - Song::categories(), Song::linkResources()
-            // und SheetArchive::lineItems(). Vorher sortierte diese Seite die
-            // Kategorien und die Archivpositionen selbst, und die Übersicht in
+            // jeweiligen Relation - Concerns\HasEntityAttachments,
+            // Song::categories(), Song::linkResources() und
+            // SheetArchive::lineItems(). Vorher sortierte diese Seite die Anhänge,
+            // die Kategorien und die Archivpositionen selbst, und die Übersicht in
             // index() bekam dieselben Zeilen ungeordnet.
+            'attachments',
             'categories',
             'linkResources',
             'projectAssignments.project',

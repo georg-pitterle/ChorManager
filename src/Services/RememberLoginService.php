@@ -202,6 +202,14 @@ class RememberLoginService
      * Gelöscht wird nicht nur das vorgezeigte Token: Das zuletzt ersetzte gilt in seiner
      * Schonfrist noch und würde die Abmeldung sonst überleben. Zusammen gehören Token
      * desselben Kontos mit demselben Kettenbeginn.
+     *
+     * Andere Geräte bleiben angemeldet - mit einer Ausnahme, die bewusst stehen bleibt:
+     * Melden sich zwei Geräte desselben Kontos in derselben Sekunde an, tragen ihre
+     * Ketten denselben Beginn, und das Abmelden auf dem einen trifft auch das andere.
+     * Dort ist dann einmal ein neues Anmelden nötig. Die Kette eindeutig zu machen
+     * bräuchte eine eigene Spalte und damit eine Migration; dagegen stehen ein Fenster
+     * von einer Sekunde und ein Schaden, der sich auf genau diesen Handgriff
+     * beschränkt (Antwort 2a auf Review-Lauf 121).
      */
     public function invalidateByCookieValue(string $cookieValue): void
     {

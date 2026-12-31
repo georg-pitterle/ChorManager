@@ -26,7 +26,6 @@ use App\Models\Attendance;
 use App\Models\AudienceFilterCondition;
 use App\Models\BudgetCategory;
 use App\Models\BudgetItem;
-use App\Models\CalendarSubscriptionToken;
 use App\Models\Comment;
 use App\Models\Event;
 use App\Models\EventRegistration;
@@ -60,7 +59,6 @@ use App\Models\OidcAccessToken;
 use App\Models\OidcAuthCode;
 use App\Models\OidcClient;
 use App\Models\OidcSigningKey;
-use App\Models\WebdavAccessToken;
 use App\Services\BackupService;
 use App\Services\CalendarSubscriptionService;
 use App\Services\WebdavAccessService;
@@ -1583,12 +1581,12 @@ class DevSeedService
         $users[0]->calendar_task_feed = User::CALENDAR_TASK_FEED_SEPARATE;
         $users[0]->save();
 
-        $token = bin2hex(random_bytes(32));
-        CalendarSubscriptionToken::create([
-            'user_id' => (int) $users[0]->id,
-            'token_hash' => CalendarSubscriptionService::hashToken($token),
-            'created_at' => date('Y-m-d H:i:s'),
-        ]);
+        // Über den Dienst und nicht mit einem eigenen `create()`: Dort steht das
+        // Erneuern, und es ersetzt die vorhandene Zeile. Ein `create()` legte bei
+        // `--mode=append` jedes Mal eine zweite daneben - still, solange `user_id`
+        // nur einen gewöhnlichen Index trug, und seit 20261231040000 als Abbruch des
+        // ganzen Seed-Laufs (DevSeedPersonalAccessTokenRerunFeatureTest).
+        $token = (new CalendarSubscriptionService())->rotateTokenForUser((int) $users[0]->id);
         $this->report['counts']['calendar_subscription_tokens']++;
         $this->report['calendar_subscription']['url'] = '/events/export/' . $token . '.ics';
         // Derselbe Token bedient beide Feeds - der Aufgaben-Link gehört deshalb
@@ -1602,11 +1600,7 @@ class DevSeedService
         // Ein zweites Abo, dessen Klartext auch der Seed nicht mehr ausgibt: So
         // ist im Dev der Normalfall vertreten, in dem die Oberfläche das Abo nur
         // als vorhanden meldet und das Neuerzeugen anbietet.
-        CalendarSubscriptionToken::create([
-            'user_id' => (int) $users[1]->id,
-            'token_hash' => CalendarSubscriptionService::hashToken(bin2hex(random_bytes(32))),
-            'created_at' => date('Y-m-d H:i:s'),
-        ]);
+        (new CalendarSubscriptionService())->rotateTokenForUser((int) $users[1]->id);
         $this->report['counts']['calendar_subscription_tokens']++;
     }
 
@@ -1628,13 +1622,8 @@ class DevSeedService
             return;
         }
 
-        $token = bin2hex(random_bytes(32));
-        WebdavAccessToken::create([
-            'user_id' => (int) $users[0]->id,
-            'token_hash' => WebdavAccessService::hashToken($token),
-            'created_at' => date('Y-m-d H:i:s'),
-            'last_used_at' => null,
-        ]);
+        // Über den Dienst, aus demselben Grund wie beim Kalender-Abo darüber.
+        $token = (new WebdavAccessService())->rotateTokenForUser((int) $users[0]->id);
         $this->report['counts']['webdav_access_tokens']++;
         $this->report['webdav']['user'] = (string) $users[0]->email;
         $this->report['webdav']['token'] = $token;
@@ -1643,12 +1632,7 @@ class DevSeedService
             return;
         }
 
-        WebdavAccessToken::create([
-            'user_id' => (int) $users[1]->id,
-            'token_hash' => WebdavAccessService::hashToken(bin2hex(random_bytes(32))),
-            'created_at' => date('Y-m-d H:i:s'),
-            'last_used_at' => null,
-        ]);
+        (new WebdavAccessService())->rotateTokenForUser((int) $users[1]->id);
         $this->report['counts']['webdav_access_tokens']++;
     }
 

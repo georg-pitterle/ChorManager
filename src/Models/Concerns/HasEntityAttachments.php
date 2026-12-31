@@ -24,6 +24,17 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * Speicherlimit und einer leeren 500-Seite. Den Inhalt holen die Stellen, die
  * ihn ausliefern, mit einer eigenen Abfrage
  * (tests/Feature/AttachmentRelationBlobLoadFeatureTest).
+ *
+ * Sie liefert außerdem eine zugesicherte Reihenfolge: nach Dateiname, die Kennung
+ * bricht den Gleichstand (`Attachment::scopeByFileName()`). Bis zur Antwort auf
+ * Review-Lauf 121 trug die nur die Liedbibliothek, und zwar an vier Aufrufstellen
+ * selbst aufgeschrieben; Aufgabe, Buchung, Sponsor und Förderprojekt bekamen ihre
+ * Anhänge in der Reihenfolge der Datenbank, und die ist ohne `ORDER BY` nicht
+ * zugesichert - dieselbe Liste konnte zwischen zwei Aufrufen anders herum stehen.
+ *
+ * Wer eine andere Reihenfolge braucht, setzt sie am Aufruf: Die Belege eines
+ * Förderprojekts stehen in Hochlade-Reihenfolge, weil ihre Nummerierung im Paket
+ * zur Aufstellung passen muss (`GrantAttachmentFiles::ofFinance()`).
  */
 trait HasEntityAttachments
 {
@@ -47,6 +58,7 @@ trait HasEntityAttachments
                 static fn (string $column): string => 'attachments.' . $column,
                 Attachment::METADATA_COLUMNS
             ))
-            ->where('entity_type', $entityType);
+            ->where('entity_type', $entityType)
+            ->byFileName();
     }
 }

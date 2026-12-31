@@ -5,8 +5,10 @@ declare(strict_types=1);
 namespace Tests\Unit\Models;
 
 use App\Models\Attachment;
+use App\Models\Concerns\HasEntityAttachments;
 use App\Models\Song;
 use App\Models\Sponsor;
+use Illuminate\Database\Eloquent\Model;
 use PHPUnit\Framework\TestCase;
 use Tests\Unit\Bootstrap;
 
@@ -23,11 +25,14 @@ use Tests\Unit\Bootstrap;
  * ihre eigene Datei mit demselben Titel bekommt.
  *
  * Die Reihenfolge liegt deshalb am Modell (`Attachment::scopeByFileName()`), und
- * der zweite Schlüssel gilt überall. Gleiche Richtung wie bei
- * `Comment::scopeNewestFirst()` und `Song::categories()`.
+ * seit der Antwort auf Lauf 121 (1a) trägt die Beziehung selbst sie - also auch
+ * bei Aufgabe, Buchung, Sponsor und Förderprojekt, die ihre Anhänge bis dahin in
+ * der Reihenfolge der Datenbank zeigten. Gleiche Richtung wie bei
+ * `Comment::scopeNewestFirst()`, das in `HasEntityComments::comments()` steht.
  *
  * Die Hochlade-Reihenfolge der Belege bleibt davon unberührt: Sie ist eine andere
- * Zusage, steht in `GrantAttachmentFiles::ofFinance()` und sortiert nach `id`.
+ * Zusage, steht in `GrantAttachmentFiles::ofFinance()` und sortiert die geladene
+ * Menge nach `id`.
  */
 final class AttachmentFileNameOrderTest extends TestCase
 {
@@ -82,7 +87,7 @@ final class AttachmentFileNameOrderTest extends TestCase
 
         self::assertSame(
             $expected,
-            array_map('intval', $song->attachments()->byFileName()->pluck('attachments.id')->all())
+            array_map('intval', $song->attachments()->pluck('attachments.id')->all())
         );
 
         // Zusätzlich an der Abfrage geprüft: Bei aufsteigender Kennung stimmt die
@@ -91,9 +96,51 @@ final class AttachmentFileNameOrderTest extends TestCase
         // so heraus. Die Zusicherung wäre damit nicht geprüft, sondern geraten.
         self::assertStringContainsString(
             '`attachments`.`id`',
-            self::orderByClauseOf($song->attachments()->byFileName()->toSql()),
+            self::orderByClauseOf($song->attachments()->toSql()),
             'Der zweite Sortierschlüssel fehlt.'
         );
+    }
+
+    /**
+     * Jede Entität mit Anhängen bekommt die Reihenfolge, nicht nur das Lied.
+     *
+     * Bis zur Antwort auf Lauf 121 trugen sie nur die vier Aufrufstellen rund um die
+     * Liedbibliothek; Aufgabe, Buchung, Sponsor und Förderprojekt zeigten ihre
+     * Anhänge in der Reihenfolge der Datenbank, und die kann zwischen zwei Aufrufen
+     * wechseln. Geprüft werden die Beziehungen selbst, weil die Regel seither dort
+     * steht und nicht mehr an den Aufrufstellen.
+     *
+     * @param class-string<Model> $class
+     */
+    #[\PHPUnit\Framework\Attributes\DataProvider('entityWithAttachmentsProvider')]
+    public function testJedeEntitaetMitAnhaengenSortiertNachDateiname(string $class): void // naming:ascii - Methodenname bleibt ASCII.
+    {
+        $orderBy = self::orderByClauseOf((new $class())->attachments()->toSql());
+
+        self::assertStringContainsString('original_name', $orderBy, $class . ' sortiert nicht nach Dateiname.');
+        self::assertStringContainsString('`attachments`.`id`', $orderBy, $class . ': zweiter Schlüssel fehlt.');
+    }
+
+    /**
+     * @return array<string, array{class-string<Model>}>
+     */
+    public static function entityWithAttachmentsProvider(): array
+    {
+        $cases = [];
+
+        foreach (glob(dirname(__DIR__, 3) . '/src/Models/*.php') ?: [] as $file) {
+            $class = 'App\\Models\\' . basename($file, '.php');
+
+            if (!class_exists($class) || !is_subclass_of($class, Model::class)) {
+                continue;
+            }
+
+            if (in_array(HasEntityAttachments::class, class_uses_recursive($class), true)) {
+                $cases[basename($file, '.php')] = [$class];
+            }
+        }
+
+        return $cases;
     }
 
     /**

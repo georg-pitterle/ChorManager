@@ -26,16 +26,14 @@ class RehearsalMaterialQuery
             ->select('projects.*')
             ->join('project_users', 'project_users.project_id', '=', 'projects.id')
             ->where('project_users.user_id', $userId)
-            // Ohne eigene Fassung der Reihenfolge: Sie steht an der Beziehung
-            // (Project::assignedSongs(), Song::linkResources()) bzw. im Scope
-            // Attachment::byFileName(). Hier standen die Lieder nach `title` ohne
-            // zweiten Sortierschlüssel und die Anhänge ebenso - WebdavTreeService
+            // Ohne eigene Fassung der Reihenfolge: Sie steht an der jeweiligen
+            // Beziehung - Project::assignedSongs(), Concerns\HasEntityAttachments,
+            // Song::linkResources(). Hier standen die Lieder nach `title` ohne
+            // zweiten Sortierschlüssel und die Anhänge ebenso; WebdavTreeService
             // hatte ihn für dieselben Zeilen längst.
             ->with([
                 'assignedSongs',
-                'assignedSongs.attachments' => function ($query) {
-                    $query->byFileName();
-                },
+                'assignedSongs.attachments',
                 'assignedSongs.linkResources',
             ])
             // Ohne distinct(): project_users trägt den Primärschlüssel

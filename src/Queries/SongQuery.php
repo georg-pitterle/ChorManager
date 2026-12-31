@@ -26,11 +26,9 @@ class SongQuery
     {
         $songs = Song::with([
             'categories',
-            // Die Reihenfolge kommt aus Attachment::scopeByFileName(); eine eigene
-            // Fassung hier hatte den zweiten Sortierschlüssel nicht.
-            'attachments' => function ($query) {
-                $query->byFileName();
-            },
+            // Ohne eigene Fassung der Reihenfolge: Sie steht an der Beziehung
+            // (Concerns\HasEntityAttachments). Hier fehlte ihr zweiter Schlüssel.
+            'attachments',
             // Ohne `.project`: Die Übersicht gibt allein die Anzahl der Zuordnungen
             // aus (`song.projectAssignments|length` in songs/manage.twig). Das
             // Projekt hinter jeder Zuordnung kostete eine Abfrage je Seitenaufruf,

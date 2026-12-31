@@ -21,15 +21,15 @@ trait HasLogoAttachments
      * Die Logo-Dateien, alphabetisch. Nur die Metadaten, wie bei
      * attachments(): den Inhalt holt, wer ihn ausliefert.
      *
-     * Die Reihenfolge kommt aus `Attachment::scopeByFileName()` - der einen
-     * Stelle, an der sie steht. Vorher stand hier eine eigene Fassung ohne
-     * zweiten Sortierschlüssel, und zwei gleich benannte Logo-Dateien standen
-     * zwischen zwei Aufrufen verschieden herum.
+     * Die Reihenfolge kommt aus `Attachment::scopeByFileName()` und steht in
+     * `HasEntityAttachments::attachmentsOfType()`, also auch hier. Vorher stand an
+     * dieser Stelle eine eigene Fassung ohne zweiten Sortierschlüssel, und zwei
+     * gleich benannte Logo-Dateien standen zwischen zwei Aufrufen verschieden herum.
      *
      * @return HasMany<Attachment, $this>
      */
     public function logos(): HasMany
     {
-        return $this->attachmentsOfType(static::LOGO_ENTITY_TYPE)->byFileName();
+        return $this->attachmentsOfType(static::LOGO_ENTITY_TYPE);
     }
 }
