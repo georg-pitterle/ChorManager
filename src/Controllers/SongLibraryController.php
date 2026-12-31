@@ -86,7 +86,7 @@ class SongLibraryController
         $songId = (int) ($args['id'] ?? 0);
         $song = Song::with([
             'attachments' => function ($query) {
-                $query->orderBy('original_name', 'asc');
+                $query->byFileName();
             },
             // Ohne eigenen Verschluss: Filter und Sortierung stehen in der
             // jeweiligen Relation - Song::categories(), Song::linkResources()

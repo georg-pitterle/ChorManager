@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Models;
 
 use App\Util\EntityType;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\MorphTo;
 
@@ -125,6 +126,35 @@ class Attachment extends Model
     protected static function booted(): void
     {
         EntityType::register();
+    }
+
+    /**
+     * Nach Dateiname, bei gleichem Namen nach Kennung.
+     *
+     * Die Regel stand an fünf Stellen und in zwei Fassungen: `SongQuery::forIndex()`,
+     * `SongLibraryController::show()` und `RehearsalMaterialQuery::projectsForUser()`
+     * sortierten nur nach `original_name`, `WebdavTreeService::loadProjects()`
+     * zusätzlich nach `id`, und `HasLogoAttachments::logos()` hielt eine eigene
+     * Fassung daneben. Dieselben Anhänge desselben Liedes standen damit in der
+     * Übersicht, auf der Liedseite und im eingehängten Ordner verschieden herum.
+     *
+     * Der zweite Schlüssel wiegt hier besonders: Zu einem Lied gehört je Stimme eine
+     * Datei, und wer sie aus einem Scan heraus hochlädt, hat sie oft gleich benannt.
+     * Ohne ihn wechselte die Liste zwischen zwei Aufrufen die Reihenfolge.
+     *
+     * Die Hochlade-Reihenfolge der Belege ist eine andere Zusage und bleibt, wo sie
+     * steht: `GrantAttachmentFiles::ofFinance()` sortiert nach `id`, weil die
+     * Nummerierung der Dateien im Paket zur Aufstellung passen muss.
+     *
+     * Die Spalten sind qualifiziert, weil die Beziehung ihre Metadaten-Spalten
+     * ebenfalls qualifiziert wählt (`Concerns\HasEntityAttachments`).
+     *
+     * @param Builder<self> $query
+     * @return Builder<self>
+     */
+    public function scopeByFileName(Builder $query): Builder
+    {
+        return $query->orderBy('attachments.original_name')->orderBy('attachments.id');
     }
 
     /**

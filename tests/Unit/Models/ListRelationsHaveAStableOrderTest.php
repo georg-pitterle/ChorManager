@@ -265,6 +265,70 @@ final class ListRelationsHaveAStableOrderTest extends TestCase
     }
 
     /**
+     * Die Lieder eines Projekts stehen nach Titel; die Kennung bricht den
+     * Gleichstand.
+     *
+     * Die Reihenfolge stand bis hierher nicht an der Beziehung, sondern zweimal
+     * an einer Aufrufstelle - in `RehearsalMaterialQuery::projectsForUser()` nach
+     * `title`, in `WebdavTreeService::loadProjects()` nach `title` und `id`. Die
+     * beiden Fassungen waren sich also schon nicht mehr einig: Zwei Lieder
+     * desselben Titels standen auf der Seite "Probenmaterial" anders herum als im
+     * eingehängten Ordner, und auf der Seite wechselten sie zwischen zwei
+     * Aufrufen. Zwei Arrangements desselben Stücks sind in einem Repertoire keine
+     * Ausnahme.
+     */
+    public function testDieLiederEinesProjektsStehenNachTitel(): void
+    {
+        $project = Project::create(['name' => 'Liedreihenfolge ' . $this->suffix]);
+
+        $titles = ['Zugabe', 'Amazing Grace', 'Amazing Grace'];
+        $songs = [];
+        foreach ($titles as $title) {
+            $songs[] = Song::create(['title' => $title]);
+        }
+
+        foreach ($songs as $song) {
+            ProjectSongAssignment::create([
+                'project_id' => $project->id,
+                'song_id' => $song->id,
+            ]);
+        }
+
+        $gleichnamig = [(int) $songs[1]->id, (int) $songs[2]->id];
+        $expected = [min($gleichnamig), max($gleichnamig), (int) $songs[0]->id];
+
+        $actual = array_map('intval', $project->assignedSongs()->pluck('songs.id')->all());
+        $orderBy = self::orderByClauseOf($project->assignedSongs()->toSql());
+
+        ProjectSongAssignment::query()->where('project_id', $project->id)->delete();
+        foreach ($songs as $song) {
+            $song->delete();
+        }
+        $project->delete();
+
+        self::assertSame($expected, $actual);
+
+        // Zusätzlich an der Abfrage geprüft: Bei aufsteigender Kennung stimmt die
+        // erwartete Reihenfolge zufällig mit der Einfügereihenfolge überein, und
+        // MySQL gibt die beiden gleichnamigen Lieder auch ohne zweiten Schlüssel
+        // so heraus. Die Zusicherung wäre damit nicht geprüft, sondern geraten.
+        self::assertStringContainsString('`songs`.`title`', $orderBy);
+        self::assertStringContainsString('`songs`.`id`', $orderBy, 'Der zweite Sortierschlüssel fehlt.');
+    }
+
+    /**
+     * Der `order by`-Teil einer Abfrage. Geprüft wird nur er: `songs`.`id` steht
+     * auch im `select` und im `join`, und eine Suche über die ganze Abfrage ginge
+     * deshalb immer durch.
+     */
+    private static function orderByClauseOf(string $sql): string
+    {
+        $position = strripos($sql, 'order by');
+
+        return $position === false ? '' : substr($sql, $position);
+    }
+
+    /**
      * Die Posten einer Budgetkategorie stehen in der Reihenfolge, in der sie
      * angelegt wurden - gleiche Begründung wie bei den Projektzuordnungen: Ein
      * Budget wird in einer gemeinten Ordnung erfasst, und die soll es behalten.

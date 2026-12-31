@@ -88,6 +88,28 @@ final class WebdavTreeServiceTest extends TestCase
         $this->assertSame($names, array_unique($names));
     }
 
+    /**
+     * Die Dateien eines Liedes stehen im eingehängten Ordner nach Namen.
+     *
+     * Die Reihenfolge entscheidet hier mehr als die Optik: Zwei gleich benannte
+     * Dateien bekommen eine Nummer nach Reihenfolge der Geschwister
+     * (`uniqueName()`), und die soll zwischen zwei Abfragen dieselbe sein.
+     *
+     * Der Test steht hier, weil `loadProjects()` die Reihenfolge nicht mehr selbst
+     * aufschreibt, sondern `Attachment::byFileName()` ruft - fällt der Aufruf
+     * weg, kommen die Dateien in der Reihenfolge der Datenbank.
+     */
+    public function testTheFilesOfASongAreOrderedByName(): void
+    {
+        $song = $this->assignSong('Gloria', 'tenor.pdf');
+        $this->attachTo($song, 'alt.pdf');
+        $this->attachTo($song, 'bass.pdf');
+
+        $names = $this->childNames(new WebdavTreeService(), (int) $this->member->id, 'Frühlingskonzert/Gloria');
+
+        $this->assertSame(['alt.pdf', 'bass.pdf', 'tenor.pdf'], $names);
+    }
+
     public function testASlashInATitleDoesNotOpenASecondLevel(): void
     {
         $this->assignSong('Kyrie / Gloria', 'satz.pdf');
@@ -152,7 +174,14 @@ final class WebdavTreeServiceTest extends TestCase
             'created_at' => date('Y-m-d H:i:s'),
         ]);
 
-        $content = 'Noten für ' . $title;
+        $this->attachTo($song, $fileName);
+
+        return $song;
+    }
+
+    private function attachTo(Song $song, string $fileName): void
+    {
+        $content = 'Noten für ' . $song->title;
         Attachment::create([
             'entity_type' => 'song',
             'entity_id' => (int) $song->id,
@@ -162,8 +191,6 @@ final class WebdavTreeServiceTest extends TestCase
             'file_size' => strlen($content),
             'file_content' => $content,
         ]);
-
-        return $song;
     }
 
     private function createUser(string $prefix): User

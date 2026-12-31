@@ -100,9 +100,21 @@ class Project extends Model
     }
 
     /**
-     * Lieder des Projekts. Die Zuordnung läuft ausschließlich über
-     * project_song_assignments; `songs.project_id` gibt es seit
-     * 20260421120000_drop_songs_project_id nicht mehr.
+     * Lieder des Projekts, nach Titel; die Kennung bricht den Gleichstand. Die
+     * Zuordnung läuft ausschließlich über project_song_assignments;
+     * `songs.project_id` gibt es seit 20260421120000_drop_songs_project_id nicht
+     * mehr.
+     *
+     * Die Sortierung steht hier und nicht an der Aufrufstelle - gleiche Begründung
+     * wie bei `Song::categories()`: Vorher stand sie zweimal da und schon in zwei
+     * Fassungen. `RehearsalMaterialQuery::projectsForUser()` ordnete nur nach
+     * `title`, `WebdavTreeService::loadProjects()` nach `title` und `id`. Zwei
+     * Arrangements desselben Stücks standen damit auf der Seite "Probenmaterial"
+     * anders herum als im eingehängten Ordner, und auf der Seite wechselten sie
+     * zwischen zwei Aufrufen.
+     *
+     * Die Spalten sind qualifiziert, weil die Beziehung über
+     * `project_song_assignments` joint.
      *
      * @return BelongsToMany<Song, $this>
      */
@@ -113,7 +125,9 @@ class Project extends Model
             'project_song_assignments',
             'project_id',
             'song_id'
-        )->withPivot('note', 'created_at');
+        )->withPivot('note', 'created_at')
+            ->orderBy('songs.title')
+            ->orderBy('songs.id');
     }
 
     /** @return HasMany<Task, $this> */

@@ -189,14 +189,15 @@ class WebdavTreeService
             ->select('projects.*')
             ->join('project_users', 'project_users.project_id', '=', 'projects.id')
             ->where('project_users.user_id', $userId)
+            // Ohne eigene Fassung: Die Reihenfolge der Lieder steht an
+            // Project::assignedSongs(), die der Anhänge im Scope
+            // Attachment::byFileName(), und die Metadaten-Spalten setzt die Beziehung
+            // selbst (Concerns\HasEntityAttachments) - das `select()` hier war eine
+            // zweite, unqualifizierte Fassung derselben Spaltenliste.
             ->with([
-                'assignedSongs' => function ($query) {
-                    $query->orderBy('title', 'asc')->orderBy('songs.id', 'asc');
-                },
+                'assignedSongs',
                 'assignedSongs.attachments' => function ($query) {
-                    $query->select(EntityAttachmentService::METADATA_COLUMNS)
-                        ->orderBy('original_name', 'asc')
-                        ->orderBy('id', 'asc');
+                    $query->byFileName();
                 },
             ])
             ->distinct()
