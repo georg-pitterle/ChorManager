@@ -5,7 +5,9 @@ declare(strict_types=1);
 namespace Tests\Feature;
 
 use App\Logging\RequestContext;
+use App\Models\Role;
 use App\Models\User;
+use App\Models\VoiceGroup;
 use App\Services\SessionAuthService;
 use Illuminate\Support\Collection;
 use PHPUnit\Framework\TestCase;
@@ -26,7 +28,7 @@ class AuthFeatureTest extends TestCase
         $user->last_name = 'User';
 
         $roles = new Collection([
-            (object) [
+            self::role([
                 'hierarchy_level' => 60,
                 'can_manage_users' => 0,
                 'can_edit_users' => 1,
@@ -40,8 +42,8 @@ class AuthFeatureTest extends TestCase
                 'can_manage_newsletters' => 1,
                 'can_manage_mail_queue' => 1,
                 'can_manage_tasks' => 0,
-            ],
-            (object) [
+            ]),
+            self::role([
                 'hierarchy_level' => 85,
                 'can_manage_users' => 0,
                 'can_edit_users' => 0,
@@ -54,12 +56,12 @@ class AuthFeatureTest extends TestCase
                 'can_manage_newsletters' => 0,
                 'can_manage_mail_queue' => 0,
                 'can_manage_tasks' => 1,
-            ],
+            ]),
         ]);
 
         $voiceGroups = new Collection([
-            (object) ['id' => 2],
-            (object) ['id' => 5],
+            self::voiceGroup(2),
+            self::voiceGroup(5),
         ]);
 
         $user->setRelation('roles', $roles);
@@ -96,7 +98,7 @@ class AuthFeatureTest extends TestCase
         $user->last_name = 'Only';
 
         $roles = new Collection([
-            (object) [
+            self::role([
                 'hierarchy_level' => 10,
                 'can_manage_users' => 0,
                 'can_edit_users' => 0,
@@ -109,7 +111,7 @@ class AuthFeatureTest extends TestCase
                 'can_manage_newsletters' => 0,
                 'can_manage_mail_queue' => 0,
                 'can_manage_tasks' => 0,
-            ],
+            ]),
         ]);
 
         $user->setRelation('roles', $roles);
@@ -119,5 +121,29 @@ class AuthFeatureTest extends TestCase
 
         $this->assertTrue($_SESSION['can_read_finances']);
         $this->assertFalse($_SESSION['can_manage_finances']);
+    }
+
+    /**
+     * Eine Rolle, wie die Beziehung sie trägt - ein echtes Modell und kein
+     * stdClass. Der Unterschied fällt erst auf, wenn eine Regel an der Rolle
+     * selbst steht (`Role::loadedHierarchyLevel()`): Ein Stub ohne diese Methode
+     * lässt den Dienst abbrechen, obwohl im Betrieb nichts fehlt.
+     *
+     * @param array<string, mixed> $attributes
+     */
+    private static function role(array $attributes): Role
+    {
+        $role = new Role();
+        $role->forceFill($attributes);
+
+        return $role;
+    }
+
+    private static function voiceGroup(int $id): VoiceGroup
+    {
+        $voiceGroup = new VoiceGroup();
+        $voiceGroup->forceFill(['id' => $id]);
+
+        return $voiceGroup;
     }
 }

@@ -45,14 +45,15 @@ final class RoleAssignmentPolicy
 
     public function canAssign(Role $role): bool
     {
-        // Einmal gelesen und an alle Prüfungen weitergereicht: Was die Zeile
+        // Einmal gelesen und an die Rechte-Prüfungen weitergereicht: Was die Zeile
         // trägt, beantwortet nur getAttributes(). Ein Zugriff über $role->spalte
         // kann eine nicht geladene Spalte nicht von einer leeren unterscheiden -
         // beide kommen als null zurück -, und genau das entschied hier über ein
-        // Recht, siehe carriesPermission().
+        // Recht, siehe carriesPermission(). Die Stufe geht denselben Weg, nur
+        // hinter einem Namen: Role::loadedHierarchyLevel().
         $attributes = $role->getAttributes();
 
-        if ($this->outranksActor($attributes)) {
+        if ($this->outranksActor($role)) {
             return false;
         }
 
@@ -83,19 +84,17 @@ final class RoleAssignmentPolicy
      * Rechte-Spalten abweist. Eine nicht geladene Stufe gilt deshalb als über der
      * eigenen.
      *
-     * Eine geladene, aber leere Stufe bleibt Stufe 0 - die Spalte steht in der
-     * Datenbank auf `NOT NULL DEFAULT 0`, und nur array_key_exists() hält den
-     * fehlenden Wert vom nicht geladenen auseinander.
-     *
-     * @param array<string, mixed> $attributes
+     * Gelesen wird die Stufe seit Antwort 1a auf Lauf 122 von
+     * `Role::loadedHierarchyLevel()` - derselben Stelle, an der auch
+     * UserEditPolicy sie holt. Hier steht nur noch, was das null bedeutet: bei
+     * einer fremden Rolle die Abweisung. Eine geladene, aber leere Stufe bleibt
+     * Stufe 0, die Spalte steht auf `NOT NULL DEFAULT 0`.
      */
-    private function outranksActor(array $attributes): bool
+    private function outranksActor(Role $role): bool
     {
-        if (!array_key_exists('hierarchy_level', $attributes)) {
-            return true;
-        }
+        $level = $role->loadedHierarchyLevel();
 
-        return (int) $attributes['hierarchy_level'] > $this->actorLevel;
+        return $level === null || $level > $this->actorLevel;
     }
 
     /**

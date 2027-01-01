@@ -94,6 +94,37 @@ class Role extends Model
     }
 
     /**
+     * Die Stufe dieser Rolle, oder null, wenn die Spalte gar nicht geladen ist.
+     *
+     * Die eine Stelle, an der die Stufe einer geladenen Zeile gelesen wird, und
+     * damit die eine Stelle, an der die Richtung für den Zweifelsfall steht:
+     * Ein nicht geladenes Attribut kommt bei Eloquent als `null` zurück und wäre
+     * über `$role->hierarchy_level ?? 0` von der Stufe 0 nicht zu unterscheiden.
+     * Eine Abfrage mit engerer Spaltenauswahl liest sich damit als Rolle ganz
+     * unten - und genau daran hängen zwei Sicherheitsschranken
+     * (RoleAssignmentPolicy::outranksActor() und
+     * UserEditPolicy::targetOutranksActor()). Nur array_key_exists() hält die
+     * fehlende Spalte vom geladenen Leerwert auseinander; die Spalte steht auf
+     * `NOT NULL DEFAULT 0`, ein geladenes `null` bleibt deshalb Stufe 0.
+     *
+     * Was das null bedeutet, entscheidet der Aufrufer. Für die eigene Stufe der
+     * angemeldeten Person ist die unterste Stufe die sichere Richtung
+     * (SessionAuthService), für die Stufe eines fremden Ziels die oberste
+     * (UserEditPolicy). Eine gemeinsame Vorgabe hier wäre für eine der beiden
+     * Seiten die falsche.
+     */
+    public function loadedHierarchyLevel(): ?int
+    {
+        $attributes = $this->getAttributes();
+
+        if (!array_key_exists('hierarchy_level', $attributes)) {
+            return null;
+        }
+
+        return (int) $attributes['hierarchy_level'];
+    }
+
+    /**
      * Die Rechte kommen aus PERMISSIONS dazu, statt dort ein zweites Mal zu
      * stehen. Sonst wäre ein neues Recht anlegbar, ohne massenzuweisbar zu sein -
      * das Formular schriebe es dann stillschweigend nicht.

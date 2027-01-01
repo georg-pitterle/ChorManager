@@ -84,19 +84,24 @@ class SessionAuthService
      * darüber, wessen Zuordnungen ein Mitglied noch ändern darf (siehe
      * UserController und RoleController) - jedes Recht muss einzeln an der Rolle
      * gesetzt sein.
+     *
+     * Gerechnet wird nicht mehr hier: `User::highestRoleLevel()` beantwortet
+     * dieselbe Frage auch für das Ziel einer Bearbeitung (UserEditPolicy), und
+     * zwei Schleifen über dieselbe Beziehung sind genau die Abschrift, die beim
+     * nächsten Eingriff auseinanderläuft (Review-Lauf 122, Antwort 1a).
+     *
+     * Eine unbekannte Stufe - eine Rolle, deren Spalte gar nicht geladen ist -
+     * zählt hier als unterste, und das ist die sichere Richtung für genau diesen
+     * Aufruf: Es ist die eigene Stufe der angemeldeten Person, und ein zu
+     * niedriger Wert schränkt sie ein, statt ihr fremde Zuordnungen zu öffnen.
+     * Bei einem fremden Ziel liegt die sichere Richtung andersherum, deshalb
+     * entscheidet sie jeder Aufrufer für sich. Der Fall tritt hier ohnehin nicht
+     * ein: UserQuery::findForSession() lädt die Rollen über die Beziehung und
+     * damit vollständig.
      */
     private function highestHierarchyLevel(User $user): int
     {
-        $highest = 0;
-
-        foreach ($user->roles as $role) {
-            $level = (int) $role->hierarchy_level;
-            if ($level > $highest) {
-                $highest = $level;
-            }
-        }
-
-        return $highest;
+        return $user->highestRoleLevel() ?? 0;
     }
 
     public function clearSession(): void

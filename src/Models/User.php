@@ -213,6 +213,50 @@ class User extends Model
     }
 
     /**
+     * Die höchste Stufe, die dieses Mitglied über seine Rollen hält - oder null,
+     * sobald eine davon ihre Stufe gar nicht geladen hat.
+     *
+     * Die eine Stelle für diese Frage. Sie stand zweimal da: einmal in
+     * SessionAuthService, das die Stufe beim Anmelden in die Sitzung schreibt,
+     * einmal in UserEditPolicy für das Ziel einer Bearbeitung - jede mit eigener
+     * Schleife über dieselbe Beziehung. Solange beide Abschriften
+     * übereinstimmten, blieb jeder Test grün; aufgefallen ist es erst, als eine
+     * davon die nicht geladene Spalte anders deutete als die andere
+     * (Review-Lauf 122, Antwort 1a).
+     *
+     * Ohne jede Rolle gilt Stufe 0 und nicht "unbekannt": Ein Mitglied ohne
+     * Rolle hält nichts über die reine Mitgliedschaft hinaus, und genau das ist
+     * die Aussage. Eine einzige Rolle ohne geladene Stufe macht die Antwort
+     * dagegen unbekannt - das Maximum über eine Menge mit einem fehlenden Glied
+     * ist keine Zahl, und die höchste der übrigen Stufen zurückzugeben wäre die
+     * stille Untertreibung, gegen die `Role::loadedHierarchyLevel()` gebaut ist.
+     *
+     * Was das null bedeutet, bleibt bei den Aufrufern - siehe dort.
+     *
+     * Die Beziehung ist an jeder Aufrufstelle vorgeladen (UserQuery::
+     * findForSession(), ::getActiveUsers(), ::findIncludingArchived()), eine
+     * zusätzliche Abfrage entsteht nicht.
+     */
+    public function highestRoleLevel(): ?int
+    {
+        $highest = 0;
+
+        foreach ($this->roles as $role) {
+            $level = $role->loadedHierarchyLevel();
+
+            if ($level === null) {
+                return null;
+            }
+
+            if ($level > $highest) {
+                $highest = $level;
+            }
+        }
+
+        return $highest;
+    }
+
+    /**
      * Aktive Mitglieder, die den Sponsoring-Bereich betreten dürfen - und damit
      * als Zuständige etwas tun können. Ohne eines der beiden Rechte zählt eine
      * eingetragene Zuständigkeit nicht (SponsoringPolicy::assignmentCounts()).
