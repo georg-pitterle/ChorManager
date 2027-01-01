@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Policies;
 
+use App\Models\Role;
 use App\Models\User;
 use App\Util\SessionRights;
 
@@ -44,6 +45,11 @@ use App\Util\SessionRights;
  * Hier galt sie trotzdem, und dieselbe Zuordnung war damit über /projects erlaubt
  * und über /users gesperrt. Zwei Antworten auf eine Frage; jetzt gilt überall die
  * der Besetzungsseite.
+ *
+ * Was das Ziel trägt, wird durchgehend aus den geladenen Spalten gelesen, und eine
+ * fehlende Spalte zählt als gesetzt - abgewiesen wird, was nicht belegt ist. Das
+ * gilt für den archivierten Zustand (passesBaseGuards()) wie für die Rollenstufe
+ * (levelOf()), dieselbe Richtung wie in RoleAssignmentPolicy.
  */
 class UserEditPolicy
 {
@@ -180,9 +186,12 @@ class UserEditPolicy
      */
     public function canEditEmail(User $target): bool
     {
+        $targetLevel = $this->highestLevelOf($target);
+
         return $this->passesBaseGuards($target)
             && $this->canEditUsers
-            && $this->highestLevelOf($target) < $this->actorLevel;
+            && $targetLevel !== null
+            && $targetLevel < $this->actorLevel;
     }
 
     /**
@@ -204,8 +213,10 @@ class UserEditPolicy
      */
     public function emailLockedByRank(User $target): bool
     {
+        $targetLevel = $this->highestLevelOf($target);
+
         return $this->canEditUsers
-            && $this->highestLevelOf($target) >= $this->actorLevel;
+            && ($targetLevel === null || $targetLevel >= $this->actorLevel);
     }
 
     /**
@@ -260,7 +271,8 @@ class UserEditPolicy
     public function holdsRoleAboveMinimalLevel(User $target, int $minimalRoleLevel): bool
     {
         foreach ($target->roles as $role) {
-            if ((int) ($role->hierarchy_level ?? 0) > $minimalRoleLevel) {
+            $level = self::levelOf($role);
+            if ($level === null || $level > $minimalRoleLevel) {
                 return true;
             }
         }
@@ -334,20 +346,58 @@ class UserEditPolicy
      */
     public function targetOutranksActor(User $target): bool
     {
-        return $this->highestLevelOf($target) > $this->actorLevel;
+        $targetLevel = $this->highestLevelOf($target);
+
+        return $targetLevel === null || $targetLevel > $this->actorLevel;
     }
 
-    private function highestLevelOf(User $target): int
+    /**
+     * Die höchste Stufe der Rollen des Ziels - oder null, sobald eine davon ihre
+     * Stufe gar nicht geladen hat.
+     *
+     * Die Aufrufer deuten das null in ihre jeweils sichere Richtung: unbekannt
+     * heißt für targetOutranksActor() "über der eigenen Stufe" und damit
+     * unantastbar, für canEditEmail() "Adresse gesperrt".
+     */
+    private function highestLevelOf(User $target): ?int
     {
         $targetLevel = 0;
 
         foreach ($target->roles as $role) {
-            $level = (int) ($role->hierarchy_level ?? 0);
+            $level = self::levelOf($role);
+            if ($level === null) {
+                return null;
+            }
+
             if ($level > $targetLevel) {
                 $targetLevel = $level;
             }
         }
 
         return $targetLevel;
+    }
+
+    /**
+     * Die Stufe einer Rolle, oder null, wenn die Spalte gar nicht geladen ist.
+     *
+     * Dieselbe sichere Richtung und derselbe Weg wie in
+     * RoleAssignmentPolicy::outranksActor() und passesBaseGuards(): Ein nicht
+     * geladenes Attribut kommt bei Eloquent als `null` zurück und war über
+     * `$role->hierarchy_level ?? 0` von der Stufe 0 nicht zu unterscheiden. Eine
+     * Abfrage, die die Spalten der Rollen enger wählt, hätte ein höher gereihtes
+     * Mitglied damit still zum Bearbeiten freigegeben - genau die Lücke, gegen
+     * die die Hierarchie hier gebaut ist. Nur array_key_exists() hält die
+     * fehlende Spalte vom geladenen Leerwert auseinander; die Spalte steht auf
+     * `NOT NULL DEFAULT 0`, ein geladenes `null` bleibt deshalb Stufe 0.
+     */
+    private static function levelOf(Role $role): ?int
+    {
+        $attributes = $role->getAttributes();
+
+        if (!array_key_exists('hierarchy_level', $attributes)) {
+            return null;
+        }
+
+        return (int) $attributes['hierarchy_level'];
     }
 }

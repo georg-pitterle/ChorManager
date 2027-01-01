@@ -608,4 +608,57 @@ final class UserEditPolicyTest extends TestCase
 
         $this->assertTrue($this->policy($session)->canArchive($this->makeUser(7, [], 0, [30])));
     }
+
+    /**
+     * Eine Rolle, deren Stufe gar nicht geladen ist, gilt als über der eigenen.
+     *
+     * Dieselbe sichere Richtung wie bei `is_active` in dieser Klasse (Lauf 108)
+     * und bei der Rollenstufe in RoleAssignmentPolicy (Lauf 115): Ein nicht
+     * geladenes Attribut kommt bei Eloquent als `null` zurück und war von der
+     * Stufe 0 nicht zu unterscheiden. Ein höher gereihtes Ziel wäre damit still
+     * bearbeitbar geworden, sobald eine Abfrage die Spalten der Rollen enger
+     * wählt.
+     */
+    public function testARoleWithoutTheLoadedLevelColumnCountsAsHigherRanked(): void
+    {
+        $session = ['can_edit_users' => true, 'role_level' => 90];
+
+        $target = $this->makeUserWithBareRole(7);
+
+        $this->assertNull($target->roles->first()?->hierarchy_level);
+        $this->assertTrue($this->policy($session)->targetOutranksActor($target));
+        $this->assertFalse($this->policy($session)->canEditProfile($target));
+        $this->assertFalse($this->policy($session)->canEditEmail($target));
+        $this->assertTrue($this->policy($session)->emailLockedByRank($target));
+        $this->assertFalse($this->policy($session)->canArchive($target));
+    }
+
+    /**
+     * Und dieselbe Richtung beim Archivieren: Solange nicht belegt ist, dass die
+     * Rolle auf dem niedrigsten vergebenen Level liegt, bleibt das Konto aktiv.
+     * Sonst landete ein Konto mit unbekannter Stufe im Archiv und käme über eine
+     * Projektzuordnung samt dieser Rolle zurück.
+     */
+    public function testARoleWithoutTheLoadedLevelColumnBlocksArchiving(): void
+    {
+        $session = ['can_edit_users' => true, 'role_level' => 90];
+
+        $this->assertTrue(
+            $this->policy($session)->holdsRoleAboveMinimalLevel($this->makeUserWithBareRole(7), 0)
+        );
+    }
+
+    /**
+     * Ein Mitglied mit genau einer Rolle, von der keine einzige Spalte geladen
+     * ist - so, wie eine engere Spaltenauswahl sie liefern würde.
+     */
+    private function makeUserWithBareRole(int $id): User
+    {
+        $user = new User();
+        $user->forceFill(['id' => $id, 'is_active' => 1]);
+        $user->setRelation('voiceGroups', new Collection([]));
+        $user->setRelation('roles', new Collection([new Role()]));
+
+        return $user;
+    }
 }
