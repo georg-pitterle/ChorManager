@@ -92,7 +92,8 @@ class Project extends Model
     /** @return BelongsToMany<User, $this> */
     public function users(): BelongsToMany
     {
-        return $this->belongsToMany(User::class, 'project_users', 'project_id', 'user_id');
+        return $this->belongsToMany(User::class, 'project_users', 'project_id', 'user_id')
+            ->select(User::qualifiedListColumns());
     }
 
     /**

@@ -39,6 +39,6 @@ class SponsorshipBenefit extends Model
     /** @return BelongsTo<User, $this> */
     public function deliveredBy(): BelongsTo
     {
-        return $this->belongsTo(User::class, 'delivered_by_user_id');
+        return $this->belongsTo(User::class, 'delivered_by_user_id')->select(User::qualifiedListColumns());
     }
 }

@@ -95,6 +95,6 @@ class NewsletterTemplate extends Model
     /** @return BelongsTo<User, $this> */
     public function createdBy(): BelongsTo
     {
-        return $this->belongsTo(User::class, 'created_by');
+        return $this->belongsTo(User::class, 'created_by')->select(User::qualifiedListColumns());
     }
 }

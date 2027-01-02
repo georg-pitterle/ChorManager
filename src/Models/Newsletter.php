@@ -120,13 +120,13 @@ class Newsletter extends Model
     /** @return BelongsTo<User, $this> */
     public function createdBy(): BelongsTo
     {
-        return $this->belongsTo(User::class, 'created_by');
+        return $this->belongsTo(User::class, 'created_by')->select(User::qualifiedListColumns());
     }
 
     /** @return BelongsTo<User, $this> */
     public function lockedBy(): BelongsTo
     {
-        return $this->belongsTo(User::class, 'locked_by');
+        return $this->belongsTo(User::class, 'locked_by')->select(User::qualifiedListColumns());
     }
 
     /** @return HasMany<NewsletterRecipient, $this> */

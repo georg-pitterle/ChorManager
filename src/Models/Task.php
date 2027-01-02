@@ -231,6 +231,7 @@ class Task extends Model
     public function assignees(): BelongsToMany
     {
         return $this->belongsToMany(User::class, 'task_assignees', 'task_id', 'user_id')
+            ->select(User::qualifiedListColumns())
             ->orderBy('users.last_name')
             ->orderBy('users.first_name')
             ->orderBy('users.id');
@@ -239,7 +240,7 @@ class Task extends Model
     /** @return BelongsTo<User, $this> */
     public function createdBy(): BelongsTo
     {
-        return $this->belongsTo(User::class, 'created_by');
+        return $this->belongsTo(User::class, 'created_by')->select(User::qualifiedListColumns());
     }
 
     /**

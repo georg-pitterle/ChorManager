@@ -28,6 +28,7 @@ class VoiceGroup extends Model
     public function users(): BelongsToMany
     {
         return $this->belongsToMany(User::class, 'user_voice_groups', 'voice_group_id', 'user_id')
-            ->withPivot('sub_voice_id');
+            ->withPivot('sub_voice_id')
+            ->select(User::qualifiedListColumns());
     }
 }

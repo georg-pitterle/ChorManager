@@ -39,6 +39,6 @@ class SponsorshipDeliverable extends Model
     /** @return BelongsTo<User, $this> */
     public function receivedBy(): BelongsTo
     {
-        return $this->belongsTo(User::class, 'received_by_user_id');
+        return $this->belongsTo(User::class, 'received_by_user_id')->select(User::qualifiedListColumns());
     }
 }

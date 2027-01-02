@@ -51,7 +51,7 @@ class Comment extends Model
      */
     public function user(): BelongsTo
     {
-        return $this->belongsTo(User::class, 'user_id')->select(User::LIST_COLUMNS);
+        return $this->belongsTo(User::class, 'user_id')->select(User::qualifiedListColumns());
     }
 
     /**

@@ -87,7 +87,7 @@ class Sponsorship extends Model
     /** @return BelongsTo<User, $this> */
     public function assignedUser(): BelongsTo
     {
-        return $this->belongsTo(User::class, 'assigned_user_id');
+        return $this->belongsTo(User::class, 'assigned_user_id')->select(User::qualifiedListColumns());
     }
 
     /**

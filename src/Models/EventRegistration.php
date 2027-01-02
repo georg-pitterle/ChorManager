@@ -59,12 +59,12 @@ class EventRegistration extends Model
     /** @return BelongsTo<User, $this> */
     public function user(): BelongsTo
     {
-        return $this->belongsTo(User::class, 'user_id', 'id');
+        return $this->belongsTo(User::class, 'user_id', 'id')->select(User::qualifiedListColumns());
     }
 
     /** @return BelongsTo<User, $this> */
     public function updatedBy(): BelongsTo
     {
-        return $this->belongsTo(User::class, 'updated_by', 'id');
+        return $this->belongsTo(User::class, 'updated_by', 'id')->select(User::qualifiedListColumns());
     }
 }

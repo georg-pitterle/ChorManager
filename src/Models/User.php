@@ -33,6 +33,33 @@ class User extends Model
     ];
 
     /**
+     * Dieselben Spalten mit vorangestelltem Tabellennamen - für die Beziehungen,
+     * die auf ein Konto zeigen.
+     *
+     * Eine Beziehung braucht die qualifizierte Form, weil die
+     * `belongsToMany`-Beziehungen über eine Pivot-Tabelle joinen
+     * (`Project::users()`, `Role::users()`, `VoiceGroup::users()`,
+     * `SubVoice::users()`, `Task::assignees()`). Heute trägt keine dieser
+     * Tabellen eine Spalte `id`, `email`, `first_name`, `last_name` oder
+     * `is_active`, unqualifiziert ginge also auch - aber eine einzige neue
+     * Pivot-Spalte machte daraus ein "Column 'id' in field list is ambiguous",
+     * und die Beziehungen sollen nicht in zwei Schreibweisen dastehen. Dieselbe
+     * Form wie die Sortierung von `Task::assignees()`.
+     *
+     * Abgeleitet und nicht ein zweites Mal aufgezählt: LIST_COLUMNS bleibt die
+     * eine Stelle, an der steht, was eine Liste laden darf.
+     *
+     * @return list<string>
+     */
+    public static function qualifiedListColumns(): array
+    {
+        return array_values(array_map(
+            static fn (string $column): string => 'users.' . $column,
+            self::LIST_COLUMNS
+        ));
+    }
+
+    /**
      * Spalten, die die Detailmasken laden dürfen: alles außer dem Passwort-Hash.
      *
      * Der Unterschied zu LIST_COLUMNS ist der Zweck, nicht die Vorsicht. Eine
