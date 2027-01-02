@@ -198,6 +198,80 @@ class ProjectListOrderFeatureTest extends TestCase
         );
     }
 
+    /**
+     * Zwei Projekte mit demselben Namen und demselben Startdatum - oder beide
+     * ohne Startdatum - lassen die Reihenfolge ohne dritten Sortierschlüssel der
+     * Datenbank. Ein Chor legt "Adventkonzert" jedes Jahr neu an, und ein Projekt
+     * ohne Startdatum ist der Regelfall, solange der Termin noch nicht steht: Zwei
+     * davon nebeneinander sind keine Ausnahme.
+     *
+     * `ProjectQuery::findCurrentProjectId()` wusste das und hängte sich die
+     * Kennung selbst an - als einzige von fünfzehn Aufrufstellen. Die Regel
+     * gehört an den Scope, so wie bei `NameFormatterService::orderColumns()`,
+     * `Comment::newestFirst()` und `Project::assignedSongs()`.
+     */
+    public function testProjectsWithTheSameNameAndDateAreOrderedByTheirId(): void
+    {
+        $name = 'Gleichstandsprojekt ' . bin2hex(random_bytes(4));
+        $tied = [
+            (int) Project::create(['name' => $name, 'start_date' => null])->id,
+            (int) Project::create(['name' => $name, 'start_date' => null])->id,
+        ];
+
+        $ordered = array_values(array_filter(
+            array_map(
+                static fn ($project): int => (int) $project->id,
+                Project::query()->chronological()->get()->all()
+            ),
+            static fn (int $id): bool => in_array($id, $tied, true)
+        ));
+
+        $this->assertSame([min($tied), max($tied)], $ordered);
+
+        // Zusätzlich an der Abfrage geprüft - dieselbe Begründung wie in
+        // ListRelationsHaveAStableOrderTest: Bei aufsteigender Kennung stimmt die
+        // erwartete Reihenfolge zufällig mit der Einfügereihenfolge überein, und
+        // MySQL gibt die beiden Zeilen auch ohne dritten Schlüssel so heraus. Die
+        // Zusicherung wäre damit nicht geprüft, sondern geraten.
+        $orderBy = self::orderByClauseOf(Project::query()->chronological()->toSql());
+        $this->assertStringContainsString('`projects`.`start_date`', $orderBy);
+        $this->assertStringContainsString('`projects`.`name`', $orderBy);
+        $this->assertStringContainsString(
+            '`projects`.`id`',
+            $orderBy,
+            'Der dritte Sortierschlüssel fehlt.'
+        );
+    }
+
+    /**
+     * Die Vorauswahl der Auswertungen hängt an derselben Reihenfolge und darf sie
+     * nicht ein zweites Mal formulieren: Wer `chronological()` ändert, soll auch
+     * sie ändern. Bei Gleichstand gewinnt deshalb die kleinere Kennung.
+     */
+    public function testTheCurrentProjectIsPickedFromTheSharedOrder(): void
+    {
+        $name = 'Laufendes Gleichstandsprojekt ' . bin2hex(random_bytes(4));
+        $today = date('Y-m-d');
+        $tied = [
+            (int) Project::create(['name' => $name, 'start_date' => $today])->id,
+            (int) Project::create(['name' => $name, 'start_date' => $today])->id,
+        ];
+
+        $this->assertSame(min($tied), $this->query()->findCurrentProjectId($tied));
+    }
+
+    /**
+     * Der `order by`-Teil einer Abfrage. Geprüft wird nur er: `projects`.`id`
+     * steht auch im `select`, und eine Suche über die ganze Abfrage ginge deshalb
+     * immer durch.
+     */
+    private static function orderByClauseOf(string $sql): string
+    {
+        $position = strripos($sql, 'order by');
+
+        return $position === false ? '' : substr($sql, $position);
+    }
+
     public function testProjectsByIdsWithoutIdsStaysEmpty(): void
     {
         $this->assertCount(

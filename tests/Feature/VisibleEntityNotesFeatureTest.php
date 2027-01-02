@@ -159,6 +159,44 @@ final class VisibleEntityNotesFeatureTest extends TestCase
         );
     }
 
+    /**
+     * Der Verfasser einer Notiz kommt ohne den Passwort-Hash.
+     *
+     * `CommentQuery` reicht seine Notizen samt Verfasser unverändert an die
+     * Vorlage weiter (`events/detail.twig`, `partials/comments.twig`), und die
+     * lesen davon nur Vor- und Nachnamen. Geladen wurde trotzdem die ganze Zeile -
+     * dieselbe Lücke, die Lauf 74 an `UserQuery::findIncludingArchived()` und
+     * Lauf 67 an der Personenauswahl des Sponsorings geschlossen hat. `$hidden`
+     * hält den Hash nur aus `toArray()` heraus, nicht aus einem
+     * `{{ note.user.password }}`.
+     *
+     * Die Spaltenauswahl steht an der Beziehung `Comment::user()` und nicht an
+     * dieser Abfrage: `TaskController` lädt dieselbe Beziehung über
+     * `comments.user`, und die Aufgabenseite zeigt die Notizen mit derselben
+     * Vorlage. Zwei Stellen für dieselbe Auswahl wären genau die Abschrift, die
+     * beim nächsten Eingriff auseinanderläuft.
+     */
+    public function testTheNoteAuthorArrivesWithoutThePasswordHash(): void
+    {
+        $this->note('Mit Verfasser', $this->author, false);
+
+        $note = (new CommentQuery())
+            ->visibleForEntity('event', (int) $this->event->id, (int) $this->author->id)
+            ->first();
+
+        $this->assertInstanceOf(Comment::class, $note);
+        $author = $note->user;
+        $this->assertInstanceOf(User::class, $author);
+        $this->assertArrayNotHasKey(
+            'password',
+            $author->getAttributes(),
+            'Der Passwort-Hash gehört nicht in eine Abfrage, die in eine Vorlage geht.'
+        );
+        $this->assertSame((int) $this->author->id, (int) $author->id);
+        $this->assertSame((string) $this->author->first_name, (string) $author->first_name);
+        $this->assertSame((string) $this->author->last_name, (string) $author->last_name);
+    }
+
     private function note(string $text, User $user, bool $isPrivate, ?Carbon $at = null): int
     {
         $note = Comment::create([

@@ -59,6 +59,20 @@ class Project extends Model
      * absteigender Sortierung damit der letzte. Der Name entscheidet bei gleichem
      * Datum, sonst wechselte die Reihenfolge zwischen zwei Aufrufen.
      *
+     * Die Kennung bricht den letzten Gleichstand. `projects.name` ist nicht
+     * eindeutig, und zwei Projekte mit demselben Namen und demselben Startdatum
+     * sind keine Ausnahme: Ein Chor legt "Adventkonzert" jedes Jahr neu an, und
+     * solange der Termin noch nicht steht, tragen zwei davon gar kein Startdatum.
+     * Ohne den dritten Schlüssel entscheidet dort die Datenbank, und dieselbe
+     * Liste steht zwischen zwei Aufrufen verschieden herum.
+     *
+     * Bis Review-Lauf 123 stand die Kennung nur an einer der fünfzehn
+     * Aufrufstellen (ProjectQuery::findCurrentProjectId(), wo die Vorauswahl daran
+     * hängt) - also die Regel am Aufrufer statt an der einen Stelle, auf die
+     * dieser Scope gerade hinauswill. Dieselbe Entscheidung wie bei
+     * NameFormatterService::orderColumns(), Comment::newestFirst() und
+     * Project::assignedSongs().
+     *
      * Die Spalten sind qualifiziert, weil Aufrufer über project_users joinen.
      *
      * Liegt am Model und nicht nur in ProjectQuery, damit auch Abfragen mit
@@ -71,7 +85,8 @@ class Project extends Model
     {
         return $query
             ->orderBy('projects.start_date', 'desc')
-            ->orderBy('projects.name');
+            ->orderBy('projects.name')
+            ->orderBy('projects.id');
     }
 
     /** @return BelongsToMany<User, $this> */

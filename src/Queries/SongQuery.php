@@ -7,6 +7,7 @@ namespace App\Queries;
 use App\Models\Category;
 use App\Models\Project;
 use App\Models\Song;
+use App\Util\LikePattern;
 use Illuminate\Database\Eloquent\Collection;
 
 /**
@@ -47,11 +48,10 @@ class SongQuery
 
         if ($search !== '') {
             // Die Platzhalter von LIKE werden maskiert: Im Suchfeld sind "%" und "_"
-            // gesuchte Zeichen, keine Muster. Unmaskiert traf die Suche nach "100%"
-            // auch "1000", und ein "_" stand für ein beliebiges Zeichen - die
-            // Trefferliste war breiter als die Eingabe. Dieselbe Maskierung wie in
-            // FileSearchService::search().
-            $pattern = '%' . addcslashes($search, '%_\\') . '%';
+            // gesuchte Zeichen, keine Muster. Warum und wie, steht an der einen
+            // Stelle dafür - LikePattern. Hier stand die Zeile bis Lauf 123 selbst,
+            // wortgleich neben zwei weiteren Abschriften.
+            $pattern = LikePattern::contains($search);
             $songs->where(function ($query) use ($pattern) {
                 $query->where('title', 'like', $pattern)
                     ->orWhere('composer', 'like', $pattern)

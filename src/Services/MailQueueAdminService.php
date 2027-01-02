@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Services;
 
 use App\Models\MailQueue;
+use App\Util\LikePattern;
 use Carbon\Carbon;
 use Exception;
 
@@ -95,12 +96,10 @@ class MailQueueAdminService
         }
 
         if (!empty($filters['search'])) {
-            // Die Platzhalter von LIKE werden maskiert: Im Suchfeld sind "%" und
-            // "_" gesuchte Zeichen, keine Muster. Unmaskiert stand ein "_" für ein
-            // beliebiges Zeichen, und eine Suche nach einer Adresse mit Unterstrich
-            // brachte fremde Einträge mit. Dieselbe Maskierung wie in
-            // SongQuery::forIndex() und FileSearchService::search().
-            $search = '%' . addcslashes((string) $filters['search'], '%_\\') . '%';
+            // Die Platzhalter von LIKE werden maskiert: Eine Suche nach einer
+            // Adresse mit Unterstrich brachte sonst fremde Einträge mit. Die
+            // Maskierung steht an einer Stelle - LikePattern.
+            $search = LikePattern::contains((string) $filters['search']);
             $query->where(function ($q) use ($search) {
                 $q->where('recipient_email', 'like', $search)
                     ->orWhere('subject', 'like', $search)

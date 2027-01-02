@@ -119,7 +119,8 @@ class ProjectQuery
      * ab dem das Projekt liefe, und die Projektliste stellt es ohnehin ans Ende.
      *
      * Laufen mehrere Projekte parallel, gewinnt das zuletzt gestartete - also
-     * genau das, was in jeder Projektliste oben steht (Project::scopeChronological).
+     * genau das, was in jeder Projektliste oben steht (Project::scopeChronological,
+     * von dort auch der Gleichstandsbrecher über die Kennung).
      * Vorher gewann das zuerst endende; die Auswertungen wählten damit ein anderes
      * Projekt vor, als die Liste darüber an erster Stelle zeigte. Das offene Ende
      * ist dabei kein Vorrang, nur eine zweite Art, laufend zu sein.
@@ -144,10 +145,12 @@ class ProjectQuery
                 $query->whereNull('end_date')
                     ->orWhere('end_date', '>=', $today);
             })
+            // Den Gleichstand bricht die Kennung, und zwar im Scope selbst:
+            // Gleiches Startdatum und gleicher Name ließen die Reihenfolge sonst
+            // offen, und die Vorauswahl wechselte zwischen zwei Aufrufen. Die
+            // Zeile stand bis Lauf 123 hier und damit als einzige der
+            // Aufrufstellen - siehe Project::scopeChronological().
             ->chronological()
-            // Gleiches Startdatum und gleicher Name lassen die Reihenfolge sonst
-            // offen; die Vorauswahl wechselte dann zwischen zwei Aufrufen.
-            ->orderBy('projects.id')
             ->first();
 
         return $project ? (int) $project->id : 0;

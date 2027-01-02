@@ -29,10 +29,29 @@ class Comment extends Model
         'updated_at' => 'datetime',
     ];
 
-    /** @return BelongsTo<User, $this> */
+    /**
+     * Der Verfasser der Notiz - nur mit den Listenspalten.
+     *
+     * Die Notizen gehen samt Verfasser unverändert in die Vorlagen
+     * (`events/detail.twig`, `partials/comments.twig`), und die lesen davon Vor-
+     * und Nachnamen. Geladen wurde trotzdem die ganze Zeile samt Passwort-Hash -
+     * dieselbe Lücke, die Lauf 74 an `UserQuery::findIncludingArchived()` und Lauf
+     * 67 an der Personenauswahl des Sponsorings geschlossen hat. `User::$hidden`
+     * hält den Hash nur aus `toArray()` heraus, nicht aus einem
+     * `{{ note.user.password }}`.
+     *
+     * Die Auswahl steht an der Beziehung und nicht an den Aufrufern: `CommentQuery`
+     * lädt sie für die Terminseite, `TaskController` über `comments.user` für die
+     * Aufgabenseite, und beide zeigen dieselbe Vorlage. Zwei Stellen für dieselbe
+     * Auswahl wären die Abschrift, die beim nächsten Eingriff auseinanderläuft.
+     * `id` bleibt in der Auswahl, sonst fände das Eager Loading seine Zeilen nicht
+     * mehr.
+     *
+     * @return BelongsTo<User, $this>
+     */
     public function user(): BelongsTo
     {
-        return $this->belongsTo(User::class, 'user_id');
+        return $this->belongsTo(User::class, 'user_id')->select(User::LIST_COLUMNS);
     }
 
     /**

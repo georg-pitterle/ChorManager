@@ -6,6 +6,7 @@ namespace App\Services\Files;
 
 use App\Models\FileFolder;
 use App\Models\StoredFile;
+use App\Util\LikePattern;
 
 /**
  * Namenssuche über alle Ordner, die der Nutzer sehen darf. Gefiltert wird über
@@ -42,7 +43,9 @@ final class FileSearchService
             return $empty;
         }
         $visibleIds = array_keys($levels);
-        $pattern = '%' . addcslashes($term, '%_\\') . '%';
+        // Die Platzhalter von LIKE werden an einer Stelle maskiert - LikePattern;
+        // dort steht auch, warum "%" und "_" hier gesuchte Zeichen sind.
+        $pattern = LikePattern::contains($term);
 
         $folders = FileFolder::query()
             ->whereIn('id', $visibleIds ?: [0])
